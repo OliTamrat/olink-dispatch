@@ -1,0 +1,64 @@
+"""Abstract email provider interface.
+
+Every email provider (Gmail, Outlook, IMAP) implements this protocol.
+The rest of the application talks only to this interface — never to a
+provider-specific class directly.
+"""
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass
+class EmailMessage:
+    """Normalised email message — provider-agnostic."""
+
+    provider_message_id: str
+    provider_thread_id: str
+    direction: str                  # 'inbound' | 'outbound'
+    from_addr: str
+    to_addr: str
+    subject: str
+    body_text: str
+    body_html: str
+    sent_at: str | None             # ISO-8601 or None
+    label_ids: list[str]
+
+
+@dataclass
+class EmailThread:
+    provider_thread_id: str
+    messages: list[EmailMessage]
+
+
+class EmailProvider(ABC):
+    """Abstract interface for dispatch inbox providers."""
+
+    @abstractmethod
+    def get_thread(self, thread_id: str) -> EmailThread:
+        """Fetch all messages in a thread by provider thread ID."""
+        ...
+
+    @abstractmethod
+    def list_recent_threads(self, max_results: int = 10) -> list[dict[str, Any]]:
+        """Return a list of recent thread metadata dicts from the inbox."""
+        ...
+
+    @abstractmethod
+    def send_reply(self, thread_id: str, to: str, subject: str, body: str) -> str:
+        """Send a reply in an existing thread. Returns the sent message ID."""
+        ...
+
+    @abstractmethod
+    def setup_push(self, push_endpoint: str) -> dict[str, Any]:
+        """Register push/webhook notifications for new messages.
+
+        Returns provider-specific metadata (e.g. historyId, subscription URL).
+        """
+        ...
+
+    @abstractmethod
+    def renew_push(self) -> dict[str, Any]:
+        """Renew push notification registration (Gmail watch expires every 7 days)."""
+        ...

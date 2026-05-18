@@ -1,0 +1,63 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: olink-dispatch-api
+  namespace: "YOUR_PROJECT_NUMBER"
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "10"
+        run.googleapis.com/execution-environment: gen2
+    spec:
+      containerConcurrency: 80
+      timeoutSeconds: 300
+      serviceAccountName: olink-dispatch-sa@YOUR_PROJECT_ID.iam.gserviceaccount.com
+      containers:
+        - image: us-east1-docker.pkg.dev/YOUR_PROJECT_ID/olink-dispatch/api:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: ENV
+              value: production
+            # All secrets come from Secret Manager — never hardcoded
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: olink-dispatch-database-url
+                  key: latest
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: olink-dispatch-gemini-api-key
+                  key: latest
+            - name: GMAIL_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: olink-dispatch-gmail-client-id
+                  key: latest
+            - name: GMAIL_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: olink-dispatch-gmail-client-secret
+                  key: latest
+            - name: TWILIO_ACCOUNT_SID
+              valueFrom:
+                secretKeyRef:
+                  name: olink-dispatch-twilio-account-sid
+                  key: latest
+            - name: TWILIO_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: olink-dispatch-twilio-auth-token
+                  key: latest
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+  traffic:
+    - percent: 100
+      latestRevision: true

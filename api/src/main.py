@@ -1,0 +1,34 @@
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
+
+import structlog
+from fastapi import FastAPI
+
+from src.routes import driver_api, operator_api, webhooks_gmail, webhooks_twilio
+
+log = structlog.get_logger()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    log.info("olink_dispatch_starting")
+    yield
+    log.info("olink_dispatch_stopping")
+
+
+app = FastAPI(
+    title="Olink Dispatch API",
+    version="0.1.0",
+    description="Multi-agent dispatch assistant for small US trucking fleets.",
+    lifespan=lifespan,
+)
+
+app.include_router(webhooks_gmail.router, prefix="/webhooks", tags=["webhooks"])
+app.include_router(webhooks_twilio.router, prefix="/webhooks", tags=["webhooks"])
+app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
+app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
+
+
+@app.get("/healthz", tags=["health"])
+async def health() -> dict[str, str]:
+    return {"status": "ok", "service": "olink-dispatch-api"}

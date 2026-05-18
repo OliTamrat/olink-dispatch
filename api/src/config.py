@@ -1,0 +1,71 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # ------------------------------------------------------------------ #
+    # Database                                                             #
+    # ------------------------------------------------------------------ #
+    # Supabase transaction pooler (port 6543) — use this for FastAPI/Cloud Run.
+    database_url: str
+
+    # Supabase direct connection (port 5432) — use this for Alembic migrations only.
+    # Supabase transaction pooler does not support DDL statements in migrations.
+    # Find it in: Supabase Dashboard → Settings → Database → Connection string → URI
+    database_direct_url: str = ""
+
+    # ------------------------------------------------------------------ #
+    # Supabase (Auth + Storage + Realtime)                                 #
+    # ------------------------------------------------------------------ #
+    supabase_url: str = ""
+    supabase_anon_key: str = ""
+    supabase_service_role_key: str = ""
+
+    # ------------------------------------------------------------------ #
+    # Google Cloud (project: olink-dispatch)                               #
+    # ------------------------------------------------------------------ #
+    google_project_id: str = ""
+    google_application_credentials: str = ""
+    gemini_api_key: str = ""
+    maps_api_key: str = ""
+
+    # Gmail OAuth
+    gmail_client_id: str = ""
+    gmail_client_secret: str = ""
+    gmail_redirect_uri: str = ""
+    gmail_pubsub_topic: str = ""
+
+    # ------------------------------------------------------------------ #
+    # Twilio                                                               #
+    # ------------------------------------------------------------------ #
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_phone_number: str = ""
+
+    # ------------------------------------------------------------------ #
+    # App                                                                  #
+    # ------------------------------------------------------------------ #
+    env: str = "development"
+    operator_phone: str = ""
+    operator_email: str = ""
+    app_base_url: str = "http://localhost:8000"
+
+    @property
+    def async_database_url(self) -> str:
+        """Pooler URL with asyncpg driver — for FastAPI SQLAlchemy engine."""
+        return self.database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+    @property
+    def migration_database_url(self) -> str:
+        """Direct (non-pooler) URL for Alembic migrations.
+
+        Falls back to database_url if database_direct_url is not set,
+        which works for local Postgres but NOT for Supabase pooler.
+        """
+        url = self.database_direct_url or self.database_url
+        # Strip asyncpg driver prefix if present
+        return url.replace("postgresql+asyncpg://", "postgresql://", 1)
+
+
+settings = Settings()

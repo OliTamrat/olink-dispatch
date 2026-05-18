@@ -1,0 +1,42 @@
+version: "3.9"
+
+# Local dev convenience only.
+# Neon Postgres is the real database — use DATABASE_URL from .env.
+# This file provides a local Postgres for offline/CI work.
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: olink
+      POSTGRES_PASSWORD: olink
+      POSTGRES_DB: olink_dispatch
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U olink"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      # Override to use local postgres when running docker-compose
+      DATABASE_URL: postgresql://olink:olink@postgres:5432/olink_dispatch
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./api:/app
+    command: uv run uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  pgdata:

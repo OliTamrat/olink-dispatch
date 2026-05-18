@@ -1,0 +1,62 @@
+# Neon Postgres Setup
+
+## 1. Create project
+
+1. Go to console.neon.tech → New Project
+2. Name: `nehim-dispatch`
+3. Region: `us-east-1` (matches Cloud Run)
+4. Postgres version: 16
+
+## 2. Get connection string
+
+From the Neon console → Connection Details → select `main` branch:
+
+```
+postgresql://user:password@ep-xxx.us-east-1.aws.neon.tech/olink_dispatch?sslmode=require
+```
+
+Add to `.env` as `DATABASE_URL`.
+
+## 3. Run migrations
+
+```bash
+cd api
+uv sync
+uv run alembic upgrade head
+```
+
+This creates all tables defined in HANDOVER.md §4.
+
+## 4. Seed Nehim data
+
+Fill in real values in `scripts/seed_nehim.py`, then:
+
+```bash
+uv run python scripts/seed_nehim.py
+```
+
+## 5. Create a dev branch (optional but recommended)
+
+```bash
+# Install Neon CLI
+npm install -g neonctl
+neonctl auth
+
+# Create feature branch from main
+neonctl branches create --name feat/week-2-agents
+```
+
+Neon branches are instant and isolated — safe for development without touching production data.
+
+## 6. Store DATABASE_URL in Secret Manager (production)
+
+```bash
+echo -n "postgresql://..." | gcloud secrets create olink-dispatch-database-url \
+  --data-file=- --project=YOUR_PROJECT_ID
+```
+
+## Notes
+
+- Neon free tier branches sleep after 5 min idle. First request after sleep is slow (~1-2s).
+- Use `pgbouncer=true&connection_limit=1` if you switch to PgBouncer in front of Neon.
+- `audit_log` and `driver_locations` use BIGSERIAL (not UUID) PKs — high-volume append tables.
