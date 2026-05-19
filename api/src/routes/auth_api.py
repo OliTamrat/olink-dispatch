@@ -5,7 +5,7 @@ Endpoints:
   GET  /auth/me      — returns current user profile + carrier info
 """
 
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 import structlog
@@ -82,7 +82,7 @@ async def login(
                 break
 
     # Update last_login_at
-    user.last_login_at = datetime.now(timezone.utc)
+    user.last_login_at = datetime.utcnow()
     await db.commit()
 
     token = create_access_token(

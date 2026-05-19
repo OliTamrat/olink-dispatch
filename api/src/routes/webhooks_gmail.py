@@ -19,6 +19,7 @@ Decoded data:
 import base64
 import json
 import uuid
+from typing import Any
 
 import httpx
 import structlog
@@ -49,7 +50,7 @@ router = APIRouter()
 
 
 @router.post("/gmail")
-async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> dict[str, str]:
+async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     """Receive a Pub/Sub push notification from Gmail and run the dispatch pipeline."""
     body = await request.json()
 
