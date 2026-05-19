@@ -11,9 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import Carrier, Driver
 from src.tools.driver import find_available_drivers, get_driver_info
+from tests.conftest import requires_postgres
 
 
 @pytest.mark.asyncio
+@requires_postgres
 async def test_driver_query_is_scoped_to_carrier(db_session: AsyncSession) -> None:
     carrier_a = Carrier(name="Carrier A", mc_number="MC-111")
     carrier_b = Carrier(name="Carrier B", mc_number="MC-222")

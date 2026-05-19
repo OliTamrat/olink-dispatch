@@ -1,4 +1,14 @@
-"""Pytest fixtures for olink-dispatch API tests."""
+"""Pytest fixtures for olink-dispatch API tests.
+
+DB strategy:
+- Agent unit tests (test_agents.py) mock all DB calls — no real DB needed.
+- Integration tests (test_health, test_multitenancy) require PostgreSQL because
+  our schema uses JSONB, UUID, and ARRAY types that SQLite cannot handle.
+  Set TEST_DATABASE_URL to a real Postgres connection string to run them.
+  Example: TEST_DATABASE_URL=postgresql+asyncpg://olink:olink@localhost:5432/olink_test
+"""
+
+import os
 
 import pytest
 import pytest_asyncio
@@ -9,9 +19,16 @@ from src.db.models import Base
 from src.db.session import get_db
 from src.main import app
 
-# Use SQLite in-memory for unit tests.
-# Integration tests should use a real Neon branch (set TEST_DATABASE_URL).
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
+# Real Postgres required — SQLite cannot handle JSONB/UUID/ARRAY columns.
+TEST_DATABASE_URL = os.getenv(
+    "TEST_DATABASE_URL",
+    "postgresql+asyncpg://olink:olink@localhost:5432/olink_test",
+)
+
+requires_postgres = pytest.mark.skipif(
+    "TEST_DATABASE_URL" not in os.environ,
+    reason="Integration test requires TEST_DATABASE_URL env var (PostgreSQL)",
+)
 
 
 @pytest_asyncio.fixture(scope="session")
@@ -20,6 +37,8 @@ async def engine():
     async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield eng
+    async with eng.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
     await eng.dispose()
 
 
