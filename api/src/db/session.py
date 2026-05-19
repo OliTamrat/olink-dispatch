@@ -9,6 +9,10 @@ engine = create_async_engine(
     pool_size=5,
     max_overflow=10,
     pool_pre_ping=True,
+    # Supabase uses pgBouncer in transaction mode which does not support
+    # asyncpg prepared statements. Disabling the statement cache resolves
+    # DuplicatePreparedStatementError on the pooler (port 6543).
+    connect_args={"statement_cache_size": 0},
 )
 
 AsyncSessionLocal: async_sessionmaker[AsyncSession] = async_sessionmaker(
