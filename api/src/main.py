@@ -31,6 +31,12 @@ app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
 app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
 
 
+@app.get("/", tags=["health"], include_in_schema=False)
+async def root() -> dict[str, str]:
+    return {"status": "ok", "service": "olink-dispatch-api", "docs": "/docs"}
+
+
 @app.get("/healthz", tags=["health"])
+@app.get("/health", tags=["health"])
 async def health() -> dict[str, str]:
     return {"status": "ok", "service": "olink-dispatch-api"}
