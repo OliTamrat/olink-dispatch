@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     operator_phone: str = ""
     operator_email: str = ""
     app_base_url: str = "http://localhost:8000"
+    cron_secret: str = ""  # shared secret for /gmail/watch/renew-all cron endpoint
 
     @property
     def async_database_url(self) -> str:

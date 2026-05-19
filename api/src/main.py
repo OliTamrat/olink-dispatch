@@ -4,7 +4,7 @@ from typing import AsyncGenerator
 import structlog
 from fastapi import FastAPI
 
-from src.routes import driver_api, operator_api, webhooks_gmail, webhooks_twilio
+from src.routes import driver_api, gmail_oauth, gmail_watch, operator_api, webhooks_gmail, webhooks_twilio
 
 log = structlog.get_logger()
 
@@ -25,6 +25,8 @@ app = FastAPI(
 
 app.include_router(webhooks_gmail.router, prefix="/webhooks", tags=["webhooks"])
 app.include_router(webhooks_twilio.router, prefix="/webhooks", tags=["webhooks"])
+app.include_router(gmail_oauth.router, prefix="/gmail", tags=["gmail-oauth"])
+app.include_router(gmail_watch.router, prefix="/gmail", tags=["gmail-watch"])
 app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
 app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
 
