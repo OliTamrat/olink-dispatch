@@ -22,8 +22,15 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agents.classifier import classify_email
+from src.agents.info_agent import (
+    gather_check_call_data,
+    gather_document_request_data,
+    gather_info_request_data,
+)
+from src.agents.reply_composer import compose_reply
 from src.config import settings
-from src.db.models import ApprovalQueue, AuditLog, Carrier, EmailThread
+from src.db.models import ApprovalQueue, AuditLog, Carrier, EmailMessage, EmailThread
 from src.db.session import get_db
 from src.integrations.email.factory import get_email_provider
 
@@ -304,3 +311,151 @@ async def reject_reply(
     await _record_decision(db, aq, thread, carrier, "reject", body.operator_id)
     log.info("approval_rejected", approval_id=approval_id, operator=body.operator_id)
     return {"status": "rejected", "approval_id": approval_id}
+
+
+# ---------------------------------------------------------------------------
+# Simulate — dev/test only
+# ---------------------------------------------------------------------------
+
+
+class SimulateEmailBody(BaseModel):
+    from_email: str = "broker@fastfreightlogistics.com"
+    subject: str = "Truck availability inquiry — MD to OH lane"
+    body: str = (
+        "Hi, we have a load going from Baltimore, MD to Columbus, OH this Friday. "
+        "Do you have any dry van trucks available? Please send your carrier packet "
+        "and available equipment. Rate is $2.85/mile all-in."
+    )
+
+
+@router.post("/simulate-email")
+async def simulate_broker_email(
+    payload: SimulateEmailBody,
+    carrier_id: str = Query(..., description="Carrier UUID"),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Simulate a broker email hitting the dispatch pipeline — no real Gmail needed.
+
+    Creates a fake EmailThread, runs ClassifierAgent + InfoAgent + ReplyComposerAgent,
+    saves result to the approval queue (or marks auto_replied for safe intents).
+    Use GET /operator/approvals to see the queued draft.
+    """
+    try:
+        carrier_uuid = uuid.UUID(carrier_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid carrier_id")
+
+    result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    carrier = result.scalar_one_or_none()
+    if carrier is None:
+        raise HTTPException(status_code=404, detail="Carrier not found")
+
+    # Create a fake thread + message row
+    thread = EmailThread(
+        carrier_id=carrier.id,
+        provider_thread_id=f"sim-{uuid.uuid4().hex[:12]}",
+        broker_email=payload.from_email,
+        subject=payload.subject,
+        status="classifying",
+    )
+    db.add(thread)
+    await db.flush()
+
+    db.add(EmailMessage(
+        thread_id=thread.id,
+        gmail_message_id=f"sim-msg-{uuid.uuid4().hex[:12]}",
+        direction="inbound",
+        from_addr=payload.from_email,
+        to_addr=carrier.email_address or "dispatch@carrier.com",
+        subject=payload.subject,
+        body_text=payload.body,
+    ))
+    await db.flush()
+
+    # Step 1 — Classify
+    classification = await classify_email(subject=payload.subject, body=payload.body)
+    thread.intent = classification.intent
+    thread.classifier_confidence = classification.confidence
+
+    log.info(
+        "simulate_classified",
+        intent=classification.intent,
+        confidence=classification.confidence,
+        auto_reply=classification.auto_reply,
+    )
+
+    # Step 2 — Gather data + compose draft
+    if classification.intent == "info_request":
+        data = await gather_info_request_data(db, carrier_id)
+    elif classification.intent == "check_call":
+        data = await gather_check_call_data(db, carrier_id)
+    elif classification.intent == "document_request":
+        data = await gather_document_request_data(db, carrier_id)
+    else:
+        # Non-auto intents: compose a neutral draft for operator review
+        data = {
+            "carrier": {"name": carrier.name or "Dispatch"},
+            "available_trucks": [],
+        }
+
+    draft = await compose_reply(
+        intent=classification.intent if classification.auto_reply else "info_request",
+        data=data,
+        thread_subject=payload.subject,
+    )
+
+    # Step 3 — Route
+    if classification.auto_reply:
+        thread.status = "auto_replied"
+        # Save draft as outbound message (simulated — no actual send)
+        db.add(EmailMessage(
+            thread_id=thread.id,
+            gmail_message_id=f"sim-reply-{uuid.uuid4().hex[:12]}",
+            direction="outbound",
+            from_addr=carrier.email_address or "dispatch@carrier.com",
+            to_addr=payload.from_email,
+            subject=f"Re: {payload.subject}",
+            body_text=draft,
+        ))
+    else:
+        thread.status = "awaiting_approval"
+        db.add(ApprovalQueue(
+            thread_id=thread.id,
+            draft_reply=draft,
+            action_summary=f"Intent: {classification.intent} — requires your review.",
+            context_json={
+                "intent": classification.intent,
+                "subject": payload.subject,
+                "body_preview": payload.body[:300],
+                "simulated": True,
+            },
+        ))
+
+    db.add(AuditLog(
+        carrier_id=carrier.id,
+        actor="simulate",
+        action="simulate_email",
+        entity_type="email_thread",
+        entity_id=str(thread.id),
+        log_metadata={
+            "intent": classification.intent,
+            "confidence": classification.confidence,
+            "auto_reply": classification.auto_reply,
+        },
+    ))
+
+    await db.commit()
+
+    return {
+        "thread_id": str(thread.id),
+        "intent": classification.intent,
+        "confidence": round(classification.confidence, 3),
+        "auto_reply": classification.auto_reply,
+        "status": thread.status,
+        "draft_reply": draft,
+        "next": (
+            f"GET /operator/approvals?carrier_id={carrier_id}"
+            if not classification.auto_reply
+            else "Thread auto-replied — check GET /operator/inbox"
+        ),
+    }
