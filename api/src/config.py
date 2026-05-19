@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     operator_email: str = ""
     app_base_url: str = "http://localhost:8000"
     cron_secret: str = ""  # shared secret for /gmail/watch/renew-all cron endpoint
+    jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
+    jwt_access_token_expire_hours: int = 24
 
     @property
     def async_database_url(self) -> str:

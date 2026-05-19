@@ -7,7 +7,7 @@ Endpoints:
   POST /operator/approvals/{id}/edit     — send an edited draft
   POST /operator/approvals/{id}/reject   — discard and close thread
 
-Auth: carrier_id passed as query param (Week 1 — real JWT auth in Week 3).
+Auth: Bearer JWT — obtain via POST /auth/token.
 """
 
 import uuid
@@ -29,6 +29,7 @@ from src.agents.info_agent import (
     gather_info_request_data,
 )
 from src.agents.reply_composer import compose_reply
+from src.auth.deps import CurrentUser
 from src.config import settings
 from src.db.models import ApprovalQueue, AuditLog, Carrier, EmailMessage, EmailThread
 from src.db.session import get_db
@@ -91,14 +92,11 @@ async def gmail_callback_legacy() -> dict[str, str]:
 
 @router.get("/inbox")
 async def list_inbox(
-    carrier_id: str = Query(..., description="Carrier UUID"),
+    current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Return all email threads for a carrier, newest first."""
-    try:
-        carrier_uuid = uuid.UUID(carrier_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid carrier_id")
+    _, carrier_uuid = current
 
     result = await db.execute(
         select(EmailThread)
@@ -129,14 +127,11 @@ async def list_inbox(
 
 @router.get("/approvals")
 async def list_approvals(
-    carrier_id: str = Query(..., description="Carrier UUID"),
+    current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Return pending approval queue items for a carrier."""
-    try:
-        carrier_uuid = uuid.UUID(carrier_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid carrier_id")
+    _, carrier_uuid = current
 
     result = await db.execute(
         select(ApprovalQueue, EmailThread)
@@ -253,11 +248,12 @@ async def _record_decision(
 async def approve_reply(
     approval_id: str,
     body: DecideBody,
-    carrier_id: str = Query(...),
+    current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Send the draft reply exactly as composed by the agent."""
-    aq, thread, carrier = await _get_approval_item(approval_id, carrier_id, db)
+    user, carrier_uuid = current
+    aq, thread, carrier = await _get_approval_item(approval_id, str(carrier_uuid), db)
 
     try:
         _send_reply(carrier, thread, aq.draft_reply)
@@ -275,14 +271,15 @@ async def approve_reply(
 async def edit_and_send(
     approval_id: str,
     body: EditBody,
-    carrier_id: str = Query(...),
+    current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Send an operator-edited version of the draft reply."""
     if not body.edited_reply.strip():
         raise HTTPException(status_code=400, detail="edited_reply cannot be empty")
 
-    aq, thread, carrier = await _get_approval_item(approval_id, carrier_id, db)
+    _, carrier_uuid = current
+    aq, thread, carrier = await _get_approval_item(approval_id, str(carrier_uuid), db)
 
     try:
         _send_reply(carrier, thread, body.edited_reply)
@@ -301,11 +298,12 @@ async def edit_and_send(
 async def reject_reply(
     approval_id: str,
     body: DecideBody,
-    carrier_id: str = Query(...),
+    current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Discard the draft — mark thread as escalated, no email sent."""
-    aq, thread, carrier = await _get_approval_item(approval_id, carrier_id, db)
+    _, carrier_uuid = current
+    aq, thread, carrier = await _get_approval_item(approval_id, str(carrier_uuid), db)
 
     thread.status = "escalated"
     await _record_decision(db, aq, thread, carrier, "reject", body.operator_id)
@@ -331,7 +329,7 @@ class SimulateEmailBody(BaseModel):
 @router.post("/simulate-email")
 async def simulate_broker_email(
     payload: SimulateEmailBody,
-    carrier_id: str = Query(..., description="Carrier UUID"),
+    current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Simulate a broker email hitting the dispatch pipeline — no real Gmail needed.
@@ -340,10 +338,8 @@ async def simulate_broker_email(
     saves result to the approval queue (or marks auto_replied for safe intents).
     Use GET /operator/approvals to see the queued draft.
     """
-    try:
-        carrier_uuid = uuid.UUID(carrier_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid carrier_id")
+    _, carrier_uuid = current
+    carrier_id = str(carrier_uuid)
 
     result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
     carrier = result.scalar_one_or_none()
@@ -454,7 +450,7 @@ async def simulate_broker_email(
         "status": thread.status,
         "draft_reply": draft,
         "next": (
-            f"GET /operator/approvals?carrier_id={carrier_id}"
+            "GET /operator/approvals  (include Authorization: Bearer <token>)"
             if not classification.auto_reply
             else "Thread auto-replied — check GET /operator/inbox"
         ),

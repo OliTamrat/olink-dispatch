@@ -1,0 +1,56 @@
+"""FastAPI dependencies for JWT-authenticated routes."""
+
+import uuid
+from typing import Annotated
+
+import structlog
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jose import JWTError
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.auth.jwt import decode_access_token
+from src.db.models import User
+from src.db.session import get_db
+
+log = structlog.get_logger()
+
+_bearer = HTTPBearer(auto_error=True)
+
+
+async def get_current_user(
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer)],
+    db: AsyncSession = Depends(get_db),
+) -> tuple[User, uuid.UUID]:
+    """Decode Bearer token → return (User, carrier_id).
+
+    Raises 401 for missing/invalid/expired tokens.
+    Raises 403 if the user is inactive.
+    """
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid or expired token",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = decode_access_token(credentials.credentials)
+        user_id_str: str | None = payload.get("sub")
+        carrier_id_str: str | None = payload.get("carrier_id")
+        if not user_id_str or not carrier_id_str:
+            raise credentials_exception
+        user_uuid = uuid.UUID(user_id_str)
+        carrier_uuid = uuid.UUID(carrier_id_str)
+    except (JWTError, ValueError):
+        raise credentials_exception
+
+    result = await db.execute(select(User).where(User.id == user_uuid))
+    user = result.scalar_one_or_none()
+    if user is None or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User not found or inactive")
+
+    return user, carrier_uuid
+
+
+# Convenience alias for type hints in route functions
+CurrentUser = Annotated[tuple[User, uuid.UUID], Depends(get_current_user)]

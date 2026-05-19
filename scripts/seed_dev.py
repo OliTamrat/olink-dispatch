@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy import select
 
+from src.auth.jwt import hash_password
 from src.config import settings
 from src.db.models import (
     Base, Broker, BrokerContact, Carrier, Driver, Truck, User, UserRole,
@@ -61,6 +62,8 @@ CARRIER: dict[str, Any] = {
     "fleet_size_estimate": 5,
     "country":           "US",
 }
+
+OWNER_PASSWORD = "OlinkDispatch2026!"  # default dev password — change after first login
 
 OWNER_USER: dict[str, Any] = {
     "email":     "olitamratoli@gmail.com",
@@ -310,12 +313,17 @@ async def seed(session: AsyncSession) -> None:
     user = existing_user.scalar_one_or_none()
 
     if user is None:
-        user = User(**OWNER_USER, is_active=True)
+        user = User(**OWNER_USER, is_active=True, hashed_password=hash_password(OWNER_PASSWORD))
         session.add(user)
         await session.flush()
         print(f"✓ Created user: {user.email}  (id={user.id})")
     else:
-        print(f"✓ User '{OWNER_EMAIL}' already exists (id={user.id})")
+        # Ensure password is set even on re-run
+        if not user.hashed_password:
+            user.hashed_password = hash_password(OWNER_PASSWORD)
+            print(f"✓ Set password for existing user '{OWNER_EMAIL}'")
+        else:
+            print(f"✓ User '{OWNER_EMAIL}' already exists (id={user.id})")
 
     # ── User role (owner) ─────────────────────────────────────────────────────
     existing_role = await session.execute(
@@ -378,8 +386,10 @@ async def seed(session: AsyncSession) -> None:
 
     await session.commit()
     print("\n✅ Seed complete!")
-    print(f"   Carrier ID: {carrier.id}")
-    print(f"   Copy this UUID to use in API calls: {carrier.id}")
+    print(f"   Carrier ID:  {carrier.id}")
+    print(f"   Login email: {OWNER_EMAIL}")
+    print(f"   Password:    {OWNER_PASSWORD}")
+    print(f"\n   Login → POST /auth/token  (form: username={OWNER_EMAIL} password={OWNER_PASSWORD})")
     print(f"\n   Next step → connect Gmail:")
     print(f"   https://olink-dispatch-api-nrbngyuukq-ue.a.run.app/gmail/auth?carrier_id={carrier.id}")
 

@@ -21,6 +21,8 @@ dependencies = [
     "httpx>=0.27.0",
     "structlog>=24.1.0",
     "python-multipart>=0.0.9",
+    "python-jose[cryptography]>=3.3.0",
+    "bcrypt>=4.0.0",
     # Note: supabase Python SDK is NOT needed in the backend.
     # The API talks to Supabase Postgres via SQLAlchemy + asyncpg directly.
     # Use the supabase-js client in operator-dashboard and driver-app instead.
