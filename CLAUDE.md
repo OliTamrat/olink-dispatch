@@ -58,7 +58,23 @@ infra/                 Cloud Run, Pub/Sub, Neon setup
 
 ## Current phase
 
-**Week 1 — Foundation.** Scaffold repo, set up Neon, run initial migration, get Gmail OAuth + Pub/Sub webhook receiving messages. No agent logic yet.
+**Week 3 — Operator dashboard + notifications + auth.**
+
+Weeks 1 & 2 completed 2026-05-19:
+- Full multi-agent pipeline live on Cloud Run (Classifier → InfoAgent → ReplyComposer)
+- Gmail OAuth + Pub/Sub watch processing real emails end-to-end
+- Approval queue API (approve/edit/reject) functional
+- Seed script for carrier onboarding (`scripts/seed_dev.py`)
+- Get It Trucking LLC live as test tenant (`carrier_id: 97030f59-28a0-409a-b5a2-d7e1c0ef426e`)
+- Auto-reply verified working on real broker emails
+
+**Week 3 targets:**
+1. JWT auth for operator API (replace `carrier_id` query param)
+2. Operator dashboard UI (Next.js) — inbox + approval queue views
+3. SendGrid/SMTP for operator email notifications on new approval queue items
+4. Driver PWA scaffold (Expo) — check-in, load status, SMS fallback
+5. LoadAgent — lane + date availability check against ELD data
+6. Onboard Nehim Trucking as second tenant
 
 ## What to ask before starting work
 
