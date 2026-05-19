@@ -220,7 +220,7 @@ def _send_reply(carrier: Carrier, thread: EmailThread, reply_body: str) -> None:
     )
     provider.send_reply(  # type: ignore[attr-defined]
         thread_id=thread.provider_thread_id,
-        to_addr=thread.broker_email or "",
+        to=thread.broker_email or "",
         subject=f"Re: {thread.subject or ''}",
         body=reply_body,
     )

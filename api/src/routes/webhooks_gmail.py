@@ -192,7 +192,7 @@ async def _handle_auto_reply(
     try:
         sent_message_id = provider.send_reply(  # type: ignore[attr-defined]
             thread_id=thread_row.provider_thread_id,
-            to_addr=thread_row.broker_email or "",
+            to=thread_row.broker_email or "",
             subject=f"Re: {subject}",
             body=reply_body,
         )
