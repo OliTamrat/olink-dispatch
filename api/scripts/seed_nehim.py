@@ -1,82 +1,116 @@
-"""Seed script — creates Nehim Trucking carrier + placeholder drivers and truck.
+"""Seed script -- creates Nehim Trucking carrier + confirmed drivers and trucks.
 
-Run after `alembic upgrade head`:
-    cd api
-    uv run python scripts/seed_nehim.py
+Run from api/ directory:
+    .venv\\Scripts\\python.exe scripts\\seed_nehim.py
 
-Fill in real values from Nehim before running against production.
-See HANDOVER.md §11 for the full list of data to collect.
+Data sources:
+  - RateConfirmation.pdf, Load_Confirmation_86678.pdf (2026-05-20)
+  - NEHM.pdf Excel template (pay structure, driver list)
+  - NFI check-call email (load 3162467, 2026-05-20)
 """
 
-import asyncio
 import os
 import sys
+import uuid
+from urllib.parse import unquote
+
+import psycopg2
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from src.config import settings
-from src.db.models import Carrier, Driver, Truck
+def get_db_url() -> str:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
+    url = os.environ.get("DATABASE_DIRECT_URL") or os.environ.get("DATABASE_URL", "")
+    return url
 
 
-async def seed() -> None:
-    engine = create_async_engine(settings.async_database_url)
-    Session = async_sessionmaker(engine, expire_on_commit=False)
+def seed() -> None:
+    db_url = get_db_url()
+    conn = psycopg2.connect(db_url, connect_timeout=15)
+    conn.autocommit = False
+    cur = conn.cursor()
 
-    async with Session() as db:
-        # Idempotent: skip if carrier already exists
-        result = await db.execute(select(Carrier).where(Carrier.name == "Nehim Trucking"))
-        if result.scalar_one_or_none() is not None:
-            print("Nehim Trucking already seeded — skipping.")
-            return
+    # Idempotent check
+    cur.execute("SELECT id FROM carriers WHERE name = %s", ("Nehim Trucking",))
+    if cur.fetchone():
+        print("Nehim Trucking already seeded -- skipping.")
+        conn.close()
+        return
 
-        carrier = Carrier(
-            name="Nehim Trucking",
-            # --- Fill these in from Nehim ---
-            mc_number="MC-XXXXXX",       # TODO: get from Nehim
-            dot_number="XXXXXXX",        # TODO: get from Nehim
-            ein="XX-XXXXXXX",            # TODO: get from Nehim
-            address="[Address]",         # TODO: get from Nehim
-            contact_email="nehim@example.com",   # TODO: get from Nehim
-            contact_phone="+1XXXXXXXXXX",        # TODO: get from Nehim
-            insurance_cert_url=None,     # TODO: upload to GCS, paste URL here
-            w9_url=None,                 # TODO: upload to GCS, paste URL here
-            gmail_address=None,          # TODO: get dispatch inbox from Nehim
-        )
-        db.add(carrier)
-        await db.flush()
+    carrier_id = str(uuid.uuid4())
+    cur.execute("""
+        INSERT INTO carriers
+            (id, name, mc_number, dot_number, address, contact_email, contact_phone,
+             email_address, email_provider, isolation_tier, subscription_tier, country)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+    """, (
+        carrier_id,
+        "Nehim Trucking",
+        "MC-1219813",
+        "3596118",
+        "12215 Braxfield Ct #6, Rockville, MD 20852",
+        "nehmtrucking@gmail.com",
+        "+12029458518",
+        "nehmtrucking@gmail.com",
+        "gmail",
+        "starter",
+        "starter",
+        "US",
+    ))
 
-        # Placeholder driver — replace with real data from Nehim (HANDOVER.md §11 Q2)
-        driver = Driver(
-            carrier_id=carrier.id,
-            full_name="[Driver Name]",       # TODO
-            phone="+1XXXXXXXXXX",            # TODO
-            email=None,
-            cdl_number=None,                 # TODO
-            cdl_state=None,                  # TODO
-            status="available",
-        )
-        db.add(driver)
-        await db.flush()
+    # Driver 1 -- Mesfin Tebbeno
+    mesfin_id = str(uuid.uuid4())
+    cur.execute("""
+        INSERT INTO drivers
+            (id, carrier_id, full_name, phone, email, eld_provider, status)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+    """, (mesfin_id, carrier_id, "Mesfin Tebbeno",
+          "+17173303104", "mesfin.tebbeno@yahoo.com", "other", "available"))
 
-        # Placeholder truck — replace with real data from Nehim
-        truck = Truck(
-            carrier_id=carrier.id,
-            unit_number="TRUCK-01",          # TODO
-            trailer_tag="[Trailer Tag]",     # TODO — brokers ask for this
-            trailer_type="dry_van",          # TODO: confirm with Nehim
-            current_driver_id=driver.id,
-        )
-        db.add(truck)
+    truck_180_id = str(uuid.uuid4())
+    cur.execute("""
+        INSERT INTO trucks
+            (id, carrier_id, unit_number, trailer_tag, trailer_type,
+             eld_provider, current_driver_id)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+    """, (truck_180_id, carrier_id, "180", "2345", "dry_van", "other", mesfin_id))
 
-        await db.commit()
-        print(f"Seeded Nehim Trucking (carrier.id={carrier.id})")
-        print("  WARNING: All TODO fields must be filled in before going live.")
+    # Driver 2 -- Ayu (owner / also drives truck 1616)
+    ayu_id = str(uuid.uuid4())
+    cur.execute("""
+        INSERT INTO drivers
+            (id, carrier_id, full_name, phone, eld_provider, status)
+        VALUES (%s, %s, %s, %s, %s, %s)
+    """, (ayu_id, carrier_id, "Ayu", "+12029458518", "other", "available"))
 
-    await engine.dispose()
+    truck_1616_id = str(uuid.uuid4())
+    cur.execute("""
+        INSERT INTO trucks
+            (id, carrier_id, unit_number, trailer_tag, trailer_type,
+             eld_provider, current_driver_id)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+    """, (truck_1616_id, carrier_id, "1616", "0237", "dry_van", "other", ayu_id))
+
+    # Driver 3 -- Sisay Beyene (payroll, phone TBD)
+    sisay_id = str(uuid.uuid4())
+    cur.execute("""
+        INSERT INTO drivers
+            (id, carrier_id, full_name, phone, eld_provider, status)
+        VALUES (%s, %s, %s, %s, %s, %s)
+    """, (sisay_id, carrier_id, "Sisay Beyene", "+10000000000", "other", "available"))
+
+    conn.commit()
+    print("Seeded Nehim Trucking (carrier.id=" + carrier_id + ")")
+    print("  Drivers: Mesfin Tebbeno (" + mesfin_id + ")")
+    print("           Ayu            (" + ayu_id + ")")
+    print("           Sisay Beyene   (" + sisay_id + ")")
+    print("  Trucks:  unit 180  (" + truck_180_id + ")")
+    print("           unit 1616 (" + truck_1616_id + ")")
+    print("  WARNING: EIN, CDL numbers, Sisay phone, Ayu full name still needed.")
+    conn.close()
 
 
 if __name__ == "__main__":
-    asyncio.run(seed())
+    seed()

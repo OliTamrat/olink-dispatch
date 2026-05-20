@@ -3,6 +3,7 @@ from typing import AsyncGenerator
 
 import structlog
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from src.routes import auth_api, driver_api, gmail_oauth, gmail_watch, operator_api, webhooks_gmail, webhooks_twilio
 
@@ -21,6 +22,19 @@ app = FastAPI(
     version="0.1.0",
     description="Multi-agent dispatch assistant for small US trucking fleets.",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "https://*.vercel.app",
+        "https://olink-dispatch.vercel.app",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(auth_api.router, prefix="/auth", tags=["auth"])

@@ -31,7 +31,7 @@ from src.agents.info_agent import (
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import CurrentUser
 from src.config import settings
-from src.db.models import ApprovalQueue, AuditLog, Carrier, EmailMessage, EmailThread
+from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, EmailMessage, EmailThread
 from src.db.session import get_db
 from src.integrations.email.factory import get_email_provider
 
@@ -117,6 +117,39 @@ async def list_inbox(
             "created_at": t.created_at.isoformat() if t.created_at else None,
         }
         for t in threads
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Drivers — list
+# ---------------------------------------------------------------------------
+
+
+@router.get("/drivers")
+async def list_drivers(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Return all drivers for a carrier, ordered by name."""
+    _, carrier_uuid = current
+
+    result = await db.execute(
+        select(Driver)
+        .where(Driver.carrier_id == carrier_uuid)
+        .order_by(Driver.full_name)
+    )
+    drivers = result.scalars().all()
+
+    return [
+        {
+            "id": str(d.id),
+            "full_name": d.full_name,
+            "phone": d.phone,
+            "email": d.email,
+            "status": d.status,
+            "eld_provider": d.eld_provider,
+        }
+        for d in drivers
     ]
 
 

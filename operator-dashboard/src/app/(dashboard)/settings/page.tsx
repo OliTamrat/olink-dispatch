@@ -1,0 +1,415 @@
+'use client'
+
+import { Bell, Lock, Users, Zap, Globe, Check, User, Shield, Plus, Phone, Mail, Truck, Eye, EyeOff, X } from 'lucide-react'
+import { useState } from 'react'
+import { cn } from '@/lib/utils'
+
+type Tab = 'account' | 'notifications' | 'ai' | 'carrier'
+
+const TABS: { key: Tab; label: string; icon: React.ElementType }[] = [
+  { key: 'account',       label: 'Account',       icon: User   },
+  { key: 'notifications', label: 'Notifications',  icon: Bell   },
+  { key: 'ai',            label: 'AI Pipeline',    icon: Zap    },
+  { key: 'carrier',       label: 'Carrier',        icon: Globe  },
+]
+
+function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={onToggle}
+      className={cn(
+        'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none',
+        on ? 'bg-cyan' : 'bg-border'
+      )}>
+      <span className={cn(
+        'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200',
+        on ? 'translate-x-5' : 'translate-x-0'
+      )} />
+    </button>
+  )
+}
+
+function Card({ title, subtitle, children, action }: {
+  title: string; subtitle?: string; children: React.ReactNode; action?: React.ReactNode
+}) {
+  return (
+    <div className="rounded-lg border border-border bg-card shadow-sm">
+      <div className="border-b border-border px-6 py-4 flex items-center justify-between">
+        <div>
+          <h2 className="text-[15px] font-semibold text-t-primary">{title}</h2>
+          {subtitle && <p className="text-xs text-t-subtle mt-0.5">{subtitle}</p>}
+        </div>
+        {action}
+      </div>
+      <div>{children}</div>
+    </div>
+  )
+}
+
+function Field({ label, value, onChange, type = 'text', placeholder, disabled, note }: {
+  label: string; value: string; onChange?: (v: string) => void
+  type?: string; placeholder?: string; disabled?: boolean; note?: string
+}) {
+  const [showPwd, setShowPwd] = useState(false)
+  const inputType = type === 'password' ? (showPwd ? 'text' : 'password') : type
+  return (
+    <div>
+      <label className="block text-xs font-medium text-t-muted mb-1.5">{label}</label>
+      <div className="relative">
+        <input
+          type={inputType}
+          value={value}
+          onChange={e => onChange?.(e.target.value)}
+          placeholder={placeholder}
+          disabled={disabled}
+          className={cn(
+            'w-full rounded-md border border-border bg-surface px-3 py-2 text-[13px] text-t-primary placeholder-t-subtle',
+            'focus:border-cyan focus:outline-none transition-colors',
+            disabled && 'opacity-50 cursor-not-allowed bg-raised',
+            type === 'password' && 'pr-10'
+          )}
+        />
+        {type === 'password' && (
+          <button type="button" onClick={() => setShowPwd(v => !v)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-t-subtle hover:text-t-primary transition-colors">
+            {showPwd ? <EyeOff size={14} /> : <Eye size={14} />}
+          </button>
+        )}
+      </div>
+      {note && <p className="text-xs text-t-subtle mt-1">{note}</p>}
+    </div>
+  )
+}
+
+const INITIAL_TEAM = [
+  { id: '1', name: 'Mesfin Tebbeno', role: 'driver',   phone: '+1 (717) 330-3104', status: 'available' },
+  { id: '2', name: 'Sisay Beyene',   role: 'driver',   phone: '+1 (202) 345-1588', status: 'available' },
+  { id: '3', name: 'Getu Michael',   role: 'driver',   phone: '+1 (301) 258-9700', status: 'available' },
+  { id: '4', name: 'Ayele Kassaye',  role: 'operator', phone: '+1 (202) 945-8518', status: 'active'    },
+]
+
+const STATUS_COLOR: Record<string, string> = {
+  'on-load':   '#3B82F6',
+  'available': '#10B981',
+  'idle':      '#F59E0B',
+  'active':    '#8B5CF6',
+}
+
+export default function SettingsPage() {
+  const [tab, setTab]         = useState<Tab>('account')
+  const [notifs, setNotifs]   = useState({ email: true, approvals: true, idleAlert: false, dailyDigest: true })
+  const [autoReply, setAutoReply] = useState(true)
+
+  // Account form
+  const [name,  setName]  = useState('Ayele Kassaye')
+  const [phone, setPhone] = useState('+1 (202) 945-8518')
+  const [showPwdForm, setShowPwdForm] = useState(false)
+  const [curPwd, setCurPwd] = useState('')
+  const [newPwd, setNewPwd] = useState('')
+  const [cfmPwd, setCfmPwd] = useState('')
+
+  // Team
+  const [team, setTeam]           = useState(INITIAL_TEAM)
+  const [showAddMember, setShowAddMember] = useState(false)
+  const [newName,  setNewName]  = useState('')
+  const [newRole,  setNewRole]  = useState<'driver' | 'operator'>('driver')
+  const [newPhone, setNewPhone] = useState('')
+
+  // Carrier form
+  const [carrierName, setCarrierName] = useState('Nehim Trucking')
+  const [dotNumber,   setDotNumber]   = useState('3596118')
+  const [mcNumber,    setMcNumber]    = useState('MC-1219813')
+
+  function addMember() {
+    if (!newName.trim()) return
+    setTeam(t => [...t, {
+      id: String(Date.now()), name: newName.trim(), role: newRole,
+      phone: newPhone.trim() || '—', status: newRole === 'driver' ? 'available' : 'active',
+    }])
+    setNewName(''); setNewPhone(''); setShowAddMember(false)
+  }
+
+  return (
+    <div className="h-[calc(100vh-48px)] overflow-y-auto bg-bg">
+      {/* Page header */}
+      <div className="border-b border-border bg-surface px-6 py-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-cyan/10 flex items-center justify-center shrink-0">
+            <Shield size={16} className="text-cyan" />
+          </div>
+          <div>
+            <h1 className="text-[16px] font-semibold text-t-primary">Settings</h1>
+            <p className="text-xs text-t-subtle mt-0.5">Manage your account, notifications, and AI preferences</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-5xl mx-auto px-6 py-6">
+        <div className="flex gap-6">
+          {/* Left tab nav */}
+          <nav className="w-44 shrink-0">
+            <div className="flex flex-col gap-0.5">
+              {TABS.map(t => {
+                const Icon = t.icon
+                return (
+                  <button key={t.key} type="button" onClick={() => setTab(t.key)}
+                    className={cn(
+                      'flex items-center gap-2.5 px-3 py-2 rounded-md text-[13px] font-medium transition-colors text-left',
+                      tab === t.key ? 'bg-cyan/10 text-cyan' : 'text-t-muted hover:bg-raised hover:text-t-primary'
+                    )}>
+                    <Icon size={14} />
+                    {t.label}
+                  </button>
+                )
+              })}
+            </div>
+          </nav>
+
+          {/* Content */}
+          <div className="flex-1 min-w-0 space-y-4">
+
+            {/* ── Account ── */}
+            {tab === 'account' && (<>
+              {/* Profile card */}
+              <Card title="Profile" subtitle="Update your name and contact details">
+                <div className="px-6 py-5 space-y-4">
+                  <div className="flex items-center gap-4 pb-2">
+                    <div className="w-12 h-12 rounded-full bg-cyan/20 border-2 border-cyan/30 flex items-center justify-center text-[15px] font-bold text-cyan shrink-0">
+                      {name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                    </div>
+                    <div>
+                      <p className="text-[14px] font-semibold text-t-primary">{name}</p>
+                      <p className="text-xs text-t-subtle">nehmtrucking@gmail.com</p>
+                    </div>
+                  </div>
+                  <Field label="Full name"    value={name}  onChange={setName}  placeholder="Your name" />
+                  <Field label="Email"        value="nehmtrucking@gmail.com" disabled note="Contact support to change your email" />
+                  <Field label="Phone number" value={phone} onChange={setPhone} placeholder="+1 (555) ..." />
+                  <div className="pt-1">
+                    <button className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
+                      Save changes
+                    </button>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Password card */}
+              <Card title="Password" subtitle="Change your login password">
+                <div className="px-6 py-5">
+                  {!showPwdForm ? (
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-raised border border-border flex items-center justify-center">
+                          <Lock size={14} className="text-t-subtle" />
+                        </div>
+                        <div>
+                          <p className="text-[13px] font-medium text-t-primary">Password</p>
+                          <p className="text-xs text-t-subtle mt-0.5">Last changed 30 days ago</p>
+                        </div>
+                      </div>
+                      <button onClick={() => setShowPwdForm(true)}
+                        className="text-xs font-medium text-cyan border border-cyan/30 hover:bg-cyan/10 rounded-md px-3 py-1.5 transition-colors">
+                        Change
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <Field label="Current password"     value={curPwd} onChange={setCurPwd} type="password" />
+                      <Field label="New password"         value={newPwd} onChange={setNewPwd} type="password" placeholder="At least 8 characters" />
+                      <Field label="Confirm new password" value={cfmPwd} onChange={setCfmPwd} type="password" />
+                      <div className="flex gap-2 pt-1">
+                        <button className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
+                          Update password
+                        </button>
+                        <button onClick={() => { setShowPwdForm(false); setCurPwd(''); setNewPwd(''); setCfmPwd('') }}
+                          className="px-4 py-2 border border-border text-t-muted text-[13px] rounded-md hover:bg-raised transition-colors">
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </Card>
+
+              {/* Team members card */}
+              <Card
+                title="Team members"
+                subtitle={`${team.filter(m => m.role === 'operator').length} operators · ${team.filter(m => m.role === 'driver').length} drivers`}
+                action={
+                  <button onClick={() => setShowAddMember(v => !v)}
+                    className="flex items-center gap-1.5 text-xs font-semibold text-black bg-cyan hover:opacity-90 transition-opacity rounded-md px-3 py-1.5">
+                    <Plus size={12} /> Add member
+                  </button>
+                }
+              >
+                {/* Add member form */}
+                {showAddMember && (
+                  <div className="px-6 py-4 bg-raised border-b border-border space-y-3">
+                    <p className="text-[12px] font-semibold text-t-primary">New team member</p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field label="Full name" value={newName} onChange={setNewName} placeholder="Name" />
+                      <Field label="Phone" value={newPhone} onChange={setNewPhone} placeholder="+1 (555) ..." />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-t-muted mb-1.5">Role</label>
+                      <div className="flex gap-2">
+                        {(['driver', 'operator'] as const).map(r => (
+                          <button key={r} type="button" onClick={() => setNewRole(r)}
+                            className={cn(
+                              'px-3 py-1.5 rounded-md text-xs font-medium border transition-colors capitalize',
+                              newRole === r ? 'bg-cyan/10 border-cyan/40 text-cyan' : 'border-border text-t-muted hover:bg-raised'
+                            )}>
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={addMember}
+                        className="px-4 py-1.5 bg-cyan text-black text-xs font-semibold rounded-md hover:opacity-90 transition-opacity">
+                        Add
+                      </button>
+                      <button onClick={() => setShowAddMember(false)}
+                        className="px-4 py-1.5 border border-border text-t-muted text-xs rounded-md hover:bg-raised transition-colors">
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Member list */}
+                <div className="divide-y divide-border/50">
+                  {team.map(m => (
+                    <div key={m.id} className="flex items-center gap-3 px-6 py-3 hover:bg-raised transition-colors group">
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
+                        style={{ background: `${STATUS_COLOR[m.status]}18`, color: STATUS_COLOR[m.status], border: `1.5px solid ${STATUS_COLOR[m.status]}40` }}>
+                        {m.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[13px] font-medium text-t-primary truncate">{m.name}</p>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[10px] font-semibold uppercase tracking-wide"
+                            style={{ color: STATUS_COLOR[m.status] }}>
+                            {m.role}
+                          </span>
+                          <span className="text-[10px] text-t-subtle">·</span>
+                          <span className="text-[11px] text-t-subtle">{m.phone}</span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded shrink-0"
+                        style={{ color: STATUS_COLOR[m.status], background: `${STATUS_COLOR[m.status]}18` }}>
+                        {m.status.replace('-', ' ')}
+                      </span>
+                      <button onClick={() => setTeam(t => t.filter(x => x.id !== m.id))}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity text-t-subtle hover:text-critical ml-2 shrink-0">
+                        <X size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </>)}
+
+            {/* ── Notifications ── */}
+            {tab === 'notifications' && (
+              <Card title="Notifications" subtitle="Choose what alerts you receive">
+                <div className="divide-y divide-border/50">
+                  {([
+                    { key: 'approvals',   label: 'Approval queue alerts',  sub: 'Notify when an AI draft needs your review before sending' },
+                    { key: 'email',       label: 'New email notifications', sub: 'Alert when new broker threads arrive in the inbox' },
+                    { key: 'idleAlert',   label: 'Driver idle alerts',      sub: 'Warn when a driver has not sent a GPS ping in over 1 hour' },
+                    { key: 'dailyDigest', label: 'Daily digest',            sub: 'Morning summary email at 7 AM with loads, drivers, and stats' },
+                  ] as { key: keyof typeof notifs; label: string; sub: string }[]).map(n => (
+                    <div key={n.key} className="flex items-start justify-between gap-4 px-6 py-4">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[13px] font-medium text-t-primary">{n.label}</p>
+                        <p className="text-xs text-t-subtle mt-0.5 leading-relaxed">{n.sub}</p>
+                      </div>
+                      <Toggle on={notifs[n.key]} onToggle={() => setNotifs(v => ({ ...v, [n.key]: !v[n.key] }))} />
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
+
+            {/* ── AI Pipeline ── */}
+            {tab === 'ai' && (
+              <Card title="AI Pipeline" subtitle="Control what the AI handles automatically">
+                <div className="divide-y divide-border/50">
+                  <div className="flex items-start justify-between gap-4 px-6 py-4">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-cyan/10 border border-cyan/20 flex items-center justify-center shrink-0">
+                        <Zap size={14} className="text-cyan" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-medium text-t-primary">Auto-reply for info requests</p>
+                        <p className="text-xs text-t-subtle mt-0.5">AI sends replies without approval for check-calls, info requests, and doc requests</p>
+                      </div>
+                    </div>
+                    <Toggle on={autoReply} onToggle={() => setAutoReply(v => !v)} />
+                  </div>
+
+                  <div className="px-6 py-4">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-8 h-8 rounded-lg bg-raised border border-border flex items-center justify-center shrink-0">
+                        <Check size={14} className="text-t-subtle" />
+                      </div>
+                      <div>
+                        <p className="text-[13px] font-medium text-t-primary">Auto-reply allowlist</p>
+                        <p className="text-xs text-t-subtle mt-0.5">Intents that can be auto-sent without manual review</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2 pl-11">
+                      {[
+                        { label: 'Info Request', on: true },
+                        { label: 'Check Call',   on: true },
+                        { label: 'Doc Request',  on: true },
+                        { label: 'Load Offer',   on: false },
+                        { label: 'Rate Confirm', on: false },
+                      ].map(i => (
+                        <span key={i.label} className={cn(
+                          'text-xs px-2.5 py-1 rounded-full border font-medium',
+                          i.on ? 'bg-available/10 border-available/30 text-available' : 'bg-raised border-border text-t-subtle'
+                        )}>
+                          {i.on ? '✓ ' : ''}{i.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 px-6 py-4">
+                    <div className="w-8 h-8 rounded-lg bg-ai/10 border border-ai/20 flex items-center justify-center shrink-0">
+                      <Globe size={14} className="text-ai" />
+                    </div>
+                    <div>
+                      <p className="text-[13px] font-medium text-t-primary">AI model</p>
+                      <p className="text-xs text-t-subtle mt-0.5">Gemini 2.5 Flash · Classifier + ReplyAgent</p>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            )}
+
+            {/* ── Carrier ── */}
+            {tab === 'carrier' && (
+              <Card title="Carrier details" subtitle="Your DOT and MC registration information">
+                <div className="px-6 py-5 space-y-4">
+                  <Field label="Carrier / Company name" value={carrierName} onChange={setCarrierName} />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field label="DOT number" value={dotNumber} onChange={setDotNumber} />
+                    <Field label="MC number"  value={mcNumber}  onChange={setMcNumber}  />
+                  </div>
+                  <div className="pt-1">
+                    <button className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
+                      Save changes
+                    </button>
+                  </div>
+                </div>
+              </Card>
+            )}
+
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

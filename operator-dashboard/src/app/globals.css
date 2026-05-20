@@ -1,0 +1,96 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Theme tokens ─────────────────────────────────────────── */
+:root {
+  /* Light */
+  --bg:        248 250 252;
+  --surface:   255 255 255;
+  --raised:    241 245 249;
+  --card:      255 255 255;
+  --border:    203 213 225;
+  --subtle:    100 116 139;
+  --t-primary: 15 23 42;
+  --t-muted:   30 41 59;
+  --t-subtle:  51 65 85;
+}
+
+.dark {
+  /* Dark */
+  --bg:        0 0 0;
+  --surface:   9 9 11;
+  --raised:    17 17 19;
+  --card:      24 24 27;
+  --border:    39 39 42;
+  --subtle:    63 63 70;
+  --t-primary: 250 250 250;
+  --t-muted:   212 212 216;
+  --t-subtle:  161 161 170;
+}
+
+* { box-sizing: border-box; }
+
+html { font-family: 'Inter', system-ui, sans-serif; }
+
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--t-primary));
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgb(var(--border)); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--subtle)); }
+
+/* Leaflet */
+.leaflet-container { background: #000 !important; font-family: 'Inter', sans-serif !important; }
+.leaflet-control-attribution { font-size: 10px !important; opacity: 0.35 !important; background: transparent !important; }
+.leaflet-popup-content-wrapper {
+  background: #18181b !important;
+  border: 1px solid #27272a !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 40px rgba(0,0,0,.8) !important;
+  color: #fafafa !important;
+  padding: 0 !important;
+}
+.leaflet-popup-content { margin: 0 !important; }
+.leaflet-popup-tip-container { display: none; }
+.leaflet-popup-close-button { color: #52525b !important; top: 8px !important; right: 8px !important; font-size: 18px !important; }
+
+/* Driver pin pulse */
+@keyframes driverPulse {
+  0%   { transform: scale(1);   opacity: 0.5; }
+  70%  { transform: scale(2.4); opacity: 0; }
+  100% { transform: scale(1);   opacity: 0; }
+}
+
+/* Skeleton loading */
+@keyframes shimmer {
+  0%   { background-position: -600px 0; }
+  100% { background-position: 600px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg,
+    rgb(var(--card)) 25%,
+    rgb(var(--border)) 50%,
+    rgb(var(--card)) 75%);
+  background-size: 1200px 100%;
+  animation: shimmer 1.6s infinite linear;
+  border-radius: 4px;
+}
+
+/* AI pulse dot */
+@keyframes aiPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(139,92,246,0.4); }
+  50%       { box-shadow: 0 0 0 6px rgba(139,92,246,0); }
+}
+.ai-dot { animation: aiPulse 2s infinite; }
+
+/* Hover row actions */
+.data-row .row-actions { opacity: 0; transition: opacity 0.15s; }
+.data-row:hover .row-actions { opacity: 1; }
+.data-row:hover { background: rgb(var(--raised)); }

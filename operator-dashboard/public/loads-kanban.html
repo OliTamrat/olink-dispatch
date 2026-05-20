@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Olink Dispatch - Loads Kanban</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "primary-fixed-dim": "#b8c4ff",
+                      "surface-container-high": "#222a3d",
+                      "status-at-point": "#8B5CF6",
+                      "on-error": "#690005",
+                      "status-idle": "#F59E0B",
+                      "primary": "#b8c4ff",
+                      "on-secondary-fixed": "#001f26",
+                      "background": "#0b1326",
+                      "inverse-on-surface": "#283044",
+                      "on-surface": "#dae2fd",
+                      "error-container": "#93000a",
+                      "inverse-primary": "#3755c3",
+                      "tertiary-fixed-dim": "#ffb59a",
+                      "on-primary": "#002584",
+                      "inverse-surface": "#dae2fd",
+                      "surface-border": "#1E293B",
+                      "on-secondary-fixed-variant": "#004e5c",
+                      "outline-variant": "#444653",
+                      "surface-variant": "#2d3449",
+                      "secondary-fixed": "#acedff",
+                      "on-background": "#dae2fd",
+                      "on-primary-fixed": "#001453",
+                      "status-on-load": "#3B82F6",
+                      "status-available": "#10B981",
+                      "surface-container-highest": "#2d3449",
+                      "surface": "#0b1326",
+                      "status-critical": "#EF4444",
+                      "secondary-fixed-dim": "#4cd7f6",
+                      "outline": "#8e909f",
+                      "on-tertiary": "#5a1b00",
+                      "on-surface-variant": "#c4c5d5",
+                      "primary-fixed": "#dde1ff",
+                      "on-tertiary-fixed-variant": "#802a00",
+                      "surface-dark": "#020617",
+                      "on-tertiary-container": "#ffa583",
+                      "surface-bright": "#31394d",
+                      "on-primary-fixed-variant": "#173bab",
+                      "on-error-container": "#ffdad6",
+                      "surface-container-lowest": "#060e20",
+                      "tertiary": "#ffb59a",
+                      "on-primary-container": "#a8b8ff",
+                      "on-tertiary-fixed": "#380d00",
+                      "surface-container": "#171f33",
+                      "on-secondary": "#003640",
+                      "error": "#ffb4ab",
+                      "secondary": "#4cd7f6",
+                      "tertiary-container": "#872d00",
+                      "tertiary-fixed": "#ffdbce",
+                      "surface-tint": "#b8c4ff",
+                      "primary-container": "#1e40af",
+                      "surface-dim": "#0b1326",
+                      "surface-container-low": "#131b2e",
+                      "on-secondary-container": "#00424e",
+                      "secondary-container": "#03b5d3"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "margin-desktop": "32px",
+                      "unit": "8px",
+                      "gutter": "16px",
+                      "margin-mobile": "16px",
+                      "table-row-height": "40px"
+              },
+              "fontFamily": {
+                      "body-base": ["Inter"],
+                      "data-mono": ["JetBrains Mono"],
+                      "label-caps": ["Inter"],
+                      "headline-xl": ["Inter"],
+                      "body-sm": ["Inter"],
+                      "headline-md": ["Inter"]
+              },
+              "fontSize": {
+                      "body-base": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                      "data-mono": ["13px", {"lineHeight": "16px", "fontWeight": "500"}],
+                      "label-caps": ["11px", {"lineHeight": "12px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                      "headline-xl": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                      "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                      "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+              }
+            }
+          }
+        }
+    </script>
+<style>
+        /* Custom Scrollbar for Kanban Columns */
+        .kanban-scroll::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        .kanban-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .kanban-scroll::-webkit-scrollbar-thumb {
+            background: #2d3449; /* surface-variant */
+            border-radius: 4px;
+        }
+        .kanban-scroll::-webkit-scrollbar-thumb:hover {
+            background: #444653; /* outline-variant */
+        }
+    </style>
+</head>
+<body class="bg-surface-dark text-on-surface h-screen overflow-hidden flex antialiased font-body-base">
+<!-- SideNavBar -->
+<nav class="h-screen w-64 fixed left-0 top-0 border-r border-surface-border dark:border-surface-border bg-surface-container-lowest dark:bg-surface-container-lowest flex flex-col py-margin-desktop z-50">
+<!-- Header -->
+<div class="px-6 mb-8 flex items-center gap-3">
+<div class="w-8 h-8 bg-primary rounded flex items-center justify-center text-on-primary font-bold">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">local_shipping</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim">Olink Dispatch</h1>
+<p class="font-label-caps text-label-caps text-outline uppercase tracking-wider">Carrier Ops</p>
+</div>
+</div>
+<!-- Main Nav -->
+<div class="flex-1 px-4 space-y-1">
+<!-- Inbox (Inactive) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors rounded-lg cursor-pointer active:scale-95 duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-on-surface transition-colors" data-icon="inbox">inbox</span>
+<span class="font-body-base text-body-base font-medium group-hover:text-on-surface transition-colors">Inbox</span>
+</a>
+<!-- Approvals (Inactive) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors rounded-lg cursor-pointer active:scale-95 duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-on-surface transition-colors" data-icon="verified">verified</span>
+<span class="font-body-base text-body-base font-medium group-hover:text-on-surface transition-colors">Approvals</span>
+</a>
+<!-- Loads (ACTIVE) -->
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container dark:bg-primary-container text-on-primary-container dark:text-on-primary-container rounded-lg border-r-4 border-primary dark:border-primary-fixed-dim cursor-pointer active:scale-95 duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="local_shipping" style="font-variation-settings: 'FILL' 1;">local_shipping</span>
+<span class="font-body-base text-body-base font-semibold">Loads</span>
+</a>
+<!-- Drivers (Inactive) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors rounded-lg cursor-pointer active:scale-95 duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-on-surface transition-colors" data-icon="person">person</span>
+<span class="font-body-base text-body-base font-medium group-hover:text-on-surface transition-colors">Drivers</span>
+</a>
+<!-- Fleet Map (Inactive) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors rounded-lg cursor-pointer active:scale-95 duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-on-surface transition-colors" data-icon="map">map</span>
+<span class="font-body-base text-body-base font-medium group-hover:text-on-surface transition-colors">Fleet Map</span>
+</a>
+<!-- Analytics (Inactive) -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors rounded-lg cursor-pointer active:scale-95 duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-on-surface transition-colors" data-icon="analytics">analytics</span>
+<span class="font-body-base text-body-base font-medium group-hover:text-on-surface transition-colors">Analytics</span>
+</a>
+</div>
+<!-- Footer Nav -->
+<div class="px-4 space-y-1 mt-auto">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors rounded-lg cursor-pointer active:scale-95 duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-on-surface transition-colors" data-icon="settings">settings</span>
+<span class="font-body-base text-body-base font-medium group-hover:text-on-surface transition-colors">Settings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors rounded-lg cursor-pointer active:scale-95 duration-200 group" href="#">
+<span class="material-symbols-outlined group-hover:text-on-surface transition-colors" data-icon="help">help</span>
+<span class="font-body-base text-body-base font-medium group-hover:text-on-surface transition-colors">Support</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="flex-1 ml-64 flex flex-col min-w-0 bg-surface">
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-64 h-16 border-b border-surface-border dark:border-surface-border bg-surface dark:bg-surface flex justify-between items-center px-margin-desktop z-40">
+<!-- Search on Left -->
+<div class="flex items-center w-96 relative">
+<span class="material-symbols-outlined absolute left-3 text-outline" data-icon="search">search</span>
+<input class="w-full bg-surface-container-low border border-surface-border text-on-surface text-sm rounded pl-10 pr-4 py-1.5 focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary transition-all placeholder:text-outline-variant font-body-base" placeholder="Search loads, drivers, brokers (Cmd+K)" type="text"/>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-6">
+<!-- Carrier Switcher Primary Action -->
+<button class="bg-primary-container hover:bg-primary-fixed-dim text-on-primary-container hover:text-on-primary-fixed font-body-base text-sm px-4 py-1.5 rounded flex items-center gap-2 transition-colors border border-transparent shadow-sm">
+<span class="font-semibold">Olink Carrier LLC</span>
+<span class="material-symbols-outlined text-[18px]">swap_vert</span>
+</button>
+<!-- Icon Actions -->
+<div class="flex items-center gap-4 text-on-surface-variant dark:text-on-surface-variant">
+<button class="hover:text-primary dark:hover:text-primary-fixed-dim transition-colors duration-200 ease-in-out relative">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-status-critical rounded-full"></span>
+</button>
+<button class="hover:text-primary dark:hover:text-primary-fixed-dim transition-colors duration-200 ease-in-out">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+</button>
+<button class="hover:text-primary dark:hover:text-primary-fixed-dim transition-colors duration-200 ease-in-out">
+<span class="material-symbols-outlined" data-icon="account_circle" style="font-variation-settings: 'FILL' 1;">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Page Content: Kanban Board -->
+<main class="flex-1 mt-16 flex flex-col overflow-hidden">
+<!-- Board Header (Filters/Toolbar) -->
+<div class="h-14 border-b border-surface-border flex items-center justify-between px-gutter flex-shrink-0 bg-surface-container-lowest">
+<div class="flex items-center gap-4">
+<h2 class="font-headline-md text-headline-md text-on-surface">Active Board</h2>
+<div class="h-4 w-px bg-surface-border"></div>
+<div class="flex items-center gap-2">
+<button class="text-sm font-body-base text-on-surface-variant hover:text-on-surface flex items-center gap-1 bg-surface-container py-1 px-3 rounded border border-surface-border">
+<span class="material-symbols-outlined text-[16px]">filter_list</span>
+                            Filter
+                        </button>
+<button class="text-sm font-body-base text-on-surface-variant hover:text-on-surface flex items-center gap-1 bg-surface-container py-1 px-3 rounded border border-surface-border">
+<span class="material-symbols-outlined text-[16px]">sort</span>
+                            Sort
+                        </button>
+</div>
+</div>
+<div>
+<span class="font-data-mono text-data-mono text-outline">Updated 2m ago</span>
+</div>
+</div>
+<!-- Kanban Scroll Area -->
+<div class="flex-1 overflow-x-auto kanban-scroll p-gutter bg-surface-dark flex items-start gap-4">
+<!-- COLUMN: Offered -->
+<div class="flex flex-col w-[300px] flex-shrink-0 max-h-full bg-surface-container-low rounded-lg border border-surface-border shadow-sm">
+<!-- Column Header -->
+<div class="px-4 py-3 border-b border-surface-border flex justify-between items-center bg-surface-container-lowest rounded-t-lg">
+<div class="flex items-center gap-2">
+<h3 class="font-label-caps text-label-caps text-outline uppercase tracking-wider">Offered</h3>
+<span class="bg-surface-variant text-on-surface-variant text-[10px] px-1.5 py-0.5 rounded font-data-mono">2</span>
+</div>
+<button class="text-outline hover:text-on-surface"><span class="material-symbols-outlined text-[18px]">more_horiz</span></button>
+</div>
+<!-- Column Cards -->
+<div class="flex-1 overflow-y-auto kanban-scroll p-2 space-y-2">
+<!-- Card 1 -->
+<div class="bg-surface border border-surface-border hover:border-outline-variant rounded-md p-3 shadow-sm cursor-pointer transition-colors group">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-caps text-label-caps text-outline uppercase">Coyote Logistics</span>
+<span class="w-2 h-2 rounded-full bg-status-critical shadow-[0_0_8px_rgba(239,68,68,0.5)]" title="High Priority"></span>
+</div>
+<div class="mb-3 flex items-center gap-2 text-on-surface">
+<span class="font-data-mono text-data-mono font-medium">ORD</span>
+<span class="material-symbols-outlined text-[14px] text-outline">arrow_forward</span>
+<span class="font-data-mono text-data-mono font-medium">DFW</span>
+</div>
+<div class="flex justify-between items-end mt-2 pt-2 border-t border-surface-border/50">
+<div class="flex flex-col">
+<span class="font-data-mono text-data-mono text-status-available">$2,450.00</span>
+<span class="text-[10px] text-outline">Van • 42k lbs</span>
+</div>
+<div class="w-6 h-6 rounded-full border border-dashed border-outline-variant flex items-center justify-center bg-surface-container-lowest" title="Unassigned">
+<span class="material-symbols-outlined text-[12px] text-outline-variant">person_add</span>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface border border-surface-border hover:border-outline-variant rounded-md p-3 shadow-sm cursor-pointer transition-colors group">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-caps text-label-caps text-outline uppercase">CH Robinson</span>
+<span class="w-2 h-2 rounded-full bg-status-idle" title="Medium Priority"></span>
+</div>
+<div class="mb-3 flex items-center gap-2 text-on-surface">
+<span class="font-data-mono text-data-mono font-medium">ATL</span>
+<span class="material-symbols-outlined text-[14px] text-outline">arrow_forward</span>
+<span class="font-data-mono text-data-mono font-medium">MIA</span>
+</div>
+<div class="flex justify-between items-end mt-2 pt-2 border-t border-surface-border/50">
+<div class="flex flex-col">
+<span class="font-data-mono text-data-mono text-status-available">$1,100.00</span>
+<span class="text-[10px] text-outline">Reefer • 38k lbs</span>
+</div>
+<div class="w-6 h-6 rounded-full border border-dashed border-outline-variant flex items-center justify-center bg-surface-container-lowest" title="Unassigned">
+<span class="material-symbols-outlined text-[12px] text-outline-variant">person_add</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- COLUMN: Booked -->
+<div class="flex flex-col w-[300px] flex-shrink-0 max-h-full bg-surface-container-low rounded-lg border border-surface-border shadow-sm">
+<div class="px-4 py-3 border-b border-surface-border flex justify-between items-center bg-surface-container-lowest rounded-t-lg">
+<div class="flex items-center gap-2">
+<h3 class="font-label-caps text-label-caps text-outline uppercase tracking-wider">Booked</h3>
+<span class="bg-surface-variant text-on-surface-variant text-[10px] px-1.5 py-0.5 rounded font-data-mono">1</span>
+</div>
+<button class="text-outline hover:text-on-surface"><span class="material-symbols-outlined text-[18px]">more_horiz</span></button>
+</div>
+<div class="flex-1 overflow-y-auto kanban-scroll p-2 space-y-2">
+<!-- Card 3 -->
+<div class="bg-surface border border-surface-border hover:border-outline-variant rounded-md p-3 shadow-sm cursor-pointer transition-colors group">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-caps text-label-caps text-outline uppercase">Landstar</span>
+<span class="w-2 h-2 rounded-full bg-status-available" title="Low Priority"></span>
+</div>
+<div class="mb-3 flex items-center gap-2 text-on-surface">
+<span class="font-data-mono text-data-mono font-medium">LAX</span>
+<span class="material-symbols-outlined text-[14px] text-outline">arrow_forward</span>
+<span class="font-data-mono text-data-mono font-medium">JFK</span>
+</div>
+<div class="flex justify-between items-end mt-2 pt-2 border-t border-surface-border/50">
+<div class="flex flex-col">
+<span class="font-data-mono text-data-mono text-status-available">$4,800.00</span>
+<span class="text-[10px] text-outline">Van • 20k lbs</span>
+</div>
+<img alt="" class="w-6 h-6 rounded-full border border-surface-border object-cover" data-alt="A small, circular headshot portrait of a professional male truck driver looking directly at the camera. The background is a blurred, dark gray gradient. He is wearing a dark blue cap and a casual jacket. The lighting is soft studio lighting emphasizing his face." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtWOA8BE0-Bhx5mihGfIFaTQHxevZ-s2H4MUo3Vqt4WQPs-nTaDsJolyeqVCgES9Ngcs2pq2mWWJweUroNaNAvXK_5tLHsSIMeyDvF0pNCFiLqLB2-xFTkHcEXn8tZc7BwLUFmt1pl4S-UQ_SoMBN7zagxj3gcqK2FpC89ekWAAGyVsfe6GB3Vuj8NszunHC9Bje-OYMl9ZdoRLNcRpcy4ccpb71kgyBup_fOFIH3PPlaxQWma-y4J-wVBdEBTehJxCoIhkZWJDp4L" title="Driver: J. Smith"/>
+</div>
+</div>
+</div>
+</div>
+<!-- COLUMN: Dispatched -->
+<div class="flex flex-col w-[300px] flex-shrink-0 max-h-full bg-surface-container-low rounded-lg border border-surface-border shadow-sm">
+<div class="px-4 py-3 border-b border-surface-border flex justify-between items-center bg-surface-container-lowest rounded-t-lg border-t-2 border-t-primary-fixed-dim">
+<div class="flex items-center gap-2">
+<h3 class="font-label-caps text-label-caps text-primary-fixed-dim uppercase tracking-wider">Dispatched</h3>
+<span class="bg-primary/20 text-primary-fixed-dim text-[10px] px-1.5 py-0.5 rounded font-data-mono">1</span>
+</div>
+<button class="text-outline hover:text-on-surface"><span class="material-symbols-outlined text-[18px]">more_horiz</span></button>
+</div>
+<div class="flex-1 overflow-y-auto kanban-scroll p-2 space-y-2">
+<!-- Card 4 -->
+<div class="bg-surface border border-surface-border hover:border-outline-variant rounded-md p-3 shadow-sm cursor-pointer transition-colors group relative overflow-hidden">
+<!-- Subtle highlight for active state in board -->
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-primary/50"></div>
+<div class="flex justify-between items-start mb-2 pl-2">
+<span class="font-label-caps text-label-caps text-outline uppercase">Echo Global</span>
+<span class="w-2 h-2 rounded-full bg-status-idle" title="Medium Priority"></span>
+</div>
+<div class="mb-3 pl-2 flex items-center gap-2 text-on-surface">
+<span class="font-data-mono text-data-mono font-medium">DEN</span>
+<span class="material-symbols-outlined text-[14px] text-outline">arrow_forward</span>
+<span class="font-data-mono text-data-mono font-medium">SLC</span>
+</div>
+<div class="flex justify-between items-end mt-2 pt-2 border-t border-surface-border/50 pl-2">
+<div class="flex flex-col">
+<span class="font-data-mono text-data-mono text-status-available">$950.00</span>
+<span class="text-[10px] text-outline">Flatbed • 48k lbs</span>
+</div>
+<img alt="" class="w-6 h-6 rounded-full border border-surface-border object-cover" data-alt="A tiny, circular thumbnail headshot of a female truck driver. She has dark hair tied back and is wearing a high-visibility yellow vest over a dark shirt. The lighting is bright outdoor daylight. The background is a completely blurred out truck stop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOpatfAR2sUlP7G7u6M1wtaUJdBTorc6S0IC9IQQNKUOU4wkGCJzXs55rPcwuL5sVdFL-oMM-OBuqjEbCuawrvlxn9YXlXg4b2yfVUc7Lf2PKPcEEJZ1SM2tS80CADzJz5gu-f3ydfeyCk4ymrJcOiPrc-fBFdPrC3MKntHEXeXBcSJNL5MzRAibBG4ptV3XLJI6Y2Aonx0aMxEPjaw_521vTChjAbsSWf9503xCWoU04oydmWFkbtyaVFfejKXsS2-1zWP6W-imNc" title="Driver: M. Garcia"/>
+</div>
+</div>
+</div>
+</div>
+<!-- COLUMN: At Pickup -->
+<div class="flex flex-col w-[300px] flex-shrink-0 max-h-full bg-surface-container-low rounded-lg border border-surface-border shadow-sm opacity-60">
+<div class="px-4 py-3 border-b border-surface-border flex justify-between items-center bg-surface-container-lowest rounded-t-lg border-t-2 border-t-status-idle">
+<div class="flex items-center gap-2">
+<h3 class="font-label-caps text-label-caps text-status-idle uppercase tracking-wider">At Pickup</h3>
+<span class="bg-surface-variant text-on-surface-variant text-[10px] px-1.5 py-0.5 rounded font-data-mono">0</span>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto kanban-scroll p-2 flex items-center justify-center min-h-[100px]">
+<span class="text-sm font-body-base text-outline-variant">No loads at pickup</span>
+</div>
+</div>
+<!-- COLUMN: In Transit -->
+<div class="flex flex-col w-[300px] flex-shrink-0 max-h-full bg-surface-container-low rounded-lg border border-surface-border shadow-sm">
+<div class="px-4 py-3 border-b border-surface-border flex justify-between items-center bg-surface-container-lowest rounded-t-lg border-t-2 border-t-status-on-load">
+<div class="flex items-center gap-2">
+<h3 class="font-label-caps text-label-caps text-status-on-load uppercase tracking-wider">In Transit</h3>
+<span class="bg-status-on-load/20 text-status-on-load text-[10px] px-1.5 py-0.5 rounded font-data-mono">1</span>
+</div>
+<button class="text-outline hover:text-on-surface"><span class="material-symbols-outlined text-[18px]">more_horiz</span></button>
+</div>
+<div class="flex-1 overflow-y-auto kanban-scroll p-2 space-y-2">
+<!-- Card 5 -->
+<div class="bg-surface border border-surface-border hover:border-outline-variant rounded-md p-3 shadow-sm cursor-pointer transition-colors group">
+<div class="flex justify-between items-start mb-2">
+<span class="font-label-caps text-label-caps text-outline uppercase">Coyote Logistics</span>
+<span class="w-2 h-2 rounded-full bg-status-available" title="Low Priority"></span>
+</div>
+<div class="mb-3 flex items-center gap-2 text-on-surface">
+<span class="font-data-mono text-data-mono font-medium">PHX</span>
+<span class="material-symbols-outlined text-[14px] text-outline">arrow_forward</span>
+<span class="font-data-mono text-data-mono font-medium">HOU</span>
+</div>
+<!-- Progress Bar for In Transit -->
+<div class="w-full h-1 bg-surface-container-highest rounded-full mb-3 overflow-hidden">
+<div class="h-full bg-status-on-load w-[65%] rounded-full"></div>
+</div>
+<div class="flex justify-between items-end mt-2 pt-2 border-t border-surface-border/50">
+<div class="flex flex-col">
+<span class="font-data-mono text-data-mono text-status-available">$3,200.00</span>
+<span class="text-[10px] text-outline text-status-on-load">ETA: Tomorrow, 14:00</span>
+</div>
+<img alt="" class="w-6 h-6 rounded-full border border-surface-border object-cover" data-alt="A close-up circular avatar of an older male driver with a thick white beard. He is smiling slightly. He wears a plaid flannel shirt. The lighting is warm and natural, suggesting an afternoon setting. The background is indistinct and dark." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrbvQMsebX8EUuIGXzpEgDn4OlCZB_BBcZn7Vwa0aMcZO49rP53Bk8L4K-Evs-xNaN9w3rrNTixE0v0qsZ-STvmMmbVdNUibK_wXltVT36uzHUoEtJZ0ilsXLCqAoeMPvvkjxxfpLK7fyR6y24XVrg60NbNfDwhtA4r6AEEK-DdzRl8j9E33sm8z2sT_dXEOaOzugwFdCHOZHkg6y0cn6qlJZHBmrGDH2rpPhLh83T_1uEklQQ6NxkkLLmpk3Q-P5iWmi5XNkGYxEp" title="Driver: R. Davis"/>
+</div>
+</div>
+</div>
+</div>
+<!-- Spacer to ensure last column can be scrolled past slightly -->
+<div class="w-4 flex-shrink-0"></div>
+</div>
+</main>
+</div>
+<script src="/olink.js"></script>
+</body></html>

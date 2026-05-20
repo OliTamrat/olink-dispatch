@@ -1,0 +1,80 @@
+'use client'
+
+const BASE = '/api/proxy'
+
+function token() {
+  if (typeof window === 'undefined') return ''
+  return localStorage.getItem('olink_token') ?? ''
+}
+
+async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    ...opts,
+    headers: {
+      'Authorization': `Bearer ${token()}`,
+      'Content-Type': 'application/json',
+      ...(opts.headers ?? {}),
+    },
+  })
+  if (res.status === 401) {
+    localStorage.removeItem('olink_token')
+    window.location.href = '/login'
+    throw new Error('Unauthorized')
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { detail?: string }).detail ?? `HTTP ${res.status}`)
+  }
+  return res.json()
+}
+
+export const api = {
+  login: (email: string, password: string) =>
+    req<{ access_token: string; role: string; carrier_id: string }>('/auth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ username: email, password }).toString(),
+    }),
+
+  me: () => req<{ email: string; full_name: string; carrier_name: string }>('/auth/me'),
+
+  inbox:   () => req<Thread[]>('/operator/inbox'),
+  approvals: () => req<Approval[]>('/operator/approvals'),
+  drivers: () => req<ApiDriver[]>('/operator/drivers'),
+
+  approve: (id: string) => req(`/operator/approvals/${id}/approve`, { method: 'POST', body: '{}' }),
+  reject:  (id: string) => req(`/operator/approvals/${id}/reject`,  { method: 'POST', body: '{}' }),
+  edit:    (id: string, edited_reply: string) =>
+    req(`/operator/approvals/${id}/edit`, { method: 'POST', body: JSON.stringify({ edited_reply }) }),
+}
+
+export interface Thread {
+  id: string
+  broker_email: string | null
+  subject: string | null
+  status: string
+  intent: string | null
+  confidence: number | null
+  created_at: string | null
+}
+
+export interface ApiDriver {
+  id: string
+  full_name: string
+  phone: string
+  email: string | null
+  status: string
+  eld_provider: string | null
+}
+
+export interface Approval {
+  id: string
+  thread_id: string
+  broker_email: string | null
+  subject: string | null
+  intent: string | null
+  draft_reply: string | null
+  action_summary: string | null
+  context: { intent?: string; body_preview?: string } | null
+  created_at: string | null
+}

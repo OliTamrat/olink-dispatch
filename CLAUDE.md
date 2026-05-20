@@ -12,12 +12,12 @@
 
 - **API:** FastAPI on Cloud Run (us-east1), Python 3.12, `uv` for deps
 - **Agents:** Google ADK + Gemini (`gemini-2.5-flash` for classifier, `gemini-2.5-pro` for load reasoning)
-- **DB:** Neon Postgres, SQLAlchemy 2.x + Alembic migrations
+- **DB:** Supabase Postgres (aws-1-us-east-1), SQLAlchemy 2.x + Alembic migrations
 - **Email:** Gmail API + Pub/Sub push
-- **Driver app:** Next.js 14 PWA on Vercel
-- **Operator dashboard:** Next.js 14, separate app
+- **Driver app:** Expo React Native (background GPS + push + BOL photo capture)
+- **Operator dashboard:** Next.js 14 App Router (`operator-dashboard/`)
 - **SMS:** Twilio
-- **Maps:** Google Maps Distance Matrix + Geocoding
+- **Maps:** Leaflet.js (operator dashboard), Google Maps Distance Matrix (API)
 
 ## Localization scope
 
@@ -43,7 +43,7 @@
 
 - **Python:** type hints everywhere, `ruff` formatted, `mypy --strict`, Pydantic v2 for schemas.
 - **SQL:** lowercase keywords, UUID PKs unless explicitly serial (locations, audit_log).
-- **TypeScript:** strict mode, no `any`, Tailwind for styling, shadcn/ui components.
+- **TypeScript:** strict mode, Tailwind for styling. Suppress `any` warnings with eslint-disable for Leaflet only.
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`).
 - **Branches:** `main` is deployable, work in `feat/<slug>` branches.
 
@@ -51,30 +51,58 @@
 
 ```
 api/                   FastAPI + ADK agents
-driver-pwa/            Next.js PWA (driver)
-operator-dashboard/    Next.js (operator)
-infra/                 Cloud Run, Pub/Sub, Neon setup
+driver-pwa/            Expo React Native (driver app)
+operator-dashboard/    Next.js 14 App Router (operator UI)
+infra/                 Cloud Run, Pub/Sub, Supabase setup
 ```
 
 ## Current phase
 
-**Week 3 — Operator dashboard + notifications + auth.**
+**Week 3 — Operator dashboard complete. Remaining: JWT auth, notifications, Driver PWA, LoadAgent.**
 
-Weeks 1 & 2 completed 2026-05-19:
-- Full multi-agent pipeline live on Cloud Run (Classifier → InfoAgent → ReplyComposer)
-- Gmail OAuth + Pub/Sub watch processing real emails end-to-end
-- Approval queue API (approve/edit/reject) functional
-- Seed script for carrier onboarding (`scripts/seed_dev.py`)
-- Get It Trucking LLC live as test tenant (`carrier_id: 97030f59-28a0-409a-b5a2-d7e1c0ef426e`)
-- Auto-reply verified working on real broker emails
+### Operator dashboard — COMPLETE (2026-05-19)
 
-**Week 3 targets:**
-1. JWT auth for operator API (replace `carrier_id` query param)
-2. Operator dashboard UI (Next.js) — inbox + approval queue views
-3. SendGrid/SMTP for operator email notifications on new approval queue items
-4. Driver PWA scaffold (Expo) — check-in, load status, SMS fallback
-5. LoadAgent — lane + date availability check against ELD data
-6. Onboard Nehim Trucking as second tenant
+All 15 routes built and building clean:
+
+| Route | Status | Notes |
+|---|---|---|
+| `/login` | ✅ | JWT login → localStorage token |
+| `/dashboard` | ✅ | Live Leaflet map + AI activity panel, live API |
+| `/inbox` | ✅ | Filter tabs, confidence bars, intent chips, live API |
+| `/approvals` | ✅ | Split panel, edit/approve/reject, live API |
+| `/loads` | ✅ | Table + slide-out drill-down (fixture data) |
+| `/drivers` | ✅ | Card grid + slide-out drill-down (fixture data) |
+| `/fleet-map` | ✅ | Leaflet map + driver sidebar + slide-out drill-down |
+| `/analytics` | ✅ | Full-width 3-col layout, volume chart, AI KPIs |
+| `/settings` | ✅ | Stub: notifications toggles, AI allowlist, carrier info |
+| `/support` | ✅ | Stub: FAQ accordion, contact cards, system status |
+
+**Dashboard design system:**
+- True black palette with CSS variable dark/light/system theming
+- `isolation: isolate` on ALL Leaflet map wrappers — prevents z-index bleed
+- SlideOut component: `z-[9998]` backdrop, `z-[9999]` panel
+- Header: `z-[9997]`, dropdowns `z-[9999]`
+- Sidebar: `z-[9996]`
+- Windows build fix: `experimental: { workerThreads: false, cpus: 1 }` in `next.config.mjs`
+
+**Dev server:** `cd operator-dashboard && npm run dev` (lands on 3000–3003)
+
+### Week 3 remaining tasks
+
+1. **JWT auth for operator API** — replace `carrier_id` query param with Bearer token in all FastAPI routes
+2. **SendGrid/SMTP notifications** — email operator when new item lands in approval queue
+3. **Driver PWA scaffold** (Expo) — GPS check-in, load status update, SMS fallback, BOL photo upload
+4. **LoadAgent** — lane + date availability check against ELD data
+5. **Onboard Nehim Trucking** — second tenant (waiting on Nehim info: MC, DOT, drivers, Gmail)
+6. **Connect fixture data to live API** — loads/drivers/fleet-map pages use static data; need API endpoints
+
+### Week 4 targets (lookahead)
+
+- Multi-tenant onboarding flow (self-serve carrier signup)
+- Driver invite flow (operator sends SMS invite → driver installs app)
+- Rate negotiation agent (LoadAgent v2)
+- ELD integration (Motive or Samsara webhook)
+- Vercel deployment of operator-dashboard
 
 ## What to ask before starting work
 
@@ -85,5 +113,8 @@ Always check whether the task touches data we don't have yet (Section 11 in HAND
 - Gmail Pub/Sub push expires every 7 days — watch needs renewal cron.
 - Geolocation on iOS Safari only works on HTTPS; Vercel preview URLs are fine, local dev needs `mkcert`.
 - Twilio inbound SMS is plain HTTP POST, not JSON — use `request.form()` in FastAPI.
-- Neon free-tier branches sleep after 5 min idle; first request after sleep is slow.
+- Supabase pgBouncer: `statement_cache_size=0` in asyncpg connect_args; Alembic must use direct port 5432.
 - Distance Matrix API has a 100 elements/sec limit — batch ETAs for multiple drivers.
+- Leaflet z-index: ALWAYS wrap map div with `style={{ isolation: 'isolate' }}` — Leaflet internal layers reach z-index 1000 and will cover fixed headers and slide-outs without this.
+- `send_reply()` uses param `to=`, not `to_addr=`.
+- Windows Next.js build OOM: needs `experimental: { workerThreads: false, cpus: 1 }` in next.config.mjs.

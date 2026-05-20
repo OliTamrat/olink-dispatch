@@ -1,0 +1,229 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, Bot, Clock, Mail, TrendingUp, Truck, Users } from 'lucide-react'
+import { api, type Thread, type Approval, type ApiDriver } from '@/lib/api'
+import { cn } from '@/lib/utils'
+
+// ---------- Stat card ----------
+function Stat({ label, value, sub, color = 'text-t-primary' }: {
+  label: string; value: string | number; sub?: string; color?: string
+}) {
+  return (
+    <div className="bg-card border border-border rounded-md px-4 py-3">
+      <p className="text-[11px] font-semibold text-t-subtle uppercase tracking-wider mb-1">{label}</p>
+      <p className={cn('text-2xl font-bold font-mono', color)}>{value}</p>
+      {sub && <p className="text-[11px] text-t-subtle mt-0.5">{sub}</p>}
+    </div>
+  )
+}
+
+// ---------- Live Map (Leaflet) ----------
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type LeafletLib = any
+
+function LiveMap() {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!ref.current) return
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let map: any
+    let observer: MutationObserver
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    function init(L: LeafletLib) {
+      if (!ref.current) return
+      // Load Leaflet CSS
+      if (!document.getElementById('leaflet-css')) {
+        const link = document.createElement('link')
+        link.id   = 'leaflet-css'
+        link.rel  = 'stylesheet'
+        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
+        document.head.appendChild(link)
+      }
+
+      map = L.map(ref.current, { center: [37.8, -96], zoom: 5, zoomControl: false })
+      L.control.zoom({ position: 'bottomleft' }).addTo(map)
+
+      const isDark = () => document.documentElement.classList.contains('dark')
+      const tileUrl = (dark: boolean) => dark
+        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const tiles: any = L.tileLayer(tileUrl(isDark()), { attribution: '© CartoDB', maxZoom: 18 }).addTo(map)
+
+      observer = new MutationObserver(() => tiles.setUrl(tileUrl(isDark())))
+      observer.observe(document.documentElement, { attributeFilter: ['class'] })
+
+      // Driver markers rendered when GPS pings arrive (driver_locations table)
+      // No markers shown until PWA or ELD starts sending coordinates.
+
+      setTimeout(() => map.invalidateSize(), 200)
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const w = window as any
+    if (w.L) {
+      init(w.L)
+    } else {
+      const script   = document.createElement('script')
+      script.src     = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+      script.onload  = () => init(w.L)
+      document.head.appendChild(script)
+    }
+
+    return () => { observer?.disconnect(); map?.remove() }
+  }, [])
+
+  return <div ref={ref} className="w-full h-full" />
+}
+
+// ---------- Attention item ----------
+function AttentionItem({ icon: Icon, label, sub, color }: {
+  icon: React.ElementType; label: string; sub: string; color: string
+}) {
+  return (
+    <div className="flex items-center gap-3 px-3 py-2.5 rounded hover:bg-raised cursor-pointer transition-colors group">
+      <div className={cn('w-7 h-7 rounded flex items-center justify-center shrink-0', `bg-${color}/10`)}>
+        <Icon size={14} className={`text-${color}`} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-[12px] font-semibold text-t-primary truncate">{label}</p>
+        <p className="text-[11px] text-t-subtle truncate">{sub}</p>
+      </div>
+    </div>
+  )
+}
+
+// ---------- Page ----------
+export default function DashboardPage() {
+  const [threads,   setThreads]   = useState<Thread[]>([])
+  const [approvals, setApprovals] = useState<Approval[]>([])
+  const [drivers,   setDrivers]   = useState<ApiDriver[]>([])
+
+  useEffect(() => {
+    api.inbox().then(setThreads).catch(() => {})
+    api.approvals().then(setApprovals).catch(() => {})
+    api.drivers().then(setDrivers).catch(() => {})
+  }, [])
+
+  const autoReplied = threads.filter(t => t.status === 'auto_replied').length
+  const pending     = threads.filter(t => t.status === 'awaiting_approval').length
+
+  return (
+    <div className="flex h-[calc(100vh-48px)]">
+      {/* Map — isolation:isolate contains Leaflet's internal z-indexes (400-1000) */}
+      <div className="flex-1 relative min-w-0" style={{ isolation: 'isolate' }}>
+        <LiveMap />
+
+        {/* Stats bar — bottom */}
+        <div className="absolute bottom-0 left-0 right-0 bg-surface/90 backdrop-blur border-t border-border">
+          <div className="grid grid-cols-6 divide-x divide-border">
+            {[
+              { label: 'Threads',     value: threads.length,  color: 'text-t-primary' },
+              { label: 'Pending',     value: pending,         color: 'text-critical' },
+              { label: 'Auto-Replied',value: autoReplied,     color: 'text-ai' },
+              { label: 'Approvals',   value: approvals.length,color: 'text-idle' },
+              { label: 'Drivers',     value: drivers.length,                                          color: 'text-t-primary' },
+              { label: 'Active Loads',value: drivers.filter(d => d.status === 'on_load').length,    color: 'text-on-load' },
+            ].map(s => (
+              <div key={s.label} className="px-4 py-2.5 text-center">
+                <p className={cn('text-lg font-bold font-mono', s.color)}>{s.value}</p>
+                <p className="text-[10px] text-t-subtle uppercase tracking-wider">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Right panel */}
+      <div className="w-72 border-l border-border bg-surface flex flex-col shrink-0">
+        {/* Needs Attention */}
+        <div className="p-4 border-b border-border">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-[13px] font-semibold text-t-primary flex items-center gap-2">
+              <AlertTriangle size={13} className="text-critical" />
+              Needs Attention
+            </h3>
+            {(pending + approvals.length) > 0 && (
+              <span className="text-[10px] font-bold bg-critical/10 text-critical px-1.5 py-0.5 rounded">
+                {pending + approvals.length}
+              </span>
+            )}
+          </div>
+          <div className="space-y-0.5">
+            {pending > 0 && <AttentionItem icon={Mail} label={`${pending} unread email${pending>1?'s':''}`} sub="Requires action" color="critical" />}
+            {approvals.length > 0 && <AttentionItem icon={TrendingUp} label={`${approvals.length} pending approval${approvals.length>1?'s':''}`} sub="Load offers awaiting review" color="idle" />}
+            <AttentionItem icon={Bot} label={`${autoReplied} auto-replied`} sub="AI handled — no action needed" color="ai" />
+          </div>
+        </div>
+
+        {/* AI Activity */}
+        <div className="p-4 border-b border-border">
+          <h3 className="text-[13px] font-semibold text-t-primary flex items-center gap-2 mb-3">
+            <Bot size={13} className="text-ai" />
+            AI Activity
+          </h3>
+          <div className="space-y-2">
+            {[
+              { label: 'Emails classified', value: threads.length, color: 'bg-cyan' },
+              { label: 'Auto-replied',       value: autoReplied,   color: 'bg-ai' },
+              { label: 'Queued for review',  value: pending,       color: 'bg-idle' },
+            ].map(r => (
+              <div key={r.label}>
+                <div className="flex justify-between text-[11px] mb-1">
+                  <span className="text-t-subtle">{r.label}</span>
+                  <span className="text-t-muted font-mono">{r.value}</span>
+                </div>
+                <div className="h-1 bg-raised rounded-full overflow-hidden">
+                  <div
+                    className={cn('h-full rounded-full transition-all', r.color)}
+                    style={{ width: threads.length > 0 ? `${Math.round((r.value / threads.length) * 100)}%` : '0%' }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Live fleet */}
+        <div className="p-4 flex-1 overflow-y-auto">
+          <h3 className="text-[13px] font-semibold text-t-primary flex items-center gap-2 mb-3">
+            <Truck size={13} className="text-cyan" />
+            Live Fleet
+          </h3>
+          <div className="space-y-2">
+            {drivers.length === 0 ? (
+              <p className="text-[11px] text-t-subtle px-2">No drivers loaded</p>
+            ) : drivers.map(d => {
+              const color = d.status === 'on_load' ? '#3B82F6' : d.status === 'available' ? '#10B981' : '#F59E0B'
+              const initials = d.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
+              const label = d.status.replace('_', ' ')
+              return (
+                <div key={d.id} className="flex items-center gap-3 px-2 py-2 rounded hover:bg-raised cursor-pointer transition-colors">
+                  <div
+                    className="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-bold shrink-0"
+                    style={{ borderColor: color, color, background: '#09090b' }}
+                  >
+                    {initials}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[12px] font-medium text-t-primary truncate">{d.full_name}</p>
+                    <p className="text-[10px] text-t-subtle">Last ping: —</p>
+                  </div>
+                  <span
+                    className="ml-auto text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0"
+                    style={{ color, background: `${color}18` }}
+                  >
+                    {label}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

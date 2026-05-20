@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Olink Dispatch | Operations Overview</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-surface-variant": "#c4c5d5",
+                        "surface-dim": "#0b1326",
+                        "on-background": "#dae2fd",
+                        "surface-dark": "#020617",
+                        "secondary-container": "#03b5d3",
+                        "on-surface": "#dae2fd",
+                        "background": "#0b1326",
+                        "on-primary-container": "#a8b8ff",
+                        "outline-variant": "#444653",
+                        "inverse-on-surface": "#283044",
+                        "on-secondary-fixed-variant": "#004e5c",
+                        "primary": "#b8c4ff",
+                        "surface-border": "#1E293B",
+                        "secondary-fixed": "#acedff",
+                        "error-container": "#93000a",
+                        "surface-tint": "#b8c4ff",
+                        "surface-container-highest": "#2d3449",
+                        "surface-container": "#171f33",
+                        "status-at-point": "#8B5CF6",
+                        "error": "#ffb4ab",
+                        "status-critical": "#EF4444",
+                        "on-tertiary-fixed": "#380d00",
+                        "on-primary-fixed-variant": "#173bab",
+                        "on-error-container": "#ffdad6",
+                        "on-error": "#690005",
+                        "surface": "#0b1326",
+                        "on-primary-fixed": "#001453",
+                        "primary-container": "#1e40af",
+                        "status-idle": "#F59E0B",
+                        "tertiary-fixed-dim": "#ffb59a",
+                        "secondary-fixed-dim": "#4cd7f6",
+                        "surface-variant": "#2d3449",
+                        "status-available": "#10B981",
+                        "on-primary": "#002584",
+                        "outline": "#8e909f",
+                        "secondary": "#4cd7f6",
+                        "tertiary-container": "#872d00",
+                        "surface-container-lowest": "#060e20",
+                        "primary-fixed": "#dde1ff",
+                        "on-secondary-container": "#00424e",
+                        "inverse-primary": "#3755c3",
+                        "surface-container-high": "#222a3d",
+                        "on-secondary": "#003640",
+                        "status-on-load": "#3B82F6",
+                        "tertiary-fixed": "#ffdbce",
+                        "tertiary": "#ffb59a",
+                        "on-tertiary-container": "#ffa583",
+                        "on-tertiary-fixed-variant": "#802a00",
+                        "surface-bright": "#31394d",
+                        "on-secondary-fixed": "#001f26",
+                        "primary-fixed-dim": "#b8c4ff",
+                        "inverse-surface": "#dae2fd",
+                        "surface-container-low": "#131b2e",
+                        "on-tertiary": "#5a1b00"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-mobile": "16px",
+                        "margin-desktop": "32px",
+                        "gutter": "16px",
+                        "unit": "8px",
+                        "table-row-height": "40px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Inter"],
+                        "data-mono": ["JetBrains Mono"],
+                        "headline-xl": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "body-base": ["Inter"],
+                        "label-caps": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "data-mono": ["13px", {"lineHeight": "16px", "fontWeight": "500"}],
+                        "headline-xl": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                        "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                        "body-base": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "label-caps": ["11px", {"lineHeight": "12px", "letterSpacing": "0.05em", "fontWeight": "700"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .driver-pulse::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            border: 2px solid currentColor;
+            opacity: 0;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+        .map-gradient {
+            background: radial-gradient(circle at center, transparent 0%, #020617 100%);
+        }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-surface-dark text-on-surface font-body-base overflow-hidden">
+<!-- SideNavBar -->
+<aside class="bg-surface-dark dark:bg-surface-dark h-screen w-64 fixed left-0 top-0 border-r border-surface-border flex flex-col py-unit z-50">
+<div class="px-4 mb-8">
+<div class="font-headline-md text-headline-md font-bold text-primary">Olink Dispatch</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Carrier Ops</div>
+</div>
+<nav class="flex-1 space-y-1 px-2">
+<!-- Active Item: Dashboard -->
+<a class="flex items-center gap-3 px-3 py-2 text-secondary font-bold border-r-2 border-secondary bg-surface-container-high transition-transform active:scale-95" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined">inbox</span>
+<span>Inbox</span>
+</div>
+<span class="bg-primary text-on-primary font-bold text-[10px] px-1.5 rounded-full">12</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">local_shipping</span>
+<span>Loads</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">person</span>
+<span>Drivers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">map</span>
+<span>Fleet Map</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span>Analytics</span>
+</a>
+</nav>
+<div class="px-4 py-4">
+<button class="w-full bg-primary-container text-on-primary-container font-bold py-2 rounded-lg flex items-center justify-center gap-2 hover:brightness-110 transition-all">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">add_circle</span>
+                New Load
+            </button>
+</div>
+<div class="mt-auto border-t border-surface-border pt-4 px-2 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span>Settings</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">help</span>
+<span>Support</span>
+</a>
+</div>
+</aside>
+<!-- TopNavBar -->
+<header class="bg-surface-container dark:bg-surface-container docked full-width top-0 sticky z-40 shadow-sm flex justify-between items-center h-table-row-height px-margin-desktop w-full ml-64 border-b border-surface-border">
+<div class="flex items-center gap-6">
+<div class="flex items-center gap-2 bg-surface-container-low px-3 py-1 rounded border border-surface-border focus-within:ring-2 focus-within:ring-secondary-container transition-all cursor-text" onclick="alert('Command Palette (Cmd+K) Triggered')">
+<span class="material-symbols-outlined text-on-surface-variant text-sm">search</span>
+<span class="text-on-surface-variant text-body-sm">Search loads, drivers...</span>
+<span class="text-[10px] text-outline px-1 rounded bg-surface-variant ml-4 font-data-mono">⌘K</span>
+</div>
+<nav class="flex gap-4">
+<a class="text-secondary border-b-2 border-secondary pb-1 font-body-base" href="#">Active Loads</a>
+<a class="text-on-surface-variant hover:text-on-surface transition-colors font-body-base" href="#">Approvals</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-on-surface-variant hover:text-secondary-fixed transition-colors flex items-center gap-1 font-body-base px-2 py-1 rounded hover:bg-surface-variant">
+<span class="material-symbols-outlined text-[18px]">swap_horiz</span>
+<span>Midwest Logistics</span>
+</button>
+<div class="h-4 w-px bg-surface-border"></div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-secondary transition-colors">notifications</span>
+<div class="relative">
+<img alt="Dispatcher Profile" class="w-8 h-8 rounded-full border border-primary object-cover" data-alt="A professional headshot of a freight dispatcher in a modern office, wearing a headset and smiling subtly. The background shows blurred terminal screens with logistics data, emphasizing a focused and expert carrier operations environment with cool blue and grey tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCaKijNfmSbGRFS47F2UfLsIzMlmnRefgrGTPTqGXm_AYU4u9iub7zT-Sj38GT0fBAs5h-f_ptIj8L9uCiTqmVpxZ-Mkly3XDoiNkz18P6MZcZyz-Mt1CfaveA9nXSc760bHn2_NY-ZZlKG767bHqXDInkfPxj8gIOKfIrS28pnAzMQl5MCe0tBN9DQH6SW2rMIWQmCemxL7un2w5equFok5x3PvW_77o3LBwZC8UOtjvGShwFGJQaVZg1_tCiCtM0um4a8m4LlA-zq"/>
+<div class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-status-available border-2 border-surface-container rounded-full"></div>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-64 relative flex flex-col h-[calc(100vh-40px)] overflow-hidden">
+<!-- Map Centric Area -->
+<section class="flex-1 relative overflow-hidden bg-[#020617]">
+<!-- Simulated Map Background -->
+<div class="absolute inset-0 opacity-40">
+<div class="w-full h-full bg-cover bg-center" data-alt="A high-contrast, dark-mode satellite view of North America at night. City lights glow like golden veins against a deep charcoal and navy background, with faint glowing grid lines and data-visualized freight routes in ethereal blue and violet across the continent." data-location="United States" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAoE3Ue6uzSlEGXdVhjydcpsoBoxa2VFtA3o4EY9uh3F6pU7t_6BeI23dSOnidpD54ClsjdK_jBvT081lHrgLU9eortK6KHP8NlHlWfmJRQ5TKzkRqoTSknNdujPkkd0kYolP5XKstWjhXpY_xnFFFpbrJ00AepecM19DlZWXbQtIpkBpDQAXiS398tVu_1TJ7sFp_-9Q0sjgS-GEtVXnb6USLDInjqCi_f7_dS56IDilING15B0uHXvlingoO37QfdLAXGcp4CDzsS')"></div>
+<div class="absolute inset-0 map-gradient"></div>
+</div>
+<!-- SVG Polylines (Routes) -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none opacity-60">
+<path d="M 300 400 Q 500 350 700 500" fill="none" stroke="#4cd7f6" stroke-dasharray="8 4" stroke-width="2"></path>
+<path d="M 600 200 Q 800 300 900 250" fill="none" stroke="#8B5CF6" stroke-dasharray="8 4" stroke-width="2"></path>
+<path d="M 400 150 L 550 300" fill="none" stroke="#10B981" stroke-dasharray="8 4" stroke-width="2"></path>
+</svg>
+<!-- Driver Pins (Interactive) -->
+<div class="absolute top-[40%] left-[30%] group">
+<div class="relative w-10 h-10 flex items-center justify-center">
+<div class="absolute inset-0 text-status-on-load driver-pulse"></div>
+<img class="w-8 h-8 rounded-full border-2 border-status-on-load z-10" data-alt="A portrait of a senior truck driver with a kind expression and a salt-and-pepper beard, wearing a high-visibility vest. The image is circular, framed by a vibrant blue glowing ring indicating active duty status in a dark-mode UI." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD8-zSmBeU15gUitZbT7ap_EYRlugF9YqqnLkdbqmlcJ-tkfSNdVKTDG0iYtzQ1TZARs2Tw5d-NztRPcuGaY8ITsDWyOgHGBqsSH6FWI4wCRZ3QLaGil6GXs84gXH6RVi5R2yJ0Xq6vxznIV5Ti6QycCAQ1QIEBPB6QXhz3HcBWjr7yPW3nIo4f7XeIT3FqG5Xn7Om4afkS9fhlxDA03on_Y5p3WyMjam5l1Pi-gYl3tkzPm80D3siGDOWp7UVnfx4NiQ-x_6rDs9_T"/>
+</div>
+</div>
+<div class="absolute top-[25%] left-[65%] group">
+<div class="relative w-10 h-10 flex items-center justify-center">
+<div class="absolute inset-0 text-status-available driver-pulse"></div>
+<img class="w-8 h-8 rounded-full border-2 border-status-available z-10" data-alt="Close-up circular portrait of a young Hispanic male driver looking determined, set against an out-of-focus freight terminal. The portrait is encased in an emerald green glowing border for an available status indicator." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBSAm4K_jiB6SQb8d9Fo0psyCS9AH-28fnfbZQC-GOC_QiXB-cn5bHQOrMRqZVxOF5GPgeAtmGlKw2_1FzJChGyh_0-r60TtlzAev5HDy82XhF6wtHWnaref9OY5hv2q66fTVZa_XBh39l8DI2KnsnBmHRrRpPkZC-bllHL2dog7U9PRLd8l4NwkJ2-b5dKPVcZ2nnKgAMblqvMCCQoyFyK9YPHj9UnTL11zjYJChjGN2XGbLpDnxEHhDtz2Ec4Wrb5mDoCZHUtXCJX"/>
+</div>
+</div>
+<div class="absolute top-[60%] left-[50%] group">
+<div class="relative w-10 h-10 flex items-center justify-center">
+<div class="absolute inset-0 text-status-idle driver-pulse"></div>
+<img class="w-8 h-8 rounded-full border-2 border-status-idle z-10" data-alt="Professional circular headshot of a driver with glasses, backlit by a warm sunset at a rest stop. The framing includes an amber-colored glowing ring to signify an idle or waiting status in the dispatch system." src="https://lh3.googleusercontent.com/aida-public/AB6AXuASKqlf6PnPirWDh5edjQ7SgZHj-AX5S5Bj2FRCwQaMgWRTZK8lZNlV398qk1MpLIGDApTL_X2JhT0lXGeQyUpqG44jtQtUSolMiB3W84EJaN9Y8IthNseQFcj174B4-YcVEltLpGebff0lK3wiju6kMQLrKOkv3BDUCGa7QYjpulx-uCm8DPWmngUW-3fdHclJOaznj0BaBYlumaVuXnWiMG9JCfAL0bvFN0HhHAH_xh6fQksJBtqKIy4CVSPzxUlbvfMVdeJ3FYyN"/>
+</div>
+</div>
+<!-- Floating Needs Attention Card -->
+<div class="absolute top-margin-desktop right-margin-desktop w-72 bg-surface-container-high/80 backdrop-blur-md p-4 rounded-xl border border-surface-border shadow-2xl z-20">
+<div class="flex items-center justify-between mb-4">
+<h3 class="font-headline-md text-body-base font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-status-critical" style="font-variation-settings: 'FILL' 1;">error</span>
+                        Needs Attention
+                    </h3>
+<span class="bg-status-critical/20 text-status-critical text-[10px] px-1.5 py-0.5 rounded font-bold">7 ACTIONS</span>
+</div>
+<div class="space-y-3">
+<div class="flex items-center gap-3 text-body-sm p-2 hover:bg-surface-variant/50 rounded cursor-pointer transition-colors">
+<div class="w-8 h-8 rounded bg-primary-container/20 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">mail</span>
+</div>
+<div>
+<p class="font-bold">3 Unread Emails</p>
+<p class="text-on-surface-variant text-[11px]">Last: Load #921 Delay</p>
+</div>
+</div>
+<div class="flex items-center gap-3 text-body-sm p-2 hover:bg-surface-variant/50 rounded cursor-pointer transition-colors">
+<div class="w-8 h-8 rounded bg-status-on-load/20 flex items-center justify-center text-status-on-load">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<div>
+<p class="font-bold">2 Pending Approvals</p>
+<p class="text-on-surface-variant text-[11px]">Carrier rate adjustments</p>
+</div>
+</div>
+<div class="flex items-center gap-3 text-body-sm p-2 hover:bg-surface-variant/50 rounded cursor-pointer transition-colors">
+<div class="w-8 h-8 rounded bg-status-critical/20 flex items-center justify-center text-status-critical">
+<span class="material-symbols-outlined text-[18px]">timer</span>
+</div>
+<div>
+<p class="font-bold">1 Stale Driver</p>
+<p class="text-on-surface-variant text-[11px]">Martinez - No ping for 2h</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Live Fleet Sidebar (Right Panel) -->
+<aside class="absolute top-0 right-0 h-full w-80 bg-surface-container/95 backdrop-blur-sm border-l border-surface-border flex flex-col z-10 transition-transform duration-300">
+<div class="p-4 border-b border-surface-border">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-3">Live Fleet</h2>
+<div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+<button class="bg-secondary text-on-secondary px-3 py-1 rounded-full text-[11px] font-bold">All</button>
+<button class="bg-surface-variant text-on-surface-variant px-3 py-1 rounded-full text-[11px] font-bold hover:bg-surface-bright transition-colors">Available</button>
+<button class="bg-surface-variant text-on-surface-variant px-3 py-1 rounded-full text-[11px] font-bold hover:bg-surface-bright transition-colors">On-load</button>
+<button class="bg-surface-variant text-on-surface-variant px-3 py-1 rounded-full text-[11px] font-bold hover:bg-surface-bright transition-colors">Stale</button>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto p-4 space-y-3">
+<!-- Driver Card -->
+<div class="bg-surface-container-high p-3 rounded-lg border border-surface-border hover:border-secondary transition-all cursor-pointer group">
+<div class="flex items-start justify-between mb-2">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-lg object-cover" data-alt="A portrait of a professional truck driver with dark hair and a confident smile, wearing a denim shirt. The background is a crisp industrial shipping yard. The photo is styled for a high-end logistics dashboard with sharp clarity and natural lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDDG0ZCoYVlLalzNVEtn-n8HZ8k9TBt9bWK7CHfPwKlEw_ndt1LlReqUEOe7zxVgsfkJoYmL9AUH6Zr4oSVDqvAYivJikZnLUG6ogM6fEnsyzFBJlPNGe7e-OECIwyUzJxpvvOl7D_VJ0IUc8aDQ41T75UFePbregyq7QWvM1La75BGTPMWCTavZ7M3QXBxG0DMSfUItDeAoWEUifW6zHER1uxUS_VqiTDV6ZUDcVDPqGqJIgTTAWfea7RBYi-RSqrJuKgi_5RbzrhF"/>
+<div>
+<h4 class="font-bold text-body-base leading-tight">Jose Martinez</h4>
+<span class="text-status-on-load font-label-caps text-[10px]">ON-LOAD</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-secondary">more_horiz</span>
+</div>
+<div class="space-y-1 text-body-sm text-on-surface-variant">
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">route</span> CHI → ATL</span>
+<span class="font-data-mono text-on-surface">ETA 14:30</span>
+</div>
+<div class="w-full bg-surface-dark h-1.5 rounded-full overflow-hidden mt-2">
+<div class="bg-status-on-load h-full w-2/3"></div>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-high p-3 rounded-lg border border-surface-border hover:border-secondary transition-all cursor-pointer group">
+<div class="flex items-start justify-between mb-2">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-lg object-cover" data-alt="Headshot of a focused female driver with her hair tied back, looking toward the camera. She is wearing a modern technical jacket. The style is professional and clean, fitting a tech-forward fleet management interface." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZUrpGZZdjSuUbgzYC_Idg4ZLV002Oec8YE9aZb1r3S-vdXaTtC_O6ix4aWpA2fpdo0apTAjo_HsM0KQRfJQ4NCR_cssnHVOybin0Wudh5QKUkn9CyuEpSeneXZdejsX3pO4HeD8alZ7XzyOktQ6q53_JFOIyMckiZXyY3o2okumLFOe7P1UUV4P-Qh72jlnkDTvXuAFtvY3MB7X1avkaez51_rm51ZvcmXeRC74kyKu52H-ood63-2ULaRJzQdZA2Pr9jTD361X3m"/>
+<div>
+<h4 class="font-bold text-body-base leading-tight">Sarah Chen</h4>
+<span class="text-status-available font-label-caps text-[10px]">AVAILABLE</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-secondary">more_horiz</span>
+</div>
+<div class="space-y-1 text-body-sm text-on-surface-variant">
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">location_on</span> Houston, TX</span>
+<span class="font-data-mono text-status-available">READY</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-high p-3 rounded-lg border border-surface-border hover:border-secondary transition-all cursor-pointer group">
+<div class="flex items-start justify-between mb-2">
+<div class="flex items-center gap-3">
+<img class="w-10 h-10 rounded-lg object-cover" data-alt="Portrait of a grizzled, experienced truck driver with a kind face and deep set eyes. He is wearing a plaid shirt. The lighting is soft and industrial, consistent with a high-density professional software design." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZstIay8KiTkzsfNnzvbj9zo70Djabn06U5WGIbHlqDFkLWBZGhPND-cbT5wEBuS-1RgMpmFjSvn-7qzM3sV2aASma0PWt19xpiNxswNwD3O6VIaw1nA-UVle1imTuzwnkZ9qox8w9VSKMNXn25xryF1byQCjV9xbMee5XMUaatdvnHwztFyUYCN-iXmnNWgvivSBQHyIR2RmI8ks-TTgtuSSBJKil8kfETa8HEirPmEklTVxYZjAhDVm0JGvVomb41W2WHtzklNXl"/>
+<div>
+<h4 class="font-bold text-body-base leading-tight">Bill Thompson</h4>
+<span class="text-status-idle font-label-caps text-[10px]">STALE</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-secondary">more_horiz</span>
+</div>
+<div class="space-y-1 text-body-sm text-on-surface-variant">
+<div class="flex items-center justify-between">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">history</span> No Ping 2h</span>
+<span class="font-data-mono text-status-critical">URGENT</span>
+</div>
+</div>
+</div>
+</div>
+</aside>
+</section>
+<!-- Bottom KPI Strip -->
+<section class="h-20 bg-surface-container border-t border-surface-border grid grid-cols-6 items-center px-8 z-30">
+<div class="border-r border-surface-border h-12 flex flex-col justify-center">
+<span class="font-label-caps text-[10px] text-on-surface-variant">LOADS DELIVERED</span>
+<div class="flex items-baseline gap-2">
+<span class="font-data-mono text-headline-md text-status-available">14</span>
+<span class="font-data-mono text-body-sm text-on-surface-variant">($4,250)</span>
+</div>
+</div>
+<div class="border-r border-surface-border h-12 flex flex-col justify-center px-4">
+<span class="font-label-caps text-[10px] text-on-surface-variant">IN-TRANSIT</span>
+<span class="font-data-mono text-headline-md text-status-on-load">08</span>
+</div>
+<div class="border-r border-surface-border h-12 flex flex-col justify-center px-4">
+<span class="font-label-caps text-[10px] text-on-surface-variant">SCHEDULED</span>
+<span class="font-data-mono text-headline-md text-primary">05</span>
+</div>
+<div class="border-r border-surface-border h-12 flex flex-col justify-center px-4">
+<span class="font-label-caps text-[10px] text-on-surface-variant">DRIVERS ON-DUTY</span>
+<span class="font-data-mono text-headline-md text-secondary">22</span>
+</div>
+<div class="border-r border-surface-border h-12 flex flex-col justify-center px-4">
+<span class="font-label-caps text-[10px] text-on-surface-variant">AGENT EMAILS</span>
+<span class="font-data-mono text-headline-md text-on-surface">84</span>
+</div>
+<div class="h-12 flex flex-col justify-center px-4">
+<span class="font-label-caps text-[10px] text-on-surface-variant">AVG RESPONSE</span>
+<span class="font-data-mono text-headline-md text-status-at-point">2.4m</span>
+</div>
+</section>
+</main>
+<!-- FAB Override suppression logic applied: FAB not rendered on dashboard unless specified as primary focal action -->
+<script>
+        // Micro-interaction: CMD+K listener
+        document.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+                e.preventDefault();
+                alert('Command Palette opened - Jump to: Load #, Driver Name, or Settings');
+            }
+        });
+
+        // Simulating some dynamic updates for "control room" feel
+        setInterval(() => {
+            const pulses = document.querySelectorAll('.driver-pulse');
+            pulses.forEach(p => {
+                p.style.opacity = Math.random() > 0.5 ? '1' : '0.8';
+            });
+        }, 2000);
+    </script>
+<script src="/olink.js"></script>
+</body></html>

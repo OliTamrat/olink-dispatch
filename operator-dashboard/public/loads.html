@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Olink Dispatch - Loads</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        /* Custom scrollbar for table to maintain sleek look in dark mode */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020617; /* surface-dark equivalent */ 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2d3449; /* surface-variant */
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #444653; /* outline-variant */
+        }
+    </style>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary-fixed-dim": "#b8c4ff",
+                    "surface-container-high": "#222a3d",
+                    "status-at-point": "#8B5CF6",
+                    "on-error": "#690005",
+                    "status-idle": "#F59E0B",
+                    "primary": "#b8c4ff",
+                    "on-secondary-fixed": "#001f26",
+                    "background": "#0b1326",
+                    "inverse-on-surface": "#283044",
+                    "on-surface": "#dae2fd",
+                    "error-container": "#93000a",
+                    "inverse-primary": "#3755c3",
+                    "tertiary-fixed-dim": "#ffb59a",
+                    "on-primary": "#002584",
+                    "inverse-surface": "#dae2fd",
+                    "surface-border": "#1E293B",
+                    "on-secondary-fixed-variant": "#004e5c",
+                    "outline-variant": "#444653",
+                    "surface-variant": "#2d3449",
+                    "secondary-fixed": "#acedff",
+                    "on-background": "#dae2fd",
+                    "on-primary-fixed": "#001453",
+                    "status-on-load": "#3B82F6",
+                    "status-available": "#10B981",
+                    "surface-container-highest": "#2d3449",
+                    "surface": "#0b1326",
+                    "status-critical": "#EF4444",
+                    "secondary-fixed-dim": "#4cd7f6",
+                    "outline": "#8e909f",
+                    "on-tertiary": "#5a1b00",
+                    "on-surface-variant": "#c4c5d5",
+                    "primary-fixed": "#dde1ff",
+                    "on-tertiary-fixed-variant": "#802a00",
+                    "surface-dark": "#020617",
+                    "on-tertiary-container": "#ffa583",
+                    "surface-bright": "#31394d",
+                    "on-primary-fixed-variant": "#173bab",
+                    "on-error-container": "#ffdad6",
+                    "surface-container-lowest": "#060e20",
+                    "tertiary": "#ffb59a",
+                    "on-primary-container": "#a8b8ff",
+                    "on-tertiary-fixed": "#380d00",
+                    "surface-container": "#171f33",
+                    "on-secondary": "#003640",
+                    "error": "#ffb4ab",
+                    "secondary": "#4cd7f6",
+                    "tertiary-container": "#872d00",
+                    "tertiary-fixed": "#ffdbce",
+                    "surface-tint": "#b8c4ff",
+                    "primary-container": "#1e40af",
+                    "surface-dim": "#0b1326",
+                    "surface-container-low": "#131b2e",
+                    "on-secondary-container": "#00424e",
+                    "secondary-container": "#03b5d3"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "margin-desktop": "32px",
+                    "unit": "8px",
+                    "gutter": "16px",
+                    "margin-mobile": "16px",
+                    "table-row-height": "40px"
+            },
+            "fontFamily": {
+                    "body-base": [
+                            "Inter"
+                    ],
+                    "data-mono": [
+                            "JetBrains Mono"
+                    ],
+                    "label-caps": [
+                            "Inter"
+                    ],
+                    "headline-xl": [
+                            "Inter"
+                    ],
+                    "body-sm": [
+                            "Inter"
+                    ],
+                    "headline-md": [
+                            "Inter"
+                    ]
+            },
+            "fontSize": {
+                    "body-base": [
+                            "14px",
+                            {
+                                    "lineHeight": "20px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "data-mono": [
+                            "13px",
+                            {
+                                    "lineHeight": "16px",
+                                    "fontWeight": "500"
+                            }
+                    ],
+                    "label-caps": [
+                            "11px",
+                            {
+                                    "lineHeight": "12px",
+                                    "letterSpacing": "0.05em",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "headline-xl": [
+                            "32px",
+                            {
+                                    "lineHeight": "40px",
+                                    "letterSpacing": "-0.02em",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "body-sm": [
+                            "12px",
+                            {
+                                    "lineHeight": "16px",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "headline-md": [
+                            "20px",
+                            {
+                                    "lineHeight": "28px",
+                                    "letterSpacing": "-0.01em",
+                                    "fontWeight": "600"
+                            }
+                    ]
+            }
+        }
+        }
+      }
+    </script>
+</head>
+<body class="bg-background text-on-surface font-body-base overflow-hidden">
+<!-- App Layout Shell -->
+<div class="flex h-screen w-full">
+<!-- SideNavBar Shared Component -->
+<nav class="h-screen w-64 fixed left-0 top-0 bg-surface-container-lowest border-r border-surface-border flex flex-col py-spacing-margin-desktop z-50">
+<!-- Brand Header -->
+<div class="px-6 mb-8 flex flex-col">
+<span class="font-headline-md text-headline-md font-bold text-primary">Olink Dispatch</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Carrier Ops</span>
+</div>
+<!-- Main Nav Tabs -->
+<div class="flex-1 px-2 space-y-1 overflow-y-auto">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">inbox</span>
+<span class="font-body-base text-body-base font-medium">Inbox</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">verified</span>
+<span class="font-body-base text-body-base font-medium">Approvals</span>
+</a>
+<!-- Active Navigation Item: Loads -->
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container text-on-primary-container rounded-lg border-r-4 border-primary cursor-pointer active:scale-95 duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">local_shipping</span>
+<span class="font-body-base text-body-base font-medium">Loads</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span class="font-body-base text-body-base font-medium">Drivers</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">map</span>
+<span class="font-body-base text-body-base font-medium">Fleet Map</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">analytics</span>
+<span class="font-body-base text-body-base font-medium">Analytics</span>
+</a>
+</div>
+<!-- Footer Nav Tabs -->
+<div class="px-2 mt-auto space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="font-body-base text-body-base font-medium">Settings</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">help</span>
+<span class="font-body-base text-body-base font-medium">Support</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-64 flex flex-col h-screen overflow-hidden bg-surface-dim relative">
+<!-- TopNavBar Shared Component -->
+<header class="fixed top-0 right-0 left-64 h-16 bg-surface border-b border-surface-border flex justify-between items-center px-spacing-margin-desktop z-40">
+<!-- Left: Search / Cmd+K Trigger -->
+<div class="flex-1 flex items-center">
+<button class="flex items-center gap-2 px-3 py-1.5 bg-surface-container-lowest border border-surface-border rounded text-on-surface-variant hover:bg-surface-container-high transition-colors group">
+<span class="material-symbols-outlined text-[18px] group-hover:text-primary transition-colors">search</span>
+<span class="font-body-sm text-body-sm">Search anywhere...</span>
+<div class="flex items-center gap-1 ml-4 border border-outline-variant px-1.5 rounded-sm">
+<span class="font-data-mono text-[10px] leading-3 text-on-surface-variant">⌘K</span>
+</div>
+</button>
+</div>
+<!-- Right: Actions -->
+<div class="flex items-center gap-4">
+<button class="font-label-caps text-label-caps text-on-surface hover:text-primary transition-colors border border-surface-border px-3 py-1.5 rounded bg-surface-container-low hover:bg-surface-container-high">
+                        Carrier Switcher
+                    </button>
+<div class="flex items-center gap-2 border-l border-surface-border pl-4">
+<button class="w-8 h-8 flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors rounded hover:bg-surface-container-high">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors rounded hover:bg-surface-container-high">
+<span class="material-symbols-outlined text-[20px]">help</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors rounded hover:bg-surface-container-high">
+<span class="material-symbols-outlined text-[20px]">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Canvas Workspace -->
+<main class="flex-1 mt-16 p-spacing-margin-desktop overflow-y-auto w-full">
+<!-- Page Header & Global Filters -->
+<div class="flex justify-between items-end mb-6">
+<div>
+<h1 class="font-headline-xl text-headline-xl text-on-surface">Active Loads</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Manage and track your current freight shipments.</p>
+</div>
+<div class="flex items-center gap-3">
+<!-- Filter Group -->
+<div class="flex bg-surface-container-low border border-surface-border rounded p-1 gap-1">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[16px] text-on-surface-variant">search</span>
+<input class="h-8 pl-8 pr-3 rounded bg-surface-container-lowest border border-surface-border text-body-sm font-body-sm text-on-surface focus:outline-none focus:border-secondary placeholder:text-outline w-48" placeholder="Load #, Origin, Dest..." type="text"/>
+</div>
+<select class="h-8 px-3 rounded bg-surface-container-lowest border border-surface-border text-body-sm font-body-sm text-on-surface focus:outline-none focus:border-secondary w-32 appearance-none cursor-pointer">
+<option value="">All Brokers</option>
+<option value="chrobinson">C.H. Robinson</option>
+<option value="tql">TQL</option>
+<option value="coyote">Coyote</option>
+</select>
+<select class="h-8 px-3 rounded bg-surface-container-lowest border border-surface-border text-body-sm font-body-sm text-on-surface focus:outline-none focus:border-secondary w-32 appearance-none cursor-pointer">
+<option value="">Equipment</option>
+<option value="van">Dry Van</option>
+<option value="reefer">Reefer</option>
+<option value="flatbed">Flatbed</option>
+</select>
+</div>
+<!-- Primary Action -->
+<button class="h-10 px-4 rounded bg-primary-container text-on-primary-container font-label-caps text-label-caps hover:bg-primary transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add</span>
+                            NEW LOAD
+                        </button>
+</div>
+</div>
+<!-- High Density Data Table -->
+<div class="bg-surface border border-surface-border rounded-lg shadow-sm overflow-hidden flex flex-col relative">
+<!-- Table Scroll Container -->
+<div class="overflow-x-auto overflow-y-visible w-full min-h-[400px]">
+<table class="w-full text-left border-collapse whitespace-nowrap min-w-[1200px]">
+<!-- Sticky Header -->
+<thead class="bg-surface-container-high sticky top-0 z-20 border-b border-surface-border shadow-sm">
+<tr>
+<th class="font-label-caps text-label-caps text-on-surface-variant px-4 py-3 cursor-pointer hover:text-on-surface group">
+<div class="flex items-center gap-1">Load # <span class="material-symbols-outlined text-[14px] opacity-0 group-hover:opacity-100">arrow_downward</span></div>
+</th>
+<th class="font-label-caps text-label-caps text-on-surface-variant px-4 py-3 cursor-pointer hover:text-on-surface">Broker</th>
+<th class="font-label-caps text-label-caps text-on-surface-variant px-4 py-3 cursor-pointer hover:text-on-surface">Origin</th>
+<th class="font-label-caps text-label-caps text-on-surface-variant px-4 py-3 cursor-pointer hover:text-on-surface">Destination</th>
+<th class="font-label-caps text-label-caps text-on-surface-variant px-4 py-3 cursor-pointer hover:text-on-surface">Pickup</th>
+<th class="font-label-caps text-label-caps text-on-surface-variant px-4 py-3 cursor-pointer hover:text-on-surface">Delivery</th>
+<th class="font-label-caps text-label-caps text-on-surface-variant px-4 py-3 cursor-pointer hover:text-on-surface text-right">Rate</th>
+<th class="font-label-caps text-label-caps text-on-surface-variant px-4 py-3 cursor-pointer hover:text-on-surface">Driver / Equip</th>
+<th class="font-label-caps text-label-caps text-on-surface-variant px-4 py-3">Status</th>
+<th class="font-label-caps text-label-caps text-on-surface-variant px-4 py-3 w-10"></th> <!-- Actions col -->
+</tr>
+</thead>
+<!-- Table Body -->
+<tbody class="divide-y divide-surface-border bg-surface">
+<!-- Row 1 -->
+<tr class="h-table-row-height hover:bg-surface-container-low transition-colors group">
+<td class="px-4 py-2 font-data-mono text-data-mono text-primary cursor-pointer hover:underline">CHR-9021A</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">C.H. Robinson</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">Chicago, IL</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">Dallas, TX</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant">10/24 14:00</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant">10/26 08:00</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface text-right">$2,450.00</td>
+<td class="px-4 py-2">
+<div class="flex items-center gap-2">
+<div class="w-5 h-5 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label-caps text-[9px]">JS</div>
+<span class="font-body-sm text-body-sm text-on-surface">J. Smith (V)</span>
+</div>
+</td>
+<td class="px-4 py-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-[#1e3a8a]/20 text-[#60a5fa] border border-[#1e3a8a] font-label-caps text-label-caps">
+                                            ON LOAD
+                                        </span>
+</td>
+<td class="px-4 py-2 text-right relative">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity p-1">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="h-table-row-height hover:bg-surface-container-low transition-colors group">
+<td class="px-4 py-2 font-data-mono text-data-mono text-primary cursor-pointer hover:underline">TQL-4492B</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">TQL</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">Atlanta, GA</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">Miami, FL</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant">10/25 09:00</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant">10/26 12:00</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface text-right">$1,800.00</td>
+<td class="px-4 py-2">
+<span class="font-body-sm text-body-sm text-outline-variant italic">Unassigned (R)</span>
+</td>
+<td class="px-4 py-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-[#064e3b]/30 text-[#34d399] border border-[#064e3b] font-label-caps text-label-caps">
+                                            AVAILABLE
+                                        </span>
+</td>
+<td class="px-4 py-2 text-right relative">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity p-1">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="h-table-row-height hover:bg-surface-container-low transition-colors group bg-error-container/10">
+<td class="px-4 py-2 font-data-mono text-data-mono text-primary cursor-pointer hover:underline">COY-109X</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">Coyote</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">Los Angeles, CA</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">Phoenix, AZ</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-error font-medium">10/24 10:00</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant">10/25 06:00</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface text-right">$1,200.00</td>
+<td class="px-4 py-2">
+<div class="flex items-center gap-2">
+<div class="w-5 h-5 rounded-full bg-surface-bright text-on-surface flex items-center justify-center font-label-caps text-[9px]">MD</div>
+<span class="font-body-sm text-body-sm text-on-surface">M. Davis (F)</span>
+</div>
+</td>
+<td class="px-4 py-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-error-container/40 text-[#fca5a5] border border-error-container font-label-caps text-label-caps gap-1">
+<span class="material-symbols-outlined text-[12px]">warning</span> LATE P/U
+                                        </span>
+</td>
+<td class="px-4 py-2 text-right relative">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity p-1">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="h-table-row-height hover:bg-surface-container-low transition-colors group">
+<td class="px-4 py-2 font-data-mono text-data-mono text-primary cursor-pointer hover:underline">XPO-8812C</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">XPO Logistics</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">Houston, TX</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface">Denver, CO</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant">10/26 15:00</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant">10/28 10:00</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface text-right">$3,150.00</td>
+<td class="px-4 py-2">
+<div class="flex items-center gap-2">
+<div class="w-5 h-5 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center font-label-caps text-[9px]">RW</div>
+<span class="font-body-sm text-body-sm text-on-surface">R. Wilson (V)</span>
+</div>
+</td>
+<td class="px-4 py-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-[#4c1d95]/30 text-[#a78bfa] border border-[#4c1d95] font-label-caps text-label-caps">
+                                            AT POINT
+                                        </span>
+</td>
+<td class="px-4 py-2 text-right relative">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity p-1">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="h-table-row-height hover:bg-surface-container-low transition-colors group opacity-60">
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant cursor-pointer hover:underline">CHR-9010A</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface-variant">C.H. Robinson</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface-variant">Seattle, WA</td>
+<td class="px-4 py-2 font-body-sm text-body-sm text-on-surface-variant">Portland, OR</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant">10/23 08:00</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant">10/23 14:00</td>
+<td class="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant text-right">$650.00</td>
+<td class="px-4 py-2">
+<div class="flex items-center gap-2 opacity-70">
+<div class="w-5 h-5 rounded-full bg-surface-bright text-on-surface flex items-center justify-center font-label-caps text-[9px]">KL</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">K. Lee (V)</span>
+</div>
+</td>
+<td class="px-4 py-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-bright text-on-surface-variant border border-surface-border font-label-caps text-label-caps">
+                                            DELIVERED
+                                        </span>
+</td>
+<td class="px-4 py-2 text-right relative">
+<button class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity p-1">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer / Pagination -->
+<div class="bg-surface-container-highest border-t border-surface-border p-3 flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing 1 to 5 of 24 entries</span>
+<div class="flex items-center gap-1">
+<button class="w-8 h-8 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-low border border-transparent hover:border-surface-border disabled:opacity-50" disabled="">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="w-8 h-8 flex items-center justify-center rounded bg-primary-container text-on-primary-container font-data-mono text-data-mono text-sm">1</button>
+<button class="w-8 h-8 flex items-center justify-center rounded text-on-surface hover:bg-surface-container-low border border-transparent hover:border-surface-border font-data-mono text-data-mono text-sm">2</button>
+<button class="w-8 h-8 flex items-center justify-center rounded text-on-surface hover:bg-surface-container-low border border-transparent hover:border-surface-border font-data-mono text-data-mono text-sm">3</button>
+<button class="w-8 h-8 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-low border border-transparent hover:border-surface-border">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+</div>
+</div>
+<script src="/olink.js"></script>
+</body></html>

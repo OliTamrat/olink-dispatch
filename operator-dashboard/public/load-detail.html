@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Olink Dispatch - Load Detail</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary-fixed-dim": "#b8c4ff",
+                    "surface-container-high": "#222a3d",
+                    "status-at-point": "#8B5CF6",
+                    "on-error": "#690005",
+                    "status-idle": "#F59E0B",
+                    "primary": "#b8c4ff",
+                    "on-secondary-fixed": "#001f26",
+                    "background": "#0b1326",
+                    "inverse-on-surface": "#283044",
+                    "on-surface": "#dae2fd",
+                    "error-container": "#93000a",
+                    "inverse-primary": "#3755c3",
+                    "tertiary-fixed-dim": "#ffb59a",
+                    "on-primary": "#002584",
+                    "inverse-surface": "#dae2fd",
+                    "surface-border": "#1E293B",
+                    "on-secondary-fixed-variant": "#004e5c",
+                    "outline-variant": "#444653",
+                    "surface-variant": "#2d3449",
+                    "secondary-fixed": "#acedff",
+                    "on-background": "#dae2fd",
+                    "on-primary-fixed": "#001453",
+                    "status-on-load": "#3B82F6",
+                    "status-available": "#10B981",
+                    "surface-container-highest": "#2d3449",
+                    "surface": "#0b1326",
+                    "status-critical": "#EF4444",
+                    "secondary-fixed-dim": "#4cd7f6",
+                    "outline": "#8e909f",
+                    "on-tertiary": "#5a1b00",
+                    "on-surface-variant": "#c4c5d5",
+                    "primary-fixed": "#dde1ff",
+                    "on-tertiary-fixed-variant": "#802a00",
+                    "surface-dark": "#020617",
+                    "on-tertiary-container": "#ffa583",
+                    "surface-bright": "#31394d",
+                    "on-primary-fixed-variant": "#173bab",
+                    "on-error-container": "#ffdad6",
+                    "surface-container-lowest": "#060e20",
+                    "tertiary": "#ffb59a",
+                    "on-primary-container": "#a8b8ff",
+                    "on-tertiary-fixed": "#380d00",
+                    "surface-container": "#171f33",
+                    "on-secondary": "#003640",
+                    "error": "#ffb4ab",
+                    "secondary": "#4cd7f6",
+                    "tertiary-container": "#872d00",
+                    "tertiary-fixed": "#ffdbce",
+                    "surface-tint": "#b8c4ff",
+                    "primary-container": "#1e40af",
+                    "surface-dim": "#0b1326",
+                    "surface-container-low": "#131b2e",
+                    "on-secondary-container": "#00424e",
+                    "secondary-container": "#03b5d3"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "margin-desktop": "32px",
+                    "unit": "8px",
+                    "gutter": "16px",
+                    "margin-mobile": "16px",
+                    "table-row-height": "40px"
+            },
+            "fontFamily": {
+                    "body-base": ["Inter"],
+                    "data-mono": ["JetBrains Mono"],
+                    "label-caps": ["Inter"],
+                    "headline-xl": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "headline-md": ["Inter"]
+            },
+            "fontSize": {
+                    "body-base": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "data-mono": ["13px", {"lineHeight": "16px", "fontWeight": "500"}],
+                    "label-caps": ["11px", {"lineHeight": "12px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                    "headline-xl": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                    "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}],
+                    "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        body { background-color: theme('colors.surface-dark'); color: theme('colors.on-surface'); }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .icon-fill { font-variation-settings: 'FILL' 1; }
+    </style>
+</head>
+<body class="font-body-base text-body-base bg-background text-on-background min-h-screen">
+<!-- SideNavBar -->
+<nav class="h-screen w-64 fixed left-0 top-0 border-r border-surface-border dark:border-surface-border bg-surface-container-lowest dark:bg-surface-container-lowest z-50">
+<div class="flex flex-col h-full py-spacing-margin-desktop">
+<div class="px-4 mb-8">
+<span class="font-headline-md text-headline-md font-bold text-primary dark:text-primary-fixed-dim">Olink Dispatch</span>
+<div class="font-label-caps text-label-caps text-on-surface-variant mt-1 uppercase">Carrier Ops</div>
+</div>
+<div class="flex flex-col gap-1 px-2 flex-grow">
+<!-- Inbox -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">inbox</span>
+<span class="font-body-base text-body-base font-medium">Inbox</span>
+</a>
+<!-- Approvals -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">verified</span>
+<span class="font-body-base text-body-base font-medium">Approvals</span>
+</a>
+<!-- Loads (ACTIVE STATE) -->
+<a class="flex items-center gap-3 px-4 py-3 bg-primary-container dark:bg-primary-container text-on-primary-container dark:text-on-primary-container rounded-lg border-r-4 border-primary dark:border-primary-fixed-dim cursor-pointer active:scale-95 duration-200" href="#">
+<span class="material-symbols-outlined text-[20px] icon-fill">local_shipping</span>
+<span class="font-body-base text-body-base font-medium">Loads</span>
+</a>
+<!-- Drivers -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span>
+<span class="font-body-base text-body-base font-medium">Drivers</span>
+</a>
+<!-- Fleet Map -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">map</span>
+<span class="font-body-base text-body-base font-medium">Fleet Map</span>
+</a>
+<!-- Analytics -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">analytics</span>
+<span class="font-body-base text-body-base font-medium">Analytics</span>
+</a>
+</div>
+<div class="flex flex-col gap-1 px-2 mt-auto">
+<!-- Settings -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span class="font-body-base text-body-base font-medium">Settings</span>
+</a>
+<!-- Support -->
+<a class="flex items-center gap-3 px-4 py-3 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined text-[20px]">help</span>
+<span class="font-body-base text-body-base font-medium">Support</span>
+</a>
+</div>
+</div>
+</nav>
+<!-- TopNavBar -->
+<header class="fixed top-0 right-0 left-64 h-16 border-b border-surface-border dark:border-surface-border bg-surface dark:bg-surface z-40 flex justify-between items-center px-spacing-margin-desktop w-[calc(100%-16rem)]">
+<div class="flex items-center gap-4 flex-grow">
+<!-- Search Bar (Cmd+K prompt visual) -->
+<div class="relative w-64 hidden lg:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full bg-surface-container text-on-surface font-body-sm text-body-sm rounded-DEFAULT border border-surface-border py-1.5 pl-9 pr-3 focus:outline-none focus:border-secondary-fixed focus:ring-1 focus:ring-secondary-fixed placeholder-on-surface-variant transition-colors" placeholder="Search (Cmd+K)" type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<button class="font-label-caps text-label-caps text-primary hover:text-primary-fixed-dim transition-colors uppercase flex items-center gap-2">
+                Carrier Switcher
+                <span class="material-symbols-outlined text-[16px]">expand_more</span>
+</button>
+<div class="flex items-center gap-4 text-on-surface-variant">
+<button class="hover:text-primary transition-colors duration-200 ease-in-out relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-status-critical rounded-full border border-surface"></span>
+</button>
+<button class="hover:text-primary transition-colors duration-200 ease-in-out">
+<span class="material-symbols-outlined">help</span>
+</button>
+<button class="hover:text-primary transition-colors duration-200 ease-in-out">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-64 mt-16 p-spacing-margin-desktop bg-background min-h-[calc(100vh-4rem)] flex flex-col gap-6">
+<!-- Action Header & Timeline -->
+<div class="flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-4">
+<a class="flex items-center gap-2 text-on-surface-variant hover:text-primary transition-colors group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:-translate-x-1 transition-transform">arrow_back</span>
+<span class="font-body-sm text-body-sm font-medium">Back to Loads</span>
+</a>
+<div class="h-4 w-[1px] bg-surface-border"></div>
+<h1 class="font-headline-md text-headline-md font-bold flex items-center gap-3">
+<span class="font-data-mono text-data-mono text-surface-tint tracking-wider">#LD-84902</span>
+<span class="px-2 py-0.5 rounded-full bg-status-on-load/20 text-status-on-load font-label-caps text-[10px] uppercase border border-status-on-load/30">In Transit</span>
+</h1>
+</div>
+<div class="flex items-center gap-3">
+<button class="px-4 py-2 rounded border border-surface-border text-on-surface hover:bg-surface-container transition-colors font-body-sm text-body-sm font-medium flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+                        Edit Details
+                    </button>
+<button class="px-4 py-2 rounded bg-primary-container text-on-primary-container hover:bg-primary hover:text-surface-dark transition-colors font-body-sm text-body-sm font-medium flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">more_vert</span>
+                        Actions
+                    </button>
+</div>
+</div>
+<!-- Status Timeline -->
+<div class="bg-surface-container-low border border-surface-border rounded-lg p-4 flex items-center justify-between">
+<!-- Offered -->
+<div class="flex flex-col items-center gap-2 flex-1 relative group">
+<div class="w-full h-[2px] bg-status-available/50 absolute top-3 left-1/2"></div>
+<div class="w-6 h-6 rounded-full bg-status-available text-surface-dark flex items-center justify-center z-10">
+<span class="material-symbols-outlined text-[14px] icon-fill">check</span>
+</div>
+<span class="font-label-caps text-[10px] text-on-surface-variant uppercase">Offered</span>
+</div>
+<!-- Accepted -->
+<div class="flex flex-col items-center gap-2 flex-1 relative group">
+<div class="w-full h-[2px] bg-status-available/50 absolute top-3 left-1/2"></div>
+<div class="w-6 h-6 rounded-full bg-status-available text-surface-dark flex items-center justify-center z-10">
+<span class="material-symbols-outlined text-[14px] icon-fill">check</span>
+</div>
+<span class="font-label-caps text-[10px] text-on-surface-variant uppercase">Accepted</span>
+</div>
+<!-- Dispatched -->
+<div class="flex flex-col items-center gap-2 flex-1 relative group">
+<div class="w-full h-[2px] bg-status-available/50 absolute top-3 left-1/2"></div>
+<div class="w-6 h-6 rounded-full bg-status-available text-surface-dark flex items-center justify-center z-10">
+<span class="material-symbols-outlined text-[14px] icon-fill">check</span>
+</div>
+<span class="font-label-caps text-[10px] text-on-surface-variant uppercase">Dispatched</span>
+</div>
+<!-- At Pickup -->
+<div class="flex flex-col items-center gap-2 flex-1 relative group">
+<div class="w-full h-[2px] bg-status-on-load/20 absolute top-3 left-1/2"></div>
+<div class="w-6 h-6 rounded-full bg-status-available text-surface-dark flex items-center justify-center z-10">
+<span class="material-symbols-outlined text-[14px] icon-fill">check</span>
+</div>
+<span class="font-label-caps text-[10px] text-on-surface-variant uppercase">At Pickup</span>
+</div>
+<!-- In Transit (Active) -->
+<div class="flex flex-col items-center gap-2 flex-1 relative group">
+<div class="w-full h-[2px] bg-surface-border absolute top-3 left-1/2"></div>
+<div class="w-6 h-6 rounded-full bg-status-on-load text-surface-dark flex items-center justify-center z-10 shadow-[0_0_12px_rgba(59,130,246,0.6)]">
+<span class="material-symbols-outlined text-[14px] icon-fill">local_shipping</span>
+</div>
+<span class="font-label-caps text-[10px] text-on-surface uppercase font-bold text-status-on-load">In Transit</span>
+</div>
+<!-- At Delivery -->
+<div class="flex flex-col items-center gap-2 flex-1 relative group">
+<div class="w-full h-[2px] bg-surface-border absolute top-3 left-1/2"></div>
+<div class="w-6 h-6 rounded-full bg-surface-container border border-surface-border text-on-surface-variant flex items-center justify-center z-10">
+<span class="material-symbols-outlined text-[14px]">location_on</span>
+</div>
+<span class="font-label-caps text-[10px] text-on-surface-variant uppercase">At Delivery</span>
+</div>
+<!-- Delivered -->
+<div class="flex flex-col items-center gap-2 flex-1 relative group">
+<div class="w-6 h-6 rounded-full bg-surface-container border border-surface-border text-on-surface-variant flex items-center justify-center z-10">
+<span class="material-symbols-outlined text-[14px]">task_alt</span>
+</div>
+<span class="font-label-caps text-[10px] text-on-surface-variant uppercase">Delivered</span>
+</div>
+</div>
+</div>
+<!-- Split View: Map & Details -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter flex-grow">
+<!-- Left Side: Map View (Col Span 7) -->
+<div class="lg:col-span-7 bg-surface-container border border-surface-border rounded-lg overflow-hidden flex flex-col relative h-[600px] lg:h-auto">
+<!-- Map Overlay Controls -->
+<div class="absolute top-4 right-4 z-10 flex flex-col gap-2">
+<button class="w-8 h-8 bg-surface border border-surface-border rounded flex items-center justify-center hover:bg-surface-container-high transition-colors text-on-surface">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+<button class="w-8 h-8 bg-surface border border-surface-border rounded flex items-center justify-center hover:bg-surface-container-high transition-colors text-on-surface">
+<span class="material-symbols-outlined text-[18px]">remove</span>
+</button>
+<button class="w-8 h-8 bg-surface border border-surface-border rounded flex items-center justify-center hover:bg-surface-container-high transition-colors text-on-surface mt-2">
+<span class="material-symbols-outlined text-[18px]">my_location</span>
+</button>
+</div>
+<!-- Map Image Placeholder -->
+<div class="w-full h-full bg-cover bg-center relative" data-alt="A dark mode digital map interface showing a freight logistics route spanning across a region. The map features a deep obsidian and navy blue color palette, resembling a high-tech night mode display. A glowing neon cyan line heavily traces the intended path on major highways, creating a strong contrast against the dark, muted topography. Small, futuristic data nodes and subtle grid overlays emphasize a professional, precision-driven control room aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCNAthrppwSJTI9srqaD2GXsRMebshCBFdVO2gq35PQPZxp-FPNXpK4eM0yFdcHXnX4nwnR5Ic8-qSuRn52b7odI-6f9egQl_A9R6nX8IIcOVUIAhSatRymw_roluP2vIe09aVQwpS7-xFvK4Ch-DkJzPdld75a5GcXLmHBYUegY6wG-fAM8tIusD1vzeUd2VKltLaIR-zFjXG0XtGlpuB_59BrUB1Tna1Bj0TjSuYAFo1xAkaFLLPkbbjL49t-Vw045kfmKjGtxVrG'); filter: grayscale(80%) sepia(20%) hue-rotate(180deg) brightness(0.6) contrast(1.2);">
+<!-- Route Graphic SVG Overlay (Simulated) -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" preserveaspectratio="none" viewbox="0 0 100 100">
+<path class="opacity-50 animate-pulse" d="M 20,80 Q 40,60 50,40 T 80,20" fill="none" stroke="theme('colors.secondary')" stroke-dasharray="2 1" stroke-width="0.5"></path>
+<!-- Origin Pin -->
+<circle cx="20" cy="80" fill="theme('colors.surface-dark')" r="1.5" stroke="theme('colors.on-surface')" stroke-width="0.5"></circle>
+<!-- Destination Pin -->
+<circle cx="80" cy="20" fill="theme('colors.surface-dark')" r="1.5" stroke="theme('colors.on-surface')" stroke-width="0.5"></circle>
+<!-- Truck Marker -->
+<circle class="shadow-[0_0_10px_rgba(59,130,246,1)]" cx="55" cy="35" fill="theme('colors.status-on-load')" r="2"></circle>
+</svg>
+</div>
+<!-- Telemetry Bar Bottom -->
+<div class="bg-surface-container-low border-t border-surface-border p-3 grid grid-cols-3 gap-4 absolute bottom-0 left-0 right-0 backdrop-blur-md bg-opacity-90">
+<div>
+<div class="font-label-caps text-[10px] text-on-surface-variant uppercase mb-1">Est. Arrival</div>
+<div class="font-data-mono text-[13px] text-on-surface">14:30 PST today</div>
+</div>
+<div>
+<div class="font-label-caps text-[10px] text-on-surface-variant uppercase mb-1">Speed</div>
+<div class="font-data-mono text-[13px] text-status-available">62 mph</div>
+</div>
+<div>
+<div class="font-label-caps text-[10px] text-on-surface-variant uppercase mb-1">Last Ping</div>
+<div class="font-data-mono text-[13px] text-on-surface-variant">2 mins ago</div>
+</div>
+</div>
+</div>
+<!-- Right Side: Detail Cards (Col Span 5) -->
+<div class="lg:col-span-5 flex flex-col gap-4">
+<!-- Routing Card -->
+<div class="bg-surface border border-surface-border rounded-lg p-5 flex flex-col gap-5">
+<h2 class="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-widest border-b border-surface-border pb-2">Routing Details</h2>
+<div class="relative pl-6 border-l border-surface-border ml-3 flex flex-col gap-6">
+<!-- Pickup -->
+<div class="relative">
+<div class="absolute w-3 h-3 rounded-full border-2 border-surface bg-on-surface -left-[29px] top-1"></div>
+<div class="flex justify-between items-start">
+<div>
+<div class="font-label-caps text-[10px] text-primary uppercase mb-1">Pickup (Completed)</div>
+<div class="font-body-base font-semibold text-on-surface">Apex Manufacturing</div>
+<div class="font-body-sm text-on-surface-variant mt-1">1200 Industrial Pkwy<br/>Dallas, TX 75001</div>
+</div>
+<div class="text-right">
+<div class="font-data-mono text-[12px] text-on-surface-variant line-through">Oct 24, 08:00 AM</div>
+<div class="font-data-mono text-[12px] text-status-available mt-0.5">Oct 24, 07:45 AM</div>
+</div>
+</div>
+</div>
+<!-- Delivery -->
+<div class="relative">
+<div class="absolute w-3 h-3 rounded-full border-2 border-primary bg-surface-dark -left-[29px] top-1 shadow-[0_0_8px_rgba(184,196,255,0.4)]"></div>
+<div class="flex justify-between items-start">
+<div>
+<div class="font-label-caps text-[10px] text-on-surface-variant uppercase mb-1">Delivery</div>
+<div class="font-body-base font-semibold text-on-surface">TechLogix Hub</div>
+<div class="font-body-sm text-on-surface-variant mt-1">9900 Parmer Ln<br/>Austin, TX 78753</div>
+</div>
+<div class="text-right">
+<div class="font-data-mono text-[12px] text-on-surface">Oct 24, 15:00 PM</div>
+<div class="font-data-mono text-[12px] text-status-on-load mt-0.5">ETA: 14:30 PM</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Assigned Driver Card -->
+<div class="bg-surface border border-surface-border rounded-lg p-4 flex flex-col gap-4">
+<h2 class="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-widest border-b border-surface-border pb-2">Assigned Asset</h2>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded bg-surface-container-high overflow-hidden border border-surface-border">
+<!-- Driver Avatar placeholder -->
+<div class="w-full h-full flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[24px]">person</span>
+</div>
+</div>
+<div class="flex-grow">
+<div class="font-body-base font-medium text-on-surface flex items-center gap-2">
+                                Marcus Johnson
+                                <span class="material-symbols-outlined text-[14px] text-status-available" title="Compliant">verified</span>
+</div>
+<div class="font-data-mono text-[12px] text-on-surface-variant mt-1">Truck: #4402 • Trailer: #V-901</div>
+</div>
+<div class="flex gap-2">
+<button class="w-8 h-8 rounded border border-surface-border flex items-center justify-center hover:bg-surface-container transition-colors text-primary">
+<span class="material-symbols-outlined text-[16px]">call</span>
+</button>
+<button class="w-8 h-8 rounded border border-surface-border flex items-center justify-center hover:bg-surface-container transition-colors text-primary">
+<span class="material-symbols-outlined text-[16px]">chat</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Rate Breakdown Card -->
+<div class="bg-surface border border-surface-border rounded-lg p-4 flex flex-col gap-3">
+<h2 class="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-widest border-b border-surface-border pb-2">Financials</h2>
+<div class="flex flex-col gap-2">
+<div class="flex justify-between items-center py-1">
+<span class="font-body-sm text-on-surface-variant">Linehaul</span>
+<span class="font-data-mono text-[13px] text-on-surface">$1,450.00</span>
+</div>
+<div class="flex justify-between items-center py-1">
+<span class="font-body-sm text-on-surface-variant">Fuel Surcharge (FSC)</span>
+<span class="font-data-mono text-[13px] text-on-surface">$320.50</span>
+</div>
+<div class="flex justify-between items-center py-1 border-b border-surface-border/50 pb-3">
+<span class="font-body-sm text-on-surface-variant">Accessorials (Lumper)</span>
+<span class="font-data-mono text-[13px] text-on-surface">$50.00</span>
+</div>
+<div class="flex justify-between items-center pt-2">
+<span class="font-body-base font-semibold text-on-surface">Total Rate</span>
+<span class="font-data-mono text-[15px] font-bold text-status-available">$1,820.50</span>
+</div>
+</div>
+</div>
+<!-- Documents Card -->
+<div class="bg-surface border border-surface-border rounded-lg p-4 flex flex-col gap-3">
+<h2 class="font-label-caps text-[11px] text-on-surface-variant uppercase tracking-widest border-b border-surface-border pb-2">Documents</h2>
+<div class="grid grid-cols-2 gap-3 mt-1">
+<!-- Doc 1 -->
+<div class="border border-surface-border rounded p-3 flex items-start gap-3 hover:bg-surface-container transition-colors group cursor-pointer">
+<div class="text-secondary-fixed opacity-70 group-hover:opacity-100">
+<span class="material-symbols-outlined text-[20px]">description</span>
+</div>
+<div class="flex-grow overflow-hidden">
+<div class="font-body-sm font-medium text-on-surface truncate">Rate_Con_84902.pdf</div>
+<div class="font-label-caps text-[9px] text-on-surface-variant mt-1">Uploaded 12h ago</div>
+</div>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-primary transition-colors">download</span>
+</div>
+<!-- Doc 2 -->
+<div class="border border-surface-border rounded p-3 flex items-start gap-3 hover:bg-surface-container transition-colors group cursor-pointer">
+<div class="text-secondary-fixed opacity-70 group-hover:opacity-100">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</div>
+<div class="flex-grow overflow-hidden">
+<div class="font-body-sm font-medium text-on-surface truncate">BOL_Signed_Origin.pdf</div>
+<div class="font-label-caps text-[9px] text-on-surface-variant mt-1">Uploaded 4h ago</div>
+</div>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant group-hover:text-primary transition-colors">download</span>
+</div>
+<!-- Doc 3 Empty State -->
+<div class="border border-surface-border border-dashed rounded p-3 flex items-center justify-center gap-2 hover:bg-surface-container transition-colors cursor-pointer col-span-2 text-on-surface-variant hover:text-primary">
+<span class="material-symbols-outlined text-[18px]">upload_file</span>
+<span class="font-body-sm font-medium">Upload POD or Receipt</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<script src="/olink.js"></script>
+</body></html>

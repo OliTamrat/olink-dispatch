@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Approvals Queue - Olink Dispatch</title>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Config Injection -->
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-fixed-dim": "#b8c4ff",
+                        "surface-container-high": "#222a3d",
+                        "status-at-point": "#8B5CF6",
+                        "on-error": "#690005",
+                        "status-idle": "#F59E0B",
+                        "primary": "#b8c4ff",
+                        "on-secondary-fixed": "#001f26",
+                        "background": "#0b1326",
+                        "inverse-on-surface": "#283044",
+                        "on-surface": "#dae2fd",
+                        "error-container": "#93000a",
+                        "inverse-primary": "#3755c3",
+                        "tertiary-fixed-dim": "#ffb59a",
+                        "on-primary": "#002584",
+                        "inverse-surface": "#dae2fd",
+                        "surface-border": "#1E293B",
+                        "on-secondary-fixed-variant": "#004e5c",
+                        "outline-variant": "#444653",
+                        "surface-variant": "#2d3449",
+                        "secondary-fixed": "#acedff",
+                        "on-background": "#dae2fd",
+                        "on-primary-fixed": "#001453",
+                        "status-on-load": "#3B82F6",
+                        "status-available": "#10B981",
+                        "surface-container-highest": "#2d3449",
+                        "surface": "#0b1326",
+                        "status-critical": "#EF4444",
+                        "secondary-fixed-dim": "#4cd7f6",
+                        "outline": "#8e909f",
+                        "on-tertiary": "#5a1b00",
+                        "on-surface-variant": "#c4c5d5",
+                        "primary-fixed": "#dde1ff",
+                        "on-tertiary-fixed-variant": "#802a00",
+                        "surface-dark": "#020617",
+                        "on-tertiary-container": "#ffa583",
+                        "surface-bright": "#31394d",
+                        "on-primary-fixed-variant": "#173bab",
+                        "on-error-container": "#ffdad6",
+                        "surface-container-lowest": "#060e20",
+                        "tertiary": "#ffb59a",
+                        "on-primary-container": "#a8b8ff",
+                        "on-tertiary-fixed": "#380d00",
+                        "surface-container": "#171f33",
+                        "on-secondary": "#003640",
+                        "error": "#ffb4ab",
+                        "secondary": "#4cd7f6",
+                        "tertiary-container": "#872d00",
+                        "tertiary-fixed": "#ffdbce",
+                        "surface-tint": "#b8c4ff",
+                        "primary-container": "#1e40af",
+                        "surface-dim": "#0b1326",
+                        "surface-container-low": "#131b2e",
+                        "on-secondary-container": "#00424e",
+                        "secondary-container": "#03b5d3"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "margin-desktop": "32px",
+                        "unit": "8px",
+                        "gutter": "16px",
+                        "margin-mobile": "16px",
+                        "table-row-height": "40px"
+                    },
+                    "fontFamily": {
+                        "body-base": ["Inter"],
+                        "data-mono": ["JetBrains Mono"],
+                        "label-caps": ["Inter"],
+                        "headline-xl": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-base": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "data-mono": ["13px", { "lineHeight": "16px", "fontWeight": "500" }],
+                        "label-caps": ["11px", { "lineHeight": "12px", "letterSpacing": "0.05em", "fontWeight": "700" }],
+                        "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+                        "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        /* Custom scrollbar for webkit */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #020617; } /* surface-dark */
+        ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 4px; } /* surface-border */
+        ::-webkit-scrollbar-thumb:hover { background: #2d3449; } /* surface-variant */
+        
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
+        .icon-fill { font-variation-settings: 'FILL' 1; }
+        
+        /* Stack Animation Utilities */
+        .card-stack-transition { transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .fly-out-right { transform: translateX(120%) rotate(15deg); opacity: 0; }
+        .fly-out-left { transform: translateX(-120%) rotate(-15deg); opacity: 0; }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-base text-body-base overflow-hidden flex h-screen">
+<!-- SIDE NAV BAR (Shared Component) -->
+<aside class="bg-surface-dark dark:bg-surface-dark text-primary dark:text-primary font-body-base text-body-base h-screen w-64 fixed left-0 top-0 border-r border-surface-border flex flex-col py-unit z-50">
+<!-- Header -->
+<div class="px-gutter pb-gutter mb-gutter border-b border-surface-border flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-primary-container flex items-center justify-center">
+<span class="font-headline-md text-headline-md font-bold text-on-primary-container">O</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">Olink Dispatch</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Carrier Ops</p>
+</div>
+</div>
+<!-- Primary CTA -->
+<div class="px-gutter mb-gutter">
+<button class="w-full bg-primary-container text-on-primary-container hover:bg-inverse-primary hover:text-white transition-colors duration-200 py-2 rounded font-body-base text-body-base font-semibold flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add</span> New Load
+            </button>
+</div>
+<!-- Navigation Links -->
+<nav class="flex-1 overflow-y-auto px-unit space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">dashboard</span> Dashboard
+            </a>
+<!-- Active State: Inbox / Queue -->
+<a class="flex items-center gap-3 px-3 py-2 rounded text-secondary font-bold border-r-2 border-secondary bg-surface-container-high transition-transform scale-95 origin-left" href="#">
+<span class="material-symbols-outlined icon-fill text-[20px]">inbox</span> Inbox
+            </a>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">local_shipping</span> Loads
+            </a>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">person</span> Drivers
+            </a>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">map</span> Fleet Map
+            </a>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">analytics</span> Analytics
+            </a>
+</nav>
+<!-- Footer Links -->
+<div class="mt-auto border-t border-surface-border px-unit pt-gutter space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span> Settings
+            </a>
+<a class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">help</span> Support
+            </a>
+</div>
+</aside>
+<!-- MAIN CONTENT WRAPPER -->
+<main class="ml-64 flex-1 flex flex-col min-h-screen relative bg-background">
+<!-- TOP NAV BAR (Shared Component) -->
+<header class="bg-surface-container dark:bg-surface-container text-primary dark:text-primary font-body-base text-body-base docked full-width top-0 sticky z-40 border-b border-surface-border shadow-sm flex justify-between items-center h-table-row-height px-margin-desktop w-full transition-shadow hover:text-secondary-fixed focus-within:ring-2 focus-within:ring-secondary-container">
+<!-- Left: Context Navigation -->
+<div class="flex items-center gap-gutter h-full">
+<!-- Active Link -->
+<a class="h-full flex items-center text-secondary border-b-2 border-secondary pb-1 font-semibold transition-colors" href="#">
+                    Approvals
+                </a>
+<a class="h-full flex items-center text-on-surface-variant hover:text-on-surface transition-colors" href="#">
+                    Active Loads
+                </a>
+</div>
+<!-- Right: Actions & Profile -->
+<div class="flex items-center gap-gutter">
+<button class="font-body-base text-body-base text-on-surface border border-outline hover:bg-surface-variant px-3 py-1 rounded transition-colors">
+                    Switch Carrier
+                </button>
+<button class="font-body-base text-body-base bg-primary-container text-on-primary-container hover:bg-inverse-primary hover:text-white px-3 py-1 rounded transition-colors font-semibold">
+                    Quick Dispatch
+                </button>
+<div class="h-4 w-px bg-surface-border mx-2"></div>
+<button class="text-on-surface-variant hover:text-on-surface transition-colors">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</button>
+<button class="text-on-surface-variant hover:text-on-surface transition-colors relative">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-status-critical rounded-full"></span>
+</button>
+<button class="text-on-surface-variant hover:text-on-surface transition-colors ml-2">
+<span class="material-symbols-outlined text-[24px]">account_circle</span>
+</button>
+</div>
+</header>
+<!-- CONTENT CANVAS: Approvals Queue -->
+<div class="flex-1 p-margin-desktop overflow-y-auto relative">
+<!-- Page Header -->
+<div class="flex justify-between items-end mb-8 max-w-4xl mx-auto">
+<div>
+<h2 class="font-headline-xl text-headline-xl font-bold text-on-surface tracking-tight">Approvals Queue</h2>
+<p class="font-body-base text-body-base text-on-surface-variant mt-1 flex items-center gap-2">
+<span class="inline-block w-2 h-2 rounded-full bg-status-idle"></span>
+                        3 high-priority items pending review
+                    </p>
+</div>
+<div class="flex gap-2">
+<button class="px-3 py-1.5 rounded border border-surface-border bg-surface-container hover:bg-surface-variant text-on-surface font-body-sm text-body-sm flex items-center gap-2 transition-colors">
+<span class="material-symbols-outlined text-[16px]">sort</span> Oldest First
+                    </button>
+</div>
+</div>
+<!-- Signature Card Stack Interface -->
+<div class="relative max-w-4xl mx-auto h-[650px]" id="approval-stack">
+<!-- Background Decoration (Subtle depth) -->
+<div class="absolute inset-0 bg-gradient-to-b from-primary-container/5 to-transparent rounded-full blur-[100px] pointer-events-none -z-10"></div>
+<!-- CARD 3 (Bottom of stack) -->
+<div class="absolute w-full top-0 left-0 bg-surface-container-lowest border border-surface-border rounded-xl p-gutter card-stack-transition shadow-sm z-10" id="card-3" style="transform: translateY(48px) scale(0.92); opacity: 0.3;">
+<div class="h-[400px] flex items-center justify-center text-on-surface-variant font-data-mono">L-84922 PREVIEW</div>
+</div>
+<!-- CARD 2 (Middle of stack) -->
+<div class="absolute w-full top-0 left-0 bg-surface-container-low border border-surface-border rounded-xl p-gutter card-stack-transition shadow-md z-20" id="card-2" style="transform: translateY(24px) scale(0.96); opacity: 0.6;">
+<!-- Faded preview content -->
+<div class="flex justify-between items-start mb-gutter opacity-50">
+<div>
+<span class="font-data-mono text-data-mono text-secondary">L-84921</span>
+<div class="flex items-center gap-3 mt-1">
+<span class="font-headline-md text-headline-md font-bold text-on-surface">Atlanta, GA</span>
+<span class="material-symbols-outlined text-outline">arrow_forward</span>
+<span class="font-headline-md text-headline-md font-bold text-on-surface">Miami, FL</span>
+</div>
+</div>
+<div class="text-right">
+<span class="font-headline-md text-headline-md font-bold text-status-idle">$3,150</span>
+</div>
+</div>
+</div>
+<!-- CARD 1 (Top/Active) -->
+<div class="absolute w-full top-0 left-0 bg-surface-container-high border border-outline-variant rounded-xl p-0 card-stack-transition shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] z-30 overflow-hidden flex flex-col" id="card-1" style="transform: translateY(0) scale(1); opacity: 1;">
+<!-- Decorative Top Border -->
+<div class="h-1 w-full bg-gradient-to-r from-secondary to-primary-container"></div>
+<!-- Card Content Wrapper -->
+<div class="p-margin-desktop flex-1 flex flex-col gap-gutter">
+<!-- Header: Origin, Dest, Price -->
+<div class="flex justify-between items-start border-b border-surface-border pb-gutter">
+<div>
+<div class="flex items-center gap-3 mb-2">
+<span class="font-data-mono text-data-mono text-secondary px-2 py-0.5 bg-secondary/10 rounded">L-84920</span>
+<span class="font-label-caps text-label-caps text-status-available border border-status-available/30 px-2 py-0.5 rounded flex items-center gap-1">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-status-available"></span> READY TO DISPATCH
+                                    </span>
+</div>
+<div class="flex items-center gap-4 mt-unit">
+<h3 class="font-headline-xl text-headline-xl font-bold tracking-tight text-on-surface">Dallas, TX</h3>
+<span class="material-symbols-outlined text-outline-variant text-[32px]">arrow_forward</span>
+<h3 class="font-headline-xl text-headline-xl font-bold tracking-tight text-on-surface">Memphis, TN</h3>
+</div>
+<div class="flex gap-2 mt-3">
+<span class="bg-surface-bright px-2 py-1 rounded font-label-caps text-label-caps text-on-surface-variant border border-surface-border">40,000 LBS</span>
+<span class="bg-surface-bright px-2 py-1 rounded font-label-caps text-label-caps text-on-surface-variant border border-surface-border">DRY VAN</span>
+<span class="bg-surface-bright px-2 py-1 rounded font-label-caps text-label-caps text-on-surface-variant border border-surface-border">AUTO PARTS</span>
+</div>
+</div>
+<div class="text-right">
+<div class="font-headline-xl text-headline-xl font-black text-status-available">$2,400</div>
+<div class="font-data-mono text-data-mono text-on-surface-variant mt-2 flex justify-end items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">payments</span> Margin: 18.5%
+                                </div>
+<div class="font-data-mono text-data-mono text-outline mt-1 flex justify-end items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">route</span> 452 mi
+                                </div>
+</div>
+</div>
+<!-- Body: Grid Layout -->
+<div class="grid grid-cols-12 gap-gutter flex-1">
+<!-- Left Column: Timings & Details -->
+<div class="col-span-5 flex flex-col gap-unit">
+<div class="bg-surface border border-surface-border rounded-lg p-3 flex gap-4 items-start">
+<div class="w-8 h-8 rounded-full bg-surface-bright flex items-center justify-center flex-shrink-0 mt-1">
+<span class="material-symbols-outlined text-outline text-[18px]">publish</span>
+</div>
+<div>
+<div class="font-label-caps text-label-caps text-on-surface-variant mb-1">PICKUP</div>
+<div class="font-data-mono text-data-mono text-on-surface font-bold">Today, 14:00 CDT</div>
+<div class="font-body-sm text-body-sm text-outline mt-1 leading-snug">Prologis Park Logistics Center<br/>Dock 42, South Entrance</div>
+</div>
+</div>
+<div class="flex justify-start ml-7 py-1">
+<div class="h-6 w-px bg-surface-border"></div>
+</div>
+<div class="bg-surface border border-surface-border rounded-lg p-3 flex gap-4 items-start">
+<div class="w-8 h-8 rounded-full bg-surface-bright flex items-center justify-center flex-shrink-0 mt-1">
+<span class="material-symbols-outlined text-outline text-[18px]">download</span>
+</div>
+<div>
+<div class="font-label-caps text-label-caps text-on-surface-variant mb-1">DROPOFF</div>
+<div class="font-data-mono text-data-mono text-on-surface font-bold">Tomorrow, 08:00 CDT</div>
+<div class="font-body-sm text-body-sm text-outline mt-1 leading-snug">FedEx Regional Hub<br/>Gate B, Receiving</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Rationale & Flags (Bento Style) -->
+<div class="col-span-7 flex flex-col gap-gutter">
+<!-- AI Agent Rationale Box -->
+<div class="flex-1 bg-gradient-to-br from-surface-bright to-surface border border-outline-variant rounded-lg p-gutter relative overflow-hidden group">
+<!-- Atmospheric glow -->
+<div class="absolute -top-12 -right-12 w-32 h-32 bg-primary-container rounded-full blur-[40px] opacity-20 group-hover:opacity-40 transition-opacity"></div>
+<div class="flex items-center gap-2 mb-3">
+<span class="material-symbols-outlined text-secondary text-[20px]">auto_awesome</span>
+<span class="font-label-caps text-label-caps text-secondary font-bold tracking-wider">SYSTEM RECOMMENDATION</span>
+</div>
+<div class="font-body-base text-body-base text-on-surface leading-relaxed">
+                                        Assign to <strong class="text-white">Jose Martinez</strong> (Swift Trans). Driver is currently <span class="font-data-mono bg-surface-dark px-1 py-0.5 rounded border border-surface-border text-secondary-fixed">24 mi</span> away finishing a drop in Fort Worth. 
+                                        <br/><br/>
+<div class="flex items-center gap-4 mt-2">
+<div class="flex items-center gap-1.5 bg-surface-dark px-2 py-1 rounded border border-surface-border">
+<span class="material-symbols-outlined text-status-available text-[16px]">verified</span>
+<span class="font-data-mono text-data-mono text-on-surface-variant">98% On-Time</span>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-dark px-2 py-1 rounded border border-surface-border">
+<span class="material-symbols-outlined text-status-available text-[16px]">done_all</span>
+<span class="font-data-mono text-data-mono text-on-surface-variant">Hits Target Margin</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Risk Flag -->
+<div class="bg-surface border-l-4 border-status-idle rounded-r-lg p-3 flex gap-3 items-center shadow-sm">
+<span class="material-symbols-outlined text-status-idle text-[24px]">warning</span>
+<div>
+<div class="font-label-caps text-label-caps text-status-idle font-bold mb-0.5">TIGHT TRANSIT WINDOW</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">14h transit leaves minimal buffer for potential traffic on I-30 East.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Actions -->
+<div class="bg-surface border-t border-surface-border px-margin-desktop py-4 flex justify-between items-center">
+<button class="font-body-base text-body-base text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span> View Full Details
+                        </button>
+<div class="flex gap-3">
+<button class="px-6 py-2.5 rounded border border-outline hover:border-error hover:text-error text-on-surface font-body-base text-body-base font-medium transition-all flex items-center gap-2 group" onclick="handleAction('reject')">
+<span class="material-symbols-outlined text-[18px] group-hover:scale-110 transition-transform">close</span>
+                                Reject Match
+                            </button>
+<button class="px-8 py-2.5 rounded bg-inverse-primary text-white hover:bg-primary-container hover:shadow-[0_0_20px_rgba(30,64,175,0.4)] font-body-base text-body-base font-bold transition-all flex items-center gap-2 group" onclick="handleAction('approve')">
+<span class="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">send</span>
+                                Approve &amp; Dispatch
+                            </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Empty State (Hidden initially) -->
+<div class="hidden absolute inset-0 flex flex-col items-center justify-center pointer-events-none" id="empty-state">
+<div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-outline text-[32px]">done_all</span>
+</div>
+<h3 class="font-headline-md text-headline-md font-bold text-on-surface mb-2">Queue Cleared</h3>
+<p class="font-body-base text-body-base text-on-surface-variant">All pending approvals have been processed.</p>
+</div>
+</div>
+</main>
+<script>
+        // Micro-interaction logic for the card stack
+        function handleAction(type) {
+            const card1 = document.getElementById('card-1');
+            const card2 = document.getElementById('card-2');
+            const card3 = document.getElementById('card-3');
+            const stackContainer = document.getElementById('approval-stack');
+            const emptyState = document.getElementById('empty-state');
+
+            if(!card1 || card1.style.display === 'none') return;
+
+            // Animate top card away
+            if(type === 'approve') {
+                card1.classList.add('fly-out-right');
+            } else {
+                card1.classList.add('fly-out-left');
+            }
+
+            // Promote cards underneath after short delay to sync with fly-out
+            setTimeout(() => {
+                card1.style.display = 'none';
+                
+                if (card2) {
+                    card2.style.transform = 'translateY(0) scale(1)';
+                    card2.style.opacity = '1';
+                    card2.classList.remove('bg-surface-container-low');
+                    card2.classList.add('bg-surface-container-high', 'shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)]', 'border-outline-variant');
+                    card2.innerHTML = '<div class="p-12 text-center text-on-surface-variant font-body-base">Card details would load here...</div>'; // Placeholder for visual promotion
+                }
+                
+                if (card3) {
+                    card3.style.transform = 'translateY(24px) scale(0.96)';
+                    card3.style.opacity = '0.6';
+                    card3.classList.remove('bg-surface-container-lowest');
+                    card3.classList.add('bg-surface-container-low', 'shadow-md');
+                }
+
+                // If all gone, show empty state
+                if(!card2) {
+                    emptyState.classList.remove('hidden');
+                }
+            }, 300);
+        }
+    </script>
+<script src="/olink.js"></script>
+</body></html>

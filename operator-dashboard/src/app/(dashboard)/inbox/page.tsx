@@ -1,0 +1,240 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Bot, RefreshCw, CheckSquare, Archive, CornerUpRight, Inbox } from 'lucide-react'
+import { api, type Thread } from '@/lib/api'
+import { cn, fmtTime, brokerInitials, brokerName } from '@/lib/utils'
+
+const INTENT_META: Record<string, { label: string; color: string }> = {
+  load_offer:        { label: 'Load Offer',    color: '#3B82F6' },
+  info_request:      { label: 'Info Request',  color: '#8B5CF6' },
+  check_call:        { label: 'Check Call',    color: '#06B6D4' },
+  document_request:  { label: 'Doc Request',   color: '#F59E0B' },
+  rate_confirmation: { label: 'Rate Confirm',  color: '#10B981' },
+  other:             { label: 'Other',         color: '#71717a' },
+}
+
+const STATUS_META: Record<string, { label: string; color: string }> = {
+  auto_replied:      { label: 'Auto-Replied',     color: '#8B5CF6' },
+  awaiting_approval: { label: 'Needs Review',     color: '#EF4444' },
+  classifying:       { label: 'Classifying…',     color: '#F59E0B' },
+  escalated:         { label: 'Escalated',        color: '#F59E0B' },
+  rejected:          { label: 'Rejected',         color: '#52525b' },
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const m = STATUS_META[status] ?? { label: status, color: '#52525b' }
+  const isAI = status === 'auto_replied'
+  return (
+    <span
+      className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border"
+      style={{ color: m.color, borderColor: `${m.color}40`, background: `${m.color}10` }}
+    >
+      {isAI && <Bot size={9} />}
+      {m.label}
+    </span>
+  )
+}
+
+function IntentChip({ intent }: { intent: string | null }) {
+  const m = INTENT_META[intent ?? ''] ?? INTENT_META.other
+  return (
+    <span
+      className="inline-flex text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded shrink-0"
+      style={{ color: m.color, background: `${m.color}18` }}
+    >
+      {m.label}
+    </span>
+  )
+}
+
+function ConfidenceBar({ value }: { value: number | null }) {
+  if (value === null) return null
+  const pct = Math.round(value * 100)
+  const color = pct >= 80 ? '#10B981' : pct >= 60 ? '#F59E0B' : '#EF4444'
+  return (
+    <div className="flex items-center gap-1.5 shrink-0">
+      <div className="w-12 h-1 bg-raised rounded-full overflow-hidden">
+        <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: color }} />
+      </div>
+      <span className="text-[10px] font-mono" style={{ color }}>{pct}%</span>
+    </div>
+  )
+}
+
+type Filter = 'all' | 'awaiting_approval' | 'auto_replied' | 'load_offer'
+
+export default function InboxPage() {
+  const [threads,  setThreads]  = useState<Thread[]>([])
+  const [loading,  setLoading]  = useState(true)
+  const [filter,   setFilter]   = useState<Filter>('all')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+
+  function load() {
+    setLoading(true)
+    api.inbox()
+      .then(t => { setThreads(t); setLoading(false) })
+      .catch(() => setLoading(false))
+  }
+  useEffect(load, [])
+
+  const visible = threads.filter(t => {
+    if (filter === 'all') return true
+    if (filter === 'load_offer') return t.intent === 'load_offer'
+    return t.status === filter
+  })
+
+  const counts = {
+    all:               threads.length,
+    awaiting_approval: threads.filter(t => t.status === 'awaiting_approval').length,
+    auto_replied:      threads.filter(t => t.status === 'auto_replied').length,
+    load_offer:        threads.filter(t => t.intent === 'load_offer').length,
+  }
+
+  const FILTERS: { key: Filter; label: string }[] = [
+    { key: 'all',               label: 'All' },
+    { key: 'awaiting_approval', label: 'Needs Review' },
+    { key: 'auto_replied',      label: 'AI Handled' },
+    { key: 'load_offer',        label: 'Load Offers' },
+  ]
+
+  function toggleSelect(id: string) {
+    setSelected(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
+  }
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-48px)]">
+      {/* Toolbar */}
+      <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-surface shrink-0">
+        <div className="flex items-center gap-1">
+          {FILTERS.map(f => (
+            <button
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              className={cn(
+                'px-3 py-1.5 rounded text-[12px] font-medium transition-all',
+                filter === f.key
+                  ? 'bg-raised text-t-primary'
+                  : 'text-t-muted hover:text-t-primary hover:bg-raised'
+              )}
+            >
+              {f.label}
+              <span className={cn('ml-1.5 text-[10px] font-mono', filter === f.key ? 'text-cyan' : 'text-t-subtle')}>
+                {counts[f.key]}
+              </span>
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={load}
+          disabled={loading}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] text-t-muted hover:text-t-primary hover:bg-raised transition-all"
+        >
+          <RefreshCw size={12} className={cn(loading && 'animate-spin')} />
+          Refresh
+        </button>
+      </div>
+
+      {/* Table header */}
+      <div className="grid grid-cols-[40px_1fr_2fr_130px_100px_80px] gap-3 px-6 py-2 border-b border-border bg-surface shrink-0">
+        {['', 'Sender', 'Subject / Intent', 'Status', 'AI Confidence', 'Time'].map(h => (
+          <div key={h} className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">{h}</div>
+        ))}
+      </div>
+
+      {/* Rows */}
+      <div className="flex-1 overflow-y-auto">
+        {loading ? (
+          <div className="p-6 space-y-2">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-10 skeleton rounded" />
+            ))}
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-64 gap-3 text-t-subtle">
+            <Inbox size={32} className="opacity-30" />
+            <p className="text-sm">No threads in this view</p>
+          </div>
+        ) : visible.map(t => {
+          const isSelected = selected.has(t.id)
+          const needsReview = t.status === 'awaiting_approval'
+          return (
+            <div
+              key={t.id}
+              className={cn(
+                'data-row grid grid-cols-[40px_1fr_2fr_130px_100px_80px] gap-3 px-6 h-11 items-center border-b border-border/50 cursor-pointer transition-colors relative',
+                isSelected && 'bg-raised',
+                needsReview && !isSelected && 'bg-critical/[0.03]'
+              )}
+              onClick={() => toggleSelect(t.id)}
+            >
+              {/* Checkbox */}
+              <div className="flex items-center justify-center" onClick={e => e.stopPropagation()}>
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  onChange={() => toggleSelect(t.id)}
+                  className="rounded border-border bg-transparent accent-cyan w-3.5 h-3.5"
+                />
+              </div>
+
+              {/* Sender */}
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-6 h-6 rounded bg-cyan/10 border border-cyan/20 flex items-center justify-center text-[9px] font-bold text-cyan shrink-0">
+                  {brokerInitials(t.broker_email)}
+                </div>
+                <span className={cn('text-[13px] truncate', needsReview ? 'font-semibold text-t-primary' : 'text-t-muted')}>
+                  {brokerName(t.broker_email)}
+                </span>
+              </div>
+
+              {/* Subject + intent */}
+              <div className="flex items-center gap-2 overflow-hidden">
+                <IntentChip intent={t.intent} />
+                <span className={cn('text-[13px] truncate', needsReview ? 'text-t-primary' : 'text-t-muted')}>
+                  {t.subject || '(no subject)'}
+                </span>
+              </div>
+
+              {/* Status */}
+              <div><StatusBadge status={t.status} /></div>
+
+              {/* Confidence */}
+              <ConfidenceBar value={t.confidence} />
+
+              {/* Time */}
+              <div className="text-[11px] font-mono text-t-subtle text-right">{fmtTime(t.created_at)}</div>
+
+              {/* Hover actions */}
+              <div className="row-actions absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-0.5 bg-card border border-border rounded-md px-1 shadow-lg">
+                {needsReview && (
+                  <a href="/approvals" onClick={e => e.stopPropagation()}
+                    className="p-1.5 rounded text-available hover:bg-raised transition-colors" title="Review">
+                    <CheckSquare size={13} />
+                  </a>
+                )}
+                <button className="p-1.5 rounded text-t-subtle hover:text-t-primary hover:bg-raised transition-colors" title="Reply">
+                  <CornerUpRight size={13} />
+                </button>
+                <button className="p-1.5 rounded text-t-subtle hover:text-t-primary hover:bg-raised transition-colors" title="Archive">
+                  <Archive size={13} />
+                </button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Footer */}
+      <div className="px-6 py-2 border-t border-border bg-surface flex items-center justify-between shrink-0">
+        <p className="text-[11px] text-t-subtle">
+          {selected.size > 0 ? `${selected.size} selected` : `${visible.length} threads`}
+        </p>
+        <div className="flex items-center gap-1.5 text-[11px] text-t-subtle">
+          <Bot size={11} className="text-ai" />
+          AI classified {threads.length} emails · {counts.auto_replied} auto-replied
+        </div>
+      </div>
+    </div>
+  )
+}
