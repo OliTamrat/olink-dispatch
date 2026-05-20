@@ -18,27 +18,23 @@ _OLD = "('motive','samsara','omnitracs','platform_science','other')"
 _NEW = "('motive','samsara','omnitracs','platform_science','ezlogz','other')"
 
 
+_DRIVER_CONSTRAINTS = ["ck_driver_eld_provider", "drivers_eld_provider_check"]
+_TRUCK_CONSTRAINTS  = ["ck_truck_eld_provider",  "trucks_eld_provider_check"]
+
+
 def upgrade() -> None:
-    op.execute("ALTER TABLE drivers DROP CONSTRAINT IF EXISTS ck_driver_eld_provider")
-    op.execute(
-        f"ALTER TABLE drivers ADD CONSTRAINT ck_driver_eld_provider "
-        f"CHECK (eld_provider IN {_NEW})"
-    )
-    op.execute("ALTER TABLE trucks DROP CONSTRAINT IF EXISTS ck_truck_eld_provider")
-    op.execute(
-        f"ALTER TABLE trucks ADD CONSTRAINT ck_truck_eld_provider "
-        f"CHECK (eld_provider IN {_NEW})"
-    )
+    for c in _DRIVER_CONSTRAINTS:
+        op.execute(f"ALTER TABLE drivers DROP CONSTRAINT IF EXISTS {c}")
+        op.execute(f"ALTER TABLE drivers ADD CONSTRAINT {c} CHECK (eld_provider IN {_NEW})")
+    for c in _TRUCK_CONSTRAINTS:
+        op.execute(f"ALTER TABLE trucks DROP CONSTRAINT IF EXISTS {c}")
+        op.execute(f"ALTER TABLE trucks ADD CONSTRAINT {c} CHECK (eld_provider IN {_NEW})")
 
 
 def downgrade() -> None:
-    op.execute("ALTER TABLE drivers DROP CONSTRAINT IF EXISTS ck_driver_eld_provider")
-    op.execute(
-        f"ALTER TABLE drivers ADD CONSTRAINT ck_driver_eld_provider "
-        f"CHECK (eld_provider IN {_OLD})"
-    )
-    op.execute("ALTER TABLE trucks DROP CONSTRAINT IF EXISTS ck_truck_eld_provider")
-    op.execute(
-        f"ALTER TABLE trucks ADD CONSTRAINT ck_truck_eld_provider "
-        f"CHECK (eld_provider IN {_OLD})"
-    )
+    for c in _DRIVER_CONSTRAINTS:
+        op.execute(f"ALTER TABLE drivers DROP CONSTRAINT IF EXISTS {c}")
+        op.execute(f"ALTER TABLE drivers ADD CONSTRAINT {c} CHECK (eld_provider IN {_OLD})")
+    for c in _TRUCK_CONSTRAINTS:
+        op.execute(f"ALTER TABLE trucks DROP CONSTRAINT IF EXISTS {c}")
+        op.execute(f"ALTER TABLE trucks ADD CONSTRAINT {c} CHECK (eld_provider IN {_OLD})")
