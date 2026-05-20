@@ -4,14 +4,21 @@ Ezlogz is an FMCSA-certified ELD provider used by Nehim Trucking.
 Developer portal: https://developer.ezlogz.com
 API base:         https://api.ezlogz.com/api/external/
 
-Auth (confirmed as of 2026-05-20):
-  Base URL and endpoints verified. Auth header still being resolved:
-  - Have: App-Key  = settings.ezlogz_app_key   (UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ)
-  - Need: App-Id   = settings.ezlogz_app_id     (request from Ezlogz support)
-  The API returns 403 with X-Client-Key alone. Most likely needs both
-  App-Id + App-Key as query params (developer portal mentioned both).
+Auth (confirmed 2026-05-20 via Ezlogz support):
+  Only ONE credential is needed — the "External Fleet Key" from
+  Fleet Settings in the Ezlogz Admin app.
+  Nehim key: UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ  (set as EZLOGZ_APP_KEY)
 
-  TODO: once Ezlogz provides App-Id, update AUTH_PARAMS below and remove warning.
+  Status: API returns 403 "Access Denied" for EVERY request regardless of
+  credentials, headers, or params. This points to IP-level blocking, not
+  an auth param issue. Likely requires IP whitelisting by Ezlogz support.
+
+  Action: Ask Ezlogz support:
+    "We call api.ezlogz.com/api/external/drivers with our External Fleet Key
+    and get 403 on every request including unauthenticated ones. Does the API
+    require IP whitelisting? What IP do we submit to enable access?"
+
+  The key is sent multiple ways — will be cleaned up once auth is resolved.
 
 Confirmed endpoints (all return JSON, PHP/7.2.33 backend):
   GET /drivers                               — list all fleet drivers
@@ -43,25 +50,22 @@ BASE_URL = "https://api.ezlogz.com/api/external"
 def _auth_params() -> dict[str, str]:
     """Build auth query params.
 
-    The developer portal documents App-Id + App-Key as query parameters.
-    If ezlogz_app_id is set, use both. Otherwise fall back to App-Key alone
-    (currently returns 403 — waiting on Ezlogz to provide App-Id).
+    Ezlogz support confirmed the External Fleet Key is the only credential.
+    Sending it under both known param names until we confirm which one the
+    PHP backend checks (App-Key vs external_key).
     """
-    params: dict[str, str] = {"App-Key": settings.ezlogz_app_key}
-    if settings.ezlogz_app_id:
-        params["App-Id"] = settings.ezlogz_app_id
-    return params
+    key = settings.ezlogz_app_key
+    return {"App-Key": key, "external_key": key}
+
+
+def _auth_headers() -> dict[str, str]:
+    """Auth headers — sent alongside query params as a fallback."""
+    return {"X-External-Key": settings.ezlogz_app_key}
 
 
 def _check_auth_ready() -> None:
     if not settings.ezlogz_app_key:
         raise RuntimeError("EZLOGZ_APP_KEY not set in environment")
-    if not settings.ezlogz_app_id:
-        log.warning(
-            "ezlogz_app_id_missing",
-            msg="EZLOGZ_APP_ID not set — API will return 403. "
-                "Contact Ezlogz support to get your App-Id.",
-        )
 
 
 class EzlogzClient:
@@ -72,7 +76,7 @@ class EzlogzClient:
         self._client = httpx.AsyncClient(
             base_url=BASE_URL,
             params=_auth_params(),
-            headers={"Accept": "application/json"},
+            headers={"Accept": "application/json", **_auth_headers()},
             timeout=15.0,
         )
 
@@ -87,7 +91,8 @@ class EzlogzClient:
         if res.status_code == 403:
             raise PermissionError(
                 "Ezlogz API returned 403 Access Denied. "
-                "EZLOGZ_APP_ID is likely missing — contact Ezlogz support."
+                "Check EZLOGZ_APP_KEY in .env — key must match the "
+                "External Fleet Key shown in Ezlogz Admin → Fleet Settings."
             )
         res.raise_for_status()
         return res.json()

@@ -55,8 +55,9 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------ #
     # Ezlogz ELD                                                           #
     # ------------------------------------------------------------------ #
-    ezlogz_app_key: str = ""   # API key from Ezlogz (confirmed: UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ)
-    ezlogz_app_id: str = ""    # App-Id — request from Ezlogz support if auth still fails
+    # External Fleet Key from Ezlogz Admin → Fleet Settings → External Fleet Key
+    # Confirmed by Ezlogz support: this is the only credential needed.
+    ezlogz_app_key: str = ""   # UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ
     jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
     jwt_access_token_expire_hours: int = 24
 
