@@ -10,7 +10,7 @@ Confirmed ELD devices from Ezlogz "Manage Fleet" screen (2026-05-20):
   Unit 1616 → ELD ID 3934,  VIN 3AKJGLD56ESFL9896
   Unit 1012 → ELD ID 14303, VIN 1FUJA6CK06PW37755
   Unit 180  → ELD ID 15909, VIN 3AKJHHDR7KSB4448
-  Unit 124  → no ELD registered in Ezlogz (Sisay — pending)
+  Unit 124  → NOT Ezlogz-compatible; Sisay tracked via Driver PWA only
 
 Run from api/ directory:
     .venv\\Scripts\\python.exe scripts\\update_nehim_drivers.py
@@ -148,12 +148,17 @@ def seed() -> None:
         print(f"  Added {NEW_DRIVER['full_name']} + truck {NEW_DRIVER['unit']}/trailer {NEW_DRIVER['trailer']}")
         updated += 1
 
-    # Mark all Nehim drivers as using Ezlogz ELD
+    # Mark Ezlogz drivers (all except Sisay whose truck is not ELD-compatible)
     cur.execute(
-        "UPDATE drivers SET eld_provider='ezlogz' WHERE carrier_id=%s",
+        "UPDATE drivers SET eld_provider='ezlogz' WHERE carrier_id=%s AND phone != '+12023451588'",
         (carrier_id,),
     )
-    print("  Set eld_provider=ezlogz on all Nehim drivers")
+    cur.execute(
+        "UPDATE drivers SET eld_provider='other' WHERE carrier_id=%s AND phone = '+12023451588'",
+        (carrier_id,),
+    )
+    cur.execute("UPDATE trucks SET eld_provider='other' WHERE unit_number='124'")
+    print("  Set eld_provider=ezlogz on Nehim drivers; Sisay (unit 124) stays as 'other' (PWA tracking)")
 
     # Also update operator user email to match Ayele's confirmed name
     cur.execute("UPDATE users SET full_name=%s WHERE email=%s",
