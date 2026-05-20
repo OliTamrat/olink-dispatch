@@ -6,6 +6,12 @@ Confirmed from Nehim:
   - Mesfin Tebbeno: phone (717) 330-3104, truck 180, trailer 2345, email mesfin.tebbeno@yahoo.com
   - Ayele Kassaye: owner/dispatcher, truck 1616, trailer 3702, phone 202-945-8518
 
+Confirmed ELD devices from Ezlogz "Manage Fleet" screen (2026-05-20):
+  Unit 1616 → ELD ID 3934,  VIN 3AKJGLD56ESFL9896
+  Unit 1012 → ELD ID 14303, VIN 1FUJA6CK06PW37755
+  Unit 180  → ELD ID 15909, VIN 3AKJHHDR7KSB4448
+  Unit 124  → no ELD registered in Ezlogz (Sisay — pending)
+
 Run from api/ directory:
     .venv\\Scripts\\python.exe scripts\\update_nehim_drivers.py
 """
@@ -32,6 +38,8 @@ DRIVERS = [
         "email": "mesfin.tebbeno@yahoo.com",
         "unit": "180",
         "trailer": "2345",
+        "vin": "3AKJHHDR7KSB4448",
+        "eld_device_id": "15909",
     },
     {
         "full_name": "Sisay Beyene",
@@ -39,6 +47,8 @@ DRIVERS = [
         "email": "Ethiosis@gmail.com",
         "unit": "124",
         "trailer": "0104193",
+        "vin": None,          # not registered in Ezlogz yet
+        "eld_device_id": None,
     },
     {
         "full_name": "Ayele Kassaye",
@@ -46,6 +56,8 @@ DRIVERS = [
         "email": "Nehmtrucking@gmail.com",
         "unit": "1616",
         "trailer": "3702",
+        "vin": "3AKJGLD56ESFL9896",
+        "eld_device_id": "3934",
     },
 ]
 
@@ -55,6 +67,8 @@ NEW_DRIVER = {
     "email": "getu01@gmail.com",
     "unit": "1012",
     "trailer": "53123",
+    "vin": "1FUJA6CK06PW37755",
+    "eld_device_id": "14303",
 }
 
 
@@ -91,18 +105,23 @@ def seed() -> None:
                         (carrier_id, d["unit"]))
             truck_row = cur.fetchone()
             if truck_row:
-                cur.execute("UPDATE trucks SET trailer_tag=%s, current_driver_id=%s WHERE id=%s",
-                            (d["trailer"], driver_id, str(truck_row[0])))
-                print(f"  Updated {d['full_name']} + truck {d['unit']}/trailer {d['trailer']}")
+                cur.execute("""
+                    UPDATE trucks
+                    SET trailer_tag=%s, current_driver_id=%s, vin=%s, eld_device_id=%s,
+                        eld_provider='ezlogz'
+                    WHERE id=%s
+                """, (d["trailer"], driver_id, d["vin"], d["eld_device_id"], str(truck_row[0])))
+                print(f"  Updated {d['full_name']} + truck {d['unit']} VIN={d['vin']} ELD={d['eld_device_id']}")
             else:
                 # Create truck
                 truck_id = str(uuid.uuid4())
                 cur.execute("""
                     INSERT INTO trucks (id, carrier_id, unit_number, trailer_tag, trailer_type,
-                                       eld_provider, current_driver_id)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
-                """, (truck_id, carrier_id, d["unit"], d["trailer"], "dry_van", "other", driver_id))
-                print(f"  Updated {d['full_name']}, created truck {d['unit']}/trailer {d['trailer']}")
+                                       eld_provider, vin, eld_device_id, current_driver_id)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """, (truck_id, carrier_id, d["unit"], d["trailer"], "dry_van",
+                      "ezlogz", d["vin"], d["eld_device_id"], driver_id))
+                print(f"  Created truck {d['unit']} VIN={d['vin']} ELD={d['eld_device_id']}")
             updated += 1
         else:
             print(f"  WARNING: Driver {d['full_name']} not found — skipping")
@@ -122,10 +141,10 @@ def seed() -> None:
         truck_id = str(uuid.uuid4())
         cur.execute("""
             INSERT INTO trucks (id, carrier_id, unit_number, trailer_tag, trailer_type,
-                               eld_provider, current_driver_id)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+                               eld_provider, vin, eld_device_id, current_driver_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, (truck_id, carrier_id, NEW_DRIVER["unit"], NEW_DRIVER["trailer"],
-              "dry_van", "other", getu_id))
+              "dry_van", "ezlogz", NEW_DRIVER["vin"], NEW_DRIVER["eld_device_id"], getu_id))
         print(f"  Added {NEW_DRIVER['full_name']} + truck {NEW_DRIVER['unit']}/trailer {NEW_DRIVER['trailer']}")
         updated += 1
 
