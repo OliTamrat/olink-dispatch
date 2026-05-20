@@ -118,7 +118,7 @@ def seed() -> None:
             INSERT INTO drivers (id, carrier_id, full_name, phone, email, eld_provider, status)
             VALUES (%s, %s, %s, %s, %s, %s, %s)
         """, (getu_id, carrier_id, NEW_DRIVER["full_name"],
-              NEW_DRIVER["phone"], NEW_DRIVER["email"], "other", "available"))
+              NEW_DRIVER["phone"], NEW_DRIVER["email"], "ezlogz", "available"))
         truck_id = str(uuid.uuid4())
         cur.execute("""
             INSERT INTO trucks (id, carrier_id, unit_number, trailer_tag, trailer_type,
@@ -128,6 +128,13 @@ def seed() -> None:
               "dry_van", "other", getu_id))
         print(f"  Added {NEW_DRIVER['full_name']} + truck {NEW_DRIVER['unit']}/trailer {NEW_DRIVER['trailer']}")
         updated += 1
+
+    # Mark all Nehim drivers as using Ezlogz ELD
+    cur.execute(
+        "UPDATE drivers SET eld_provider='ezlogz' WHERE carrier_id=%s",
+        (carrier_id,),
+    )
+    print("  Set eld_provider=ezlogz on all Nehim drivers")
 
     # Also update operator user email to match Ayele's confirmed name
     cur.execute("UPDATE users SET full_name=%s WHERE email=%s",
