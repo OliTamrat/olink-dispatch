@@ -1,66 +1,272 @@
 """Ezlogz ELD integration.
 
-Ezlogz is an FMCSA-certified ELD provider used by small US fleets.
-Website: https://ezlogz.com
+Ezlogz is an FMCSA-certified ELD provider used by Nehim Trucking.
+Developer portal: https://developer.ezlogz.com
+API base:         https://api.ezlogz.com/api/external/
 
-API status (as of 2026-05-20): NO documented public REST API found.
-Before implementing, contact Ezlogz support to confirm:
-  - Whether they expose a fleet/GPS API or webhook
-  - Authentication method (API key, OAuth, etc.)
-  - Rate limits and endpoint structure
+Auth (confirmed as of 2026-05-20):
+  Base URL and endpoints verified. Auth header still being resolved:
+  - Have: App-Key  = settings.ezlogz_app_key   (UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ)
+  - Need: App-Id   = settings.ezlogz_app_id     (request from Ezlogz support)
+  The API returns 403 with X-Client-Key alone. Most likely needs both
+  App-Id + App-Key as query params (developer portal mentioned both).
 
-If Ezlogz confirms an API, implement against this stub.
-If no API available, Nehim Trucking falls back to:
-  - Driver PWA (Next.js) for GPS check-ins (primary)
-  - Twilio SMS fallback for location updates
+  TODO: once Ezlogz provides App-Id, update AUTH_PARAMS below and remove warning.
 
-Known Ezlogz data we want:
-  - Current driver GPS location (lat, lng, speed, heading)
-  - HOS status (duty_status, drive_remaining_min)
-  - Vehicle list per fleet account
-
-Contact: support@ezlogz.com or their in-app chat.
-Ask for: "Fleet API or webhook integration for GPS and HOS data"
+Confirmed endpoints (all return JSON, PHP/7.2.33 backend):
+  GET /drivers                               — list all fleet drivers
+  GET /drivers/{id}                          — single driver
+  GET /drivers_location                      — all driver GPS positions
+  GET /drivers_location/{id}                 — single driver GPS
+  GET /driver_location_history/{id}/{from}/{to} — history
+  GET /vehicles                              — fleet vehicles
+  GET /vehicle_location                      — all vehicle GPS
+  GET /vehicle_location/{id}                 — single vehicle GPS
+  GET /hos/{id}                              — Hours of Service
+  GET /getDocuments                          — documents
 """
 
+import asyncio
+from datetime import datetime
 from typing import Any
 
-from src.integrations.eld.base import EldProvider
+import httpx
+import structlog
+
+from src.config import settings
+
+log = structlog.get_logger()
+
+BASE_URL = "https://api.ezlogz.com/api/external"
 
 
-class EzlogzProvider(EldProvider):
-    """Ezlogz ELD integration — stub pending API confirmation from Ezlogz."""
+def _auth_params() -> dict[str, str]:
+    """Build auth query params.
 
-    BASE_URL = "https://api.ezlogz.com"  # Unconfirmed — verify with Ezlogz support
+    The developer portal documents App-Id + App-Key as query parameters.
+    If ezlogz_app_id is set, use both. Otherwise fall back to App-Key alone
+    (currently returns 403 — waiting on Ezlogz to provide App-Id).
+    """
+    params: dict[str, str] = {"App-Key": settings.ezlogz_app_key}
+    if settings.ezlogz_app_id:
+        params["App-Id"] = settings.ezlogz_app_id
+    return params
 
-    def __init__(self, api_key: str) -> None:
-        self._api_key = api_key
-        # TODO: build httpx.AsyncClient once API details are confirmed
-        # Headers likely: {"Authorization": f"Bearer {api_key}"} or {"X-API-Key": api_key}
 
-    async def get_current_location(self, eld_driver_id: str) -> dict[str, Any]:
-        """Return current GPS position for a driver.
-
-        Likely endpoint (unconfirmed): GET /v1/drivers/{eld_driver_id}/location
-        Expected response shape: {lat, lng, heading, speed_mph, recorded_at}
-        """
-        raise NotImplementedError(
-            "Ezlogz API not yet confirmed. Contact support@ezlogz.com "
-            "to request fleet GPS API access before implementing."
+def _check_auth_ready() -> None:
+    if not settings.ezlogz_app_key:
+        raise RuntimeError("EZLOGZ_APP_KEY not set in environment")
+    if not settings.ezlogz_app_id:
+        log.warning(
+            "ezlogz_app_id_missing",
+            msg="EZLOGZ_APP_ID not set — API will return 403. "
+                "Contact Ezlogz support to get your App-Id.",
         )
 
-    async def get_hos_status(self, eld_driver_id: str) -> dict[str, Any]:
-        """Return HOS status for a driver.
 
-        Likely endpoint (unconfirmed): GET /v1/drivers/{eld_driver_id}/hos
-        Expected: {duty_status, drive_remaining_min, shift_remaining_min, cycle_remaining_min}
+class EzlogzClient:
+    """Async HTTP client for the Ezlogz ELD API."""
+
+    def __init__(self) -> None:
+        _check_auth_ready()
+        self._client = httpx.AsyncClient(
+            base_url=BASE_URL,
+            params=_auth_params(),
+            headers={"Accept": "application/json"},
+            timeout=15.0,
+        )
+
+    async def __aenter__(self) -> "EzlogzClient":
+        return self
+
+    async def __aexit__(self, *_: Any) -> None:
+        await self._client.aclose()
+
+    async def _get(self, path: str, **params: Any) -> Any:
+        res = await self._client.get(path, params=params)
+        if res.status_code == 403:
+            raise PermissionError(
+                "Ezlogz API returned 403 Access Denied. "
+                "EZLOGZ_APP_ID is likely missing — contact Ezlogz support."
+            )
+        res.raise_for_status()
+        return res.json()
+
+    # ------------------------------------------------------------------ #
+    # Drivers                                                              #
+    # ------------------------------------------------------------------ #
+
+    async def get_drivers(self) -> list[dict[str, Any]]:
+        """List all drivers in the fleet account."""
+        data = await self._get("/drivers")
+        return data if isinstance(data, list) else data.get("data", [])
+
+    async def get_driver_location(self, ezlogz_driver_id: str) -> dict[str, Any]:
+        """Current GPS position for one driver.
+
+        Response shape (expected, pending confirmation):
+          {id, lat, lng, speed, heading, timestamp, ...}
         """
-        raise NotImplementedError("Ezlogz API not yet confirmed.")
+        return await self._get(f"/drivers_location/{ezlogz_driver_id}")
 
-    async def get_vehicles(self, carrier_id_external: str) -> list[dict[str, Any]]:
-        """List vehicles registered in this Ezlogz fleet account."""
-        raise NotImplementedError("Ezlogz API not yet confirmed.")
+    async def get_all_driver_locations(self) -> list[dict[str, Any]]:
+        """Current GPS positions for all drivers."""
+        data = await self._get("/drivers_location")
+        return data if isinstance(data, list) else data.get("data", [])
 
-    async def register_webhook(self, event_types: list[str], endpoint_url: str) -> str:
-        """Register webhook for real-time GPS/HOS events. Returns webhook ID."""
-        raise NotImplementedError("Ezlogz API not yet confirmed.")
+    async def get_driver_location_history(
+        self,
+        ezlogz_driver_id: str,
+        from_date: str,  # "YYYY-MM-DD"
+        to_date: str,
+    ) -> list[dict[str, Any]]:
+        data = await self._get(f"/driver_location_history/{ezlogz_driver_id}/{from_date}/{to_date}")
+        return data if isinstance(data, list) else data.get("data", [])
+
+    async def get_hos(self, ezlogz_driver_id: str) -> dict[str, Any]:
+        """Hours of Service status for one driver."""
+        return await self._get(f"/hos/{ezlogz_driver_id}")
+
+    # ------------------------------------------------------------------ #
+    # Vehicles                                                             #
+    # ------------------------------------------------------------------ #
+
+    async def get_vehicles(self) -> list[dict[str, Any]]:
+        data = await self._get("/vehicles")
+        return data if isinstance(data, list) else data.get("data", [])
+
+    async def get_vehicle_location(self, vehicle_id: str) -> dict[str, Any]:
+        return await self._get(f"/vehicle_location/{vehicle_id}")
+
+    async def get_all_vehicle_locations(self) -> list[dict[str, Any]]:
+        data = await self._get("/vehicle_location")
+        return data if isinstance(data, list) else data.get("data", [])
+
+
+# ------------------------------------------------------------------ #
+# Helpers called by the operator API / background jobs               #
+# ------------------------------------------------------------------ #
+
+
+def parse_location(raw: dict[str, Any]) -> dict[str, Any]:
+    """Normalize an Ezlogz location dict to our internal schema.
+
+    Ezlogz field names are unconfirmed — update keys once API responds.
+    Internal schema: {lat, lng, heading, speed_mph, recorded_at}
+    """
+    lat = raw.get("lat") or raw.get("latitude") or 0.0
+    lng = raw.get("lng") or raw.get("longitude") or raw.get("lon") or 0.0
+    heading  = raw.get("heading") or raw.get("direction")
+    speed    = raw.get("speed") or raw.get("speed_mph")
+
+    # Ezlogz speed is likely km/h — convert to mph
+    speed_mph = float(speed) * 0.621371 if speed else None
+
+    ts_raw = raw.get("timestamp") or raw.get("recorded_at") or raw.get("datetime")
+    recorded_at = datetime.fromisoformat(str(ts_raw)) if ts_raw else datetime.utcnow()
+
+    return {
+        "lat":         float(lat),
+        "lng":         float(lng),
+        "heading":     float(heading) if heading is not None else None,
+        "speed_mph":   speed_mph,
+        "recorded_at": recorded_at,
+    }
+
+
+def parse_hos(raw: dict[str, Any]) -> dict[str, Any]:
+    """Normalize Ezlogz HOS response to internal schema.
+
+    Internal schema: {duty_status, drive_remaining_min, shift_remaining_min}
+    """
+    duty = raw.get("duty_status") or raw.get("status") or "unknown"
+    return {
+        "duty_status":        str(duty),
+        "drive_remaining_min": raw.get("drive_remaining") or raw.get("drive_remaining_min"),
+        "shift_remaining_min": raw.get("shift_remaining") or raw.get("shift_remaining_min"),
+    }
+
+
+async def sync_driver_locations(db_session: Any, carrier_id: str) -> int:  # type: ignore[type-arg]
+    """Pull all driver GPS positions from Ezlogz and write to driver_current_location.
+
+    Called by a background task or cron. Returns number of drivers updated.
+    Requires ezlogz_driver_id set on Driver rows (stored in eld_driver_id column).
+
+    TODO: wire this into a /cron/sync-locations endpoint once App-Id auth is resolved.
+    """
+    from datetime import timezone
+
+    from sqlalchemy import select
+
+    from src.db.models import Driver, DriverCurrentLocation, DriverLocation
+
+    updated = 0
+    try:
+        async with EzlogzClient() as ez:
+            locations = await ez.get_all_driver_locations()
+    except PermissionError as e:
+        log.error("ezlogz_sync_auth_failed", error=str(e))
+        return 0
+    except Exception as e:
+        log.error("ezlogz_sync_failed", error=str(e))
+        return 0
+
+    # Build a lookup: ezlogz_driver_id → parsed location
+    loc_map: dict[str, dict[str, Any]] = {}
+    for raw in locations:
+        eld_id = str(raw.get("id") or raw.get("driver_id") or "")
+        if eld_id:
+            loc_map[eld_id] = parse_location(raw)
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+    session: AsyncSession = db_session
+
+    result = await session.execute(
+        select(Driver)
+        .where(Driver.carrier_id == carrier_id)
+        .where(Driver.eld_driver_id.isnot(None))
+    )
+    drivers = result.scalars().all()
+
+    for driver in drivers:
+        loc = loc_map.get(str(driver.eld_driver_id))
+        if not loc:
+            continue
+
+        now = datetime.now(timezone.utc)
+
+        # History
+        session.add(DriverLocation(
+            driver_id=driver.id,
+            lat=loc["lat"], lng=loc["lng"],
+            heading=loc["heading"], speed_mph=loc["speed_mph"],
+            source="eld",
+        ))
+
+        # Upsert current
+        cur_result = await session.execute(
+            select(DriverCurrentLocation).where(DriverCurrentLocation.driver_id == driver.id)
+        )
+        cur_loc = cur_result.scalar_one_or_none()
+        if cur_loc:
+            cur_loc.lat         = loc["lat"]
+            cur_loc.lng         = loc["lng"]
+            cur_loc.heading     = loc["heading"]
+            cur_loc.speed_mph   = loc["speed_mph"]
+            cur_loc.source      = "eld"
+            cur_loc.recorded_at = loc["recorded_at"]
+        else:
+            session.add(DriverCurrentLocation(
+                driver_id=driver.id,
+                carrier_id=carrier_id,
+                lat=loc["lat"], lng=loc["lng"],
+                heading=loc["heading"], speed_mph=loc["speed_mph"],
+                source="eld",
+                recorded_at=loc["recorded_at"],
+            ))
+        updated += 1
+
+    await session.commit()
+    log.info("ezlogz_sync_complete", updated=updated)
+    return updated

@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     operator_email: str = ""
     app_base_url: str = "http://localhost:8000"
     cron_secret: str = ""  # shared secret for /gmail/watch/renew-all cron endpoint
+
+    # ------------------------------------------------------------------ #
+    # Ezlogz ELD                                                           #
+    # ------------------------------------------------------------------ #
+    ezlogz_app_key: str = ""   # API key from Ezlogz (confirmed: UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ)
+    ezlogz_app_id: str = ""    # App-Id — request from Ezlogz support if auth still fails
     jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
     jwt_access_token_expire_hours: int = 24
 
