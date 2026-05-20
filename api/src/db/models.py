@@ -171,7 +171,7 @@ class Driver(Base):
             "preferred_language IN ('en','es')", name="ck_driver_language"
         ),
         CheckConstraint(
-            "eld_provider IN ('motive','samsara','omnitracs','platform_science','other')",
+            "eld_provider IN ('motive','samsara','omnitracs','platform_science','ezlogz','other')",
             name="ck_driver_eld_provider",
         ),
     )
@@ -212,7 +212,7 @@ class Truck(Base):
             name="ck_truck_trailer_type",
         ),
         CheckConstraint(
-            "eld_provider IN ('motive','samsara','omnitracs','platform_science','other')",
+            "eld_provider IN ('motive','samsara','omnitracs','platform_science','ezlogz','other')",
             name="ck_truck_eld_provider",
         ),
     )
