@@ -33,6 +33,7 @@ from src.agents.info_agent import (
     gather_document_request_data,
     gather_info_request_data,
 )
+from src.agents.load_agent import handle_load_offer, handle_rate_con
 from src.agents.reply_composer import compose_reply
 from src.config import settings
 from src.db.models import ApprovalQueue, AuditLog, Carrier, EmailMessage, EmailThread
@@ -227,30 +228,40 @@ async def _handle_approval_queue(
     subject: str,
     body: str,
 ) -> None:
-    """Draft a reply stub, save to approval_queue, notify operator."""
-    # Compose a draft even for non-auto intents — operator edits before sending
-    draft = await compose_reply(
-        intent="info_request",  # neutral prompt — no rate commitment
-        data={"carrier": {"name": carrier.name or "Dispatch"}, "available_trucks": []},
-        thread_subject=subject,
-    )
-
-    action_summary = (
-        f"Intent: {intent} — requires your review before sending.\n"
-        f"Subject: {subject}"
-    )
-
-    db.add(ApprovalQueue(
-        thread_id=thread_row.id,
-        draft_reply=draft,
-        action_summary=action_summary,
-        context_json={"intent": intent, "subject": subject, "body_preview": body[:500]},
-    ))
-    thread_row.status = "awaiting_approval"
+    """Route to LoadAgent for load_offer/rate_confirmation; generic stub for others."""
+    if intent == "load_offer":
+        await handle_load_offer(
+            db=db,
+            thread_id=str(thread_row.id),
+            carrier_id=carrier_id,
+            body=body,
+            subject=subject,
+        )
+    elif intent == "rate_confirmation":
+        await handle_rate_con(
+            db=db,
+            thread_id=str(thread_row.id),
+            carrier_id=carrier_id,
+            body=body,
+            subject=subject,
+        )
+    else:
+        # Generic fallback for "other" intent
+        draft = await compose_reply(
+            intent="info_request",
+            data={"carrier": {"name": carrier.name or "Dispatch"}, "available_trucks": []},
+            thread_subject=subject,
+        )
+        db.add(ApprovalQueue(
+            thread_id=thread_row.id,
+            draft_reply=draft,
+            action_summary=f"Intent: {intent} — requires your review.\nSubject: {subject}",
+            context_json={"intent": intent, "subject": subject, "body_preview": body[:500]},
+        ))
+        thread_row.status = "awaiting_approval"
 
     log.info("queued_for_approval", thread_id=str(thread_row.id), intent=intent)
 
-    # Notify operator by email
     await _notify_operator(carrier, intent, subject, thread_row.broker_email or "")
 
     await _write_audit(
@@ -265,35 +276,65 @@ async def _notify_operator(
     subject: str,
     broker_email: str,
 ) -> None:
-    """Send a plain notification email to the operator via Supabase / SMTP stub.
+    """Send an approval-queue notification email to the operator via SendGrid.
 
-    In Week 1 we use httpx to call a simple email notification endpoint.
-    Replace with SendGrid / SES in production.
+    Silently skipped if SENDGRID_API_KEY or OPERATOR_EMAIL is not configured.
     """
-    operator_email = settings.operator_email
-    if not operator_email:
-        log.warning("operator_email_not_configured")
+    if not settings.resend_api_key or not settings.operator_email:
+        log.warning(
+            "operator_notify_skipped",
+            reason="RESEND_API_KEY or OPERATOR_EMAIL not set",
+        )
         return
 
-    notification_body = (
-        f"New email in approval queue:\n\n"
-        f"From: {broker_email}\n"
+    dashboard_url = f"{settings.app_base_url}/approvals"
+    intent_label = intent.replace("_", " ").title()
+
+    html_body = f"""
+<h2 style="color:#18181b;font-family:sans-serif">New item in approval queue</h2>
+<table style="font-family:sans-serif;font-size:14px;border-collapse:collapse">
+  <tr><td style="padding:4px 12px 4px 0;color:#71717a">From</td>
+      <td style="padding:4px 0"><strong>{broker_email}</strong></td></tr>
+  <tr><td style="padding:4px 12px 4px 0;color:#71717a">Subject</td>
+      <td style="padding:4px 0">{subject}</td></tr>
+  <tr><td style="padding:4px 12px 4px 0;color:#71717a">Intent</td>
+      <td style="padding:4px 0">{intent_label}</td></tr>
+</table>
+<p style="margin-top:20px">
+  <a href="{dashboard_url}"
+     style="background:#18181b;color:#fff;padding:10px 20px;border-radius:8px;
+            text-decoration:none;font-family:sans-serif;font-size:14px;font-weight:600">
+    Review &amp; Send
+  </a>
+</p>
+"""
+    text_body = (
+        f"New item in approval queue\n\n"
+        f"From:    {broker_email}\n"
         f"Subject: {subject}\n"
-        f"Intent: {intent}\n\n"
-        f"Log in to the operator dashboard to review and send.\n"
+        f"Intent:  {intent_label}\n\n"
+        f"Review at: {dashboard_url}\n"
     )
 
+    payload = {
+        "from": f"Olink Dispatch <{settings.resend_from_email}>",
+        "to": [settings.operator_email],
+        "subject": f"[Action Required] {intent_label}: {subject[:60]}",
+        "text": text_body,
+        "html": html_body,
+    }
+
     try:
-        # For now log the notification — Week 3 wires real SMTP/SendGrid
-        log.info(
-            "operator_notification",
-            to=operator_email,
-            intent=intent,
-            subject=subject,
-        )
-        # TODO(week-3): send via SendGrid/SMTP
-        # async with httpx.AsyncClient() as client:
-        #     await client.post(SENDGRID_URL, json={...})
+        async with httpx.AsyncClient(timeout=10) as client:
+            resp = await client.post(
+                "https://api.resend.com/emails",
+                json=payload,
+                headers={"Authorization": f"Bearer {settings.resend_api_key}"},
+            )
+        if resp.status_code not in (200, 201):
+            log.error("resend_error", status=resp.status_code, body=resp.text[:200])
+        else:
+            log.info("operator_notified", to=settings.operator_email, intent=intent)
     except Exception as e:
         log.error("operator_notify_error", error=str(e))
 

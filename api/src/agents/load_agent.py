@@ -1,22 +1,268 @@
-"""LoadAgent — handles load_offer and rate_con intents.
+"""LoadAgent — handles load_offer and rate_confirmation intents.
 
-RULES (enforced in prompt):
-- NEVER draft a reply that accepts a specific dollar rate.
-- Default phrasing: "Truck available, please send rate confirmation for review."
-- All drafts go to approval_queue — never auto-send.
+RULES (enforced in prompt and code):
+  - NEVER draft a reply that accepts a specific dollar rate.
+  - NEVER commit to a pickup date/time without operator confirmation.
+  - All drafts go to approval_queue — LoadAgent never auto-sends.
+  - Default phrasing: "Truck available, please send rate confirmation for review."
 
-Week 4 implementation. Stub only for Week 1.
+Flow:
+  1. Receive email thread body
+  2. Gemini extracts structured load details (origin, dest, commodity, rate, dates)
+  3. Gemini drafts a professional reply using the standard template
+  4. Both extracted data and draft are stored in approval_queue.context_json
+"""
+
+import json
+import logging
+import uuid
+from typing import Any
+
+from google import genai
+from google.genai import types
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.config import settings
+from src.db.models import ApprovalQueue, AuditLog, Carrier, EmailThread
+
+logger = logging.getLogger(__name__)
+
+_EXTRACT_SYSTEM = """You are a trucking dispatch assistant. Extract structured load details
+from the broker email below. Return ONLY valid JSON with these fields (use null if not found):
+
+{
+  "origin_city": "<city, state>",
+  "destination_city": "<city, state>",
+  "pickup_date": "<YYYY-MM-DD or null>",
+  "delivery_date": "<YYYY-MM-DD or null>",
+  "commodity": "<cargo type or null>",
+  "weight_lbs": <number or null>,
+  "trailer_type": "<dry_van | reefer | flatbed | other | null>",
+  "rate_usd": <number or null>,
+  "rate_per_mile": <number or null>,
+  "load_number": "<broker load # or null>",
+  "miles": <estimated miles or null>,
+  "special_instructions": "<any pickup/delivery notes or null>"
+}
+
+Rules:
+- Return ONLY valid JSON. No markdown fences, no explanation.
+- For rate_usd: extract the flat rate if offered. For rate_per_mile: extract $/mile if offered.
+- If the email is a rate confirmation (PDF link or attached doc), extract load_number from it.
+- Never invent values. If a field is not in the email, set it to null.
+"""
+
+_DRAFT_SYSTEM = """You are a professional trucking dispatcher drafting a reply to a broker.
+
+Rules (CRITICAL — never violate):
+1. NEVER accept or commit to a specific dollar rate. Do not quote any rate back.
+2. NEVER confirm a pickup date/time. Express interest only.
+3. NEVER use casual language. Be professional and brief (3-5 sentences max).
+4. Always end with the carrier name on its own line.
+5. For load offers: express interest, state truck is available, ask them to send rate confirmation.
+6. For rate confirmations: acknowledge receipt, say it is under review, do not sign or confirm.
+
+Standard closing for load offers:
+  "Truck available — please send rate confirmation for review."
+
+Standard closing for rate confirmations:
+  "Rate confirmation received and under review. We will follow up shortly."
 """
 
 
-async def handle_load_offer(thread_id: str, carrier_id: str) -> str:
-    """Extract load details, draft a response, queue for operator approval.
+async def _extract_load_details(body: str) -> dict[str, Any]:
+    """Use Gemini to extract structured load data from email body."""
+    client = genai.Client(api_key=settings.gemini_api_key)
+    response = await client.aio.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=body,
+        config=types.GenerateContentConfig(
+            system_instruction=_EXTRACT_SYSTEM,
+            temperature=0.0,
+            response_mime_type="application/json",
+        ),
+    )
+    try:
+        return json.loads(response.text)  # type: ignore[arg-type]
+    except (json.JSONDecodeError, AttributeError):
+        logger.warning("load_extract_parse_error", raw=str(response.text)[:200])
+        return {}
+
+
+async def _draft_load_reply(
+    intent: str,
+    load_data: dict[str, Any],
+    carrier_name: str,
+    thread_subject: str,
+) -> str:
+    """Use Gemini to draft a compliant reply for the operator to review."""
+    client = genai.Client(api_key=settings.gemini_api_key)
+
+    origin = load_data.get("origin_city") or "origin"
+    dest = load_data.get("destination_city") or "destination"
+    pickup = load_data.get("pickup_date") or "TBD"
+
+    if intent == "load_offer":
+        user_prompt = (
+            f"Draft a reply to this load offer.\n"
+            f"Route: {origin} to {dest}\n"
+            f"Pickup: {pickup}\n"
+            f"Subject: {thread_subject}\n"
+            f"Carrier: {carrier_name}\n\n"
+            f"Express interest. Ask them to send rate confirmation. "
+            f"Do NOT quote any rate or commit to pickup date."
+        )
+    else:  # rate_confirmation
+        load_num = load_data.get("load_number") or "your load"
+        user_prompt = (
+            f"Draft a reply acknowledging receipt of a rate confirmation.\n"
+            f"Load: {load_num}\n"
+            f"Route: {origin} to {dest}\n"
+            f"Carrier: {carrier_name}\n\n"
+            f"Acknowledge receipt. Say it is under review. Do NOT sign or confirm any rate."
+        )
+
+    response = await client.aio.models.generate_content(
+        model="gemini-2.5-pro",
+        contents=user_prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=_DRAFT_SYSTEM,
+            temperature=0.3,
+        ),
+    )
+    return (response.text or "").strip()  # type: ignore[union-attr]
+
+
+async def handle_load_offer(
+    db: AsyncSession,
+    thread_id: str,
+    carrier_id: str,
+    body: str,
+    subject: str,
+) -> str:
+    """Extract load details, draft a compliant reply, queue for operator approval.
 
     Returns the approval_queue row ID.
     """
-    raise NotImplementedError("LoadAgent not yet implemented (Week 4)")
+    thread_uuid = uuid.UUID(thread_id)
+    carrier_uuid = uuid.UUID(carrier_id)
+
+    carrier_result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    carrier = carrier_result.scalar_one_or_none()
+    carrier_name = carrier.name if carrier else "Dispatch"
+
+    load_data = await _extract_load_details(body)
+    logger.info("load_offer_extracted", carrier_id=carrier_id, data=load_data)
+
+    draft = await _draft_load_reply("load_offer", load_data, carrier_name, subject)
+
+    origin = load_data.get("origin_city", "?")
+    dest = load_data.get("destination_city", "?")
+    pickup = load_data.get("pickup_date", "TBD")
+    rate = load_data.get("rate_usd")
+    rate_str = f"${rate:,.0f}" if rate else "rate not specified"
+
+    action_summary = (
+        f"Load offer: {origin} to {dest} | Pickup: {pickup} | {rate_str}\n"
+        f"Review draft reply and send when ready."
+    )
+
+    aq = ApprovalQueue(
+        thread_id=thread_uuid,
+        draft_reply=draft,
+        action_summary=action_summary,
+        context_json={
+            "intent": "load_offer",
+            "subject": subject,
+            "load_data": load_data,
+            "body_preview": body[:500],
+        },
+    )
+    db.add(aq)
+
+    thread_result = await db.execute(
+        select(EmailThread).where(EmailThread.id == thread_uuid)
+    )
+    thread_row = thread_result.scalar_one_or_none()
+    if thread_row:
+        thread_row.status = "awaiting_approval"
+
+    db.add(AuditLog(
+        carrier_id=carrier_uuid,
+        actor="load_agent",
+        action="load_offer_queued",
+        entity_type="approval_queue",
+        entity_id=aq.id,
+        metadata={"origin": origin, "dest": dest, "pickup": pickup},
+    ))
+
+    logger.info("load_offer_queued", thread_id=thread_id, origin=origin, dest=dest)
+    return str(aq.id)
 
 
-async def handle_rate_con(thread_id: str, carrier_id: str) -> str:
-    """Parse rate confirmation email, queue for operator approval."""
-    raise NotImplementedError("LoadAgent not yet implemented (Week 4)")
+async def handle_rate_con(
+    db: AsyncSession,
+    thread_id: str,
+    carrier_id: str,
+    body: str,
+    subject: str,
+) -> str:
+    """Parse rate confirmation, extract details, queue for operator approval.
+
+    Returns the approval_queue row ID.
+    """
+    thread_uuid = uuid.UUID(thread_id)
+    carrier_uuid = uuid.UUID(carrier_id)
+
+    carrier_result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    carrier = carrier_result.scalar_one_or_none()
+    carrier_name = carrier.name if carrier else "Dispatch"
+
+    load_data = await _extract_load_details(body)
+    logger.info("rate_con_extracted", carrier_id=carrier_id, data=load_data)
+
+    draft = await _draft_load_reply("rate_confirmation", load_data, carrier_name, subject)
+
+    load_num = load_data.get("load_number", "unknown")
+    origin = load_data.get("origin_city", "?")
+    dest = load_data.get("destination_city", "?")
+    rate = load_data.get("rate_usd")
+    rate_str = f"${rate:,.0f}" if rate else "rate not extracted"
+
+    action_summary = (
+        f"Rate confirmation: Load #{load_num} | {origin} to {dest} | {rate_str}\n"
+        f"Review and confirm with Ayele before replying."
+    )
+
+    aq = ApprovalQueue(
+        thread_id=thread_uuid,
+        draft_reply=draft,
+        action_summary=action_summary,
+        context_json={
+            "intent": "rate_confirmation",
+            "subject": subject,
+            "load_data": load_data,
+            "body_preview": body[:500],
+        },
+    )
+    db.add(aq)
+
+    thread_result = await db.execute(
+        select(EmailThread).where(EmailThread.id == thread_uuid)
+    )
+    thread_row = thread_result.scalar_one_or_none()
+    if thread_row:
+        thread_row.status = "awaiting_approval"
+
+    db.add(AuditLog(
+        carrier_id=carrier_uuid,
+        actor="load_agent",
+        action="rate_con_queued",
+        entity_type="approval_queue",
+        entity_id=aq.id,
+        metadata={"load_number": load_num, "rate_usd": rate},
+    ))
+
+    logger.info("rate_con_queued", thread_id=thread_id, load_num=load_num)
+    return str(aq.id)

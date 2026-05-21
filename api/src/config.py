@@ -51,13 +51,15 @@ class Settings(BaseSettings):
     operator_email: str = ""
     app_base_url: str = "http://localhost:8000"
     cron_secret: str = ""  # shared secret for /gmail/watch/renew-all cron endpoint
+    resend_api_key: str = ""  # Resend API key — resend.com
+    resend_from_email: str = "dispatch@olink.ai"  # verified sender domain in Resend
 
     # ------------------------------------------------------------------ #
     # Ezlogz ELD                                                           #
     # ------------------------------------------------------------------ #
-    # External Fleet Key from Ezlogz Admin → Fleet Settings → External Fleet Key
-    # Confirmed by Ezlogz support: this is the only credential needed.
-    ezlogz_app_key: str = ""   # UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ
+    # Ezlogz ELD credentials
+    ezlogz_app_key: str = ""   # External Fleet Key: UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ
+    ezlogz_app_id: str = ""    # Fleet numeric ID: 59215 (received 2026-05-20)
     jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
     jwt_access_token_expire_hours: int = 24
 
