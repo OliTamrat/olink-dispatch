@@ -38,9 +38,10 @@ export const api = {
 
   me: () => req<{ email: string; full_name: string; carrier_name: string }>('/auth/me'),
 
-  inbox:   () => req<Thread[]>('/operator/inbox'),
-  approvals: () => req<Approval[]>('/operator/approvals'),
-  drivers: () => req<ApiDriver[]>('/operator/drivers'),
+  inbox:        () => req<Thread[]>('/operator/inbox'),
+  threadDetail: (id: string) => req<ThreadDetail>(`/operator/inbox/${id}`),
+  approvals:    () => req<Approval[]>('/operator/approvals'),
+  drivers:      () => req<ApiDriver[]>('/operator/drivers'),
 
   approve: (id: string) => req(`/operator/approvals/${id}/approve`, { method: 'POST', body: '{}' }),
   reject:  (id: string) => req(`/operator/approvals/${id}/reject`,  { method: 'POST', body: '{}' }),
@@ -65,6 +66,22 @@ export interface ApiDriver {
   email: string | null
   status: string
   eld_provider: string | null
+  lat: number | null
+  lng: number | null
+  load_status: string | null
+  last_ping: string | null
+}
+
+export interface ThreadDetail extends Thread {
+  messages: {
+    id: string
+    direction: string | null
+    from_addr: string | null
+    body_text: string
+    sent_at: string | null
+  }[]
+  draft_reply: string | null
+  action_summary: string | null
 }
 
 export interface Approval {

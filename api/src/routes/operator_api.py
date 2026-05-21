@@ -121,6 +121,73 @@ async def list_inbox(
 
 
 # ---------------------------------------------------------------------------
+# Inbox — thread detail with messages
+# ---------------------------------------------------------------------------
+
+
+@router.get("/inbox/{thread_id}")
+async def get_thread_detail(
+    thread_id: str,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Return a single thread with its messages and any pending draft reply."""
+    import uuid as _uuid
+
+    from src.db.models import ApprovalQueue, EmailMessage
+
+    _, carrier_uuid = current
+
+    t_result = await db.execute(
+        select(EmailThread)
+        .where(EmailThread.id == _uuid.UUID(thread_id))
+        .where(EmailThread.carrier_id == carrier_uuid)
+    )
+    thread = t_result.scalar_one_or_none()
+    if not thread:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Thread not found")
+
+    msgs_result = await db.execute(
+        select(EmailMessage)
+        .where(EmailMessage.thread_id == thread.id)
+        .order_by(EmailMessage.sent_at)
+    )
+    messages = msgs_result.scalars().all()
+
+    draft_result = await db.execute(
+        select(ApprovalQueue)
+        .where(ApprovalQueue.thread_id == thread.id)
+        .where(ApprovalQueue.decision.is_(None))
+        .order_by(ApprovalQueue.created_at.desc())
+        .limit(1)
+    )
+    draft = draft_result.scalar_one_or_none()
+
+    return {
+        "id": str(thread.id),
+        "broker_email": thread.broker_email,
+        "subject": thread.subject,
+        "intent": thread.intent,
+        "status": thread.status,
+        "confidence": thread.classifier_confidence,
+        "created_at": thread.created_at.isoformat() if thread.created_at else None,
+        "messages": [
+            {
+                "id": str(m.id),
+                "direction": m.direction,
+                "from_addr": m.from_addr,
+                "body_text": m.body_text or "",
+                "sent_at": m.sent_at.isoformat() if m.sent_at else None,
+            }
+            for m in messages
+        ],
+        "draft_reply": draft.draft_reply if draft else None,
+        "action_summary": draft.action_summary if draft else None,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Drivers — list
 # ---------------------------------------------------------------------------
 
@@ -130,15 +197,18 @@ async def list_drivers(
     current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
-    """Return all drivers for a carrier, ordered by name."""
+    """Return all drivers for a carrier with their last known location."""
+    from src.db.models import DriverCurrentLocation
+
     _, carrier_uuid = current
 
     result = await db.execute(
-        select(Driver)
+        select(Driver, DriverCurrentLocation)
+        .outerjoin(DriverCurrentLocation, Driver.id == DriverCurrentLocation.driver_id)
         .where(Driver.carrier_id == carrier_uuid)
         .order_by(Driver.full_name)
     )
-    drivers = result.scalars().all()
+    rows = result.all()
 
     return [
         {
@@ -148,8 +218,12 @@ async def list_drivers(
             "email": d.email,
             "status": d.status,
             "eld_provider": d.eld_provider,
+            "lat": loc.lat if loc else None,
+            "lng": loc.lng if loc else None,
+            "load_status": loc.load_status if loc else None,
+            "last_ping": loc.updated_at.isoformat() if loc else None,
         }
-        for d in drivers
+        for d, loc in rows
     ]
 
 

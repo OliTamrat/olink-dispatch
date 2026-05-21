@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bot, RefreshCw, CheckSquare, Archive, CornerUpRight, Inbox } from 'lucide-react'
-import { api, type Thread } from '@/lib/api'
+import { Bot, RefreshCw, CheckSquare, Archive, CornerUpRight, Inbox, ArrowLeft, Mail } from 'lucide-react'
+import { api, type Thread, type ThreadDetail } from '@/lib/api'
+import SlideOut from '@/components/SlideOut'
 import { cn, fmtTime, brokerInitials, brokerName } from '@/lib/utils'
 
 const INTENT_META: Record<string, { label: string; color: string }> = {
@@ -64,11 +65,77 @@ function ConfidenceBar({ value }: { value: number | null }) {
 
 type Filter = 'all' | 'awaiting_approval' | 'auto_replied' | 'load_offer'
 
+function ThreadSlideOut({ thread, onClose }: { thread: Thread; onClose: () => void }) {
+  const [detail, setDetail] = useState<ThreadDetail | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    setLoading(true)
+    api.threadDetail(thread.id)
+      .then(d => { setDetail(d); setLoading(false) })
+      .catch(() => setLoading(false))
+  }, [thread.id])
+
+  const inbound = detail?.messages.filter(m => m.direction === 'inbound') ?? []
+  const outbound = detail?.messages.filter(m => m.direction === 'outbound') ?? []
+
+  return (
+    <SlideOut open onClose={onClose} title={thread.subject || '(no subject)'} subtitle={thread.broker_email ?? ''}>
+      <div className="p-5 space-y-5">
+        {loading ? (
+          <div className="space-y-3">{Array.from({length:4}).map((_,i)=><div key={i} className="h-10 skeleton rounded"/>)}</div>
+        ) : (
+          <>
+            {/* Messages */}
+            <div className="space-y-3">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle flex items-center gap-1.5">
+                <Mail size={10}/> Conversation ({detail?.messages.length ?? 0} messages)
+              </p>
+              {detail?.messages.length === 0 && (
+                <p className="text-[12px] text-t-subtle italic px-2">No messages stored yet</p>
+              )}
+              {detail?.messages.map(msg => (
+                <div key={msg.id} className={cn(
+                  'rounded-lg p-3.5 border text-[12px] leading-relaxed',
+                  msg.direction === 'inbound'
+                    ? 'bg-raised border-border text-t-primary'
+                    : 'bg-ai/5 border-ai/20 text-t-muted'
+                )}>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wide" style={{color: msg.direction==='inbound'?'#06B6D4':'#8B5CF6'}}>
+                      {msg.direction === 'inbound' ? `From: ${msg.from_addr ?? 'Broker'}` : 'AI Reply'}
+                    </span>
+                    <span className="text-[10px] font-mono text-t-subtle">{fmtTime(msg.sent_at)}</span>
+                  </div>
+                  <p className="whitespace-pre-wrap">{msg.body_text || '(empty)'}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Draft reply if pending approval */}
+            {detail?.draft_reply && (
+              <div className="bg-idle/5 border border-idle/30 rounded-lg p-4 space-y-2">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-idle">Pending Draft Reply</p>
+                {detail.action_summary && <p className="text-[11px] text-t-subtle">{detail.action_summary}</p>}
+                <p className="text-[12px] text-t-muted whitespace-pre-wrap border-t border-idle/20 pt-2 mt-2">{detail.draft_reply}</p>
+                <a href="/approvals" className="inline-flex items-center gap-1.5 mt-2 text-[11px] font-semibold text-idle hover:opacity-80">
+                  Review in Approvals →
+                </a>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </SlideOut>
+  )
+}
+
 export default function InboxPage() {
-  const [threads,  setThreads]  = useState<Thread[]>([])
-  const [loading,  setLoading]  = useState(true)
-  const [filter,   setFilter]   = useState<Filter>('all')
-  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [threads,     setThreads]     = useState<Thread[]>([])
+  const [loading,     setLoading]     = useState(true)
+  const [filter,      setFilter]      = useState<Filter>('all')
+  const [selected,    setSelected]    = useState<Set<string>>(new Set())
+  const [openThread,  setOpenThread]  = useState<Thread | null>(null)
 
   function load() {
     setLoading(true)
@@ -166,7 +233,7 @@ export default function InboxPage() {
                 isSelected && 'bg-raised',
                 needsReview && !isSelected && 'bg-critical/[0.03]'
               )}
-              onClick={() => toggleSelect(t.id)}
+              onClick={() => setOpenThread(t)}
             >
               {/* Checkbox */}
               <div className="flex items-center justify-center" onClick={e => e.stopPropagation()}>
@@ -228,13 +295,18 @@ export default function InboxPage() {
       {/* Footer */}
       <div className="px-6 py-2 border-t border-border bg-surface flex items-center justify-between shrink-0">
         <p className="text-[11px] text-t-subtle">
-          {selected.size > 0 ? `${selected.size} selected` : `${visible.length} threads`}
+          {visible.length} threads
         </p>
         <div className="flex items-center gap-1.5 text-[11px] text-t-subtle">
           <Bot size={11} className="text-ai" />
           AI classified {threads.length} emails · {counts.auto_replied} auto-replied
         </div>
       </div>
+
+      {/* Thread detail slide-out */}
+      {openThread && (
+        <ThreadSlideOut thread={openThread} onClose={() => setOpenThread(null)} />
+      )}
     </div>
   )
 }

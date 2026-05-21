@@ -1,14 +1,83 @@
 """Twilio inbound SMS webhook.
 
 Twilio sends HTTP POST with form data (not JSON) when a driver texts the Twilio number.
-Week 3 implementation: parse location/status updates.
+Parses driver location/status updates via Gemini, writes to driver_locations +
+driver_current_location, and replies to the driver confirming receipt.
 """
 
+import json
+from datetime import UTC, datetime
+
 import structlog
-from fastapi import APIRouter, Form, Response
+from fastapi import APIRouter, Depends, Form, Response
+from google import genai
+from google.genai import types
+from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.config import settings
+from src.db.models import AuditLog, Driver, DriverCurrentLocation, DriverLocation
+from src.db.session import get_db
+from src.integrations.maps import geocode
 
 log = structlog.get_logger()
 router = APIRouter()
+
+_REPLIES: dict[str, str] = {
+    "en": "Got it! Location updated. Safe travels.",
+    "es": "¡Recibido! Ubicación actualizada. Buen viaje.",
+}
+
+_SMS_SYSTEM_PROMPT = """You are a trucking dispatch assistant. Parse this inbound SMS from a truck driver.
+Return ONLY a JSON object with exactly these fields — no other text:
+{
+  "load_status": "<one of: empty | loaded | at_pickup | at_delivery | unknown>",
+  "lat": <float or null>,
+  "lng": <float or null>,
+  "location_text": "<city and state if mentioned, e.g. 'Memphis TN' — null if not mentioned>"
+}
+
+Definitions:
+- "empty"       = driver has no freight (bobtail / looking for a load)
+- "loaded"      = truck has freight and is in transit
+- "at_pickup"   = driver is at or arriving at the pickup address
+- "at_delivery" = driver is at or arriving at the delivery address
+- "unknown"     = cannot determine from the message
+
+If the message contains GPS coordinates, parse them as lat/lng floats.
+If a city/state is mentioned but no coordinates, set location_text and leave lat/lng null.
+"""
+
+_VALID_LOAD_STATUSES = frozenset({"empty", "loaded", "at_pickup", "at_delivery"})
+
+
+def _normalize_phone(raw: str) -> str:
+    """Return last 10 digits of a phone string (strips country code, dashes, etc.)."""
+    digits = "".join(c for c in raw if c.isdigit())
+    return digits[-10:] if len(digits) >= 10 else digits
+
+
+def _twiml_reply(msg: str) -> Response:
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f"<Response><Message>{msg}</Message></Response>"
+    )
+    return Response(content=body, media_type="application/xml")
+
+
+async def _parse_sms(body: str) -> dict:  # type: ignore[type-arg]
+    """Call Gemini to extract load_status + location from a driver SMS."""
+    client = genai.Client(api_key=settings.gemini_api_key)
+    resp = await client.aio.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=body,
+        config=types.GenerateContentConfig(
+            system_instruction=_SMS_SYSTEM_PROMPT,
+            response_mime_type="application/json",
+        ),
+    )
+    return json.loads(resp.text)  # type: ignore[no-any-return]
 
 
 @router.post("/twilio/sms")
@@ -16,18 +85,132 @@ async def twilio_sms(
     From: str = Form(...),
     Body: str = Form(...),
     MessageSid: str = Form(...),
+    db: AsyncSession = Depends(get_db),
 ) -> Response:
     """Receive inbound SMS from a driver.
 
     Twilio sends form-encoded POST — must use Form() not request.json().
-    Week 3: parse Body with Gemini to extract load_status and location,
-    then call update_driver_location tool.
+    Flow: look up driver → parse with Gemini → geocode if needed →
+    append driver_locations + upsert driver_current_location → audit log → reply.
     """
     log.info("sms_received", from_number=From, message_sid=MessageSid, body=Body)
 
-    # TODO(week-3): look up driver by phone number, parse Body, call update_driver_location
-    # Return TwiML 200 with empty response to stop Twilio from retrying
-    return Response(
-        content='<?xml version="1.0" encoding="UTF-8"?><Response></Response>',
-        media_type="application/xml",
+    # 1. Look up driver by phone number (normalize both sides to last 10 digits)
+    last10 = _normalize_phone(From)
+    result = await db.execute(
+        select(Driver).where(
+            text("regexp_replace(phone, '[^0-9]', '', 'g') LIKE :pat").bindparams(
+                pat=f"%{last10}"
+            )
+        )
     )
+    driver = result.scalars().first()
+
+    if driver is None:
+        log.warning("sms_unknown_sender", from_number=From, message_sid=MessageSid)
+        return _twiml_reply("Unrecognized number. Contact your dispatcher.")
+
+    log.info("sms_driver_matched", driver_id=str(driver.id), driver_name=driver.full_name)
+
+    # 2. Parse SMS body with Gemini
+    try:
+        parsed = await _parse_sms(Body)
+    except Exception:
+        log.exception("sms_parse_failed", driver_id=str(driver.id))
+        # Still reply so driver knows we got the message
+        return _twiml_reply(_REPLIES.get(driver.preferred_language, _REPLIES["en"]))
+
+    load_status: str = parsed.get("load_status", "unknown")
+    lat: float | None = parsed.get("lat")
+    lng: float | None = parsed.get("lng")
+    location_text: str | None = parsed.get("location_text")
+
+    # 3. Geocode city/state if Gemini didn't extract raw coordinates
+    if (lat is None or lng is None) and location_text:
+        try:
+            lat, lng = await geocode(location_text)
+        except Exception:
+            log.warning(
+                "sms_geocode_failed",
+                location_text=location_text,
+                driver_id=str(driver.id),
+            )
+
+    if lat is None or lng is None:
+        log.warning("sms_no_location", driver_id=str(driver.id), body=Body)
+        # No location data — still ack the driver
+        return _twiml_reply(_REPLIES.get(driver.preferred_language, _REPLIES["en"]))
+
+    db_load_status: str | None = load_status if load_status in _VALID_LOAD_STATUSES else None
+    recorded_at = datetime.now(UTC).replace(tzinfo=None)  # DB col is TIMESTAMP WITHOUT TIME ZONE
+
+    # 4. Append row to location history
+    db.add(
+        DriverLocation(
+            driver_id=driver.id,
+            lat=lat,
+            lng=lng,
+            load_status=db_load_status,
+            source="sms",
+            recorded_at=recorded_at,
+        )
+    )
+
+    # 5. Upsert driver_current_location (single row per driver, used by fleet map)
+    await db.execute(
+        pg_insert(DriverCurrentLocation)
+        .values(
+            driver_id=driver.id,
+            carrier_id=driver.carrier_id,
+            lat=lat,
+            lng=lng,
+            load_status=db_load_status,
+            source="sms",
+            recorded_at=recorded_at,
+        )
+        .on_conflict_do_update(
+            index_elements=["driver_id"],
+            set_={
+                "carrier_id": driver.carrier_id,
+                "lat": lat,
+                "lng": lng,
+                "load_status": db_load_status,
+                "source": "sms",
+                "recorded_at": recorded_at,
+                "updated_at": func.now(),
+            },
+        )
+    )
+
+    # 6. Audit log
+    db.add(
+        AuditLog(
+            carrier_id=driver.carrier_id,
+            actor=f"driver:{driver.id}",
+            action="sms_location_update",
+            entity_type="driver",
+            entity_id=str(driver.id),
+            log_metadata={
+                "message_sid": MessageSid,
+                "from": From,
+                "body": Body,
+                "parsed": parsed,
+                "lat": lat,
+                "lng": lng,
+            },
+        )
+    )
+
+    await db.commit()
+
+    log.info(
+        "sms_location_saved",
+        driver_id=str(driver.id),
+        lat=lat,
+        lng=lng,
+        load_status=db_load_status,
+        location_text=location_text,
+    )
+
+    # 7. Reply to driver in their preferred language
+    return _twiml_reply(_REPLIES.get(driver.preferred_language, _REPLIES["en"]))

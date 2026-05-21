@@ -15,8 +15,8 @@ interface MapDriver {
   id: string; init: string; name: string
   status: DriverStatus; color: string
   phone: string; email: string; eta: string | null
-  thisWeek: { loads: number; miles: number }
-  recentActivity: { time: string; text: string; type: 'load' | 'ping' | 'message' | 'alert' }[]
+  lat: number | null; lng: number | null
+  loadStatus: string | null; lastPing: string | null
 }
 
 const STATUS_META: Record<DriverStatus, { label: string; color: string }> = {
@@ -38,117 +38,110 @@ function apiToMapDriver(d: ApiDriver): MapDriver {
   return {
     id: d.id, init, name: d.full_name, status, color,
     phone: d.phone, email: d.email ?? '',
-    eta: null, thisWeek: { loads: 0, miles: 0 }, recentActivity: [],
+    lat: d.lat, lng: d.lng,
+    loadStatus: d.load_status, lastPing: d.last_ping,
+    eta: null,
   }
 }
 
-function ActivityIcon({ type }: { type: MapDriver['recentActivity'][0]['type'] }) {
-  const map = { load: Truck, ping: Signal, message: Mail, alert: AlertTriangle }
-  const colors = { load: 'text-cyan', ping: 'text-t-subtle', message: 'text-ai', alert: 'text-idle' }
-  const Icon = map[type]
-  return <Icon size={11} className={colors[type]} />
+function fmtPing(iso: string | null) {
+  if (!iso) return 'No ping yet'
+  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
+  if (diff < 1)  return 'Just now'
+  if (diff < 60) return `${diff}m ago`
+  return `${Math.floor(diff / 60)}h ago`
+}
+
+function fmtLoadStatus(s: string | null) {
+  const map: Record<string, string> = {
+    empty: 'Empty (no freight)', loaded: 'Loaded (in transit)',
+    at_pickup: 'At Pickup', at_delivery: 'At Delivery',
+  }
+  return s ? (map[s] ?? s) : '—'
 }
 
 function DriverDetail({ driver }: { driver: MapDriver }) {
   const m = STATUS_META[driver.status]
+  const hasLocation = driver.lat != null && driver.lng != null
+
   return (
     <div className="p-6 space-y-5">
-      {/* Identity */}
+      {/* Avatar + status */}
       <div className="flex items-center gap-4">
-        <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center text-[15px] font-bold shrink-0"
+        <div className="w-16 h-16 rounded-full border-2 flex items-center justify-center text-[18px] font-bold shrink-0"
           style={{ borderColor: driver.color, color: driver.color, background: '#09090b' }}>
           {driver.init}
         </div>
-        <div>
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border mb-1"
+        <div className="space-y-1">
+          <p className="text-[15px] font-semibold text-t-primary">{driver.name}</p>
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full border"
             style={{ color: m.color, borderColor: `${m.color}40`, background: `${m.color}10` }}>
-            <span className="w-1.5 h-1.5 rounded-full" style={{ background: m.color }} />
+            <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: m.color }} />
             {m.label}
           </span>
-          <p className="text-[12px] text-t-subtle">{STATUS_META[driver.status].label}</p>
         </div>
+      </div>
+
+      {/* Location card */}
+      <div className="bg-raised border border-border rounded-lg p-4 space-y-2">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle flex items-center gap-1.5">
+          <MapPin size={10} /> Last Known Location
+        </p>
+        {hasLocation ? (
+          <>
+            <p className="text-[13px] font-mono text-t-primary">
+              {driver.lat!.toFixed(4)}, {driver.lng!.toFixed(4)}
+            </p>
+            <p className="text-[11px] text-t-subtle">
+              Freight: <span className="text-t-muted">{fmtLoadStatus(driver.loadStatus)}</span>
+            </p>
+          </>
+        ) : (
+          <p className="text-[12px] text-t-subtle italic">No location data yet — send an SMS update</p>
+        )}
+        <p className="text-[10px] text-t-subtle flex items-center gap-1">
+          <Clock size={9} /> Last ping: {fmtPing(driver.lastPing)}
+        </p>
       </div>
 
       {/* Contact */}
       <div className="bg-raised rounded-lg divide-y divide-border/50">
         {[
-          { icon: Phone,  label: 'Phone',    value: driver.phone },
-          { icon: Mail,   label: 'Email',    value: driver.email },
-          { icon: MapPin, label: 'Location', value: 'GPS pending' },
+          { icon: Phone, label: 'Phone', value: driver.phone || '—' },
+          { icon: Mail,  label: 'Email', value: driver.email || '—' },
         ].map(row => (
-          <div key={row.label} className="flex items-center gap-3 px-4 py-2.5">
-            <row.icon size={12} className="text-t-subtle shrink-0" />
-            <span className="text-[11px] text-t-subtle w-16 shrink-0">{row.label}</span>
-            <span className="text-[12px] text-t-muted">{row.value}</span>
+          <div key={row.label} className="flex items-center gap-3 px-4 py-3">
+            <row.icon size={13} className="text-t-subtle shrink-0" />
+            <span className="text-[11px] text-t-subtle w-14 shrink-0">{row.label}</span>
+            <span className="text-[12px] text-t-primary truncate">{row.value}</span>
           </div>
         ))}
       </div>
 
-      {/* Active load */}
-      {driver.status === 'on-load' && (
-        <div className="bg-on-load/5 border border-on-load/20 rounded-lg p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-2">Active Load</p>
-          <p className="text-[12px] text-t-muted">Load details coming with GPS integration</p>
-        </div>
-      )}
-
-      {driver.status === 'idle' && (
-        <div className="bg-idle/5 border border-idle/20 rounded-lg p-4 flex items-center gap-3">
-          <AlertTriangle size={14} className="text-idle shrink-0" />
-          <div>
-            <p className="text-[12px] font-semibold text-idle">Driver idle — no recent ping</p>
-            <p className="text-[11px] text-t-subtle mt-0.5">GPS tracking not yet active</p>
-          </div>
-        </div>
-      )}
-
-      {/* This week */}
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-3">This Week</p>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-card border border-border rounded-md px-3 py-3 text-center">
-            <p className="text-[20px] font-bold font-mono text-t-primary">{driver.thisWeek.loads}</p>
-            <p className="text-[10px] text-t-subtle mt-0.5">Loads</p>
-          </div>
-          <div className="bg-card border border-border rounded-md px-3 py-3 text-center">
-            <p className="text-[20px] font-bold font-mono text-t-primary">{driver.thisWeek.miles.toLocaleString()}</p>
-            <p className="text-[10px] text-t-subtle mt-0.5">Miles</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Activity */}
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-3">Recent Activity</p>
-        <div className="space-y-3">
-          {driver.recentActivity.map((a, i) => (
-            <div key={i} className="flex items-start gap-3">
-              <div className="w-5 h-5 rounded bg-raised border border-border flex items-center justify-center shrink-0 mt-0.5">
-                <ActivityIcon type={a.type} />
-              </div>
-              <div>
-                <p className="text-[12px] text-t-muted leading-relaxed">{a.text}</p>
-                <p className="text-[10px] text-t-subtle mt-0.5">{a.time}</p>
-              </div>
-            </div>
-          ))}
-        </div>
+      {/* SMS instruction */}
+      <div className="bg-surface border border-border rounded-lg p-3 flex items-start gap-2">
+        <Signal size={12} className="text-t-subtle shrink-0 mt-0.5" />
+        <p className="text-[11px] text-t-subtle leading-relaxed">
+          Driver can text their location to <span className="font-mono text-t-muted">+1 (813) 537-5690</span> to update this pin in real time.
+        </p>
       </div>
 
       {/* Actions */}
-      <div className="flex gap-2 pt-2">
-        <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-black font-semibold rounded text-[12px] hover:bg-cyan-dim transition-colors">
+      <div className="flex gap-2">
+        <a href={`tel:${driver.phone}`}
+          className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 bg-cyan text-black font-semibold rounded text-[12px] hover:opacity-90 transition-opacity">
           <Phone size={12} /> Call
-        </button>
-        <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised rounded text-[12px] transition-colors">
-          <Mail size={12} /> Message
-        </button>
+        </a>
+        <a href={`sms:${driver.phone}`}
+          className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 border border-border text-t-muted hover:text-t-primary hover:bg-raised rounded text-[12px] transition-colors">
+          <Mail size={12} /> SMS
+        </a>
       </div>
     </div>
   )
 }
 
-function LiveMap() {
+function LiveMap({ drivers }: { drivers: MapDriver[] }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -178,6 +171,20 @@ function LiveMap() {
       observer = new MutationObserver(() => tiles.setUrl(tileUrl(isDark())))
       observer.observe(document.documentElement, { attributeFilter: ['class'] })
 
+      // Plot a marker for each driver with a known location
+      drivers.forEach(d => {
+        if (d.lat == null || d.lng == null) return
+        const icon = Lf.divIcon({
+          className: '',
+          html: `<div style="background:${d.color};width:30px;height:30px;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;box-shadow:0 2px 6px rgba(0,0,0,0.4);">${d.init}</div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+        })
+        Lf.marker([d.lat, d.lng], { icon })
+          .addTo(map)
+          .bindTooltip(`${d.name} — ${d.status}`, { direction: 'top', offset: [0, -16] })
+      })
+
       setTimeout(() => map.invalidateSize(), 200)
     }
 
@@ -191,15 +198,16 @@ function LiveMap() {
     }
     return () => { observer?.disconnect(); map?.remove() }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [drivers])
+
+  const located = drivers.filter(d => d.lat != null).length
 
   return (
     <div className="relative w-full h-full">
       <div ref={ref} className="w-full h-full" />
-      {/* GPS pending overlay */}
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-surface/90 border border-border rounded-lg px-4 py-2 flex items-center gap-2 text-[11px] text-t-subtle z-[500] pointer-events-none">
-        <Signal size={11} className="text-idle" />
-        Live GPS tracking — driver PWA coming soon
+        <Signal size={11} className={located > 0 ? 'text-green-400' : 'text-idle'} />
+        {located > 0 ? `${located} driver${located > 1 ? 's' : ''} tracked via SMS` : 'Live GPS tracking — driver PWA coming soon'}
       </div>
     </div>
   )
@@ -216,8 +224,8 @@ export default function FleetMapPage() {
   return (
     <>
       <div className="flex h-[calc(100vh-48px)]">
-        {/* Map */}
-        <div className="flex-1 flex flex-col min-w-0">
+        {/* Map — isolation:isolate keeps Leaflet z-indexes contained */}
+        <div className="flex-1 flex flex-col min-w-0" style={{ isolation: 'isolate' }}>
           {/* Legend bar */}
           <div className="flex items-center gap-6 px-6 py-2.5 border-b border-border bg-surface shrink-0">
             <div className="flex items-center gap-1.5">
@@ -236,7 +244,7 @@ export default function FleetMapPage() {
           </div>
           {/* isolation:isolate contains Leaflet's internal z-indexes (400-1000) */}
           <div className="flex-1 relative" style={{ isolation: 'isolate' }}>
-            <LiveMap />
+            <LiveMap drivers={drivers} />
           </div>
         </div>
 

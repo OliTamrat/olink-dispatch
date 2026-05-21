@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { AlertTriangle, Bot, Clock, Mail, TrendingUp, Truck, Users } from 'lucide-react'
 import { api, type Thread, type Approval, type ApiDriver } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -22,19 +23,22 @@ function Stat({ label, value, sub, color = 'text-t-primary' }: {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type LeafletLib = any
 
-function LiveMap() {
+function LiveMap({ drivers }: { drivers: ApiDriver[] }) {
   const ref = useRef<HTMLDivElement>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mapRef = useRef<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const markersRef = useRef<any[]>([])
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const observerRef = useRef<any>(null)
 
+  // Effect 1: init map ONCE
   useEffect(() => {
     if (!ref.current) return
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let map: any
-    let observer: MutationObserver
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     function init(L: LeafletLib) {
-      if (!ref.current) return
-      // Load Leaflet CSS
+      if (!ref.current || mapRef.current) return
       if (!document.getElementById('leaflet-css')) {
         const link = document.createElement('link')
         link.id   = 'leaflet-css'
@@ -43,23 +47,20 @@ function LiveMap() {
         document.head.appendChild(link)
       }
 
-      map = L.map(ref.current, { center: [37.8, -96], zoom: 5, zoomControl: false })
-      L.control.zoom({ position: 'bottomleft' }).addTo(map)
+      mapRef.current = L.map(ref.current, { center: [37.8, -96], zoom: 5, zoomControl: false })
+      L.control.zoom({ position: 'bottomleft' }).addTo(mapRef.current)
 
       const isDark = () => document.documentElement.classList.contains('dark')
       const tileUrl = (dark: boolean) => dark
         ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
         : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const tiles: any = L.tileLayer(tileUrl(isDark()), { attribution: '© CartoDB', maxZoom: 18 }).addTo(map)
+      const tiles: any = L.tileLayer(tileUrl(isDark()), { attribution: '© CartoDB', maxZoom: 18 }).addTo(mapRef.current)
 
-      observer = new MutationObserver(() => tiles.setUrl(tileUrl(isDark())))
-      observer.observe(document.documentElement, { attributeFilter: ['class'] })
+      observerRef.current = new MutationObserver(() => tiles.setUrl(tileUrl(isDark())))
+      observerRef.current.observe(document.documentElement, { attributeFilter: ['class'] })
 
-      // Driver markers rendered when GPS pings arrive (driver_locations table)
-      // No markers shown until PWA or ELD starts sending coordinates.
-
-      setTimeout(() => map.invalidateSize(), 200)
+      setTimeout(() => mapRef.current?.invalidateSize(), 200)
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -67,31 +68,69 @@ function LiveMap() {
     if (w.L) {
       init(w.L)
     } else {
-      const script   = document.createElement('script')
-      script.src     = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
-      script.onload  = () => init(w.L)
+      const script  = document.createElement('script')
+      script.src    = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+      script.onload = () => init(w.L)
       document.head.appendChild(script)
     }
 
-    return () => { observer?.disconnect(); map?.remove() }
+    return () => {
+      observerRef.current?.disconnect()
+      mapRef.current?.remove()
+      mapRef.current = null
+    }
   }, [])
+
+  // Effect 2: update markers whenever drivers list changes
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const L = (window as any).L
+    if (!L || !mapRef.current) return
+
+    markersRef.current.forEach(m => m.remove())
+    markersRef.current = []
+
+    const statusColor: Record<string, string> = {
+      on_load: '#3B82F6', available: '#10B981',
+    }
+    drivers.forEach(d => {
+      if (d.lat == null || d.lng == null) return
+      const color = statusColor[d.status] ?? '#F59E0B'
+      const initials = d.full_name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
+      const icon = L.divIcon({
+        className: '',
+        html: `<div style="background:${color};width:30px;height:30px;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;box-shadow:0 2px 6px rgba(0,0,0,0.4);">${initials}</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+      })
+      const marker = L.marker([d.lat, d.lng], { icon })
+        .addTo(mapRef.current)
+        .bindTooltip(`${d.full_name} — ${d.status}`, { direction: 'top', offset: [0, -16] })
+      markersRef.current.push(marker)
+    })
+  }, [drivers])
 
   return <div ref={ref} className="w-full h-full" />
 }
 
 // ---------- Attention item ----------
-function AttentionItem({ icon: Icon, label, sub, color }: {
-  icon: React.ElementType; label: string; sub: string; color: string
+function AttentionItem({ icon: Icon, label, sub, color, href }: {
+  icon: React.ElementType; label: string; sub: string; color: string; href?: string
 }) {
+  const router = useRouter()
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 rounded hover:bg-raised cursor-pointer transition-colors group">
+    <div
+      className="flex items-center gap-3 px-3 py-2.5 rounded hover:bg-raised cursor-pointer transition-colors group"
+      onClick={() => href && router.push(href)}
+    >
       <div className={cn('w-7 h-7 rounded flex items-center justify-center shrink-0', `bg-${color}/10`)}>
         <Icon size={14} className={`text-${color}`} />
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-[12px] font-semibold text-t-primary truncate">{label}</p>
         <p className="text-[11px] text-t-subtle truncate">{sub}</p>
       </div>
+      {href && <span className="text-[10px] text-t-subtle opacity-0 group-hover:opacity-100 transition-opacity">→</span>}
     </div>
   )
 }
@@ -115,7 +154,7 @@ export default function DashboardPage() {
     <div className="flex h-[calc(100vh-48px)]">
       {/* Map — isolation:isolate contains Leaflet's internal z-indexes (400-1000) */}
       <div className="flex-1 relative min-w-0" style={{ isolation: 'isolate' }}>
-        <LiveMap />
+        <LiveMap drivers={drivers} />
 
         {/* Stats bar — bottom */}
         <div className="absolute bottom-0 left-0 right-0 bg-surface/90 backdrop-blur border-t border-border">
@@ -153,9 +192,10 @@ export default function DashboardPage() {
             )}
           </div>
           <div className="space-y-0.5">
-            {pending > 0 && <AttentionItem icon={Mail} label={`${pending} unread email${pending>1?'s':''}`} sub="Requires action" color="critical" />}
-            {approvals.length > 0 && <AttentionItem icon={TrendingUp} label={`${approvals.length} pending approval${approvals.length>1?'s':''}`} sub="Load offers awaiting review" color="idle" />}
-            <AttentionItem icon={Bot} label={`${autoReplied} auto-replied`} sub="AI handled — no action needed" color="ai" />
+            {pending > 0 && <AttentionItem icon={Mail} label={`${pending} unread email${pending>1?'s':''}`} sub="Requires action" color="critical" href="/inbox" />}
+            {approvals.length > 0 && <AttentionItem icon={TrendingUp} label={`${approvals.length} pending approval${approvals.length>1?'s':''}`} sub="Load offers awaiting review" color="idle" href="/approvals" />}
+            {pending === 0 && approvals.length === 0 && <AttentionItem icon={Bot} label="All clear" sub="No action needed" color="ai" />}
+            {autoReplied > 0 && <AttentionItem icon={Bot} label={`${autoReplied} auto-replied`} sub="AI handled — view in Inbox" color="ai" href="/inbox" />}
           </div>
         </div>
 

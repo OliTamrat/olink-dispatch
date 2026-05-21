@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     env: str = "development"
     operator_phone: str = ""
     operator_email: str = ""
+    operator_notify_cc: str = ""  # comma-separated extra notification recipients
     app_base_url: str = "http://localhost:8000"
     cron_secret: str = ""  # shared secret for /gmail/watch/renew-all cron endpoint
     resend_api_key: str = ""  # Resend API key — resend.com
