@@ -1,5 +1,6 @@
 # Secrets
 .env
+.env.local
 *.json.bak
 service-account.json
 credentials.json

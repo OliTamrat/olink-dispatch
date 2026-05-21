@@ -51,8 +51,12 @@ GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 
 
 @router.get("/auth")
-async def gmail_auth(carrier_id: str) -> RedirectResponse:
-    """Start Gmail OAuth flow for a carrier."""
+async def gmail_auth(carrier_id: str, email: str | None = None) -> RedirectResponse:
+    """Start Gmail OAuth flow for a carrier.
+
+    Pass ?email=nehm332@gmail.com to pre-select the target account via
+    login_hint — bypasses whichever Google account is active in the browser.
+    """
     try:
         uuid.UUID(carrier_id)
     except ValueError:
@@ -64,9 +68,11 @@ async def gmail_auth(carrier_id: str) -> RedirectResponse:
         "response_type": "code",
         "scope": SCOPES,
         "access_type": "offline",
-        "prompt": "consent",  # force refresh_token even if already authorized
+        "prompt": "select_account consent",  # force account picker + refresh_token
         "state": carrier_id,
     }
+    if email:
+        params["login_hint"] = email
     url = f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
     log.info("gmail_oauth_redirect", carrier_id=carrier_id)
     return RedirectResponse(url=url)
