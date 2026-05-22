@@ -122,7 +122,7 @@ function DriverDetail({ driver }: { driver: MapDriver }) {
       <div className="bg-surface border border-border rounded-lg p-3 flex items-start gap-2">
         <Signal size={12} className="text-t-subtle shrink-0 mt-0.5" />
         <p className="text-[11px] text-t-subtle leading-relaxed">
-          Driver can text their location to <span className="font-mono text-t-muted">+1 (813) 537-5690</span> to update this pin in real time.
+          Driver can text their location to <span className="font-mono text-t-muted">+1 (878) 867-8086</span> to update this pin in real time.
         </p>
       </div>
 
