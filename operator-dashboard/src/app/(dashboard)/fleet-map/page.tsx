@@ -9,37 +9,46 @@ import { api, type ApiDriver } from '@/lib/api'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type LeafletLib = any
 
-type DriverStatus = 'on-load' | 'available' | 'idle'
+// 4-state load status driven by SMS — takes priority over coarse drivers.status
+type LoadStatus = 'empty' | 'loaded' | 'at_pickup' | 'at_delivery' | 'idle'
 
 interface MapDriver {
   id: string; init: string; name: string
-  status: DriverStatus; color: string
+  loadStatus: LoadStatus; color: string
   phone: string; email: string; eta: string | null
   lat: number | null; lng: number | null
-  loadStatus: string | null; lastPing: string | null
+  rawLoadStatus: string | null; lastPing: string | null
 }
 
-const STATUS_META: Record<DriverStatus, { label: string; color: string }> = {
-  'on-load':   { label: 'On Load',   color: '#3B82F6' },
-  'available': { label: 'Available', color: '#10B981' },
-  'idle':      { label: 'Idle',      color: '#F59E0B' },
+const STATUS_META: Record<LoadStatus, { label: string; color: string }> = {
+  'empty':       { label: 'Available',   color: '#10B981' },
+  'loaded':      { label: 'In Transit',  color: '#3B82F6' },
+  'at_pickup':   { label: 'At Pickup',   color: '#F59E0B' },
+  'at_delivery': { label: 'At Delivery', color: '#06B6D4' },
+  'idle':        { label: 'Idle',        color: '#71717a' },
 }
 
-function toStatus(s: string): DriverStatus {
-  if (s === 'on_load') return 'on-load'
-  if (s === 'available') return 'available'
+function toLoadStatus(d: ApiDriver): LoadStatus {
+  // Prefer fine-grained load_status from driver_current_location
+  if (d.load_status === 'at_pickup')   return 'at_pickup'
+  if (d.load_status === 'at_delivery') return 'at_delivery'
+  if (d.load_status === 'loaded')      return 'loaded'
+  if (d.load_status === 'empty')       return 'empty'
+  // Fall back to coarse drivers.status
+  if (d.status === 'on_load')          return 'loaded'
+  if (d.status === 'available')        return 'empty'
   return 'idle'
 }
 
 function apiToMapDriver(d: ApiDriver): MapDriver {
-  const status = toStatus(d.status)
-  const color = { 'on-load': '#3B82F6', available: '#10B981', idle: '#F59E0B' }[status]
+  const loadStatus = toLoadStatus(d)
+  const color = STATUS_META[loadStatus].color
   const init = d.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
   return {
-    id: d.id, init, name: d.full_name, status, color,
+    id: d.id, init, name: d.full_name, loadStatus, color,
     phone: d.phone, email: d.email ?? '',
     lat: d.lat, lng: d.lng,
-    loadStatus: d.load_status, lastPing: d.last_ping,
+    rawLoadStatus: d.load_status, lastPing: d.last_ping,
     eta: null,
   }
 }
@@ -61,7 +70,7 @@ function fmtLoadStatus(s: string | null) {
 }
 
 function DriverDetail({ driver }: { driver: MapDriver }) {
-  const m = STATUS_META[driver.status]
+  const m = STATUS_META[driver.loadStatus]
   const hasLocation = driver.lat != null && driver.lng != null
 
   return (
@@ -93,7 +102,7 @@ function DriverDetail({ driver }: { driver: MapDriver }) {
               {driver.lat!.toFixed(4)}, {driver.lng!.toFixed(4)}
             </p>
             <p className="text-[11px] text-t-subtle">
-              Freight: <span className="text-t-muted">{fmtLoadStatus(driver.loadStatus)}</span>
+              Status: <span className="text-t-muted">{fmtLoadStatus(driver.rawLoadStatus)}</span>
             </p>
           </>
         ) : (
@@ -182,7 +191,7 @@ function LiveMap({ drivers }: { drivers: MapDriver[] }) {
         })
         Lf.marker([d.lat, d.lng], { icon })
           .addTo(map)
-          .bindTooltip(`${d.name} — ${d.status}`, { direction: 'top', offset: [0, -16] })
+          .bindTooltip(`${d.name} — ${STATUS_META[d.loadStatus].label}`, { direction: 'top', offset: [0, -16] })
       })
 
       setTimeout(() => map.invalidateSize(), 200)
@@ -247,7 +256,7 @@ export default function FleetMapPage() {
               <Truck size={11} className="text-t-subtle" />
               <span className="text-[11px] font-semibold text-t-subtle uppercase tracking-wider">Live Fleet</span>
             </div>
-            {(['on-load', 'available', 'idle'] as DriverStatus[]).map(s => (
+            {(['empty', 'at_pickup', 'loaded', 'at_delivery'] as LoadStatus[]).map(s => (
               <div key={s} className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full" style={{ background: STATUS_META[s].color }} />
                 <span className="text-[11px] text-t-subtle">{STATUS_META[s].label}</span>
@@ -276,8 +285,8 @@ export default function FleetMapPage() {
               <Truck size={13} className="text-cyan" /> Drivers
             </p>
             <p className="text-[11px] text-t-subtle mt-0.5">
-              {drivers.filter(d => d.status === 'on-load').length} on load ·{' '}
-              {drivers.filter(d => d.status === 'available').length} available
+              {drivers.filter(d => d.loadStatus === 'loaded' || d.loadStatus === 'at_pickup' || d.loadStatus === 'at_delivery').length} on load ·{' '}
+              {drivers.filter(d => d.loadStatus === 'empty').length} available
             </p>
           </div>
           <div className="flex-1 overflow-y-auto divide-y divide-border/50">
@@ -301,11 +310,11 @@ export default function FleetMapPage() {
                   <div className="min-w-0">
                     <p className="text-[12px] font-medium text-t-primary truncate">{d.name}</p>
                     <p className="text-[10px] truncate" style={{ color: d.color }}>
-                      {STATUS_META[d.status].label}
+                      {STATUS_META[d.loadStatus].label}
                     </p>
                   </div>
                 </div>
-                {d.status === 'on-load' && d.eta && (
+                {(d.loadStatus === 'loaded' || d.loadStatus === 'at_delivery') && d.eta && (
                   <p className="text-[10px] text-cyan mt-1.5 pl-9 flex items-center gap-1">
                     <Clock size={9} /> ETA {d.eta}
                   </p>
@@ -321,7 +330,7 @@ export default function FleetMapPage() {
         open={selected !== null}
         onClose={() => setSelected(null)}
         title={selected?.name ?? ''}
-        subtitle={selected ? STATUS_META[selected.status].label : ''}
+        subtitle={selected ? STATUS_META[selected.loadStatus].label : ''}
       >
         {selected && <DriverDetail driver={selected} />}
       </SlideOut>

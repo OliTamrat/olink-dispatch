@@ -182,7 +182,19 @@ async def twilio_sms(
         )
     )
 
-    # 6. Audit log
+    # 6. Sync drivers.status from load_status so fleet map color updates
+    _DRIVER_STATUS_MAP = {
+        "empty":       "available",
+        "loaded":      "on_load",
+        "at_pickup":   "on_load",
+        "at_delivery": "on_load",
+    }
+    new_driver_status = _DRIVER_STATUS_MAP.get(load_status)
+    if new_driver_status and driver.status != new_driver_status:
+        driver.status = new_driver_status
+        db.add(driver)
+
+    # 7. Audit log
     db.add(
         AuditLog(
             carrier_id=driver.carrier_id,
@@ -212,5 +224,5 @@ async def twilio_sms(
         location_text=location_text,
     )
 
-    # 7. Reply to driver in their preferred language
+    # 8. Reply to driver in their preferred language
     return _twiml_reply(_REPLIES.get(driver.preferred_language, _REPLIES["en"]))
