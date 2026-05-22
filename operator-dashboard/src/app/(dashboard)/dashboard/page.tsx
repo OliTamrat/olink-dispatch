@@ -142,9 +142,16 @@ export default function DashboardPage() {
   const [drivers,   setDrivers]   = useState<ApiDriver[]>([])
 
   useEffect(() => {
+    // Initial load
     api.inbox().then(setThreads).catch(() => {})
     api.approvals().then(setApprovals).catch(() => {})
     api.drivers().then(setDrivers).catch(() => {})
+
+    // Poll driver locations every 15 seconds
+    const interval = setInterval(() => {
+      api.drivers().then(setDrivers).catch(() => {})
+    }, 15_000)
+    return () => clearInterval(interval)
   }, [])
 
   const autoReplied = threads.filter(t => t.status === 'auto_replied').length

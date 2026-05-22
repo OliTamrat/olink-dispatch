@@ -214,11 +214,26 @@ function LiveMap({ drivers }: { drivers: MapDriver[] }) {
 }
 
 export default function FleetMapPage() {
-  const [selected, setSelected] = useState<MapDriver | null>(null)
-  const [drivers,  setDrivers]  = useState<MapDriver[]>([])
+  const [selected,     setSelected]     = useState<MapDriver | null>(null)
+  const [drivers,      setDrivers]      = useState<MapDriver[]>([])
+  const [lastUpdated,  setLastUpdated]  = useState<Date | null>(null)
+  const [pulse,        setPulse]        = useState(false)
 
   useEffect(() => {
-    api.drivers().then(data => setDrivers(data.map(apiToMapDriver))).catch(() => {})
+    function fetchDrivers() {
+      api.drivers()
+        .then(data => {
+          setDrivers(data.map(apiToMapDriver))
+          setLastUpdated(new Date())
+          setPulse(true)
+          setTimeout(() => setPulse(false), 1000)
+        })
+        .catch(() => {})
+    }
+
+    fetchDrivers()
+    const interval = setInterval(fetchDrivers, 15_000)
+    return () => clearInterval(interval)
   }, [])
 
   return (
@@ -238,9 +253,15 @@ export default function FleetMapPage() {
                 <span className="text-[11px] text-t-subtle">{STATUS_META[s].label}</span>
               </div>
             ))}
-            <p className="ml-auto text-[11px] text-t-subtle">
-              Select a driver card to view details
-            </p>
+            <div className="ml-auto flex items-center gap-2 text-[11px] text-t-subtle">
+              <span
+                className={cn('w-1.5 h-1.5 rounded-full transition-colors duration-500', pulse ? 'bg-available' : 'bg-t-subtle/40')}
+              />
+              {lastUpdated
+                ? `Updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
+                : 'Updating every 15s'
+              }
+            </div>
           </div>
           {/* isolation:isolate contains Leaflet's internal z-indexes (400-1000) */}
           <div className="flex-1 relative" style={{ isolation: 'isolate' }}>
