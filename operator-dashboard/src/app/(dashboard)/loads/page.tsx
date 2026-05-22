@@ -1,149 +1,35 @@
 'use client'
 
-import { useState } from 'react'
-import { Package, MapPin, Truck, Search, ChevronRight, AlertCircle, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, CheckCircle2, Circle } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Package, MapPin, Truck, Search, ChevronRight, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
+import { api, type ApiLoad } from '@/lib/api'
 
-type LoadStatus = 'in-transit' | 'available' | 'pending' | 'delivered' | 'cancelled'
-
-interface Load {
-  id: string
-  status: LoadStatus
-  origin: string
-  originFull: string
-  dest: string
-  destFull: string
-  driver: string | null
-  driverId: string | null
-  broker: string
-  brokerContact: string
-  equipment: string
-  weight: string
-  commodity: string
-  rate: string | null
-  ratePerMile: string | null
-  pickup: string
-  delivery: string
-  miles: number
-  priority: boolean
-  refNumber: string
-  notes: string
-  timeline: { time: string; event: string; done: boolean }[]
+const STATUS_META: Record<string, { label: string; color: string }> = {
+  offered:     { label: 'Offered',     color: '#8B5CF6' },
+  booked:      { label: 'Booked',      color: '#3B82F6' },
+  dispatched:  { label: 'Dispatched',  color: '#06B6D4' },
+  at_pickup:   { label: 'At Pickup',   color: '#F59E0B' },
+  picked_up:   { label: 'Picked Up',   color: '#F59E0B' },
+  in_transit:  { label: 'In Transit',  color: '#3B82F6' },
+  at_delivery: { label: 'At Delivery', color: '#10B981' },
+  delivered:   { label: 'Delivered',   color: '#52525b' },
+  cancelled:   { label: 'Cancelled',   color: '#EF4444' },
 }
 
-const STATUS_META: Record<LoadStatus, { label: string; color: string }> = {
-  'in-transit': { label: 'In Transit', color: '#3B82F6' },
-  'available':  { label: 'Available',  color: '#10B981' },
-  'pending':    { label: 'Pending',    color: '#F59E0B' },
-  'delivered':  { label: 'Delivered',  color: '#52525b' },
-  'cancelled':  { label: 'Cancelled',  color: '#EF4444' },
+function fmtDate(iso: string | null) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
-const LOADS: Load[] = [
-  {
-    id: 'L-84920', status: 'in-transit',
-    origin: 'Dallas, TX', originFull: '4200 Commerce St, Dallas, TX 75226',
-    dest: 'Memphis, TN',  destFull: '3750 Distriplex Dr, Memphis, TN 38118',
-    driver: 'Jose Martinez', driverId: 'D001',
-    broker: 'Coyote Logistics', brokerContact: 'sarah.k@coyote.com',
-    equipment: "Dry Van 53'", weight: '42,000 lbs', commodity: 'Packaged Goods',
-    rate: '$1,840', ratePerMile: '$3.91/mi',
-    pickup: 'May 19, 08:00 AM', delivery: 'May 20, 02:00 PM',
-    miles: 471, priority: true, refNumber: 'COY-2024-84920',
-    notes: 'Tail-gate delivery required. Driver must have forklift cert.',
-    timeline: [
-      { time: 'May 19, 07:45 AM', event: 'Driver arrived at pickup', done: true },
-      { time: 'May 19, 09:15 AM', event: 'Loaded and departed Dallas TX', done: true },
-      { time: 'May 20, 02:00 PM', event: 'Estimated delivery Memphis TN', done: false },
-    ],
-  },
-  {
-    id: 'L-84919', status: 'in-transit',
-    origin: 'Kansas City, MO', originFull: '8901 Trader\'s Blvd, Kansas City, MO 64157',
-    dest: 'Chicago, IL',       destFull: '2200 S Lumber St, Chicago, IL 60616',
-    driver: 'Sara Williams', driverId: 'D004',
-    broker: 'Echo Global', brokerContact: 'dispatch@echoglobal.com',
-    equipment: "Dry Van 53'", weight: '38,500 lbs', commodity: 'Auto Parts',
-    rate: '$1,210', ratePerMile: '$2.38/mi',
-    pickup: 'May 19, 09:00 AM', delivery: 'May 20, 09:00 AM',
-    miles: 508, priority: false, refNumber: 'ECHO-884-2024',
-    notes: 'No-touch freight. Lumper service available at destination.',
-    timeline: [
-      { time: 'May 19, 08:50 AM', event: 'Driver arrived at pickup', done: true },
-      { time: 'May 19, 10:05 AM', event: 'Loaded and departed Kansas City MO', done: true },
-      { time: 'May 20, 09:00 AM', event: 'Estimated delivery Chicago IL', done: false },
-    ],
-  },
-  {
-    id: 'L-84921', status: 'available',
-    origin: 'Atlanta, GA',   originFull: '1800 Sullivan Rd, College Park, GA 30337',
-    dest: 'Charlotte, NC',   destFull: '4700 Distribution Dr, Charlotte, NC 28208',
-    driver: null, driverId: null,
-    broker: 'CH Robinson', brokerContact: 'loads@chrobinson.com',
-    equipment: "Reefer 53'", weight: '44,200 lbs', commodity: 'Perishable Food',
-    rate: null, ratePerMile: null,
-    pickup: 'May 20, 06:00 AM', delivery: 'May 21, 12:00 PM',
-    miles: 245, priority: true, refNumber: 'CHR-2024-40821',
-    notes: 'Reefer set to 34°F. Pre-cool trailer 2h before pickup.',
-    timeline: [
-      { time: 'May 20, 06:00 AM', event: 'Pickup window opens', done: false },
-      { time: 'May 21, 12:00 PM', event: 'Delivery deadline Charlotte NC', done: false },
-    ],
-  },
-  {
-    id: 'L-84922', status: 'pending',
-    origin: 'Houston, TX', originFull: '9800 Railwood Dr, Houston, TX 77078',
-    dest: 'Phoenix, AZ',   destFull: '2150 S 75th Ave, Phoenix, AZ 85043',
-    driver: null, driverId: null,
-    broker: 'XPO Logistics', brokerContact: 'freight@xpo.com',
-    equipment: 'Flatbed', weight: '47,800 lbs', commodity: 'Steel Coils',
-    rate: null, ratePerMile: null,
-    pickup: 'May 21, 07:00 AM', delivery: 'May 23, 05:00 PM',
-    miles: 1168, priority: false, refNumber: 'XPO-TX-884922',
-    notes: 'Tarped and strapped required. Steel coils — must have flatbed experience.',
-    timeline: [
-      { time: 'May 21, 07:00 AM', event: 'Pickup window opens', done: false },
-      { time: 'May 23, 05:00 PM', event: 'Delivery deadline Phoenix AZ', done: false },
-    ],
-  },
-  {
-    id: 'L-84918', status: 'delivered',
-    origin: 'Chicago, IL',       originFull: '2200 S Lumber St, Chicago, IL 60616',
-    dest: 'Indianapolis, IN',     destFull: '4500 W Morris St, Indianapolis, IN 46241',
-    driver: 'Dan Brooks', driverId: 'D005',
-    broker: 'Transplace', brokerContact: 'ops@transplace.com',
-    equipment: "Dry Van 53'", weight: '36,000 lbs', commodity: 'Consumer Electronics',
-    rate: '$890', ratePerMile: '$4.92/mi',
-    pickup: 'May 18, 10:00 AM', delivery: 'May 19, 08:00 AM',
-    miles: 181, priority: false, refNumber: 'TPLC-2024-18845',
-    notes: 'High-value freight. Signature on delivery required.',
-    timeline: [
-      { time: 'May 18, 09:55 AM', event: 'Driver arrived at pickup', done: true },
-      { time: 'May 18, 11:10 AM', event: 'Loaded and departed Chicago IL', done: true },
-      { time: 'May 19, 07:40 AM', event: 'Delivered Indianapolis IN', done: true },
-    ],
-  },
-  {
-    id: 'L-84923', status: 'available',
-    origin: 'Denver, CO',         originFull: '6200 York St, Denver, CO 80229',
-    dest: 'Salt Lake City, UT',    destFull: '1800 W 2100 S, Salt Lake City, UT 84119',
-    driver: null, driverId: null,
-    broker: 'Uber Freight', brokerContact: 'uberfreight.com/loads',
-    equipment: "Dry Van 53'", weight: '40,100 lbs', commodity: 'General Freight',
-    rate: null, ratePerMile: null,
-    pickup: 'May 21, 09:00 AM', delivery: 'May 22, 03:00 PM',
-    miles: 525, priority: false, refNumber: 'UBF-2024-923',
-    notes: 'Standard drop-and-hook. Appointment required at delivery.',
-    timeline: [
-      { time: 'May 21, 09:00 AM', event: 'Pickup window opens', done: false },
-      { time: 'May 22, 03:00 PM', event: 'Delivery deadline Salt Lake City UT', done: false },
-    ],
-  },
-]
+function fmtRate(r: number | null) {
+  if (!r) return null
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(r)
+}
 
-function StatusBadge({ status }: { status: LoadStatus }) {
-  const m = STATUS_META[status]
+function StatusBadge({ status }: { status: string }) {
+  const m = STATUS_META[status] ?? { label: status, color: '#71717a' }
   return (
     <span
       className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border"
@@ -154,23 +40,15 @@ function StatusBadge({ status }: { status: LoadStatus }) {
   )
 }
 
-function LoadPanel({ load }: { load: Load }) {
-  const m = STATUS_META[load.status]
+function LoadPanel({ load }: { load: ApiLoad }) {
   return (
     <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <StatusBadge status={load.status} />
-            {load.priority && load.status !== 'delivered' && (
-              <span className="text-[10px] font-bold uppercase text-idle border border-idle/30 bg-idle/10 px-2 py-0.5 rounded-full">
-                Priority
-              </span>
-            )}
-          </div>
-          <p className="text-[12px] font-mono text-t-subtle">Ref: {load.refNumber}</p>
-        </div>
+      {/* Status + load number */}
+      <div className="flex items-center gap-2">
+        <StatusBadge status={load.status} />
+        {load.load_number && (
+          <span className="text-[12px] font-mono text-t-subtle">#{load.load_number}</span>
+        )}
       </div>
 
       {/* Route */}
@@ -178,105 +56,70 @@ function LoadPanel({ load }: { load: Load }) {
         <div className="flex items-stretch gap-3">
           <div className="flex flex-col items-center gap-1 pt-1">
             <div className="w-2.5 h-2.5 rounded-full bg-cyan border-2 border-bg" />
-            <div className="w-px flex-1 bg-border/60 border-l border-dashed border-border" />
+            <div className="w-px flex-1 border-l border-dashed border-border" />
             <div className="w-2.5 h-2.5 rounded-full bg-available border-2 border-bg" />
           </div>
           <div className="flex-1 space-y-4">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-0.5">Pickup</p>
-              <p className="text-[13px] font-semibold text-t-primary">{load.origin}</p>
-              <p className="text-[11px] text-t-subtle mt-0.5">{load.originFull}</p>
-              <p className="text-[11px] text-cyan mt-1 flex items-center gap-1"><Calendar size={10} />{load.pickup}</p>
+              <p className="text-[13px] font-semibold text-t-primary">{load.pickup_location ?? '—'}</p>
+              {load.pickup_time && (
+                <p className="text-[11px] text-cyan mt-1 flex items-center gap-1"><Calendar size={10} />{fmtDate(load.pickup_time)}</p>
+              )}
             </div>
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-0.5">Delivery</p>
-              <p className="text-[13px] font-semibold text-t-primary">{load.dest}</p>
-              <p className="text-[11px] text-t-subtle mt-0.5">{load.destFull}</p>
-              <p className="text-[11px] text-available mt-1 flex items-center gap-1"><Calendar size={10} />{load.delivery}</p>
+              <p className="text-[13px] font-semibold text-t-primary">{load.delivery_location ?? '—'}</p>
+              {load.delivery_time && (
+                <p className="text-[11px] text-available mt-1 flex items-center gap-1"><Calendar size={10} />{fmtDate(load.delivery_time)}</p>
+              )}
             </div>
           </div>
         </div>
-        <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-4 text-[11px] text-t-subtle">
-          <span className="flex items-center gap-1"><Truck size={10} />{load.miles.toLocaleString()} miles</span>
-          {load.rate && <span className="flex items-center gap-1"><DollarSign size={10} />{load.rate} · {load.ratePerMile}</span>}
-        </div>
       </div>
 
-      {/* Details grid */}
+      {/* Details */}
       <div className="bg-raised rounded-lg divide-y divide-border/50">
         {[
-          { icon: Truck,     label: 'Equipment', value: load.equipment },
-          { icon: Weight,    label: 'Weight',    value: load.weight },
-          { icon: Package,   label: 'Commodity', value: load.commodity },
-          { icon: User,      label: 'Driver',    value: load.driver ?? 'Unassigned' },
-          { icon: Building2, label: 'Broker',    value: load.broker },
-          { icon: FileText,  label: 'Contact',   value: load.brokerContact },
+          { icon: Package,   label: 'Commodity', value: load.commodity ?? '—' },
+          { icon: Weight,    label: 'Weight',    value: load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : '—' },
+          { icon: User,      label: 'Driver',    value: load.driver_name ?? 'Unassigned', unassigned: !load.driver_name },
+          { icon: Building2, label: 'Broker',    value: load.broker_name ?? '—' },
+          { icon: FileText,  label: 'Contact',   value: load.broker_email ?? '—' },
         ].map(row => (
           <div key={row.label} className="flex items-center gap-3 px-4 py-2.5">
             <row.icon size={12} className="text-t-subtle shrink-0" />
             <span className="text-[11px] text-t-subtle w-20 shrink-0">{row.label}</span>
-            <span className={cn('text-[12px]', row.label === 'Driver' && !load.driver ? 'text-idle italic' : 'text-t-muted')}>
+            <span className={cn('text-[12px]', row.unassigned ? 'text-idle italic' : 'text-t-muted')}>
               {row.value}
             </span>
           </div>
         ))}
       </div>
 
-      {/* Rate — if available */}
+      {/* Rate */}
       {load.rate && (
-        <div className="bg-available/5 border border-available/20 rounded-lg p-4 flex items-center justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1">Rate Confirmed</p>
-            <p className="text-[22px] font-bold text-available">{load.rate}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1">Per Mile</p>
-            <p className="text-[16px] font-bold text-t-primary">{load.ratePerMile}</p>
-          </div>
+        <div className="bg-available/5 border border-available/20 rounded-lg p-4">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1">Rate Confirmed</p>
+          <p className="text-[22px] font-bold text-available">{fmtRate(load.rate)}</p>
         </div>
       )}
 
-      {/* Timeline */}
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-3">Load Timeline</p>
-        <div className="space-y-3">
-          {load.timeline.map((t, i) => (
-            <div key={i} className="flex items-start gap-3">
-              <div className="shrink-0 mt-0.5">
-                {t.done
-                  ? <CheckCircle2 size={15} className="text-available" />
-                  : <Circle size={15} className="text-t-subtle" />
-                }
-              </div>
-              <div>
-                <p className={cn('text-[12px]', t.done ? 'text-t-muted' : 'text-t-subtle')}>{t.event}</p>
-                <p className="text-[10px] text-t-subtle mt-0.5 flex items-center gap-1"><Clock size={9} />{t.time}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Notes */}
-      {load.notes && (
+      {(load.driver_instructions || load.special_requirements) && (
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-2">Special Instructions</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-2">Instructions</p>
           <p className="text-[12px] text-t-muted leading-relaxed bg-raised border border-border rounded-md px-4 py-3">
-            {load.notes}
+            {load.driver_instructions ?? load.special_requirements}
           </p>
         </div>
       )}
 
       {/* Actions */}
       <div className="flex gap-2 pt-2">
-        {!load.driver && (
-          <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-black font-semibold rounded text-[12px] hover:bg-cyan-dim transition-colors">
+        {!load.driver_name && (
+          <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-black font-semibold rounded text-[12px] hover:opacity-90 transition-opacity">
             <Truck size={12} /> Assign Driver
-          </button>
-        )}
-        {load.status === 'available' && (
-          <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised rounded text-[12px] transition-colors">
-            <DollarSign size={12} /> Negotiate Rate
           </button>
         )}
         <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised rounded text-[12px] transition-colors">
@@ -287,32 +130,47 @@ function LoadPanel({ load }: { load: Load }) {
   )
 }
 
-type FilterKey = 'all' | LoadStatus
+const FILTER_KEYS = ['all', 'offered', 'booked', 'in_transit', 'delivered'] as const
+type FilterKey = typeof FILTER_KEYS[number]
+
+const FILTER_LABELS: Record<FilterKey, string> = {
+  all:        'All',
+  offered:    'Offered',
+  booked:     'Booked',
+  in_transit: 'In Transit',
+  delivered:  'Delivered',
+}
 
 export default function LoadsPage() {
+  const [loads,    setLoads]    = useState<ApiLoad[]>([])
+  const [loading,  setLoading]  = useState(true)
   const [filter,   setFilter]   = useState<FilterKey>('all')
   const [search,   setSearch]   = useState('')
-  const [selected, setSelected] = useState<Load | null>(null)
+  const [selected, setSelected] = useState<ApiLoad | null>(null)
 
-  const filtered = LOADS.filter(l => {
+  function load() {
+    setLoading(true)
+    api.loads().then(d => { setLoads(d); setLoading(false) }).catch(() => setLoading(false))
+  }
+  useEffect(load, [])
+
+  const filtered = loads.filter(l => {
     const matchFilter = filter === 'all' || l.status === filter
     const q = search.toLowerCase()
-    const matchSearch = !q || l.id.toLowerCase().includes(q) ||
-      l.origin.toLowerCase().includes(q) || l.dest.toLowerCase().includes(q) ||
-      (l.driver ?? '').toLowerCase().includes(q) || l.broker.toLowerCase().includes(q)
+    const matchSearch = !q ||
+      (l.load_number ?? '').toLowerCase().includes(q) ||
+      (l.pickup_location ?? '').toLowerCase().includes(q) ||
+      (l.delivery_location ?? '').toLowerCase().includes(q) ||
+      (l.driver_name ?? '').toLowerCase().includes(q) ||
+      (l.broker_name ?? '').toLowerCase().includes(q)
     return matchFilter && matchSearch
   })
 
-  const counts: Record<string, number> = { all: LOADS.length }
-  Object.keys(STATUS_META).forEach(k => { counts[k] = LOADS.filter(l => l.status === k).length })
+  const counts: Record<string, number> = { all: loads.length }
+  FILTER_KEYS.forEach(k => { if (k !== 'all') counts[k] = loads.filter(l => l.status === k).length })
 
-  const FILTERS: { key: FilterKey; label: string }[] = [
-    { key: 'all',        label: 'All' },
-    { key: 'in-transit', label: 'In Transit' },
-    { key: 'available',  label: 'Available' },
-    { key: 'pending',    label: 'Pending' },
-    { key: 'delivered',  label: 'Delivered' },
-  ]
+  const totalRevenue = loads.reduce((s, l) => s + (l.rate ?? 0), 0)
+  const activeLoads  = loads.filter(l => ['in_transit', 'dispatched', 'at_pickup', 'picked_up', 'at_delivery'].includes(l.status)).length
 
   return (
     <>
@@ -320,41 +178,47 @@ export default function LoadsPage() {
         {/* Toolbar */}
         <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-surface shrink-0 gap-3">
           <div className="flex items-center gap-1">
-            {FILTERS.map(f => (
+            {FILTER_KEYS.map(f => (
               <button
-                key={f.key}
-                onClick={() => setFilter(f.key)}
+                key={f}
+                onClick={() => setFilter(f)}
                 className={cn(
                   'px-3 py-1.5 rounded text-[12px] font-medium transition-all',
-                  filter === f.key ? 'bg-raised text-t-primary' : 'text-t-muted hover:text-t-primary hover:bg-raised'
+                  filter === f ? 'bg-raised text-t-primary' : 'text-t-muted hover:text-t-primary hover:bg-raised'
                 )}
               >
-                {f.label}
-                <span className={cn('ml-1.5 text-[10px] font-mono', filter === f.key ? 'text-cyan' : 'text-t-subtle')}>
-                  {counts[f.key] ?? 0}
+                {FILTER_LABELS[f]}
+                <span className={cn('ml-1.5 text-[10px] font-mono', filter === f ? 'text-cyan' : 'text-t-subtle')}>
+                  {counts[f] ?? 0}
                 </span>
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2 bg-raised border border-border rounded px-3 py-1.5 w-56">
-            <Search size={12} className="text-t-subtle shrink-0" />
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search loads…"
-              className="bg-transparent text-[12px] text-t-primary placeholder:text-t-subtle outline-none w-full"
-            />
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 bg-raised border border-border rounded px-3 py-1.5 w-52">
+              <Search size={12} className="text-t-subtle shrink-0" />
+              <input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Search loads…"
+                className="bg-transparent text-[12px] text-t-primary placeholder:text-t-subtle outline-none w-full"
+              />
+            </div>
+            <button onClick={load} disabled={loading}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] text-t-muted hover:text-t-primary hover:bg-raised transition-all">
+              <RefreshCw size={12} className={cn(loading && 'animate-spin')} /> Refresh
+            </button>
           </div>
         </div>
 
         {/* Stats strip */}
         <div className="grid grid-cols-5 divide-x divide-border border-b border-border bg-surface shrink-0">
           {[
-            { label: 'Total Loads', value: LOADS.length,          color: 'text-t-primary' },
-            { label: 'In Transit',  value: counts['in-transit'],  color: 'text-on-load'   },
-            { label: 'Available',   value: counts['available'],   color: 'text-available' },
-            { label: 'Pending',     value: counts['pending'],     color: 'text-idle'      },
-            { label: 'Delivered',   value: counts['delivered'],   color: 'text-t-subtle'  },
+            { label: 'Total Loads',   value: loads.length,  color: 'text-t-primary'  },
+            { label: 'Active',        value: activeLoads,   color: 'text-on-load'    },
+            { label: 'Offered',       value: counts['offered'] ?? 0, color: 'text-ai' },
+            { label: 'Delivered',     value: counts['delivered'] ?? 0, color: 'text-t-subtle' },
+            { label: 'Total Revenue', value: fmtRate(totalRevenue) ?? '$0', color: 'text-available' },
           ].map(s => (
             <div key={s.label} className="px-4 py-3 text-center">
               <p className={cn('text-xl font-bold font-mono', s.color)}>{s.value}</p>
@@ -364,53 +228,50 @@ export default function LoadsPage() {
         </div>
 
         {/* Table header */}
-        <div className="grid grid-cols-[120px_1fr_1fr_140px_110px_90px_80px_32px] gap-3 px-6 py-2 border-b border-border bg-surface shrink-0">
-          {['Load ID', 'Origin', 'Destination', 'Driver', 'Broker', 'Miles', 'Status', ''].map(h => (
+        <div className="grid grid-cols-[130px_1fr_1fr_150px_130px_100px_32px] gap-3 px-6 py-2 border-b border-border bg-surface shrink-0">
+          {['Load #', 'Pickup', 'Delivery', 'Driver', 'Broker', 'Status', ''].map(h => (
             <div key={h} className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">{h}</div>
           ))}
         </div>
 
         {/* Rows */}
         <div className="flex-1 overflow-y-auto">
-          {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-48 gap-3 text-t-subtle">
-              <Package size={28} className="opacity-30" />
-              <p className="text-sm">No loads match this filter</p>
+          {loading ? (
+            <div className="p-6 space-y-2">
+              {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-11 skeleton rounded" />)}
             </div>
-          ) : filtered.map(load => (
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-64 gap-3 text-t-subtle">
+              <Package size={32} className="opacity-30" />
+              <p className="text-sm">{loads.length === 0 ? 'No loads yet — they will appear here once booked' : 'No loads match this filter'}</p>
+            </div>
+          ) : filtered.map(l => (
             <button
-              key={load.id}
-              onClick={() => setSelected(load)}
+              key={l.id}
+              onClick={() => setSelected(l)}
               className={cn(
-                'w-full text-left grid grid-cols-[120px_1fr_1fr_140px_110px_90px_80px_32px] gap-3 px-6 h-12 items-center border-b border-border/50 cursor-pointer hover:bg-raised transition-colors',
-                load.priority && load.status === 'available' && 'bg-idle/[0.03]',
-                selected?.id === load.id && 'bg-raised'
+                'w-full text-left grid grid-cols-[130px_1fr_1fr_150px_130px_100px_32px] gap-3 px-6 h-12 items-center border-b border-border/50 hover:bg-raised transition-colors',
+                selected?.id === l.id && 'bg-raised'
               )}
             >
-              <div className="flex items-center gap-1.5">
-                {load.priority && load.status !== 'delivered' && (
-                  <AlertCircle size={10} className="text-idle shrink-0" />
-                )}
-                <span className="text-[12px] font-mono font-semibold text-cyan">{load.id}</span>
+              <span className="text-[12px] font-mono font-semibold text-cyan">{l.load_number ?? l.id.slice(0, 8)}</span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <MapPin size={10} className="text-t-subtle shrink-0" />
+                <span className="text-[12px] text-t-muted truncate">{l.pickup_location ?? '—'}</span>
               </div>
               <div className="flex items-center gap-1.5 min-w-0">
                 <MapPin size={10} className="text-t-subtle shrink-0" />
-                <span className="text-[12px] text-t-muted truncate">{load.origin}</span>
+                <span className="text-[12px] text-t-muted truncate">{l.delivery_location ?? '—'}</span>
               </div>
               <div className="flex items-center gap-1.5 min-w-0">
-                <MapPin size={10} className="text-t-subtle shrink-0" />
-                <span className="text-[12px] text-t-muted truncate">{load.dest}</span>
-              </div>
-              <div className="flex items-center gap-1.5 min-w-0">
-                {load.driver
-                  ? <><Truck size={10} className="text-t-subtle shrink-0" /><span className="text-[12px] text-t-muted truncate">{load.driver}</span></>
-                  : <span className="text-[11px] text-t-subtle italic">Unassigned</span>
+                {l.driver_name
+                  ? <><Truck size={10} className="text-t-subtle shrink-0" /><span className="text-[12px] text-t-muted truncate">{l.driver_name}</span></>
+                  : <span className="text-[11px] text-idle italic">Unassigned</span>
                 }
               </div>
-              <div><span className="text-[11px] text-t-subtle truncate block">{load.broker}</span></div>
-              <div><span className="text-[12px] font-mono text-t-muted">{load.miles.toLocaleString()} mi</span></div>
-              <div><StatusBadge status={load.status} /></div>
-              <div><ChevronRight size={14} className="text-t-subtle" /></div>
+              <span className="text-[11px] text-t-subtle truncate">{l.broker_name ?? '—'}</span>
+              <StatusBadge status={l.status} />
+              <ChevronRight size={14} className="text-t-subtle" />
             </button>
           ))}
         </div>
@@ -418,19 +279,21 @@ export default function LoadsPage() {
         {/* Footer */}
         <div className="px-6 py-2 border-t border-border bg-surface flex items-center justify-between shrink-0">
           <p className="text-[11px] text-t-subtle">{filtered.length} loads</p>
-          <div className="flex items-center gap-3 text-[11px] text-t-subtle">
-            <span className="flex items-center gap-1"><DollarSign size={10} />Revenue this week: <span className="font-mono text-t-muted ml-1">$3,940</span></span>
-            <span className="flex items-center gap-1"><Clock size={10} />Avg transit: <span className="font-mono text-t-muted ml-1">1.4 days</span></span>
-          </div>
+          {loads.length > 0 && (
+            <div className="flex items-center gap-3 text-[11px] text-t-subtle">
+              <span className="flex items-center gap-1"><DollarSign size={10} />Total revenue: <span className="font-mono text-t-muted ml-1">{fmtRate(totalRevenue)}</span></span>
+              <span className="flex items-center gap-1"><Clock size={10} />Active loads: <span className="font-mono text-t-muted ml-1">{activeLoads}</span></span>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Slide-out panel */}
+      {/* Slide-out */}
       <SlideOut
         open={selected !== null}
         onClose={() => setSelected(null)}
-        title={selected?.id ?? ''}
-        subtitle={selected ? `${selected.origin} → ${selected.dest}` : ''}
+        title={selected?.load_number ? `Load #${selected.load_number}` : 'Load Detail'}
+        subtitle={selected ? `${selected.pickup_location ?? ''} → ${selected.delivery_location ?? ''}` : ''}
         width="w-[520px]"
       >
         {selected && <LoadPanel load={selected} />}

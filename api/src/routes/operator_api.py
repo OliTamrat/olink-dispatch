@@ -31,7 +31,7 @@ from src.agents.info_agent import (
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import CurrentUser
 from src.config import settings
-from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, EmailMessage, EmailThread
+from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, EmailMessage, EmailThread, Load, Truck
 from src.db.session import get_db
 from src.integrations.email.factory import get_email_provider
 
@@ -562,3 +562,134 @@ async def simulate_broker_email(
             else "Thread auto-replied — check GET /operator/inbox"
         ),
     }
+
+
+# ---------------------------------------------------------------------------
+# Loads
+# ---------------------------------------------------------------------------
+
+@router.get("/loads")
+async def list_loads(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+    status: str | None = Query(None),
+) -> list[dict[str, Any]]:
+    """Return all loads for this carrier, newest first."""
+    _, carrier_id = current
+    q = select(Load).where(Load.carrier_id == carrier_id)
+    if status:
+        q = q.where(Load.status == status)
+    q = q.order_by(Load.created_at.desc())
+    result = await db.execute(q)
+    loads = result.scalars().all()
+
+    # Pull driver names in one query
+    driver_ids = {l.assigned_driver_id for l in loads if l.assigned_driver_id}
+    driver_map: dict[uuid.UUID, str] = {}
+    if driver_ids:
+        dr = await db.execute(select(Driver).where(Driver.id.in_(driver_ids)))
+        for d in dr.scalars().all():
+            driver_map[d.id] = d.full_name
+
+    return [
+        {
+            "id": str(l.id),
+            "load_number": l.load_number,
+            "status": l.status,
+            "broker_name": l.broker_name,
+            "broker_email": l.broker_email,
+            "pickup_location": l.pickup_location,
+            "pickup_time": l.pickup_time.isoformat() if l.pickup_time else None,
+            "delivery_location": l.delivery_location,
+            "delivery_time": l.delivery_time.isoformat() if l.delivery_time else None,
+            "rate": float(l.rate) if l.rate else None,
+            "commodity": l.commodity,
+            "weight_lbs": l.weight_lbs,
+            "driver_name": driver_map.get(l.assigned_driver_id) if l.assigned_driver_id else None,
+            "driver_id": str(l.assigned_driver_id) if l.assigned_driver_id else None,
+            "created_at": l.created_at.isoformat(),
+        }
+        for l in loads
+    ]
+
+
+@router.get("/loads/{load_id}")
+async def get_load(
+    load_id: str,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Return a single load with full detail."""
+    _, carrier_id = current
+    result = await db.execute(
+        select(Load).where(Load.id == uuid.UUID(load_id), Load.carrier_id == carrier_id)
+    )
+    load = result.scalar_one_or_none()
+    if not load:
+        raise HTTPException(status_code=404, detail="Load not found")
+
+    driver_name = None
+    if load.assigned_driver_id:
+        dr = await db.execute(select(Driver).where(Driver.id == load.assigned_driver_id))
+        d = dr.scalar_one_or_none()
+        driver_name = d.full_name if d else None
+
+    return {
+        "id": str(load.id),
+        "load_number": load.load_number,
+        "status": load.status,
+        "broker_name": load.broker_name,
+        "broker_email": load.broker_email,
+        "pickup_location": load.pickup_location,
+        "pickup_time": load.pickup_time.isoformat() if load.pickup_time else None,
+        "delivery_location": load.delivery_location,
+        "delivery_time": load.delivery_time.isoformat() if load.delivery_time else None,
+        "rate": float(load.rate) if load.rate else None,
+        "commodity": load.commodity,
+        "weight_lbs": load.weight_lbs,
+        "driver_instructions": load.driver_instructions,
+        "special_requirements": load.special_requirements,
+        "driver_name": driver_name,
+        "driver_id": str(load.assigned_driver_id) if load.assigned_driver_id else None,
+        "created_at": load.created_at.isoformat(),
+        "updated_at": load.updated_at.isoformat(),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Trucks
+# ---------------------------------------------------------------------------
+
+@router.get("/trucks")
+async def list_trucks(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Return all trucks for this carrier."""
+    _, carrier_id = current
+    result = await db.execute(
+        select(Truck).where(Truck.carrier_id == carrier_id).order_by(Truck.unit_number)
+    )
+    trucks = result.scalars().all()
+
+    driver_ids = {t.current_driver_id for t in trucks if t.current_driver_id}
+    driver_map: dict[uuid.UUID, str] = {}
+    if driver_ids:
+        dr = await db.execute(select(Driver).where(Driver.id.in_(driver_ids)))
+        for d in dr.scalars().all():
+            driver_map[d.id] = d.full_name
+
+    return [
+        {
+            "id": str(t.id),
+            "unit_number": t.unit_number,
+            "vin": t.vin,
+            "plate": t.plate,
+            "plate_state": t.plate_state,
+            "trailer_tag": t.trailer_tag,
+            "trailer_type": t.trailer_type,
+            "current_driver_name": driver_map.get(t.current_driver_id) if t.current_driver_id else None,
+            "current_driver_id": str(t.current_driver_id) if t.current_driver_id else None,
+        }
+        for t in trucks
+    ]

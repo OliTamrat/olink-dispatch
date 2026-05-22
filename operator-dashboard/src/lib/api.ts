@@ -47,6 +47,10 @@ export const api = {
   reject:  (id: string) => req(`/operator/approvals/${id}/reject`,  { method: 'POST', body: '{}' }),
   edit:    (id: string, edited_reply: string) =>
     req(`/operator/approvals/${id}/edit`, { method: 'POST', body: JSON.stringify({ edited_reply }) }),
+
+  loads:   (status?: string) => req<ApiLoad[]>(`/operator/loads${status ? `?status=${status}` : ''}`),
+  load:    (id: string) => req<ApiLoad>(`/operator/loads/${id}`),
+  trucks:  () => req<ApiTruck[]>('/operator/trucks'),
 }
 
 export interface Thread {
@@ -82,6 +86,39 @@ export interface ThreadDetail extends Thread {
   }[]
   draft_reply: string | null
   action_summary: string | null
+}
+
+export interface ApiLoad {
+  id: string
+  load_number: string | null
+  status: string
+  broker_name: string | null
+  broker_email: string | null
+  pickup_location: string | null
+  pickup_time: string | null
+  delivery_location: string | null
+  delivery_time: string | null
+  rate: number | null
+  commodity: string | null
+  weight_lbs: number | null
+  driver_name: string | null
+  driver_id: string | null
+  driver_instructions: string | null
+  special_requirements: string | null
+  created_at: string
+  updated_at?: string
+}
+
+export interface ApiTruck {
+  id: string
+  unit_number: string
+  vin: string | null
+  plate: string | null
+  plate_state: string | null
+  trailer_tag: string | null
+  trailer_type: string | null
+  current_driver_name: string | null
+  current_driver_id: string | null
 }
 
 export interface Approval {
