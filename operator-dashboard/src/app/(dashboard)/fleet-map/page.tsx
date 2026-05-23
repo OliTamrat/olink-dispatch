@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Truck, Signal, Clock } from 'lucide-react'
 import SlideOut from '@/components/SlideOut'
-import { DriverDetailPanel, STATUS_META, apiToMapDriver, type MapDriver } from '@/components/DriverDetailPanel'
+import { DriverDetailPanel, STATUS_META, apiToMapDriver, type MapDriver, type LoadStatus } from '@/components/DriverDetailPanel'
 import { cn } from '@/lib/utils'
 import { api, type ApiDriver } from '@/lib/api'
 
