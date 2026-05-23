@@ -129,7 +129,7 @@ function DriverDetail({ driver }: { driver: MapDriver }) {
   const t = driver.truck
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto">
+    <div>
 
       {/* ── Hero header ── */}
       <div className="px-6 py-5 border-b border-border"
@@ -244,7 +244,7 @@ function DriverDetail({ driver }: { driver: MapDriver }) {
   )
 }
 
-function LiveMap({ drivers }: { drivers: MapDriver[] }) {
+function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: MapDriver) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any>(null)
@@ -316,9 +316,11 @@ function LiveMap({ drivers }: { drivers: MapDriver[] }) {
       const marker = Lf.marker([d.lat, d.lng], { icon })
         .addTo(mapRef.current)
         .bindTooltip(`${d.name} — ${STATUS_META[d.loadStatus].label}`, { direction: 'top', offset: [0, -16] })
+      marker.on('click', () => onSelect(d))
       markersRef.current.push(marker)
     })
-  }, [drivers])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drivers, onSelect])
 
   const located = drivers.filter(d => d.lat != null).length
 
@@ -395,7 +397,7 @@ export default function FleetMapPage() {
           </div>
           {/* isolation:isolate contains Leaflet's internal z-indexes (400-1000) */}
           <div className="flex-1 relative" style={{ isolation: 'isolate' }}>
-            <LiveMap drivers={drivers} />
+            <LiveMap drivers={drivers} onSelect={setSelected} />
           </div>
         </div>
 

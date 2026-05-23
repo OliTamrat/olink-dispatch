@@ -184,8 +184,8 @@ export default function DashboardPage() {
       <div className="flex-1 relative min-w-0" style={{ isolation: 'isolate' }}>
         <LiveMap drivers={drivers} />
 
-        {/* Stats bar — bottom */}
-        <div className="absolute bottom-0 left-0 right-0 bg-surface/90 backdrop-blur border-t border-border">
+        {/* Stats bar — bottom — z-[1001] sits above Leaflet's max z-index (1000) */}
+        <div className="absolute bottom-0 left-0 right-0 z-[1001] bg-surface/90 backdrop-blur border-t border-border">
           <div className="grid grid-cols-6 divide-x divide-border">
             {[
               { label: 'Threads',     value: threads.length,  color: 'text-t-primary' },
