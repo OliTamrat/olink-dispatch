@@ -70,6 +70,11 @@ export interface ApiDriver {
   email: string | null
   status: string
   eld_provider: string | null
+  eld_driver_id: string | null
+  preferred_language: string | null
+  cdl_number: string | null
+  cdl_state: string | null
+  cdl_expiry: string | null
   lat: number | null
   lng: number | null
   load_status: string | null
@@ -112,11 +117,16 @@ export interface ApiLoad {
 export interface ApiTruck {
   id: string
   unit_number: string
+  year: number | null
+  make: string | null
+  model: string | null
   vin: string | null
   plate: string | null
   plate_state: string | null
   trailer_tag: string | null
   trailer_type: string | null
+  gross_weight_lbs: number | null
+  eld_provider: string | null
   current_driver_name: string | null
   current_driver_id: string | null
 }
