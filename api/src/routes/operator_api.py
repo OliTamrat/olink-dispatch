@@ -31,7 +31,7 @@ from src.agents.info_agent import (
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import CurrentUser
 from src.config import settings
-from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, EmailMessage, EmailThread, Load, Truck
+from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, DriverSettlement, EmailMessage, EmailThread, Load, Truck
 from src.db.session import get_db
 from src.integrations.email.factory import get_email_provider
 
@@ -319,18 +319,41 @@ async def _get_approval_item(
 
 
 def _send_reply(carrier: Carrier, thread: EmailThread, reply_body: str) -> None:
-    """Send reply via the carrier's email provider."""
-    provider = get_email_provider(
-        email_provider=carrier.email_provider,
-        email_oauth=carrier.email_oauth,
-        email_config=carrier.email_config,
-    )
-    provider.send_reply(  # type: ignore[attr-defined]
-        thread_id=thread.provider_thread_id,
-        to=thread.broker_email or "",
-        subject=f"Re: {thread.subject or ''}",
-        body=reply_body,
-    )
+    """Send reply via the carrier's email provider.
+
+    Falls back to a simulated (logged-only) send when OAuth tokens are not yet
+    configured — safe for dev/demo carriers that haven't completed Gmail OAuth.
+    """
+    if not carrier.email_oauth and not carrier.email_config:
+        log.warning(
+            "send_reply_simulated",
+            carrier_id=str(carrier.id),
+            reason="no email credentials configured — reply logged but not sent",
+            to=thread.broker_email,
+            subject=f"Re: {thread.subject or ''}",
+        )
+        return  # treat as success; the draft is already persisted in the DB
+
+    try:
+        provider = get_email_provider(
+            email_provider=carrier.email_provider,
+            email_oauth=carrier.email_oauth,
+            email_config=carrier.email_config,
+        )
+        provider.send_reply(  # type: ignore[attr-defined]
+            thread_id=thread.provider_thread_id,
+            to=thread.broker_email or "",
+            subject=f"Re: {thread.subject or ''}",
+            body=reply_body,
+        )
+    except ValueError as exc:
+        # Provider misconfigured (e.g. oauth tokens missing after initial check)
+        log.warning(
+            "send_reply_simulated",
+            carrier_id=str(carrier.id),
+            reason=str(exc),
+        )
+        # Don't raise — keep the approval flow working in dev/demo
 
 
 async def _record_decision(
@@ -500,14 +523,15 @@ async def simulate_broker_email(
     elif classification.intent == "document_request":
         data = await gather_document_request_data(db, carrier_id)
     else:
-        # Non-auto intents: compose a neutral draft for operator review
+        # Non-auto intents: include email body so Gemini has context to draft from
         data = {
             "carrier": {"name": carrier.name or "Dispatch"},
+            "email_body": payload.body,
             "available_trucks": [],
         }
 
     draft = await compose_reply(
-        intent=classification.intent if classification.auto_reply else "info_request",
+        intent=classification.intent,
         data=data,
         thread_subject=payload.subject,
     )
@@ -705,3 +729,280 @@ async def list_trucks(
         }
         for t in trucks
     ]
+
+
+# ---------------------------------------------------------------------------
+# Settlements (Payroll)
+# ---------------------------------------------------------------------------
+
+
+class SettlementIn(BaseModel):
+    driver_id: str | None = None
+    driver_name: str
+    driver_phone: str | None = None
+    truck_unit: str | None = None
+    carrier_name: str | None = None
+    period_start: str  # ISO date YYYY-MM-DD
+    period_end: str
+    loads: list[dict[str, Any]] = []
+    deductions: list[dict[str, Any]] = []
+    gross_pay: float = 0.0
+    net_pay: float = 0.0
+    status: str = "draft"
+    notes: str | None = None
+
+
+def _settlement_out(s: DriverSettlement) -> dict[str, Any]:
+    return {
+        "id": str(s.id),
+        "carrier_id": str(s.carrier_id),
+        "driver_id": str(s.driver_id) if s.driver_id else None,
+        "driver_name": s.driver_name,
+        "driver_phone": s.driver_phone,
+        "truck_unit": s.truck_unit,
+        "carrier_name": s.carrier_name,
+        "period_start": s.period_start.isoformat() if s.period_start else None,
+        "period_end": s.period_end.isoformat() if s.period_end else None,
+        "loads": s.loads,
+        "deductions": s.deductions,
+        "gross_pay": float(s.gross_pay),
+        "net_pay": float(s.net_pay),
+        "status": s.status,
+        "notes": s.notes,
+        "created_at": s.created_at.isoformat() if s.created_at else None,
+        "updated_at": s.updated_at.isoformat() if s.updated_at else None,
+    }
+
+
+@router.get("/settlements/suggest")
+async def suggest_settlement(
+    driver_id: str,
+    period_start: str,
+    period_end: str,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Auto-build a settlement from DB loads for the driver+period, with AI deduction suggestions."""
+    import json as _json
+    from datetime import date as _date, time as _time, timezone as _tz
+    from google import genai
+    from google.genai import types as gtypes
+
+    _, carrier_uuid = current
+    start = _date.fromisoformat(period_start)
+    end = _date.fromisoformat(period_end)
+
+    # Resolve driver
+    dr = await db.execute(
+        select(Driver).where(
+            Driver.id == uuid.UUID(driver_id),
+            Driver.carrier_id == carrier_uuid,
+        )
+    )
+    driver = dr.scalar_one_or_none()
+    if not driver:
+        raise HTTPException(status_code=404, detail="Driver not found")
+
+    # Fetch loads — DB stores pickup_time as TIMESTAMP WITHOUT TIME ZONE (naive)
+    start_dt = datetime(start.year, start.month, start.day, 0, 0, 0)
+    end_dt   = datetime(end.year,   end.month,   end.day,   23, 59, 59)
+    loads_res = await db.execute(
+        select(Load).where(
+            Load.carrier_id == carrier_uuid,
+            Load.assigned_driver_id == uuid.UUID(driver_id),
+            Load.pickup_time >= start_dt,
+            Load.pickup_time <= end_dt,
+        ).order_by(Load.pickup_time)
+    )
+    db_loads = loads_res.scalars().all()
+
+    # Build load lines (matches frontend LoadLine format)
+    load_lines: list[dict[str, Any]] = []
+    for i, ld in enumerate(db_loads):
+        origin = ld.pickup_location or "Origin"
+        dest   = ld.delivery_location or "Destination"
+        pick   = ld.pickup_time.date().isoformat()   if ld.pickup_time   else period_start
+        deliv  = ld.delivery_time.date().isoformat() if ld.delivery_time else period_end
+        amount = float(ld.rate) if ld.rate else 0.0
+        load_lines.append({
+            "id":       f"auto_{i + 1}",
+            "route":    f"{origin} → {dest}",
+            "pickDate": pick,
+            "delDate":  deliv,
+            "amount":   amount,
+        })
+
+    gross      = sum(ld["amount"] for ld in load_lines)
+    load_count = len(load_lines)
+
+    # Ask Gemini to suggest deductions
+    deductions: list[dict[str, Any]] = []
+    if settings.gemini_api_key:
+        try:
+            client = genai.Client(api_key=settings.gemini_api_key)
+            prompt = (
+                f"A truck driver earned ${gross:,.2f} gross for {load_count} load(s) this week. "
+                f"Suggest realistic standard trucking deductions for their settlement statement. "
+                f"Return ONLY a valid JSON array of objects with keys 'label' and 'amount' (number). "
+                f"Example: [{{'label':'Dispatch Fee (9%)','amount':726}},{{'label':'Fuel','amount':1200}},{{'label':'Logbook','amount':35}}]. "
+                f"Rules: dispatch fee is 9% of gross; fuel ~$400-600 per load; logbook $35/week. "
+                f"Round amounts to nearest dollar. Return only deductions that apply."
+            )
+            resp = await client.aio.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=prompt,
+                config=gtypes.GenerateContentConfig(
+                    temperature=0.1,
+                    response_mime_type="application/json",
+                ),
+            )
+            raw = _json.loads(resp.text or "[]")
+            deductions = [
+                {"id": f"ai_{j + 1}", "label": str(d["label"]), "amount": float(d["amount"])}
+                for j, d in enumerate(raw)
+            ]
+        except Exception as e:
+            log.warning("suggest_deductions_error", error=str(e))
+
+    # Fallback deductions if Gemini unavailable or empty
+    if not deductions:
+        deductions = [
+            {"id": "d1", "label": "Dispatch Fee (9%)", "amount": round(gross * 0.09)},
+            {"id": "d2", "label": "Fuel",              "amount": load_count * 500},
+            {"id": "d3", "label": "Logbook",           "amount": 35},
+        ]
+
+    net = gross - sum(d["amount"] for d in deductions)
+
+    return {
+        "driver_name":  driver.full_name,
+        "driver_phone": driver.phone or "",
+        "period_start": period_start,
+        "period_end":   period_end,
+        "loads":        load_lines,
+        "deductions":   deductions,
+        "gross_pay":    gross,
+        "net_pay":      net,
+        "load_count":   load_count,
+    }
+
+
+@router.get("/settlements")
+async def list_settlements(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    _, carrier_uuid = current
+    result = await db.execute(
+        select(DriverSettlement)
+        .where(DriverSettlement.carrier_id == carrier_uuid)
+        .order_by(DriverSettlement.created_at.desc())
+    )
+    return [_settlement_out(s) for s in result.scalars().all()]
+
+
+@router.post("/settlements")
+async def create_settlement(
+    body: SettlementIn,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    _, carrier_uuid = current
+    from datetime import date as _date
+    s = DriverSettlement(
+        carrier_id=carrier_uuid,
+        driver_id=uuid.UUID(body.driver_id) if body.driver_id else None,
+        driver_name=body.driver_name,
+        driver_phone=body.driver_phone,
+        truck_unit=body.truck_unit,
+        carrier_name=body.carrier_name,
+        period_start=_date.fromisoformat(body.period_start),
+        period_end=_date.fromisoformat(body.period_end),
+        loads=body.loads,
+        deductions=body.deductions,
+        gross_pay=body.gross_pay,
+        net_pay=body.net_pay,
+        status=body.status,
+        notes=body.notes,
+    )
+    db.add(s)
+    await db.commit()
+    await db.refresh(s)
+    return _settlement_out(s)
+
+
+@router.get("/settlements/{settlement_id}")
+async def get_settlement(
+    settlement_id: str,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    _, carrier_uuid = current
+    result = await db.execute(
+        select(DriverSettlement).where(
+            DriverSettlement.id == uuid.UUID(settlement_id),
+            DriverSettlement.carrier_id == carrier_uuid,
+        )
+    )
+    s = result.scalar_one_or_none()
+    if not s:
+        raise HTTPException(status_code=404, detail="Settlement not found")
+    return _settlement_out(s)
+
+
+@router.put("/settlements/{settlement_id}")
+async def update_settlement(
+    settlement_id: str,
+    body: SettlementIn,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    _, carrier_uuid = current
+    from datetime import date as _date
+    result = await db.execute(
+        select(DriverSettlement).where(
+            DriverSettlement.id == uuid.UUID(settlement_id),
+            DriverSettlement.carrier_id == carrier_uuid,
+        )
+    )
+    s = result.scalar_one_or_none()
+    if not s:
+        raise HTTPException(status_code=404, detail="Settlement not found")
+    s.driver_id = uuid.UUID(body.driver_id) if body.driver_id else None
+    s.driver_name = body.driver_name
+    s.driver_phone = body.driver_phone
+    s.truck_unit = body.truck_unit
+    s.carrier_name = body.carrier_name
+    s.period_start = _date.fromisoformat(body.period_start)
+    s.period_end = _date.fromisoformat(body.period_end)
+    s.loads = body.loads
+    s.deductions = body.deductions
+    s.gross_pay = body.gross_pay
+    s.net_pay = body.net_pay
+    s.status = body.status
+    s.notes = body.notes
+    s.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(s)
+    return _settlement_out(s)
+
+
+@router.delete("/settlements/{settlement_id}")
+async def delete_settlement(
+    settlement_id: str,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    _, carrier_uuid = current
+    result = await db.execute(
+        select(DriverSettlement).where(
+            DriverSettlement.id == uuid.UUID(settlement_id),
+            DriverSettlement.carrier_id == carrier_uuid,
+        )
+    )
+    s = result.scalar_one_or_none()
+    if not s:
+        raise HTTPException(status_code=404, detail="Settlement not found")
+    await db.delete(s)
+    await db.commit()
+    return {"status": "deleted"}

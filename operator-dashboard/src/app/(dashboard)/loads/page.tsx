@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { Package, MapPin, Truck, Search, ChevronRight, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
@@ -147,6 +147,7 @@ export default function LoadsPage() {
   const [filter,   setFilter]   = useState<FilterKey>('all')
   const [search,   setSearch]   = useState('')
   const [selected, setSelected] = useState<ApiLoad | null>(null)
+  const [, startTransition]     = useTransition()
 
   function load() {
     setLoading(true)
@@ -248,7 +249,7 @@ export default function LoadsPage() {
           ) : filtered.map(l => (
             <button
               key={l.id}
-              onClick={() => setSelected(l)}
+              onClick={() => startTransition(() => setSelected(l))}
               className={cn(
                 'w-full text-left grid grid-cols-[130px_1fr_1fr_150px_130px_100px_32px] gap-3 px-6 h-12 items-center border-b border-border/50 hover:bg-raised transition-colors',
                 selected?.id === l.id && 'bg-raised'

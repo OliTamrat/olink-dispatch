@@ -51,6 +51,16 @@ export const api = {
   loads:   (status?: string) => req<ApiLoad[]>(`/operator/loads${status ? `?status=${status}` : ''}`),
   load:    (id: string) => req<ApiLoad>(`/operator/loads/${id}`),
   trucks:  () => req<ApiTruck[]>('/operator/trucks'),
+
+  settlements: {
+    list:    () => req<ApiSettlement[]>('/operator/settlements'),
+    create:  (body: SettlementIn) => req<ApiSettlement>('/operator/settlements', { method: 'POST', body: JSON.stringify(body) }),
+    get:     (id: string) => req<ApiSettlement>(`/operator/settlements/${id}`),
+    update:  (id: string, body: SettlementIn) => req<ApiSettlement>(`/operator/settlements/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    delete:  (id: string) => req<{ status: string }>(`/operator/settlements/${id}`, { method: 'DELETE' }),
+    suggest: (driver_id: string, period_start: string, period_end: string) =>
+      req<SettlementSuggestion>(`/operator/settlements/suggest?driver_id=${driver_id}&period_start=${period_start}&period_end=${period_end}`),
+  },
 }
 
 export interface Thread {
@@ -141,4 +151,66 @@ export interface Approval {
   action_summary: string | null
   context: { intent?: string; body_preview?: string } | null
   created_at: string | null
+}
+
+export interface ApiSettlement {
+  id: string
+  carrier_id: string
+  driver_id: string | null
+  driver_name: string
+  driver_phone: string | null
+  truck_unit: string | null
+  carrier_name: string | null
+  period_start: string
+  period_end: string
+  loads: SettlementLoad[]
+  deductions: SettlementDeduction[]
+  gross_pay: number
+  net_pay: number
+  status: string
+  notes: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface SettlementLoad {
+  id: string
+  route: string
+  pickDate: string
+  delDate: string
+  amount: number
+}
+
+export interface SettlementDeduction {
+  id: string
+  label: string
+  amount: number
+}
+
+export interface SettlementSuggestion {
+  driver_name: string
+  driver_phone: string
+  period_start: string
+  period_end: string
+  loads: SettlementLoad[]
+  deductions: SettlementDeduction[]
+  gross_pay: number
+  net_pay: number
+  load_count: number
+}
+
+export interface SettlementIn {
+  driver_id?: string
+  driver_name: string
+  driver_phone?: string
+  truck_unit?: string
+  carrier_name?: string
+  period_start: string
+  period_end: string
+  loads: SettlementLoad[]
+  deductions: SettlementDeduction[]
+  gross_pay: number
+  net_pay: number
+  status?: string
+  notes?: string
 }

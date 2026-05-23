@@ -33,10 +33,15 @@ export default function SlideOut({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
-  // Prevent body scroll when open
+  // Prevent body scroll when open — defer to avoid layout thrash on click
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
+    const raf = requestAnimationFrame(() => {
+      document.body.style.overflow = open ? 'hidden' : ''
+    })
+    return () => {
+      cancelAnimationFrame(raf)
+      document.body.style.overflow = ''
+    }
   }, [open])
 
   return (

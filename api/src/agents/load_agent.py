@@ -13,9 +13,11 @@ Flow:
   4. Both extracted data and draft are stored in approval_queue.context_json
 """
 
+import asyncio
 import json
 import logging
 import uuid
+from datetime import datetime
 from typing import Any
 
 from google import genai
@@ -24,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import settings
-from src.db.models import ApprovalQueue, AuditLog, Carrier, EmailThread
+from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, EmailThread, Load
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +71,78 @@ Standard closing for load offers:
 Standard closing for rate confirmations:
   "Rate confirmation received and under review. We will follow up shortly."
 """
+
+
+async def _check_driver_availability(
+    db: AsyncSession,
+    carrier_id: str,
+    pickup_date: str | None,
+    delivery_date: str | None,
+) -> list[dict[str, Any]]:
+    """Return available drivers for this carrier, excluding any with conflicting active loads."""
+    carrier_uuid = uuid.UUID(carrier_id)
+    result = await db.execute(
+        select(Driver).where(
+            Driver.carrier_id == carrier_uuid,
+            Driver.status == "available",
+        )
+    )
+    available = list(result.scalars().all())
+
+    if pickup_date and delivery_date and available:
+        try:
+            pu = datetime.fromisoformat(pickup_date)
+            dl = datetime.fromisoformat(delivery_date)
+            conflict = await db.execute(
+                select(Load.assigned_driver_id).where(
+                    Load.carrier_id == carrier_uuid,
+                    Load.status.in_(["dispatched", "at_pickup", "picked_up", "in_transit", "at_delivery"]),
+                    Load.pickup_time <= dl,
+                    Load.delivery_time >= pu,
+                    Load.assigned_driver_id.isnot(None),
+                )
+            )
+            busy_ids = {row[0] for row in conflict.all()}
+            available = [d for d in available if d.id not in busy_ids]
+        except (ValueError, TypeError):
+            pass
+
+    return [{"id": str(d.id), "name": d.full_name, "phone": d.phone} for d in available]
+
+
+async def _check_lane_history(
+    db: AsyncSession,
+    carrier_id: str,
+    origin: str,
+    destination: str,
+) -> dict[str, Any]:
+    """Return rate history for a lane based on prior delivered loads."""
+    carrier_uuid = uuid.UUID(carrier_id)
+    origin_kw = (origin or "").split(",")[0].strip().lower()
+    dest_kw   = (destination or "").split(",")[0].strip().lower()
+    if not origin_kw or not dest_kw:
+        return {"load_count": 0, "avg_rate": None}
+
+    result = await db.execute(
+        select(Load).where(
+            Load.carrier_id == carrier_uuid,
+            Load.pickup_location.ilike(f"%{origin_kw}%"),
+            Load.delivery_location.ilike(f"%{dest_kw}%"),
+            Load.rate.isnot(None),
+            Load.status == "delivered",
+        )
+    )
+    past = result.scalars().all()
+    if not past:
+        return {"load_count": 0, "avg_rate": None}
+
+    rates = [float(ld.rate) for ld in past]  # type: ignore[arg-type]
+    return {
+        "load_count": len(rates),
+        "avg_rate":   round(sum(rates) / len(rates)),
+        "min_rate":   round(min(rates)),
+        "max_rate":   round(max(rates)),
+    }
 
 
 async def _extract_load_details(body: str) -> dict[str, Any]:
@@ -155,16 +229,35 @@ async def handle_load_offer(
     load_data = await _extract_load_details(body)
     logger.info("load_offer_extracted", carrier_id=carrier_id, data=load_data)
 
-    draft = await _draft_load_reply("load_offer", load_data, carrier_name, subject)
-
-    origin = load_data.get("origin_city", "?")
-    dest = load_data.get("destination_city", "?")
-    pickup = load_data.get("pickup_date", "TBD")
-    rate = load_data.get("rate_usd")
+    origin  = load_data.get("origin_city", "?")
+    dest    = load_data.get("destination_city", "?")
+    pickup  = load_data.get("pickup_date")
+    delivery = load_data.get("delivery_date")
+    rate    = load_data.get("rate_usd")
     rate_str = f"${rate:,.0f}" if rate else "rate not specified"
 
+    # Availability + lane intelligence — run in parallel
+    available_drivers, lane_hist = await asyncio.gather(
+        _check_driver_availability(db, carrier_id, pickup, delivery),
+        _check_lane_history(db, carrier_id, origin, dest),
+    )
+
+    draft = await _draft_load_reply("load_offer", load_data, carrier_name, subject)
+
+    # Build rich action summary
+    avail_str = (
+        f"{len(available_drivers)} available: " + ", ".join(d["name"] for d in available_drivers[:3])
+        if available_drivers else "⚠️ No drivers available for this window"
+    )
+    lane_str = (
+        f"Lane history: {lane_hist['load_count']} prior loads, avg ${lane_hist['avg_rate']:,}"
+        if lane_hist.get("avg_rate") else "Lane history: no prior loads"
+    )
+
     action_summary = (
-        f"Load offer: {origin} to {dest} | Pickup: {pickup} | {rate_str}\n"
+        f"Load offer: {origin} → {dest} | Pickup: {pickup or 'TBD'} | {rate_str}\n"
+        f"Drivers: {avail_str}\n"
+        f"{lane_str}\n"
         f"Review draft reply and send when ready."
     )
 

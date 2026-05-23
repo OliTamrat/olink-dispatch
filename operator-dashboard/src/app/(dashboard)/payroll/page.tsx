@@ -1,0 +1,780 @@
+'use client'
+
+import { useEffect, useState, useCallback } from 'react'
+import {
+  Plus, Printer, Trash2, FileText, ChevronRight,
+  X, Check, DollarSign, Truck, CalendarDays, Sparkles, Loader2,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { api, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction } from '@/lib/api'
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+type LoadLine = SettlementLoad
+type DeductionLine = SettlementDeduction
+
+interface Settlement {
+  id: string
+  driverName: string
+  driverPhone: string
+  truckUnit: string
+  carrierName: string
+  periodStart: string
+  periodEnd: string
+  loads: LoadLine[]
+  deductions: DeductionLine[]
+  createdAt: string
+  status: 'draft' | 'finalized'
+}
+
+// ── API ↔ Local mapping ───────────────────────────────────────────────────────
+
+function fromApi(s: ApiSettlement): Settlement {
+  return {
+    id: s.id,
+    driverName: s.driver_name,
+    driverPhone: s.driver_phone ?? '',
+    truckUnit: s.truck_unit ?? '',
+    carrierName: s.carrier_name ?? '',
+    periodStart: s.period_start,
+    periodEnd: s.period_end,
+    loads: (s.loads ?? []) as LoadLine[],
+    deductions: (s.deductions ?? []) as DeductionLine[],
+    createdAt: s.created_at ?? '',
+    status: (s.status as 'draft' | 'finalized') ?? 'draft',
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function uid() { return Math.random().toString(36).slice(2, 10) }
+
+function fmtDate(iso: string) {
+  if (!iso) return ''
+  const [y, m, d] = iso.split('-')
+  return `${m}/${d}/${y.slice(2)}`
+}
+
+function fmtMoney(n: number) {
+  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })
+}
+
+function calcGross(loads: LoadLine[]) {
+  return loads.reduce((s, l) => s + (l.amount || 0), 0)
+}
+function calcDeductions(ded: DeductionLine[]) {
+  return ded.reduce((s, d) => s + (d.amount || 0), 0)
+}
+
+const emptySettlement = (): Omit<Settlement, 'id' | 'createdAt'> => ({
+  driverName: '',
+  driverPhone: '',
+  truckUnit: '',
+  carrierName: '',
+  periodStart: '',
+  periodEnd: '',
+  loads: [{ id: uid(), route: '', pickDate: '', delDate: '', amount: 0 }],
+  deductions: [
+    { id: uid(), label: 'Dispatch Fee', amount: 0 },
+    { id: uid(), label: 'Fuel',         amount: 0 },
+  ],
+  status: 'draft',
+})
+
+// ── Print function ─────────────────────────────────────────────────────────────
+
+function printSettlement(s: Settlement, carrierName: string) {
+  const gross = calcGross(s.loads)
+  const totalDed = calcDeductions(s.deductions)
+  const net = gross - totalDed
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Driver Settlement — ${s.driverName}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11pt; color: #111; background: #fff; padding: 32px; max-width: 800px; margin: 0 auto; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #000; padding-bottom: 14px; margin-bottom: 18px; }
+  .carrier-name { font-size: 18pt; font-weight: 800; letter-spacing: -0.5px; }
+  .doc-title { text-align: right; }
+  .doc-title h2 { font-size: 13pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  .doc-title .period { font-size: 10pt; color: #444; margin-top: 4px; }
+  .meta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px 16px; margin-bottom: 18px; }
+  .meta-item label { font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #666; }
+  .meta-item span { display: block; font-size: 11pt; font-weight: 600; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 18px; }
+  thead tr { background: #111; color: #fff; }
+  thead th { padding: 8px 10px; text-align: left; font-size: 9pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  tbody tr:nth-child(even) { background: #fafafa; }
+  tbody tr:last-child { font-weight: 700; border-top: 2px solid #111; }
+  td { padding: 7px 10px; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
+  .num { text-align: right; font-family: monospace; }
+  .section-title { font-size: 9pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #444; margin-bottom: 6px; }
+  .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .summary-box { border: 1px solid #ddd; border-radius: 6px; padding: 12px 16px; }
+  .summary-box .lbl { font-size: 8pt; font-weight: 700; text-transform: uppercase; color: #666; margin-bottom: 4px; }
+  .summary-box .val { font-size: 14pt; font-weight: 800; font-family: monospace; }
+  .net-box { background: #111; color: #fff; border-color: #111; }
+  .net-box .val { font-size: 20pt; }
+  .footer { border-top: 1px solid #ddd; padding-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 32px; }
+  .sig-line { border-top: 1px solid #999; padding-top: 4px; font-size: 9pt; color: #666; margin-top: 36px; }
+  @media print { body { padding: 16px; } button { display: none; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <div class="carrier-name">${s.carrierName || carrierName}</div>
+    <div style="font-size:9pt;color:#555;margin-top:3px;">Trucking Settlement Statement</div>
+  </div>
+  <div class="doc-title">
+    <h2>Driver Settlement</h2>
+    <div class="period">Pay Period: ${fmtDate(s.periodStart)} – ${fmtDate(s.periodEnd)}</div>
+    <div class="period" style="margin-top:2px;">Issued: ${new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>
+  </div>
+</div>
+
+<div class="meta-row">
+  <div class="meta-item"><label>Driver</label><span>${s.driverName}</span></div>
+  <div class="meta-item"><label>Phone</label><span>${s.driverPhone || '—'}</span></div>
+  <div class="meta-item"><label>Truck Unit</label><span>${s.truckUnit || '—'}</span></div>
+  <div class="meta-item"><label>Settlement #</label><span>${s.id.toUpperCase()}</span></div>
+</div>
+
+<div class="section-title">Loads Hauled</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:30px">#</th>
+      <th>Route</th>
+      <th style="width:90px">Pick Date</th>
+      <th style="width:90px">Del Date</th>
+      <th style="width:90px" class="num">Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${s.loads.map((l, i) => `
+    <tr>
+      <td style="color:#888">${i + 1}</td>
+      <td>${l.route || '—'}</td>
+      <td>${fmtDate(l.pickDate)}</td>
+      <td>${fmtDate(l.delDate)}</td>
+      <td class="num">${fmtMoney(l.amount)}</td>
+    </tr>`).join('')}
+    <tr>
+      <td colspan="4" style="text-align:right;font-weight:700;font-size:10pt;">GROSS PAY</td>
+      <td class="num" style="font-size:11pt;">${fmtMoney(gross)}</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="section-title">Deductions</div>
+<table>
+  <thead>
+    <tr>
+      <th>Description</th>
+      <th style="width:120px" class="num">Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${s.deductions.filter(d => d.amount > 0).map(d => `
+    <tr>
+      <td>${d.label}</td>
+      <td class="num" style="color:#c00;">(${fmtMoney(d.amount)})</td>
+    </tr>`).join('')}
+    <tr>
+      <td style="text-align:right;font-weight:700;">TOTAL DEDUCTIONS</td>
+      <td class="num" style="color:#c00;">(${fmtMoney(totalDed)})</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="summary">
+  <div class="summary-box">
+    <div class="lbl">Gross Pay</div>
+    <div class="val">${fmtMoney(gross)}</div>
+  </div>
+  <div class="summary-box net-box">
+    <div class="lbl" style="color:#aaa;">Net Pay</div>
+    <div class="val">${fmtMoney(net)}</div>
+  </div>
+</div>
+
+<div class="footer">
+  <div>
+    <div style="font-size:9pt;font-weight:700;margin-bottom:4px;">Driver Acknowledgment</div>
+    <div class="sig-line">Driver Signature</div>
+    <div class="sig-line">Printed Name</div>
+    <div class="sig-line">Date</div>
+  </div>
+  <div>
+    <div style="font-size:9pt;font-weight:700;margin-bottom:4px;">Authorized By</div>
+    <div class="sig-line">Carrier Signature</div>
+    <div class="sig-line">Title</div>
+    <div class="sig-line">Date</div>
+  </div>
+</div>
+
+<div style="margin-top:24px;font-size:8pt;color:#999;text-align:center;border-top:1px solid #eee;padding-top:8px;">
+  Generated by Olink Dispatch · olink.ai · This is an official settlement document. Please retain for your records.
+</div>
+</body>
+</html>`
+
+  const w = window.open('', '_blank', 'width=900,height=700')
+  if (!w) return
+  w.document.write(html)
+  w.document.close()
+  w.onload = () => w.print()
+}
+
+// ── Settlement form ───────────────────────────────────────────────────────────
+
+function SettlementForm({
+  initial, drivers, onSave, onCancel, saving,
+}: {
+  initial: Omit<Settlement, 'id' | 'createdAt'>
+  drivers: ApiDriver[]
+  onSave: (s: Omit<Settlement, 'id' | 'createdAt'>) => void
+  onCancel: () => void
+  saving?: boolean
+}) {
+  const [form, setForm] = useState(initial)
+  const [selectedDriverId, setSelectedDriverId] = useState('')
+  const [autoFilling, setAutoFilling] = useState(false)
+
+  const set = (k: keyof typeof form, v: unknown) => setForm(f => ({ ...f, [k]: v }))
+
+  // If driver selected from dropdown, autofill name/phone
+  function selectDriver(driverId: string) {
+    setSelectedDriverId(driverId)
+    const d = drivers.find(d => d.id === driverId)
+    if (d) {
+      setForm(f => ({ ...f, driverName: d.full_name, driverPhone: d.phone }))
+    }
+  }
+
+  // Auto-Fill shows as soon as driver is selected; dates default to last 7 days
+  function lastSevenDays(): { start: string; end: string } {
+    const fmt = (d: Date) => d.toISOString().slice(0, 10)
+    const end = new Date()
+    const start = new Date()
+    start.setDate(end.getDate() - 6)
+    return { start: fmt(start), end: fmt(end) }
+  }
+
+  const canAutoFill = !!selectedDriverId
+
+  async function autoFill() {
+    if (!selectedDriverId) return
+    setAutoFilling(true)
+    try {
+      // If no dates set, default to last 7 days
+      let start = form.periodStart
+      let end   = form.periodEnd
+      if (!start || !end) {
+        const wk = lastSevenDays()
+        start = wk.start
+        end   = wk.end
+        setForm(f => ({ ...f, periodStart: start, periodEnd: end }))
+      }
+      const suggestion = await api.settlements.suggest(selectedDriverId, start, end)
+      setForm(f => ({
+        ...f,
+        periodStart: start,
+        periodEnd:   end,
+        driverName:  suggestion.driver_name,
+        driverPhone: suggestion.driver_phone || f.driverPhone,
+        loads:       suggestion.loads.length > 0 ? suggestion.loads : f.loads,
+        deductions:  suggestion.deductions.length > 0 ? suggestion.deductions : f.deductions,
+      }))
+    } catch (e) {
+      alert(`Auto-fill failed: ${(e as Error).message}`)
+    } finally {
+      setAutoFilling(false)
+    }
+  }
+
+  // Load lines
+  function addLoad() {
+    set('loads', [...form.loads, { id: uid(), route: '', pickDate: '', delDate: '', amount: 0 }])
+  }
+  function updateLoad(id: string, k: keyof LoadLine, v: string | number) {
+    set('loads', form.loads.map(l => l.id === id ? { ...l, [k]: v } : l))
+  }
+  function removeLoad(id: string) {
+    set('loads', form.loads.filter(l => l.id !== id))
+  }
+
+  // Deduction lines
+  function addDeduction() {
+    set('deductions', [...form.deductions, { id: uid(), label: '', amount: 0 }])
+  }
+  function updateDed(id: string, k: keyof DeductionLine, v: string | number) {
+    set('deductions', form.deductions.map(d => d.id === id ? { ...d, [k]: v } : d))
+  }
+  function removeDed(id: string) {
+    set('deductions', form.deductions.filter(d => d.id !== id))
+  }
+
+  const gross  = calcGross(form.loads)
+  const totDed = calcDeductions(form.deductions)
+  const net    = gross - totDed
+
+  const inputCls = 'bg-raised border border-border rounded px-2.5 py-1.5 text-[12px] text-t-primary placeholder:text-t-subtle focus:outline-none focus:border-cyan/50 w-full'
+  const labelCls = 'text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1 block'
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Scrollable form body */}
+      <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+
+        {/* Driver & Carrier */}
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className={labelCls}>Driver</label>
+            {drivers.length > 0 ? (
+              <select className={inputCls} defaultValue=""
+                onChange={e => selectDriver(e.target.value)}>
+                <option value="">Select driver…</option>
+                {drivers.map(d => (
+                  <option key={d.id} value={d.id}>{d.full_name}</option>
+                ))}
+              </select>
+            ) : (
+              <input className={inputCls} placeholder="Driver name"
+                value={form.driverName} onChange={e => set('driverName', e.target.value)} />
+            )}
+          </div>
+          <div>
+            <label className={labelCls}>Phone</label>
+            <input className={inputCls} placeholder="+1 (xxx) xxx-xxxx"
+              value={form.driverPhone} onChange={e => set('driverPhone', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelCls}>Truck Unit #</label>
+            <input className={inputCls} placeholder="e.g. 1616"
+              value={form.truckUnit} onChange={e => set('truckUnit', e.target.value)} />
+          </div>
+          <div>
+            <label className={labelCls}>Carrier Name</label>
+            <input className={inputCls} placeholder="Nehim Trucking LLC"
+              value={form.carrierName} onChange={e => set('carrierName', e.target.value)} />
+          </div>
+        </div>
+
+        {/* AI Auto-Fill — shows as soon as driver is selected */}
+        {canAutoFill && (
+          <button
+            onClick={autoFill}
+            disabled={autoFilling}
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-lg border border-cyan/40 bg-cyan/5 text-cyan text-[12px] font-bold hover:bg-cyan/10 transition-colors disabled:opacity-50"
+          >
+            {autoFilling
+              ? <><Loader2 size={13} className="animate-spin" /> Pulling loads from database…</>
+              : <><Sparkles size={13} /> AI Auto-Fill — pull this week&apos;s loads &amp; suggest deductions</>
+            }
+          </button>
+        )}
+
+        {/* Pay period */}
+        <div>
+          <label className={labelCls}>Pay Period</label>
+          <div className="grid grid-cols-2 gap-3">
+            {(['periodStart', 'periodEnd'] as const).map((field, i) => (
+              <div key={field}>
+                <span className="text-[10px] text-t-subtle mb-1 block">{i === 0 ? 'From' : 'To'}</span>
+                <div className="relative">
+                  <input
+                    id={`date-${field}`}
+                    type="date"
+                    className={inputCls + ' pr-8'}
+                    value={form[field]}
+                    onChange={e => set(field, e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => (document.getElementById(`date-${field}`) as HTMLInputElement | null)?.showPicker()}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-t-subtle hover:text-cyan transition-colors"
+                  >
+                    <CalendarDays size={13} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Load lines */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className={labelCls + ' mb-0'}>Loads Hauled</label>
+            <button onClick={addLoad}
+              className="flex items-center gap-1 text-[11px] text-cyan hover:text-cyan/80 transition-colors">
+              <Plus size={12} /> Add load
+            </button>
+          </div>
+
+          {/* Column headers */}
+          <div className="grid gap-2 mb-1.5" style={{ gridTemplateColumns: '1fr 90px 90px 80px 28px' }}>
+            {['Route', 'Pick Date', 'Del Date', 'Amount', ''].map(h => (
+              <span key={h} className="text-[9px] font-bold uppercase tracking-wider text-t-subtle">{h}</span>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            {form.loads.map((l, i) => (
+              <div key={l.id} className="grid gap-2 items-center" style={{ gridTemplateColumns: '1fr 90px 90px 80px 28px' }}>
+                <input className={inputCls} placeholder={`Load ${i + 1} route (e.g. Sterling VA → York PA)`}
+                  value={l.route} onChange={e => updateLoad(l.id, 'route', e.target.value)} />
+                <input type="date" className={inputCls}
+                  value={l.pickDate} onChange={e => updateLoad(l.id, 'pickDate', e.target.value)} />
+                <input type="date" className={inputCls}
+                  value={l.delDate} onChange={e => updateLoad(l.id, 'delDate', e.target.value)} />
+                <input type="number" className={inputCls} placeholder="$0"
+                  value={l.amount || ''} onChange={e => updateLoad(l.id, 'amount', parseFloat(e.target.value) || 0)} />
+                <button onClick={() => removeLoad(l.id)} className="text-t-subtle hover:text-red-400 transition-colors">
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {/* Gross subtotal */}
+          <div className="flex justify-between items-center mt-3 pt-3 border-t border-border">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-t-subtle">Gross Pay</span>
+            <span className="font-mono font-bold text-available text-[14px]">{fmtMoney(gross)}</span>
+          </div>
+        </div>
+
+        {/* Deductions */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className={labelCls + ' mb-0'}>Deductions</label>
+            <button onClick={addDeduction}
+              className="flex items-center gap-1 text-[11px] text-cyan hover:text-cyan/80 transition-colors">
+              <Plus size={12} /> Add deduction
+            </button>
+          </div>
+          <div className="space-y-2">
+            {form.deductions.map(d => (
+              <div key={d.id} className="grid gap-2 items-center" style={{ gridTemplateColumns: '1fr 100px 28px' }}>
+                <input className={inputCls} placeholder="Description (e.g. Fuel)"
+                  value={d.label} onChange={e => updateDed(d.id, 'label', e.target.value)} />
+                <input type="number" className={inputCls} placeholder="$0"
+                  value={d.amount || ''} onChange={e => updateDed(d.id, 'amount', parseFloat(e.target.value) || 0)} />
+                <button onClick={() => removeDed(d.id)} className="text-t-subtle hover:text-red-400 transition-colors">
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-between items-center mt-3 pt-3 border-t border-border">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-t-subtle">Total Deductions</span>
+            <span className="font-mono font-bold text-red-400 text-[14px]">({fmtMoney(totDed)})</span>
+          </div>
+        </div>
+
+        {/* Net pay summary */}
+        <div className="bg-raised border border-border rounded-xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-t-subtle">Summary</p>
+          </div>
+          <div className="space-y-2">
+            <div className="flex justify-between text-[12px]">
+              <span className="text-t-subtle">Gross Pay</span>
+              <span className="font-mono text-t-muted">{fmtMoney(gross)}</span>
+            </div>
+            <div className="flex justify-between text-[12px]">
+              <span className="text-t-subtle">Deductions</span>
+              <span className="font-mono text-red-400">({fmtMoney(totDed)})</span>
+            </div>
+            <div className="flex justify-between items-baseline pt-3 border-t border-border mt-3">
+              <span className="text-[13px] font-bold text-t-primary">NET PAY</span>
+              <span className="font-mono font-bold text-2xl text-available">{fmtMoney(net)}</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Footer actions */}
+      <div className="shrink-0 border-t border-border px-6 py-4 flex items-center gap-3">
+        <button onClick={onCancel}
+          className="flex-1 py-2 rounded border border-border text-[12px] text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
+          Cancel
+        </button>
+        <button
+          onClick={() => onSave({ ...form, status: 'draft' })}
+          disabled={saving}
+          className="flex-1 py-2 rounded border border-border text-[12px] text-t-muted hover:text-t-primary hover:bg-raised transition-colors disabled:opacity-50">
+          {saving ? 'Saving…' : 'Save Draft'}
+        </button>
+        <button
+          onClick={() => onSave({ ...form, status: 'finalized' })}
+          disabled={saving}
+          className="flex-1 py-2 rounded bg-cyan text-black text-[12px] font-bold hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 disabled:opacity-50">
+          <Check size={13} /> {saving ? 'Saving…' : 'Finalize'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ── Paystub preview card ───────────────────────────────────────────────────────
+
+function SettlementCard({
+  s, onPrint, onEdit, onDelete,
+}: {
+  s: Settlement; onPrint: () => void; onEdit: () => void; onDelete: () => void
+}) {
+  const gross  = calcGross(s.loads)
+  const totDed = calcDeductions(s.deductions)
+  const net    = gross - totDed
+
+  return (
+    <div className="bg-card border border-border rounded-xl p-5 hover:border-border/70 transition-colors">
+      <div className="flex items-start justify-between mb-3">
+        <div>
+          <p className="text-[14px] font-bold text-t-primary">{s.driverName || 'Unnamed Driver'}</p>
+          <p className="text-[11px] text-t-subtle mt-0.5 flex items-center gap-1.5">
+            <Calendar size={10} />
+            {fmtDate(s.periodStart)} – {fmtDate(s.periodEnd)}
+          </p>
+          {s.truckUnit && (
+            <p className="text-[11px] text-t-subtle flex items-center gap-1.5 mt-0.5">
+              <Truck size={10} /> Unit #{s.truckUnit}
+            </p>
+          )}
+        </div>
+        <span className={cn(
+          'text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full border',
+          s.status === 'finalized'
+            ? 'text-available border-available/30 bg-available/10'
+            : 'text-amber-400 border-amber-400/30 bg-amber-400/10'
+        )}>
+          {s.status}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3 mb-4">
+        <div className="bg-raised rounded-lg px-3 py-2.5 text-center">
+          <p className="text-[10px] text-t-subtle mb-0.5">Gross</p>
+          <p className="text-[13px] font-bold font-mono text-t-muted">{fmtMoney(gross)}</p>
+        </div>
+        <div className="bg-raised rounded-lg px-3 py-2.5 text-center">
+          <p className="text-[10px] text-t-subtle mb-0.5">Deductions</p>
+          <p className="text-[13px] font-bold font-mono text-red-400">({fmtMoney(totDed)})</p>
+        </div>
+        <div className="bg-raised rounded-lg px-3 py-2.5 text-center">
+          <p className="text-[10px] text-t-subtle mb-0.5">Net Pay</p>
+          <p className="text-[13px] font-bold font-mono text-available">{fmtMoney(net)}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 text-[11px] text-t-subtle mb-4">
+        <FileText size={11} />
+        {s.loads.length} load{s.loads.length !== 1 ? 's' : ''} ·{' '}
+        {s.deductions.filter(d => d.amount > 0).length} deduction{s.deductions.filter(d => d.amount > 0).length !== 1 ? 's' : ''}
+      </div>
+
+      <div className="flex gap-2">
+        <button onClick={onPrint}
+          className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-cyan text-black text-[11px] font-bold rounded hover:opacity-90 transition-opacity">
+          <Printer size={12} /> Print / PDF
+        </button>
+        <button onClick={onEdit}
+          className="flex-1 flex items-center justify-center gap-1.5 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised text-[11px] rounded transition-colors">
+          <ChevronRight size={12} /> Edit
+        </button>
+        <button onClick={onDelete}
+          className="px-3 py-2 border border-border text-t-subtle hover:text-red-400 hover:border-red-400/40 rounded transition-colors">
+          <Trash2 size={12} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ── SlideOut (inline — avoids import dependency) ───────────────────────────────
+
+function FormPanel({ open, onClose, title, children }: {
+  open: boolean; onClose: () => void; title: string; children: React.ReactNode
+}) {
+  if (!open) return null
+  return (
+    <>
+      <div className="fixed inset-0 bg-black/50 z-[9998]" onClick={onClose} />
+      <div className="fixed right-0 top-0 h-screen w-[620px] bg-surface border-l border-border z-[9999] flex flex-col shadow-2xl">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
+          <p className="text-[14px] font-bold text-t-primary">{title}</p>
+          <button onClick={onClose} className="text-t-subtle hover:text-t-primary transition-colors">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="flex-1 overflow-hidden flex flex-col">
+          {children}
+        </div>
+      </div>
+    </>
+  )
+}
+
+// ── Main page ─────────────────────────────────────────────────────────────────
+
+export default function PayrollPage() {
+  const [settlements, setSettlements] = useState<Settlement[]>([])
+  const [drivers,     setDrivers]     = useState<ApiDriver[]>([])
+  const [carrierName, setCarrierName] = useState('')
+  const [showForm,    setShowForm]    = useState(false)
+  const [editing,     setEditing]     = useState<Settlement | null>(null)
+  const [saving,      setSaving]      = useState(false)
+
+  useEffect(() => {
+    api.settlements.list().then(list => setSettlements(list.map(fromApi))).catch(() => {})
+    api.drivers().then(setDrivers).catch(() => {})
+    api.me().then(me => setCarrierName(me.carrier_name || '')).catch(() => {})
+  }, [])
+
+  const save = useCallback(async (data: Omit<Settlement, 'id' | 'createdAt'>) => {
+    setSaving(true)
+    try {
+      const body = {
+        driver_name:  data.driverName,
+        driver_phone: data.driverPhone || undefined,
+        truck_unit:   data.truckUnit   || undefined,
+        carrier_name: data.carrierName || undefined,
+        period_start: data.periodStart,
+        period_end:   data.periodEnd,
+        loads:        data.loads,
+        deductions:   data.deductions,
+        gross_pay:    calcGross(data.loads),
+        net_pay:      calcGross(data.loads) - calcDeductions(data.deductions),
+        status:       data.status,
+      }
+      if (editing) {
+        const updated = await api.settlements.update(editing.id, body)
+        setSettlements(prev => prev.map(s => s.id === editing.id ? fromApi(updated) : s))
+      } else {
+        const created = await api.settlements.create(body)
+        setSettlements(prev => [fromApi(created), ...prev])
+      }
+      setShowForm(false)
+      setEditing(null)
+    } catch (e) {
+      alert(`Save failed: ${(e as Error).message}`)
+    } finally {
+      setSaving(false)
+    }
+  }, [editing])
+
+  async function del(id: string) {
+    if (!confirm('Delete this settlement?')) return
+    try {
+      await api.settlements.delete(id)
+      setSettlements(prev => prev.filter(s => s.id !== id))
+    } catch (e) {
+      alert(`Delete failed: ${(e as Error).message}`)
+    }
+  }
+
+  const formInitial = editing
+    ? { driverName: editing.driverName, driverPhone: editing.driverPhone, truckUnit: editing.truckUnit,
+        carrierName: editing.carrierName || carrierName,
+        periodStart: editing.periodStart, periodEnd: editing.periodEnd,
+        loads: editing.loads, deductions: editing.deductions, status: editing.status }
+    : { ...emptySettlement(), carrierName }
+
+  return (
+    <div className="h-[calc(100vh-48px)] overflow-y-auto">
+      <div className="p-6">
+
+        {/* Page header */}
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-[16px] font-bold text-t-primary flex items-center gap-2">
+              <DollarSign size={16} className="text-available" /> Driver Payroll
+            </h1>
+            <p className="text-[12px] text-t-subtle mt-0.5">
+              Generate weekly settlement statements for your drivers
+            </p>
+          </div>
+          <button
+            onClick={() => { setEditing(null); setShowForm(true) }}
+            className="flex items-center gap-2 px-4 py-2 bg-cyan text-black text-[12px] font-bold rounded hover:opacity-90 transition-opacity"
+          >
+            <Plus size={14} /> New Settlement
+          </button>
+        </div>
+
+        {/* Stats row */}
+        {settlements.length > 0 && (
+          <div className="grid grid-cols-4 gap-4 mb-6">
+            {[
+              { label: 'Total Settlements', value: settlements.length, color: 'text-cyan' },
+              { label: 'Finalized',         value: settlements.filter(s => s.status === 'finalized').length, color: 'text-available' },
+              { label: 'Drafts',            value: settlements.filter(s => s.status === 'draft').length, color: 'text-amber-400' },
+              {
+                label: 'Total Net Paid',
+                value: fmtMoney(settlements.filter(s => s.status === 'finalized').reduce((sum, s) => sum + calcGross(s.loads) - calcDeductions(s.deductions), 0)),
+                color: 'text-available',
+              },
+            ].map(stat => (
+              <div key={stat.label} className="bg-card border border-border rounded-lg px-4 py-3">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1">{stat.label}</p>
+                <p className={cn('text-xl font-bold font-mono', stat.color)}>{stat.value}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Settlement grid */}
+        {settlements.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 border border-dashed border-border rounded-xl">
+            <FileText size={36} className="text-t-subtle mb-4" />
+            <p className="text-[14px] font-semibold text-t-muted mb-1">No settlements yet</p>
+            <p className="text-[12px] text-t-subtle mb-5">Create your first driver settlement statement</p>
+            <button
+              onClick={() => { setEditing(null); setShowForm(true) }}
+              className="flex items-center gap-2 px-4 py-2 bg-cyan text-black text-[12px] font-bold rounded hover:opacity-90 transition-opacity"
+            >
+              <Plus size={13} /> New Settlement
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-4">
+            {settlements.map(s => (
+              <SettlementCard
+                key={s.id}
+                s={s}
+                onPrint={() => printSettlement(s, carrierName)}
+                onEdit={() => { setEditing(s); setShowForm(true) }}
+                onDelete={() => del(s.id)}
+              />
+            ))}
+          </div>
+        )}
+
+      </div>
+
+      {/* Form panel */}
+      <FormPanel
+        open={showForm}
+        onClose={() => { setShowForm(false); setEditing(null) }}
+        title={editing ? `Edit — ${editing.driverName}` : 'New Settlement Statement'}
+      >
+        <SettlementForm
+          key={editing?.id ?? 'new'}
+          initial={formInitial}
+          drivers={drivers}
+          onSave={save}
+          onCancel={() => { setShowForm(false); setEditing(null) }}
+          saving={saving}
+        />
+      </FormPanel>
+    </div>
+  )
+}

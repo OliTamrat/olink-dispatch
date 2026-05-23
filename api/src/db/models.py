@@ -942,3 +942,36 @@ class AuditLog(Base):
     entity_id: Mapped[str | None] = mapped_column(Text)
     log_metadata: Mapped[dict[str, Any] | None] = mapped_column("metadata", JSONB)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+# =========================================================================== #
+# Driver Settlements (Payroll)                                                 #
+# =========================================================================== #
+
+
+class DriverSettlement(Base):
+    __tablename__ = "driver_settlements"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    driver_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("drivers.id", ondelete="SET NULL"), nullable=True
+    )
+    driver_name: Mapped[str] = mapped_column(Text, nullable=False)
+    driver_phone: Mapped[str | None] = mapped_column(Text)
+    truck_unit: Mapped[str | None] = mapped_column(Text)
+    carrier_name: Mapped[str | None] = mapped_column(Text)
+    period_start: Mapped[datetime] = mapped_column(nullable=False)
+    period_end: Mapped[datetime] = mapped_column(nullable=False)
+    # [{route, pickDate, delDate, amount}]
+    loads: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, server_default="[]")
+    # [{label, amount}]
+    deductions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, server_default="[]")
+    gross_pay: Mapped[float] = mapped_column(nullable=False, server_default="0")
+    net_pay: Mapped[float] = mapped_column(nullable=False, server_default="0")
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default="'draft'")
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
