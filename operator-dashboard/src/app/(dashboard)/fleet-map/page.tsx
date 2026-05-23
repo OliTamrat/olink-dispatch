@@ -152,49 +152,39 @@ function DriverDetail({ driver }: { driver: MapDriver }) {
 
 function LiveMap({ drivers }: { drivers: MapDriver[] }) {
   const ref = useRef<HTMLDivElement>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mapRef = useRef<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const markersRef = useRef<any[]>([])
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const observerRef = useRef<any>(null)
 
+  // Effect 1: init map ONCE
   useEffect(() => {
     if (!ref.current) return
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let map: any
-    let observer: MutationObserver
 
     function init(Lf: LeafletLib) {
-      if (!ref.current) return
+      if (!ref.current || mapRef.current) return
       if (!document.getElementById('leaflet-css')) {
         const link = document.createElement('link')
         link.id = 'leaflet-css'; link.rel = 'stylesheet'
         link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
         document.head.appendChild(link)
       }
-      map = Lf.map(ref.current, { center: [37.8, -96], zoom: 4, zoomControl: false })
-      Lf.control.zoom({ position: 'bottomleft' }).addTo(map)
+      mapRef.current = Lf.map(ref.current, { center: [37.8, -96], zoom: 4, zoomControl: false })
+      Lf.control.zoom({ position: 'bottomleft' }).addTo(mapRef.current)
 
       const isDark = () => document.documentElement.classList.contains('dark')
       const tileUrl = (dark: boolean) => dark
         ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
         : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const tiles: any = Lf.tileLayer(tileUrl(isDark()), { attribution: '© CartoDB', maxZoom: 18 }).addTo(map)
+      const tiles: any = Lf.tileLayer(tileUrl(isDark()), { attribution: '© CartoDB', maxZoom: 18 }).addTo(mapRef.current)
 
-      observer = new MutationObserver(() => tiles.setUrl(tileUrl(isDark())))
-      observer.observe(document.documentElement, { attributeFilter: ['class'] })
+      observerRef.current = new MutationObserver(() => tiles.setUrl(tileUrl(isDark())))
+      observerRef.current.observe(document.documentElement, { attributeFilter: ['class'] })
 
-      // Plot a marker for each driver with a known location
-      drivers.forEach(d => {
-        if (d.lat == null || d.lng == null) return
-        const icon = Lf.divIcon({
-          className: '',
-          html: `<div style="background:${d.color};width:30px;height:30px;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;box-shadow:0 2px 6px rgba(0,0,0,0.4);">${d.init}</div>`,
-          iconSize: [30, 30],
-          iconAnchor: [15, 15],
-        })
-        Lf.marker([d.lat, d.lng], { icon })
-          .addTo(map)
-          .bindTooltip(`${d.name} — ${STATUS_META[d.loadStatus].label}`, { direction: 'top', offset: [0, -16] })
-      })
-
-      setTimeout(() => map.invalidateSize(), 200)
+      setTimeout(() => mapRef.current?.invalidateSize(), 200)
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -205,8 +195,35 @@ function LiveMap({ drivers }: { drivers: MapDriver[] }) {
       s.onload = () => init(w.L)
       document.head.appendChild(s)
     }
-    return () => { observer?.disconnect(); map?.remove() }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      observerRef.current?.disconnect()
+      mapRef.current?.remove()
+      mapRef.current = null
+    }
+  }, [])
+
+  // Effect 2: update markers whenever drivers list changes (no map re-init)
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const Lf = (window as any).L
+    if (!Lf || !mapRef.current) return
+
+    markersRef.current.forEach(m => m.remove())
+    markersRef.current = []
+
+    drivers.forEach(d => {
+      if (d.lat == null || d.lng == null) return
+      const icon = Lf.divIcon({
+        className: '',
+        html: `<div style="background:${d.color};width:30px;height:30px;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;box-shadow:0 2px 6px rgba(0,0,0,0.4);">${d.init}</div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+      })
+      const marker = Lf.marker([d.lat, d.lng], { icon })
+        .addTo(mapRef.current)
+        .bindTooltip(`${d.name} — ${STATUS_META[d.loadStatus].label}`, { direction: 'top', offset: [0, -16] })
+      markersRef.current.push(marker)
+    })
   }, [drivers])
 
   const located = drivers.filter(d => d.lat != null).length
