@@ -612,6 +612,8 @@ async def list_loads(
             "weight_lbs": l.weight_lbs,
             "driver_name": driver_map.get(l.assigned_driver_id) if l.assigned_driver_id else None,
             "driver_id": str(l.assigned_driver_id) if l.assigned_driver_id else None,
+            "driver_instructions": l.driver_instructions,
+            "special_requirements": " | ".join(l.special_requirements) if l.special_requirements else None,
             "created_at": l.created_at.isoformat(),
         }
         for l in loads
@@ -653,7 +655,7 @@ async def get_load(
         "commodity": load.commodity,
         "weight_lbs": load.weight_lbs,
         "driver_instructions": load.driver_instructions,
-        "special_requirements": load.special_requirements,
+        "special_requirements": " | ".join(load.special_requirements) if load.special_requirements else None,
         "driver_name": driver_name,
         "driver_id": str(load.assigned_driver_id) if load.assigned_driver_id else None,
         "created_at": load.created_at.isoformat(),

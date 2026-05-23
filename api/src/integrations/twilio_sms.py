@@ -13,13 +13,18 @@ def get_client() -> Client:
 
 
 def send_sms(to: str, body: str) -> str:
-    """Send an SMS. Returns the Twilio message SID."""
+    """Send an SMS. Returns the Twilio message SID.
+
+    Uses the A2P Messaging Service SID when configured (10DLC compliant).
+    Falls back to direct phone number for local dev without the service.
+    """
     client = get_client()
-    message = client.messages.create(
-        body=body,
-        from_=settings.twilio_phone_number,
-        to=to,
-    )
+    kwargs: dict = {"body": body, "to": to}
+    if settings.twilio_messaging_service_sid:
+        kwargs["messaging_service_sid"] = settings.twilio_messaging_service_sid
+    else:
+        kwargs["from_"] = settings.twilio_phone_number
+    message = client.messages.create(**kwargs)
     log.info("sms_sent", to=to, sid=message.sid)
     return message.sid
 

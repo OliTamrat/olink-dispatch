@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
     twilio_phone_number: str = ""
+    twilio_messaging_service_sid: str = ""  # A2P campaign messaging service
 
     # ------------------------------------------------------------------ #
     # App                                                                  #
