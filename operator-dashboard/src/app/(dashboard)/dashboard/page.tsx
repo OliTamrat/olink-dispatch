@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, Bot, Clock, Mail, TrendingUp, Truck, Users } from 'lucide-react'
+import { AlertTriangle, Bot, Mail, TrendingUp, Truck, Phone, Signal, Clock, ShieldCheck, Radio, ExternalLink } from 'lucide-react'
 import { api, type Thread, type Approval, type ApiDriver } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import SlideOut from '@/components/SlideOut'
+import Link from 'next/link'
 
 // ---------- Stat card ----------
 function Stat({ label, value, sub, color = 'text-t-primary' }: {
@@ -23,7 +25,7 @@ function Stat({ label, value, sub, color = 'text-t-primary' }: {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type LeafletLib = any
 
-function LiveMap({ drivers }: { drivers: ApiDriver[] }) {
+function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: ApiDriver) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any>(null)
@@ -127,9 +129,11 @@ function LiveMap({ drivers }: { drivers: ApiDriver[] }) {
       const marker = L.marker([d.lat, d.lng], { icon })
         .addTo(mapRef.current)
         .bindTooltip(`${d.full_name} — ${driverLabel(d)}`, { direction: 'top', offset: [0, -16] })
+      marker.on('click', () => onSelect(d))
       markersRef.current.push(marker)
     })
-  }, [drivers])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drivers, onSelect])
 
   return <div ref={ref} className="w-full h-full" />
 }
@@ -156,11 +160,132 @@ function AttentionItem({ icon: Icon, label, sub, color, href }: {
   )
 }
 
+// ---------- Driver quick-view (dashboard slide-out) ----------
+function DriverQuickView({ driver }: { driver: ApiDriver }) {
+  const loadStatusColor: Record<string, string> = { at_pickup: '#F59E0B', at_delivery: '#06B6D4', loaded: '#3B82F6', empty: '#10B981' }
+  const loadStatusLabel: Record<string, string> = { at_pickup: 'At Pickup', at_delivery: 'At Delivery', loaded: 'In Transit', empty: 'Available' }
+  const color = (driver.load_status && loadStatusColor[driver.load_status]) ? loadStatusColor[driver.load_status] : driver.status === 'on_load' ? '#3B82F6' : driver.status === 'available' ? '#10B981' : '#71717a'
+  const label = (driver.load_status && loadStatusLabel[driver.load_status]) ? loadStatusLabel[driver.load_status] : driver.status.replace('_', ' ')
+  const initials = driver.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
+  function fmtPing(iso: string | null) {
+    if (!iso) return 'No ping yet'
+    const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
+    if (diff < 1) return 'Just now'
+    if (diff < 60) return `${diff}m ago`
+    return `${Math.floor(diff / 60)}h ago`
+  }
+
+  return (
+    <div>
+      {/* Hero */}
+      <div className="px-6 py-5 border-b border-border"
+        style={{ background: `linear-gradient(135deg, ${color}08 0%, transparent 60%)` }}>
+        <div className="flex items-center gap-4">
+          <div className="relative shrink-0">
+            <div className="w-14 h-14 rounded-full flex items-center justify-center text-[17px] font-bold border-2"
+              style={{ borderColor: color, color, background: '#09090b' }}>
+              {initials}
+            </div>
+            <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-bg" style={{ background: color }} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[16px] font-bold text-t-primary leading-tight">{driver.full_name}</p>
+            <span className="inline-flex items-center gap-1.5 mt-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border"
+              style={{ color, borderColor: `${color}40`, background: `${color}12` }}>
+              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: color }} />
+              {label}
+            </span>
+          </div>
+        </div>
+        <div className="flex gap-2 mt-4">
+          <a href={`tel:${driver.phone}`}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-cyan text-black font-bold rounded text-[12px] hover:opacity-90 transition-opacity">
+            <Phone size={12} /> Call
+          </a>
+          <a href={`sms:${driver.phone}`}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised rounded text-[12px] transition-colors">
+            <Mail size={12} /> SMS
+          </a>
+        </div>
+      </div>
+
+      <div className="px-6 py-5 space-y-5">
+        {/* Location */}
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <Signal size={11} className="text-t-subtle" />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">Location</span>
+          </div>
+          <div className="bg-raised border border-border rounded-lg px-4">
+            {driver.lat != null && driver.lng != null ? (
+              <div className="flex items-center justify-between py-2 border-b border-border/40">
+                <span className="text-[11px] text-t-subtle">Coordinates</span>
+                <span className="text-[12px] font-mono text-t-primary">{driver.lat.toFixed(4)}, {driver.lng.toFixed(4)}</span>
+              </div>
+            ) : (
+              <div className="py-3 text-[12px] text-t-subtle italic">No location — driver can SMS +1 (878) 867-8086</div>
+            )}
+            <div className="flex items-center justify-between py-2">
+              <span className="text-[11px] text-t-subtle flex items-center gap-1"><Clock size={9} /> Last ping</span>
+              <span className="text-[12px] text-t-primary">{fmtPing(driver.last_ping)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Credentials */}
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <ShieldCheck size={11} className="text-t-subtle" />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">Driver Info</span>
+          </div>
+          <div className="bg-raised border border-border rounded-lg px-4">
+            {[
+              { label: 'ELD Provider', value: driver.eld_provider?.toUpperCase() ?? '—' },
+              { label: 'CDL #', value: driver.cdl_number ? `${driver.cdl_number}${driver.cdl_state ? ` · ${driver.cdl_state}` : ''}` : '—' },
+              { label: 'Language', value: driver.preferred_language === 'es' ? 'Spanish' : 'English' },
+            ].map(row => (
+              <div key={row.label} className="flex items-center justify-between py-2 border-b border-border/40 last:border-0">
+                <span className="text-[11px] text-t-subtle">{row.label}</span>
+                <span className="text-[12px] text-t-primary font-mono">{row.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Contact */}
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <Radio size={11} className="text-t-subtle" />
+            <span className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">Contact</span>
+          </div>
+          <div className="bg-raised border border-border rounded-lg px-4">
+            <div className="flex items-center justify-between py-2 border-b border-border/40">
+              <span className="text-[11px] text-t-subtle">Phone</span>
+              <span className="text-[12px] font-mono text-t-primary">{driver.phone || '—'}</span>
+            </div>
+            <div className="flex items-center justify-between py-2">
+              <span className="text-[11px] text-t-subtle">Email</span>
+              <span className="text-[12px] text-t-primary truncate max-w-[180px]">{driver.email || '—'}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Link to full detail */}
+        <Link href="/fleet-map"
+          className="flex items-center justify-center gap-2 w-full py-2.5 border border-border rounded text-[12px] text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
+          <ExternalLink size={12} /> View Full Details on Fleet Map
+        </Link>
+      </div>
+    </div>
+  )
+}
+
 // ---------- Page ----------
 export default function DashboardPage() {
   const [threads,   setThreads]   = useState<Thread[]>([])
   const [approvals, setApprovals] = useState<Approval[]>([])
   const [drivers,   setDrivers]   = useState<ApiDriver[]>([])
+  const [selected,  setSelected]  = useState<ApiDriver | null>(null)
 
   useEffect(() => {
     // Initial load
@@ -179,10 +304,11 @@ export default function DashboardPage() {
   const pending     = threads.filter(t => t.status === 'awaiting_approval').length
 
   return (
+    <>
     <div className="flex h-[calc(100vh-48px)]">
       {/* Map — isolation:isolate contains Leaflet's internal z-indexes (400-1000) */}
       <div className="flex-1 relative min-w-0" style={{ isolation: 'isolate' }}>
-        <LiveMap drivers={drivers} />
+        <LiveMap drivers={drivers} onSelect={setSelected} />
 
         {/* Stats bar — bottom — z-[1001] sits above Leaflet's max z-index (1000) */}
         <div className="absolute bottom-0 left-0 right-0 z-[1001] bg-surface/90 backdrop-blur border-t border-border">
@@ -278,7 +404,7 @@ export default function DashboardPage() {
                 return `${Math.floor(diff / 60)}h ago`
               }
               return (
-                <div key={d.id} className="flex items-center gap-3 px-2 py-2 rounded hover:bg-raised cursor-pointer transition-colors">
+                <div key={d.id} onClick={() => setSelected(d)} className="flex items-center gap-3 px-2 py-2 rounded hover:bg-raised cursor-pointer transition-colors">
                   <div
                     className="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-bold shrink-0"
                     style={{ borderColor: color, color, background: '#09090b' }}
@@ -302,5 +428,16 @@ export default function DashboardPage() {
         </div>
       </div>
     </div>
+
+    <SlideOut
+      open={selected !== null}
+      onClose={() => setSelected(null)}
+      title={selected?.full_name ?? ''}
+      subtitle={selected ? (selected.load_status ?? selected.status).replace('_', ' ') : ''}
+      width="w-[400px]"
+    >
+      {selected && <DriverQuickView driver={selected} />}
+    </SlideOut>
+    </>
   )
 }

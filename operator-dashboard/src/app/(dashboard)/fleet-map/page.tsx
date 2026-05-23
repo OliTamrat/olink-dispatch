@@ -343,22 +343,30 @@ export default function FleetMapPage() {
 
   useEffect(() => {
     function fetchDrivers() {
-      // Fetch drivers + trucks together, join by current_driver_id
-      Promise.all([api.drivers(), api.trucks()])
-        .then(([driverData, truckData]) => {
-          // Build a map: driver_id → truck
-          const truckByDriver = new Map(
-            truckData
-              .filter(t => t.current_driver_id)
-              .map(t => [t.current_driver_id!, t])
-          )
-          const mapped = driverData.map(d => apiToMapDriver(d, truckByDriver.get(d.id) ?? null))
+      // Load drivers first — never blocked by trucks
+      api.drivers()
+        .then(driverData => {
+          // Build driver list with no truck info initially
+          const mapped = driverData.map(d => apiToMapDriver(d, null))
           setDrivers(mapped)
-          // Keep slide-out in sync with fresh data
           setSelected(prev => prev ? (mapped.find(d => d.id === prev.id) ?? prev) : null)
           setLastUpdated(new Date())
           setPulse(true)
           setTimeout(() => setPulse(false), 1000)
+
+          // Then enhance with truck data — failure is non-fatal
+          api.trucks()
+            .then(truckData => {
+              const truckByDriver = new Map(
+                truckData
+                  .filter(t => t.current_driver_id)
+                  .map(t => [t.current_driver_id!, t])
+              )
+              const enhanced = driverData.map(d => apiToMapDriver(d, truckByDriver.get(d.id) ?? null))
+              setDrivers(enhanced)
+              setSelected(prev => prev ? (enhanced.find(d => d.id === prev.id) ?? prev) : null)
+            })
+            .catch(() => {}) // truck failure never breaks the map
         })
         .catch(() => {})
     }
