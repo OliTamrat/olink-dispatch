@@ -90,12 +90,33 @@ function LiveMap({ drivers }: { drivers: ApiDriver[] }) {
     markersRef.current.forEach(m => m.remove())
     markersRef.current = []
 
-    const statusColor: Record<string, string> = {
-      on_load: '#3B82F6', available: '#10B981',
+    // 4-state color — matches Fleet Map exactly
+    const loadStatusColor: Record<string, string> = {
+      at_pickup:   '#F59E0B',
+      at_delivery: '#06B6D4',
+      loaded:      '#3B82F6',
+      empty:       '#10B981',
     }
+    const loadStatusLabel: Record<string, string> = {
+      at_pickup:   'At Pickup',
+      at_delivery: 'At Delivery',
+      loaded:      'In Transit',
+      empty:       'Available',
+    }
+    function driverColor(d: ApiDriver): string {
+      if (d.load_status && loadStatusColor[d.load_status]) return loadStatusColor[d.load_status]
+      if (d.status === 'on_load')   return '#3B82F6'
+      if (d.status === 'available') return '#10B981'
+      return '#71717a'
+    }
+    function driverLabel(d: ApiDriver): string {
+      if (d.load_status && loadStatusLabel[d.load_status]) return loadStatusLabel[d.load_status]
+      return d.status.replace('_', ' ')
+    }
+
     drivers.forEach(d => {
       if (d.lat == null || d.lng == null) return
-      const color = statusColor[d.status] ?? '#F59E0B'
+      const color = driverColor(d)
       const initials = d.full_name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
       const icon = L.divIcon({
         className: '',
@@ -105,7 +126,7 @@ function LiveMap({ drivers }: { drivers: ApiDriver[] }) {
       })
       const marker = L.marker([d.lat, d.lng], { icon })
         .addTo(mapRef.current)
-        .bindTooltip(`${d.full_name} — ${d.status}`, { direction: 'top', offset: [0, -16] })
+        .bindTooltip(`${d.full_name} — ${driverLabel(d)}`, { direction: 'top', offset: [0, -16] })
       markersRef.current.push(marker)
     })
   }, [drivers])
@@ -244,9 +265,18 @@ export default function DashboardPage() {
             {drivers.length === 0 ? (
               <p className="text-[11px] text-t-subtle px-2">No drivers loaded</p>
             ) : drivers.map(d => {
-              const color = d.status === 'on_load' ? '#3B82F6' : d.status === 'available' ? '#10B981' : '#F59E0B'
+              const loadStatusColor: Record<string, string> = { at_pickup: '#F59E0B', at_delivery: '#06B6D4', loaded: '#3B82F6', empty: '#10B981' }
+              const loadStatusLabel: Record<string, string> = { at_pickup: 'At Pickup', at_delivery: 'At Delivery', loaded: 'In Transit', empty: 'Available' }
+              const color = (d.load_status && loadStatusColor[d.load_status]) ? loadStatusColor[d.load_status] : d.status === 'on_load' ? '#3B82F6' : d.status === 'available' ? '#10B981' : '#71717a'
+              const label = (d.load_status && loadStatusLabel[d.load_status]) ? loadStatusLabel[d.load_status] : d.status.replace('_', ' ')
               const initials = d.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-              const label = d.status.replace('_', ' ')
+              function fmtPing(iso: string | null) {
+                if (!iso) return '—'
+                const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
+                if (diff < 1) return 'just now'
+                if (diff < 60) return `${diff}m ago`
+                return `${Math.floor(diff / 60)}h ago`
+              }
               return (
                 <div key={d.id} className="flex items-center gap-3 px-2 py-2 rounded hover:bg-raised cursor-pointer transition-colors">
                   <div
@@ -257,7 +287,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-[12px] font-medium text-t-primary truncate">{d.full_name}</p>
-                    <p className="text-[10px] text-t-subtle">Last ping: —</p>
+                    <p className="text-[10px] text-t-subtle">Last ping: {fmtPing(d.last_ping)}</p>
                   </div>
                   <span
                     className="ml-auto text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0"
