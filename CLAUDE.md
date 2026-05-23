@@ -58,24 +58,24 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 
 ## Current phase
 
-**Week 3 — Operator dashboard complete. Remaining: JWT auth, notifications, Driver PWA, LoadAgent.**
+**Week 4 — Core backend + AI payroll complete. Blocked on custom domain for email pipeline.**
 
-### Operator dashboard — COMPLETE (2026-05-19)
+### What's complete (as of 2026-05-23)
 
-All 15 routes built and building clean:
-
-| Route | Status | Notes |
+| Area | Status | Notes |
 |---|---|---|
-| `/login` | ✅ | JWT login → localStorage token |
-| `/dashboard` | ✅ | Live Leaflet map + AI activity panel, live API |
-| `/inbox` | ✅ | Filter tabs, confidence bars, intent chips, live API |
-| `/approvals` | ✅ | Split panel, edit/approve/reject, live API |
-| `/loads` | ✅ | Table + slide-out drill-down (fixture data) |
-| `/drivers` | ✅ | Card grid + slide-out drill-down (fixture data) |
-| `/fleet-map` | ✅ | Leaflet map + driver sidebar + slide-out drill-down |
-| `/analytics` | ✅ | Full-width 3-col layout, volume chart, AI KPIs |
-| `/settings` | ✅ | Stub: notifications toggles, AI allowlist, carrier info |
-| `/support` | ✅ | Stub: FAQ accordion, contact cards, system status |
+| All 15 dashboard routes | ✅ | Live API, dark/light theme, slide-outs |
+| `/payroll` | ✅ | AI auto-fill, DB persistence, 9% dispatch fee, 7-day bracket, calendar picker |
+| JWT auth | ✅ | Bearer token on all FastAPI routes via `CurrentUser` dep |
+| Resend notifications | ✅ | `_notify_operator()` fires on new approval queue items |
+| LoadAgent | ✅ | Driver availability + lane history with asyncio.gather |
+| Driver settlements | ✅ | Migration 0006, 5 CRUD endpoints, full frontend migration from localStorage |
+| Approval queue fixes | ✅ | Real intent + email body to Gemini; send fallback when OAuth missing |
+| Loads INP fix | ✅ | useTransition + requestAnimationFrame (was 279ms block) |
+| Migrations | ✅ | 0001–0007 including settlements + TEXT[]→TEXT fix |
+| Weekly seeds | ✅ | 10 loads each for Get It Trucking + Nehim (May 19–23 2026) |
+| Gmail OAuth (Nehim) | ✅ | `nehm332@gmail.com` connected; watch expires 2026-05-27 |
+| Gmail OAuth (Get It) | ❌ | Blocked — needs domain + Cloud Run URL as redirect URI |
 
 **Dashboard design system:**
 - True black palette with CSS variable dark/light/system theming
@@ -87,22 +87,21 @@ All 15 routes built and building clean:
 
 **Dev server:** `cd operator-dashboard && npm run dev` (lands on 3000–3003)
 
-### Week 3 remaining tasks
+### Immediate blockers (domain-gated)
 
-1. **JWT auth for operator API** — replace `carrier_id` query param with Bearer token in all FastAPI routes
-2. **SendGrid/SMTP notifications** — email operator when new item lands in approval queue
-3. **Driver PWA scaffold** (Expo) — GPS check-in, load status update, SMS fallback, BOL photo upload
-4. **LoadAgent** — lane + date availability check against ELD data
-5. **Onboard Nehim Trucking** — second tenant (waiting on Nehim info: MC, DOT, drivers, Gmail)
-6. **Connect fixture data to live API** — loads/drivers/fleet-map pages use static data; need API endpoints
+1. **Purchase custom domain** — unlocks everything below
+2. **Gmail OAuth for Get It Trucking** — run `/gmail/auth?carrier_id=<uuid>&email=olitamratoli@gmail.com` after domain live
+3. **Pub/Sub subscription URL** — update to point to Cloud Run `/webhooks/gmail`
+4. **Set `CRON_SECRET`** — watch renewal cron fails without it; Nehim watch expires 2026-05-27
+5. **End-to-end email test** — send real broker email to `nehm332@gmail.com`, verify pipeline
 
-### Week 4 targets (lookahead)
+### Week 4 targets
 
 - Multi-tenant onboarding flow (self-serve carrier signup)
-- Driver invite flow (operator sends SMS invite → driver installs app)
+- Driver invite flow (operator SMS → driver installs PWA)
 - Rate negotiation agent (LoadAgent v2)
-- ELD integration (Motive or Samsara webhook)
-- Vercel deployment of operator-dashboard
+- Ezlogz ELD live data (pending IP whitelist from Ayele)
+- Connect loads/drivers/fleet-map pages to live API (currently fixture data)
 
 ## What to ask before starting work
 

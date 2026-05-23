@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Truck, Bot, Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { api } from '@/lib/api'
 
@@ -114,8 +115,13 @@ export default function LoginPage() {
           </form>
         </div>
 
+        <p className="text-center text-[12px] text-t-subtle mt-4">
+          New carrier?{' '}
+          <Link href="/register" className="text-cyan hover:underline">Create an account</Link>
+        </p>
+
         {/* AI note */}
-        <div className="flex items-center justify-center gap-1.5 mt-5 text-[11px] text-t-subtle">
+        <div className="flex items-center justify-center gap-1.5 mt-4 text-[11px] text-t-subtle">
           <Bot size={11} className="text-ai" />
           <span>AI pipeline active · Multi-agent dispatch</span>
         </div>

@@ -594,6 +594,69 @@ async def simulate_broker_email(
 
 
 # ---------------------------------------------------------------------------
+# Carrier profile
+# ---------------------------------------------------------------------------
+
+
+class CarrierUpdate(BaseModel):
+    name: str | None = None
+    mc_number: str | None = None
+    dot_number: str | None = None
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    email_address: str | None = None
+    address: str | None = None
+
+
+@router.get("/carrier")
+async def get_carrier(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Return current carrier profile and Gmail connection status."""
+    _, carrier_uuid = current
+    result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    carrier = result.scalar_one_or_none()
+    if not carrier:
+        raise HTTPException(status_code=404, detail="Carrier not found")
+
+    gmail_connected = bool(carrier.email_oauth and carrier.email_oauth.get("refresh_token"))
+    return {
+        "id": str(carrier.id),
+        "name": carrier.name,
+        "mc_number": carrier.mc_number,
+        "dot_number": carrier.dot_number,
+        "contact_email": carrier.contact_email,
+        "contact_phone": carrier.contact_phone,
+        "email_address": carrier.email_address,
+        "address": carrier.address,
+        "email_provider": carrier.email_provider,
+        "gmail_connected": gmail_connected,
+        "subscription_tier": carrier.subscription_tier,
+    }
+
+
+@router.put("/carrier")
+async def update_carrier(
+    body: CarrierUpdate,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    """Update carrier profile fields."""
+    _, carrier_uuid = current
+    result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    carrier = result.scalar_one_or_none()
+    if not carrier:
+        raise HTTPException(status_code=404, detail="Carrier not found")
+
+    for field, val in body.model_dump(exclude_none=True).items():
+        setattr(carrier, field, val)
+    await db.commit()
+    log.info("carrier_updated", carrier_id=str(carrier_uuid))
+    return {"status": "ok"}
+
+
+# ---------------------------------------------------------------------------
 # Loads
 # ---------------------------------------------------------------------------
 
@@ -729,6 +792,50 @@ async def list_trucks(
         }
         for t in trucks
     ]
+
+
+# ---------------------------------------------------------------------------
+# Driver invite
+# ---------------------------------------------------------------------------
+
+
+@router.post("/drivers/{driver_id}/invite")
+async def invite_driver(
+    driver_id: str,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    """Send the driver an SMS with the PWA install link and login instructions."""
+    from src.integrations.twilio_sms import send_sms
+
+    _, carrier_uuid = current
+
+    result = await db.execute(
+        select(Driver)
+        .where(Driver.id == uuid.UUID(driver_id))
+        .where(Driver.carrier_id == carrier_uuid)
+    )
+    driver = result.scalar_one_or_none()
+    if not driver:
+        raise HTTPException(status_code=404, detail="Driver not found")
+    if not driver.phone:
+        raise HTTPException(status_code=400, detail="Driver has no phone number on file")
+
+    pwa_url = f"{settings.app_base_url.rstrip('/')}/driver" if "localhost" not in settings.app_base_url else "https://driver-pgw0xeb0a-oli-olis-projects.vercel.app"
+    message = (
+        f"Hi {driver.full_name.split()[0]}, you've been invited to Olink Dispatch. "
+        f"Install the driver app here: {pwa_url} — "
+        f"Log in with this phone number ({driver.phone}) and the code we text you. "
+        f"Questions? Reply STOP to opt out."
+    )
+
+    try:
+        sid = send_sms(to=driver.phone, body=message)
+        log.info("driver_invite_sent", driver_id=driver_id, phone=driver.phone, sid=sid)
+        return {"status": "sent", "driver_id": driver_id, "phone": driver.phone}
+    except Exception as e:
+        log.error("driver_invite_failed", driver_id=driver_id, error=str(e))
+        raise HTTPException(status_code=502, detail=f"SMS send failed: {e}")
 
 
 # ---------------------------------------------------------------------------

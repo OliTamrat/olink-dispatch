@@ -36,6 +36,13 @@ export const api = {
       body: new URLSearchParams({ username: email, password }).toString(),
     }),
 
+  register: (body: {
+    company_name: string; mc_number: string; dot_number: string
+    dispatch_email: string; full_name: string; email: string; phone: string; password: string
+  }) => req<{ access_token: string; carrier_id: string; user_id: string; role: string }>(
+    '/auth/register', { method: 'POST', body: JSON.stringify(body) }
+  ),
+
   me: () => req<{ email: string; full_name: string; carrier_name: string }>('/auth/me'),
 
   inbox:        () => req<Thread[]>('/operator/inbox'),
@@ -47,6 +54,19 @@ export const api = {
   reject:  (id: string) => req(`/operator/approvals/${id}/reject`,  { method: 'POST', body: '{}' }),
   edit:    (id: string, edited_reply: string) =>
     req(`/operator/approvals/${id}/edit`, { method: 'POST', body: JSON.stringify({ edited_reply }) }),
+
+  inviteDriver: (id: string) => req(`/operator/drivers/${id}/invite`, { method: 'POST', body: '{}' }),
+
+  carrier: {
+    get: () => req<{
+      id: string; name: string; mc_number: string | null; dot_number: string | null
+      contact_email: string | null; contact_phone: string | null
+      email_address: string | null; address: string | null
+      email_provider: string; gmail_connected: boolean; subscription_tier: string
+    }>('/operator/carrier'),
+    update: (body: Partial<{ name: string; mc_number: string; dot_number: string; contact_email: string; contact_phone: string; email_address: string; address: string }>) =>
+      req('/operator/carrier', { method: 'PUT', body: JSON.stringify(body) }),
+  },
 
   loads:   (status?: string) => req<ApiLoad[]>(`/operator/loads${status ? `?status=${status}` : ''}`),
   load:    (id: string) => req<ApiLoad>(`/operator/loads/${id}`),

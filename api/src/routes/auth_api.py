@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.deps import CurrentUser
-from src.auth.jwt import create_access_token, verify_password
+from src.auth.jwt import create_access_token, hash_password, verify_password
 from src.db.models import Carrier, User, UserRole
 from src.db.session import get_db
 
@@ -31,6 +31,19 @@ class TokenResponse(BaseModel):
     carrier_id: str
     user_id: str
     role: str
+
+
+class RegisterBody(BaseModel):
+    # Carrier info
+    company_name: str
+    mc_number: str = ""
+    dot_number: str = ""
+    dispatch_email: str          # Gmail/Outlook address the carrier uses for broker emails
+    # User (owner) info
+    full_name: str
+    email: str                   # login email (may differ from dispatch_email)
+    phone: str = ""
+    password: str
 
 
 @router.post("/token", response_model=TokenResponse)
@@ -119,3 +132,64 @@ async def get_me(
         "carrier_name": carrier.name if carrier else None,
         "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
     }
+
+
+@router.post("/register", response_model=TokenResponse, status_code=201)
+async def register(
+    body: RegisterBody,
+    db: AsyncSession = Depends(get_db),
+) -> TokenResponse:
+    """Self-serve carrier onboarding — create Carrier + owner User in one step.
+
+    Returns a Bearer JWT so the operator is logged in immediately after signup.
+    """
+    # Check email not already taken
+    existing = await db.execute(select(User).where(User.email == body.email))
+    if existing.scalar_one_or_none():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        )
+
+    if len(body.password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
+
+    # Create carrier
+    carrier = Carrier(
+        name=body.company_name,
+        mc_number=body.mc_number or None,
+        dot_number=body.dot_number or None,
+        contact_email=body.email,
+        contact_phone=body.phone or None,
+        email_address=body.dispatch_email,
+        email_provider="gmail",
+        subscription_tier="trial",
+        isolation_tier="starter",
+    )
+    db.add(carrier)
+    await db.flush()  # assigns carrier.id
+
+    # Create owner user
+    user = User(
+        email=body.email,
+        full_name=body.full_name,
+        phone=body.phone or None,
+        hashed_password=hash_password(body.password),
+        is_active=True,
+    )
+    db.add(user)
+    await db.flush()  # assigns user.id
+
+    # Assign owner role
+    db.add(UserRole(user_id=user.id, carrier_id=carrier.id, role="owner"))
+    await db.commit()
+
+    log.info("carrier_registered", carrier_id=str(carrier.id), user_id=str(user.id))
+
+    token = create_access_token(user_id=user.id, carrier_id=carrier.id, role="owner")
+    return TokenResponse(
+        access_token=token,
+        carrier_id=str(carrier.id),
+        user_id=str(user.id),
+        role="owner",
+    )

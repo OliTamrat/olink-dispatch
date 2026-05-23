@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Truck, MapPin, Clock, Phone, Signal, Search, Bot, Mail, CheckSquare, AlertTriangle } from 'lucide-react'
+import { Truck, MapPin, Clock, Phone, Signal, Search, Bot, Mail, CheckSquare, AlertTriangle, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import { api, type ApiDriver } from '@/lib/api'
@@ -171,6 +171,21 @@ function ActivityIcon({ type }: { type: Driver['recentActivity'][0]['type'] }) {
 
 function DriverPanel({ driver }: { driver: Driver }) {
   const m = STATUS_META[driver.status]
+  const [inviting, setInviting] = useState(false)
+  const [inviteSent, setInviteSent] = useState(false)
+
+  async function invite() {
+    setInviting(true)
+    try {
+      await api.inviteDriver(driver.id)
+      setInviteSent(true)
+    } catch {
+      alert('Failed to send invite — check Twilio config.')
+    } finally {
+      setInviting(false)
+    }
+  }
+
   return (
     <div className="p-6 space-y-6">
       {/* Identity */}
@@ -280,7 +295,7 @@ function DriverPanel({ driver }: { driver: Driver }) {
       </div>
 
       {/* Actions */}
-      <div className="flex gap-2 pt-2">
+      <div className="flex gap-2 pt-2 flex-wrap">
         <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-black font-semibold rounded text-[12px] hover:bg-cyan-dim transition-colors">
           <Phone size={12} /> Call
         </button>
@@ -293,6 +308,16 @@ function DriverPanel({ driver }: { driver: Driver }) {
           </button>
         )}
       </div>
+
+      {/* Invite to app */}
+      <button
+        onClick={invite}
+        disabled={inviting || inviteSent}
+        className="w-full flex items-center justify-center gap-2 py-2.5 rounded border border-ai/30 bg-ai/5 text-ai text-[12px] font-semibold hover:bg-ai/10 transition-colors disabled:opacity-50"
+      >
+        <Send size={12} />
+        {inviteSent ? 'Invite sent!' : inviting ? 'Sending…' : 'Invite to Driver App'}
+      </button>
     </div>
   )
 }

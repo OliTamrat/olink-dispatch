@@ -1,8 +1,9 @@
 'use client'
 
-import { Bell, Lock, Users, Zap, Globe, Check, User, Shield, Plus, Phone, Mail, Truck, Eye, EyeOff, X } from 'lucide-react'
-import { useState } from 'react'
+import { Bell, Lock, Users, Zap, Globe, Check, User, Shield, Plus, Mail, Eye, EyeOff, X, Link2, Link2Off, Loader2 } from 'lucide-react'
+import { useState, useEffect } from 'react'
 import { cn } from '@/lib/utils'
+import { api } from '@/lib/api'
 
 type Tab = 'account' | 'notifications' | 'ai' | 'carrier'
 
@@ -100,8 +101,9 @@ export default function SettingsPage() {
   const [autoReply, setAutoReply] = useState(true)
 
   // Account form
-  const [name,  setName]  = useState('Ayele Kassaye')
-  const [phone, setPhone] = useState('+1 (202) 945-8518')
+  const [name,  setName]  = useState('')
+  const [phone, setPhone] = useState('')
+  const [userEmail, setUserEmail] = useState('')
   const [showPwdForm, setShowPwdForm] = useState(false)
   const [curPwd, setCurPwd] = useState('')
   const [newPwd, setNewPwd] = useState('')
@@ -114,10 +116,43 @@ export default function SettingsPage() {
   const [newRole,  setNewRole]  = useState<'driver' | 'operator'>('driver')
   const [newPhone, setNewPhone] = useState('')
 
-  // Carrier form
-  const [carrierName, setCarrierName] = useState('Nehim Trucking')
-  const [dotNumber,   setDotNumber]   = useState('3596118')
-  const [mcNumber,    setMcNumber]    = useState('MC-1219813')
+  // Carrier form — loaded from API
+  const [carrierName,    setCarrierName]    = useState('')
+  const [dotNumber,      setDotNumber]      = useState('')
+  const [mcNumber,       setMcNumber]       = useState('')
+  const [dispatchEmail,  setDispatchEmail]  = useState('')
+  const [carrierId,      setCarrierId]      = useState('')
+  const [gmailConnected, setGmailConnected] = useState(false)
+  const [carrierLoading, setCarrierLoading] = useState(true)
+  const [carrierSaving,  setCarrierSaving]  = useState(false)
+  const [carrierSaved,   setCarrierSaved]   = useState(false)
+
+  useEffect(() => {
+    api.carrier.get().then(c => {
+      setCarrierId(c.id)
+      setCarrierName(c.name ?? '')
+      setDotNumber(c.dot_number ?? '')
+      setMcNumber(c.mc_number ?? '')
+      setDispatchEmail(c.email_address ?? '')
+      setGmailConnected(c.gmail_connected)
+    }).catch(() => {}).finally(() => setCarrierLoading(false))
+
+    api.me().then(u => {
+      setName(u.full_name ?? '')
+      setUserEmail(u.email ?? '')
+    }).catch(() => {})
+  }, [])
+
+  async function saveCarrier() {
+    setCarrierSaving(true)
+    try {
+      await api.carrier.update({ name: carrierName, dot_number: dotNumber, mc_number: mcNumber, email_address: dispatchEmail })
+      setCarrierSaved(true)
+      setTimeout(() => setCarrierSaved(false), 2000)
+    } catch { /* ignore */ } finally {
+      setCarrierSaving(false)
+    }
+  }
 
   function addMember() {
     if (!newName.trim()) return
@@ -174,15 +209,15 @@ export default function SettingsPage() {
                 <div className="px-6 py-5 space-y-4">
                   <div className="flex items-center gap-4 pb-2">
                     <div className="w-12 h-12 rounded-full bg-cyan/20 border-2 border-cyan/30 flex items-center justify-center text-[15px] font-bold text-cyan shrink-0">
-                      {name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                      {name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'}
                     </div>
                     <div>
-                      <p className="text-[14px] font-semibold text-t-primary">{name}</p>
-                      <p className="text-xs text-t-subtle">nehmtrucking@gmail.com</p>
+                      <p className="text-[14px] font-semibold text-t-primary">{name || '—'}</p>
+                      <p className="text-xs text-t-subtle">{userEmail}</p>
                     </div>
                   </div>
                   <Field label="Full name"    value={name}  onChange={setName}  placeholder="Your name" />
-                  <Field label="Email"        value="nehmtrucking@gmail.com" disabled note="Contact support to change your email" />
+                  <Field label="Email"        value={userEmail} disabled note="Contact support to change your login email" />
                   <Field label="Phone number" value={phone} onChange={setPhone} placeholder="+1 (555) ..." />
                   <div className="pt-1">
                     <button className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
@@ -390,22 +425,84 @@ export default function SettingsPage() {
             )}
 
             {/* ── Carrier ── */}
-            {tab === 'carrier' && (
-              <Card title="Carrier details" subtitle="Your DOT and MC registration information">
-                <div className="px-6 py-5 space-y-4">
-                  <Field label="Carrier / Company name" value={carrierName} onChange={setCarrierName} />
-                  <div className="grid grid-cols-2 gap-4">
-                    <Field label="DOT number" value={dotNumber} onChange={setDotNumber} />
-                    <Field label="MC number"  value={mcNumber}  onChange={setMcNumber}  />
+            {tab === 'carrier' && (<>
+              <Card title="Carrier details" subtitle="Your DOT, MC, and dispatch email">
+                {carrierLoading ? (
+                  <div className="flex items-center justify-center py-10">
+                    <Loader2 size={20} className="animate-spin text-t-subtle" />
                   </div>
-                  <div className="pt-1">
-                    <button className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
-                      Save changes
-                    </button>
+                ) : (
+                  <div className="px-6 py-5 space-y-4">
+                    <Field label="Carrier / Company name" value={carrierName} onChange={setCarrierName} />
+                    <div className="grid grid-cols-2 gap-4">
+                      <Field label="DOT number" value={dotNumber} onChange={setDotNumber} />
+                      <Field label="MC number"  value={mcNumber}  onChange={setMcNumber}  />
+                    </div>
+                    <Field label="Dispatch email" value={dispatchEmail} onChange={setDispatchEmail}
+                      note="The Gmail inbox where broker emails arrive. Must match your Gmail OAuth connection." />
+                    <div className="pt-1">
+                      <button onClick={saveCarrier} disabled={carrierSaving}
+                        className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-50">
+                        {carrierSaving ? 'Saving…' : carrierSaved ? 'Saved!' : 'Save changes'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </Card>
+
+              <Card title="Gmail connection" subtitle="Connect your dispatch inbox so the AI can read and reply to broker emails">
+                <div className="px-6 py-5 space-y-4">
+                  <div className="flex items-center gap-4 p-4 rounded-lg bg-raised border border-border">
+                    <div className={cn(
+                      'w-10 h-10 rounded-full flex items-center justify-center shrink-0',
+                      gmailConnected ? 'bg-available/10 border border-available/30' : 'bg-critical/10 border border-critical/30'
+                    )}>
+                      {gmailConnected
+                        ? <Link2 size={16} className="text-available" />
+                        : <Link2Off size={16} className="text-critical" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13px] font-semibold text-t-primary">
+                        {gmailConnected ? 'Gmail connected' : 'Gmail not connected'}
+                      </p>
+                      <p className="text-xs text-t-subtle mt-0.5">
+                        {gmailConnected
+                          ? `Watching ${dispatchEmail || 'your dispatch inbox'} for broker emails`
+                          : 'Connect Gmail so the AI agent can process broker emails automatically'}
+                      </p>
+                    </div>
+                    {gmailConnected && (
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-available/10 text-available border border-available/20 shrink-0">
+                        Active
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <a
+                      href={carrierId ? `/api/proxy/gmail/auth?carrier_id=${carrierId}&email=${encodeURIComponent(dispatchEmail)}` : '#'}
+                      className={cn(
+                        'flex items-center gap-2 px-4 py-2 rounded-md text-[13px] font-semibold transition-colors',
+                        gmailConnected
+                          ? 'border border-border text-t-muted hover:bg-raised hover:text-t-primary'
+                          : 'bg-cyan text-black hover:opacity-90'
+                      )}
+                    >
+                      <Mail size={14} />
+                      {gmailConnected ? 'Reconnect Gmail' : 'Connect Gmail'}
+                    </a>
+                    {gmailConnected && (
+                      <p className="text-xs text-t-subtle">Reconnect only if you changed your Google password or revoked access.</p>
+                    )}
+                  </div>
+
+                  <div className="text-xs text-t-subtle bg-raised rounded-md px-4 py-3 border border-border">
+                    <strong className="text-t-muted">Required permissions:</strong> Read, send, and modify Gmail messages.
+                    Olink Dispatch only reads broker-related emails — it does not access personal messages.
                   </div>
                 </div>
               </Card>
-            )}
+            </>)}
 
           </div>
         </div>
