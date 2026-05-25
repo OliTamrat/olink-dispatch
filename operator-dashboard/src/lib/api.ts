@@ -71,6 +71,9 @@ export const api = {
   loads:   (status?: string) => req<ApiLoad[]>(`/operator/loads${status ? `?status=${status}` : ''}`),
   load:    (id: string) => req<ApiLoad>(`/operator/loads/${id}`),
   trucks:  () => req<ApiTruck[]>('/operator/trucks'),
+  stats:   () => req<ApiStats>('/operator/stats'),
+  simulateEmail: (body: { from_email: string; subject: string; body: string }) =>
+    req<{ status: string; intent: string; confidence: number; queued: boolean }>('/operator/simulate-email', { method: 'POST', body: JSON.stringify(body) }),
 
   settlements: {
     list:    () => req<ApiSettlement[]>('/operator/settlements'),
@@ -217,6 +220,14 @@ export interface SettlementSuggestion {
   gross_pay: number
   net_pay: number
   load_count: number
+}
+
+export interface ApiStats {
+  threads:   { total: number; auto_replied: number; pending: number }
+  approvals: { pending: number }
+  drivers:   { total: number; available: number; on_load: number; with_gps: number }
+  trucks:    { total: number }
+  loads:     { active: number; delivered: number; revenue: number }
 }
 
 export interface SettlementIn {

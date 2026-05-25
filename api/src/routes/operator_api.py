@@ -31,7 +31,7 @@ from src.agents.info_agent import (
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import CurrentUser
 from src.config import settings
-from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, DriverSettlement, EmailMessage, EmailThread, Load, Truck
+from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, Load, Truck
 from src.db.session import get_db
 from src.integrations.email.factory import get_email_provider
 
@@ -134,8 +134,6 @@ async def get_thread_detail(
     """Return a single thread with its messages and any pending draft reply."""
     import uuid as _uuid
 
-    from src.db.models import ApprovalQueue, EmailMessage
-
     _, carrier_uuid = current
 
     t_result = await db.execute(
@@ -145,7 +143,6 @@ async def get_thread_detail(
     )
     thread = t_result.scalar_one_or_none()
     if not thread:
-        from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Thread not found")
 
     msgs_result = await db.execute(
@@ -198,8 +195,6 @@ async def list_drivers(
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Return all drivers for a carrier with their last known location."""
-    from src.db.models import DriverCurrentLocation
-
     _, carrier_uuid = current
 
     result = await db.execute(
@@ -1113,3 +1108,106 @@ async def delete_settlement(
     await db.delete(s)
     await db.commit()
     return {"status": "deleted"}
+
+
+# ---------------------------------------------------------------------------
+# Stats — single-call dashboard summary
+# ---------------------------------------------------------------------------
+
+
+@router.get("/stats")
+async def get_stats(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Return a summary of carrier stats for the dashboard.
+
+    Single call replaces separate inbox/approvals/drivers/trucks calls.
+    """
+    from sqlalchemy import func
+
+    _, carrier_uuid = current
+
+    # Threads
+    t_result = await db.execute(
+        select(EmailThread.status, EmailThread.intent, func.count())
+        .where(EmailThread.carrier_id == carrier_uuid)
+        .group_by(EmailThread.status, EmailThread.intent)
+    )
+    thread_rows = t_result.all()
+    total_threads = sum(r[2] for r in thread_rows)
+    auto_replied  = sum(r[2] for r in thread_rows if r[0] == "auto_replied")
+    pending       = sum(r[2] for r in thread_rows if r[0] == "awaiting_approval")
+
+    # Pending approvals
+    aq_result = await db.execute(
+        select(func.count())
+        .select_from(ApprovalQueue)
+        .join(EmailThread, ApprovalQueue.thread_id == EmailThread.id)
+        .where(
+            EmailThread.carrier_id == carrier_uuid,
+            ApprovalQueue.decision.is_(None),
+        )
+    )
+    pending_approvals = aq_result.scalar_one()
+
+    # Drivers
+    d_result = await db.execute(
+        select(Driver.status, func.count())
+        .where(Driver.carrier_id == carrier_uuid)
+        .group_by(Driver.status)
+    )
+    driver_rows = d_result.all()
+    total_drivers    = sum(r[1] for r in driver_rows)
+    available_drivers = sum(r[1] for r in driver_rows if r[0] == "available")
+    on_load_drivers   = sum(r[1] for r in driver_rows if r[0] == "on_load")
+
+    # Trucks
+    tk_result = await db.execute(
+        select(func.count()).select_from(Truck).where(Truck.carrier_id == carrier_uuid)
+    )
+    total_trucks = tk_result.scalar_one()
+
+    # Loads — active + delivered revenue
+    l_result = await db.execute(
+        select(Load.status, func.count(), func.coalesce(func.sum(Load.rate), 0))
+        .where(Load.carrier_id == carrier_uuid)
+        .group_by(Load.status)
+    )
+    load_rows = l_result.all()
+    active_loads    = sum(r[1] for r in load_rows if r[0] in ("dispatched", "at_pickup", "picked_up", "in_transit", "at_delivery"))
+    delivered_loads = sum(r[1] for r in load_rows if r[0] == "delivered")
+    total_revenue   = sum(float(r[2]) for r in load_rows if r[0] == "delivered")
+
+    # Drivers with GPS
+    gps_result = await db.execute(
+        select(func.count()).select_from(DriverCurrentLocation)
+        .join(Driver, DriverCurrentLocation.driver_id == Driver.id)
+        .where(Driver.carrier_id == carrier_uuid)
+    )
+    drivers_with_gps = gps_result.scalar_one()
+
+    return {
+        "threads": {
+            "total":        total_threads,
+            "auto_replied": auto_replied,
+            "pending":      pending,
+        },
+        "approvals": {
+            "pending": pending_approvals,
+        },
+        "drivers": {
+            "total":          total_drivers,
+            "available":      available_drivers,
+            "on_load":        on_load_drivers,
+            "with_gps":       drivers_with_gps,
+        },
+        "trucks": {
+            "total": total_trucks,
+        },
+        "loads": {
+            "active":    active_loads,
+            "delivered": delivered_loads,
+            "revenue":   round(total_revenue),
+        },
+    }

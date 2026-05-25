@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
   Plus, Printer, Trash2, FileText, ChevronRight,
-  X, Check, DollarSign, Truck, CalendarDays, Sparkles, Loader2,
+  X, Check, DollarSign, Truck, CalendarDays, Calendar, Sparkles, Loader2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { api, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction } from '@/lib/api'

@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.driver_deps import CurrentDriver
 from src.auth.jwt import create_access_token
+from src.config import settings
 from src.db.models import Driver, DriverCurrentLocation, DriverLocation, Load
 from src.db.session import get_db
 from src.integrations.twilio_sms import send_sms
