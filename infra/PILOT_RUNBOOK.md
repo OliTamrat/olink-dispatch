@@ -12,7 +12,7 @@ gcloud config set project olink-dispatch
 gcloud config set run/region us-east1
 
 export PROJECT_ID=olink-dispatch
-export CLOUD_RUN_URL=https://olink-dispatch-api-nrbngyuukq-ue.a.run.app
+export CLOUD_RUN_URL=https://olink-dispatch-api-77787515848.us-east1.run.app
 export SA=olink-dispatch-api@olink-dispatch.iam.gserviceaccount.com
 ```
 
@@ -325,12 +325,12 @@ curl -s -X POST "${CLOUD_RUN_URL}/operator/drivers/<DRIVER_UUID>/invite" \
 ```bash
 # Operator dashboard
 cd operator-dashboard
-NEXT_PUBLIC_API_URL=https://olink-dispatch-api-nrbngyuukq-ue.a.run.app \
+NEXT_PUBLIC_API_URL=https://olink-dispatch-api-77787515848.us-east1.run.app \
   vercel --prod
 
 # Driver PWA
 cd ../driver-pwa
-NEXT_PUBLIC_API_URL=https://olink-dispatch-api-nrbngyuukq-ue.a.run.app \
+NEXT_PUBLIC_API_URL=https://olink-dispatch-api-77787515848.us-east1.run.app \
   vercel --prod
 ```
 
