@@ -71,39 +71,8 @@ async def _watch_carrier(carrier: Carrier) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Setup watch for a single carrier
-# ---------------------------------------------------------------------------
-
-
-@router.post("/watch/{carrier_id}")
-async def setup_watch(
-    carrier_id: str,
-    db: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
-    """Start a Gmail Pub/Sub watch for the given carrier."""
-    try:
-        carrier_uuid = uuid.UUID(carrier_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid carrier_id")
-
-    result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
-    carrier = result.scalar_one_or_none()
-    if carrier is None:
-        raise HTTPException(status_code=404, detail="Carrier not found")
-    if carrier.email_oauth is None:
-        raise HTTPException(status_code=400, detail="Carrier has no Gmail OAuth tokens — run /gmail/auth first")
-
-    try:
-        watch_resp = await _watch_carrier(carrier)
-    except Exception as e:
-        log.error("gmail_watch_error", carrier_id=carrier_id, error=str(e))
-        raise HTTPException(status_code=502, detail=f"Gmail watch failed: {e}")
-
-    return {"status": "ok", "carrier_id": carrier_id, "watch": watch_resp}
-
-
-# ---------------------------------------------------------------------------
 # Renew watches for ALL carriers (cron — runs every 6 days)
+# MUST be defined before /watch/{carrier_id} so FastAPI matches it first.
 # ---------------------------------------------------------------------------
 
 
@@ -138,3 +107,35 @@ async def renew_all_watches(
 
     log.info("gmail_watch_renewal_done", renewed=len(renewed), failed=len(failed))
     return {"status": "ok", "renewed": renewed, "failed": failed}
+
+
+# ---------------------------------------------------------------------------
+# Setup watch for a single carrier
+# ---------------------------------------------------------------------------
+
+
+@router.post("/watch/{carrier_id}")
+async def setup_watch(
+    carrier_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Start a Gmail Pub/Sub watch for the given carrier."""
+    try:
+        carrier_uuid = uuid.UUID(carrier_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid carrier_id")
+
+    result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    carrier = result.scalar_one_or_none()
+    if carrier is None:
+        raise HTTPException(status_code=404, detail="Carrier not found")
+    if carrier.email_oauth is None:
+        raise HTTPException(status_code=400, detail="Carrier has no Gmail OAuth tokens — run /gmail/auth first")
+
+    try:
+        watch_resp = await _watch_carrier(carrier)
+    except Exception as e:
+        log.error("gmail_watch_error", carrier_id=carrier_id, error=str(e))
+        raise HTTPException(status_code=502, detail=f"Gmail watch failed: {e}")
+
+    return {"status": "ok", "carrier_id": carrier_id, "watch": watch_resp}
