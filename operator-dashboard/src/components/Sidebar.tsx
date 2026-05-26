@@ -29,17 +29,22 @@ interface SidebarProps {
   onToggle: () => void
   counts?: { inbox?: number; approvals?: number }
   carrierName?: string
+  isMobile?: boolean
+  mobileOpen?: boolean
+  onMobileClose?: () => void
 }
 
-export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName = '' }: SidebarProps) {
+export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName = '', isMobile = false, mobileOpen = false, onMobileClose }: SidebarProps) {
   const path = usePathname()
 
   return (
     <aside
       className={cn(
-        'fixed left-0 top-0 h-screen flex flex-col border-r border-border bg-surface z-[9996]',
+        'fixed left-0 top-0 h-[100dvh] flex flex-col border-r border-border bg-surface z-[9996]',
         'transition-all duration-250 ease-in-out',
-        collapsed ? 'w-[60px]' : 'w-[220px]'
+        isMobile
+          ? cn('w-[220px]', mobileOpen ? 'translate-x-0' : '-translate-x-full')
+          : (collapsed ? 'w-[60px]' : 'w-[220px]')
       )}
     >
       {/* Logo */}
@@ -66,6 +71,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
             <Link
               key={href}
               href={href}
+              onClick={isMobile ? onMobileClose : undefined}
               className={cn(
                 'flex items-center gap-3 px-2.5 py-2 rounded text-sm transition-all duration-150 group relative',
                 active
@@ -114,6 +120,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
           <Link
             key={href}
             href={href}
+            onClick={isMobile ? onMobileClose : undefined}
             className="flex items-center gap-3 px-2.5 py-2 rounded text-sm text-t-subtle hover:bg-raised hover:text-t-primary transition-all"
           >
             <Icon size={15} className="shrink-0" />

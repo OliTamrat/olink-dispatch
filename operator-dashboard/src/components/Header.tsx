@@ -1,6 +1,6 @@
 'use client'
 
-import { Search, Sun, Moon, Monitor, Bell, LogOut, CheckSquare, Mail, X } from 'lucide-react'
+import { Search, Sun, Moon, Monitor, Bell, LogOut, CheckSquare, Mail, X, Menu } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 
@@ -16,9 +16,11 @@ interface HeaderProps {
   sidebarWidth: number
   pendingApprovals?: number
   pendingInbox?: number
+  onMenuToggle?: () => void
+  isMobile?: boolean
 }
 
-export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbox = 0 }: HeaderProps) {
+export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbox = 0, onMenuToggle, isMobile = false }: HeaderProps) {
   const [theme,        setTheme]        = useState<Theme>('dark')
   const [user,         setUser]         = useState<string>('')
   const [showTheme,    setShowTheme]    = useState(false)
@@ -67,11 +69,26 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
       className="fixed top-0 right-0 h-12 bg-surface border-b border-border flex items-center justify-between px-4 z-[9997] transition-all duration-250"
       style={{ left: sidebarWidth }}
     >
-      {/* Search */}
-      <div className="flex items-center gap-2 bg-raised border border-border rounded px-3 py-1.5 w-64 cursor-pointer hover:border-subtle transition-colors">
-        <Search size={13} className="text-t-subtle" />
-        <span className="text-[13px] text-t-subtle">Search loads, drivers…</span>
-        <kbd className="ml-auto text-[10px] text-t-subtle border border-border rounded px-1 py-0.5 font-mono">⌘K</kbd>
+      {/* Left: hamburger (mobile) + search */}
+      <div className="flex items-center gap-2 min-w-0">
+        {isMobile && (
+          <button
+            onClick={onMenuToggle}
+            className="p-2 rounded hover:bg-raised transition-colors text-t-muted hover:text-t-primary shrink-0"
+          >
+            <Menu size={16} />
+          </button>
+        )}
+        <div className="hidden md:flex items-center gap-2 bg-raised border border-border rounded px-3 py-1.5 w-64 cursor-pointer hover:border-subtle transition-colors shrink-0">
+          <Search size={13} className="text-t-subtle" />
+          <span className="text-[13px] text-t-subtle">Search loads, drivers…</span>
+          <kbd className="ml-auto text-[10px] text-t-subtle border border-border rounded px-1 py-0.5 font-mono">⌘K</kbd>
+        </div>
+        {isMobile && (
+          <button className="p-2 rounded hover:bg-raised transition-colors text-t-muted hover:text-t-primary shrink-0">
+            <Search size={15} />
+          </button>
+        )}
       </div>
 
       {/* Right */}

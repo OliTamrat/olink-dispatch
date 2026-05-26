@@ -9,11 +9,20 @@ import { api } from '@/lib/api'
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const [collapsed,    setCollapsed]    = useState(false)
+  const [sidebarOpen,  setSidebarOpen]  = useState(false)
+  const [isMobile,     setIsMobile]     = useState(false)
   const [counts,       setCounts]       = useState({ inbox: 0, approvals: 0 })
   const [authed,       setAuthed]       = useState(false)
   const [carrierName,  setCarrierName]  = useState('')
 
-  const sidebarW = collapsed ? 60 : 220
+  useEffect(() => {
+    function checkMobile() { setIsMobile(window.innerWidth < 768) }
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
+
+  const sidebarW = isMobile ? 0 : (collapsed ? 60 : 220)
 
   useEffect(() => {
     if (!localStorage.getItem('olink_token')) {
@@ -43,13 +52,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen bg-bg font-sans">
       <Sidebar
         collapsed={collapsed}
-        onToggle={() => setCollapsed(c => !c)}
+        onToggle={() => isMobile ? setSidebarOpen(false) : setCollapsed(c => !c)}
         counts={counts}
         carrierName={carrierName}
+        isMobile={isMobile}
+        mobileOpen={sidebarOpen}
+        onMobileClose={() => setSidebarOpen(false)}
       />
+      {/* Mobile backdrop */}
+      {isMobile && sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-[9995]"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
       <Header
         sidebarWidth={sidebarW}
         pendingApprovals={counts.approvals}
+        onMenuToggle={() => setSidebarOpen(o => !o)}
+        isMobile={isMobile}
       />
       <main
         className="transition-all duration-250 pt-12"
