@@ -6,53 +6,72 @@
   color-scheme: dark;
 }
 
-* {
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  background: #000;
+}
+
 body {
+  margin: 0;
   background: #000000;
   color: #ffffff;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', Inter, system-ui, sans-serif;
+  /* SF Pro on Apple, Inter on everything else */
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+    var(--font-inter), 'Helvetica Neue', system-ui, sans-serif;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Prevent text size adjustment on rotation */
+  -webkit-text-size-adjust: 100%;
 }
 
+/* Stop iOS zoom on inputs */
 input[type='tel'],
 input[type='text'],
 input[type='number'],
 input[type='date'] {
-  font-size: 16px; /* prevent iOS zoom on focus */
+  font-size: 16px !important;
 }
 
 /* Safe area utilities */
-.pt-safe-top    { padding-top:    env(safe-area-inset-top); }
-.pb-safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
 
-/* GPS live dot pulse */
-@keyframes gps-pulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.35; }
+/* ──────────────────────────────────────────────
+   KEYFRAME ANIMATIONS
+   ────────────────────────────────────────────── */
+
+/* Uber-style expanding ring pulse */
+@keyframes ringPulse {
+  0%   { transform: scale(1);    opacity: 0.65; }
+  100% { transform: scale(1.28); opacity: 0;    }
 }
-.gps-pulse { animation: gps-pulse 1.8s ease-in-out infinite; }
 
-/* Spinner for loading states */
-@keyframes btn-spin {
+/* GPS live dot blink */
+@keyframes dotBlink {
+  0%, 100% { opacity: 1;    }
+  50%      { opacity: 0.2;  }
+}
+
+/* Spinner for loading buttons */
+@keyframes spin {
   to { transform: rotate(360deg); }
 }
-.btn-spin { animation: btn-spin 0.75s linear infinite; }
 
-/* Fade-up for cards appearing */
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
+/* Slide up for cards */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0);    }
 }
-.fade-up { animation: fade-up 0.28s ease-out both; }
 
-/* Press scale for interactive elements */
-@keyframes press {
-  0%   { transform: scale(1); }
-  50%  { transform: scale(0.96); }
-  100% { transform: scale(1); }
+/* Press feedback */
+@keyframes pressDown {
+  0%, 100% { transform: scale(1);    }
+  50%      { transform: scale(0.97); }
 }

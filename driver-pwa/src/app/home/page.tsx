@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Navigation, WifiOff, ChevronRight, Zap } from 'lucide-react'
+import { Navigation, WifiOff, ChevronRight, ChevronDown } from 'lucide-react'
 import { api, type LoadDetail } from '@/lib/api'
 import { t, type Lang, type strings } from '@/lib/i18n'
 import BottomNav from '@/components/BottomNav'
@@ -11,74 +11,66 @@ type LoadStatus = 'empty' | 'loaded' | 'at_pickup' | 'at_delivery'
 type GpsState   = 'requesting' | 'active' | 'denied' | 'unavailable' | 'off'
 type StrKey     = keyof typeof strings.en
 
-// Linear flow order — mirrors the Uber "tap to advance" pattern
 const STEPS: LoadStatus[] = ['empty', 'at_pickup', 'loaded', 'at_delivery']
 
-interface StatusCfg {
-  labelKey:    StrKey
-  heroTitle:   string
-  heroSubtitle:(load: LoadDetail | null) => string
-  gradientBg:  string   // radial gradient CSS for the hero card
-  accentColor: string   // used for step dot, action button, hero dot
-  actionEn:    string | null
-  actionEs:    string | null
-  nextStep:    LoadStatus | null
+// Colors matched to Uber's actual driver app palette
+const C = {
+  white:    '#FFFFFF',
+  amber:    '#F6A51B',   // pickup / heading
+  blue:     '#2FA7E5',   // en route
+  green:    '#1DB954',   // at delivery / complete  (Uber uses a slightly brighter green)
 }
 
-const STATUS_CFG: Record<LoadStatus, StatusCfg> = {
+interface Cfg {
+  labelKey:   StrKey
+  ringLabel:  string        // large text inside ring
+  ringDesc:   string        // small line inside ring
+  color:      string        // ring border + glow + accent
+  btnLabel:   string
+  btnLabelEs: string
+  nextStep:   LoadStatus | null
+}
+
+const CFG: Record<LoadStatus, Cfg> = {
   empty: {
-    labelKey:     'empty',
-    heroTitle:    'Available',
-    heroSubtitle: (load) =>
-      load ? `Load ${load.load_number} assigned — set status to begin` : 'Waiting for load assignment',
-    gradientBg:   'radial-gradient(ellipse at 15% 60%, rgba(255,255,255,0.05) 0%, transparent 65%)',
-    accentColor:  '#FFFFFF',
-    actionEn:     'Set: Heading to Pickup →',
-    actionEs:     'Estado: En camino al origen →',
-    nextStep:     'at_pickup',
+    labelKey:   'empty',
+    ringLabel:  'AVAILABLE',
+    ringDesc:   'Waiting for load',
+    color:      C.white,
+    btnLabel:   'Set: Heading to Pickup',
+    btnLabelEs: 'En camino al origen',
+    nextStep:   'at_pickup',
   },
   at_pickup: {
-    labelKey:     'atPickup',
-    heroTitle:    'Heading to Pickup',
-    heroSubtitle: (load) =>
-      load?.pickup_location
-        ? load.pickup_location.split(',').slice(0, 2).join(',').trim()
-        : 'Navigate to pickup location',
-    gradientBg:   'radial-gradient(ellipse at 15% 60%, rgba(245,166,35,0.24) 0%, transparent 65%)',
-    accentColor:  '#F5A623',
-    actionEn:     "I'm Loaded Up ✓",
-    actionEs:     'Carga lista ✓',
-    nextStep:     'loaded',
+    labelKey:   'atPickup',
+    ringLabel:  'AT PICKUP',
+    ringDesc:   'Head to pickup location',
+    color:      C.amber,
+    btnLabel:   "Loaded Up — Confirm",
+    btnLabelEs: "Carga confirmada",
+    nextStep:   'loaded',
   },
   loaded: {
-    labelKey:     'loaded',
-    heroTitle:    'En Route',
-    heroSubtitle: (load) =>
-      load?.delivery_location
-        ? load.delivery_location.split(',').slice(0, 2).join(',').trim()
-        : 'Navigate to delivery location',
-    gradientBg:   'radial-gradient(ellipse at 15% 60%, rgba(59,142,243,0.24) 0%, transparent 65%)',
-    accentColor:  '#3B8EF3',
-    actionEn:     'Arrived at Delivery ✓',
-    actionEs:     'Llegué al destino ✓',
-    nextStep:     'at_delivery',
+    labelKey:   'loaded',
+    ringLabel:  'EN ROUTE',
+    ringDesc:   'Driving to delivery',
+    color:      C.blue,
+    btnLabel:   'Arrived at Delivery',
+    btnLabelEs: 'Llegué al destino',
+    nextStep:   'at_delivery',
   },
   at_delivery: {
-    labelKey:     'atDelivery',
-    heroTitle:    'At Delivery',
-    heroSubtitle: (load) =>
-      load?.delivery_location
-        ? load.delivery_location.split(',').slice(0, 2).join(',').trim()
-        : 'Confirm delivery completion',
-    gradientBg:   'radial-gradient(ellipse at 15% 60%, rgba(6,193,103,0.24) 0%, transparent 65%)',
-    accentColor:  '#06C167',
-    actionEn:     'Delivery Complete ✓',
-    actionEs:     'Entrega completa ✓',
-    nextStep:     'empty',
+    labelKey:   'atDelivery',
+    ringLabel:  'DELIVERING',
+    ringDesc:   'Confirm delivery below',
+    color:      C.green,
+    btnLabel:   'Complete Delivery ✓',
+    btnLabelEs: 'Entrega completa ✓',
+    nextStep:   'empty',
   },
 }
 
-const GPS_INTERVAL_MS = 5 * 60 * 1000
+const GPS_INTERVAL = 5 * 60 * 1000
 
 export default function HomePage() {
   const router = useRouter()
@@ -88,23 +80,23 @@ export default function HomePage() {
   const [truck,    setTruck]    = useState<string | null>(null)
   const [status,   setStatus]   = useState<LoadStatus>('empty')
   const [gps,      setGps]      = useState<GpsState>('off')
-  const [pingTime, setPingTime] = useState<string | null>(null)
+  const [ping,     setPing]     = useState<string | null>(null)
   const [load,     setLoad]     = useState<LoadDetail | null>(null)
   const [acting,   setActing]   = useState(false)
+  const [showSteps,setShowSteps]= useState(false)
 
   const watchId    = useRef<number | null>(null)
-  const intervalId = useRef<ReturnType<typeof setInterval> | null>(null)
-  const latestPos  = useRef<GeolocationPosition | null>(null)
+  const timerId    = useRef<ReturnType<typeof setInterval> | null>(null)
+  const lastPos    = useRef<GeolocationPosition | null>(null)
 
   useEffect(() => {
-    const token = localStorage.getItem('driver_token')
-    if (!token) { router.replace('/login'); return }
+    if (!localStorage.getItem('driver_token')) { router.replace('/login'); return }
     try {
       const info = JSON.parse(localStorage.getItem('driver_info') ?? '{}')
-      const fullName: string = info.full_name ?? ''
-      setName(fullName)
+      const n: string = info.full_name ?? ''
+      setName(n)
       setLang((info.preferred_language ?? 'en') as Lang)
-      setInitials(fullName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || '?')
+      setInitials(n.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase() || '?')
     } catch { /**/ }
     api.getLoad().then(r => setLoad(r.load)).catch(() => {})
     api.me().then(p => { if (p.truck_unit) setTruck(p.truck_unit) }).catch(() => {})
@@ -118,7 +110,7 @@ export default function HomePage() {
         speed_mph: pos.coords.speed != null ? pos.coords.speed * 2.237 : undefined,
         load_status: status,
       })
-      setPingTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+      setPing(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
     } catch { /**/ }
   }, [status])
 
@@ -127,368 +119,476 @@ export default function HomePage() {
     setGps('requesting')
     if (watchId.current != null) navigator.geolocation.clearWatch(watchId.current)
     watchId.current = navigator.geolocation.watchPosition(
-      pos => { latestPos.current = pos; setGps('active') },
-      err => { setGps(err.code === 1 ? 'denied' : 'unavailable') },
+      pos => { lastPos.current = pos; setGps('active') },
+      err => setGps(err.code === 1 ? 'denied' : 'unavailable'),
       { enableHighAccuracy: true },
     )
   }
 
   useEffect(() => {
     startGps()
-    intervalId.current = setInterval(() => {
-      if (latestPos.current) sendPing(latestPos.current)
-    }, GPS_INTERVAL_MS)
+    timerId.current = setInterval(() => {
+      if (lastPos.current) sendPing(lastPos.current)
+    }, GPS_INTERVAL)
     return () => {
       if (watchId.current != null) navigator.geolocation.clearWatch(watchId.current)
-      if (intervalId.current) clearInterval(intervalId.current)
+      if (timerId.current) clearInterval(timerId.current)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sendPing])
 
   async function applyStatus(s: LoadStatus) {
     setStatus(s)
+    setShowSteps(false)
     await Promise.allSettled([
       api.updateStatus(s === 'empty' ? 'available' : 'on_load'),
       api.updateLoadStatus(s),
     ])
-    if (latestPos.current) {
+    if (lastPos.current) {
       try {
         await api.updateLocation({
-          lat: latestPos.current.coords.latitude,
-          lng: latestPos.current.coords.longitude,
+          lat: lastPos.current.coords.latitude,
+          lng: lastPos.current.coords.longitude,
           load_status: s,
         })
-        setPingTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+        setPing(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
       } catch { /**/ }
     }
     if (s === 'empty') api.getLoad().then(r => setLoad(r.load)).catch(() => {})
   }
 
   async function handleAction() {
-    const next = STATUS_CFG[status].nextStep
+    const next = CFG[status].nextStep
     if (!next) return
     setActing(true)
     await applyStatus(next)
     setActing(false)
   }
 
-  const cfg      = STATUS_CFG[status]
+  const cfg      = CFG[status]
   const stepIdx  = STEPS.indexOf(status)
-  // Only show action button when there's something to act on
-  const showAction = cfg.actionEn && (status !== 'empty' || load !== null)
-
-  // Action button text color: blue bg → white text, all others → black text
-  const actionTextColor = cfg.accentColor === '#3B8EF3' ? '#fff' : '#000'
-  const actionChevronColor = cfg.accentColor === '#3B8EF3' ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.35)'
+  const hasAction = cfg.btnLabel && (status !== 'empty' || load !== null)
+  // Text on the action button: dark for light-bg colors, white for blue
+  const btnTextColor = cfg.color === C.blue ? '#fff' : '#000'
+  const isActive = status !== 'empty'
 
   return (
-    <main className="min-h-screen flex flex-col" style={{ background: '#000', paddingBottom: 76 }}>
+    <div style={{ minHeight: '100dvh', background: '#000', display: 'flex', flexDirection: 'column', paddingBottom: 82 }}>
 
-      {/* ── Top bar ── */}
-      <div
-        className="flex items-center justify-between px-5"
-        style={{ paddingTop: 'max(env(safe-area-inset-top), 48px)', paddingBottom: 16 }}
-      >
-        {/* Avatar + name */}
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <div
-              className="w-10 h-10 rounded-full flex items-center justify-center text-[13px] font-bold text-white"
-              style={{ background: '#1C1C1E', border: '1.5px solid rgba(255,255,255,0.1)' }}
-            >
+      {/* ─────────────── TOP BAR ─────────────── */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: `max(env(safe-area-inset-top), 52px) 20px 14px`,
+      }}>
+        {/* Avatar */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ position: 'relative' }}>
+            <div style={{
+              width: 42, height: 42, borderRadius: '50%', background: '#1C1C1E',
+              border: '1.5px solid rgba(255,255,255,0.14)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 14, fontWeight: 700, color: '#fff', letterSpacing: '-0.02em',
+            }}>
               {initials}
             </div>
-            <div
-              className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2"
-              style={{ background: gps === 'active' ? '#06C167' : '#2C2C2E', borderColor: '#000' }}
-            />
+            {/* Online dot */}
+            <div style={{
+              position: 'absolute', bottom: 0, right: 0,
+              width: 12, height: 12, borderRadius: '50%',
+              background: gps === 'active' ? '#1DB954' : '#3A3A3C',
+              border: '2.5px solid #000',
+              animation: gps === 'active' ? 'dotBlink 2.5s ease-in-out infinite' : 'none',
+            }} />
           </div>
           <div>
-            <p className="text-[15px] font-bold leading-tight text-white">
-              {name ? `Hey, ${name.split(' ')[0]}` : 'Driver'}
-            </p>
-            <p className="text-[12px] leading-none mt-0.5" style={{ color: 'rgba(255,255,255,0.35)' }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#fff', letterSpacing: '-0.025em', lineHeight: 1.1 }}>
+              {name ? name.split(' ')[0] : 'Driver'}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'rgba(255,255,255,0.5)', marginTop: 2 }}>
               {truck ? `Truck #${truck}` : 'Olink Dispatch'}
-            </p>
+            </div>
           </div>
         </div>
 
-        {/* Controls */}
-        <div className="flex items-center gap-2">
-          {/* GPS pill */}
+        {/* Right controls */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {/* GPS status pill */}
           <button
-            onClick={(gps === 'denied' || gps === 'unavailable') ? startGps : undefined}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full"
+            onClick={gps === 'denied' || gps === 'unavailable' ? startGps : undefined}
             style={{
-              background: gps === 'active' ? 'rgba(6,193,103,0.1)' : 'rgba(255,255,255,0.05)',
-              border: `1px solid ${gps === 'active' ? 'rgba(6,193,103,0.2)' : 'rgba(255,255,255,0.08)'}`,
+              display: 'flex', alignItems: 'center', gap: 5,
+              padding: '6px 11px', borderRadius: 24,
+              background: gps === 'active' ? 'rgba(29,185,84,0.13)' : 'rgba(255,255,255,0.07)',
+              border: `1px solid ${gps === 'active' ? 'rgba(29,185,84,0.3)' : 'rgba(255,255,255,0.1)'}`,
+              cursor: gps === 'denied' || gps === 'unavailable' ? 'pointer' : 'default',
             }}
           >
-            {gps === 'active'
-              ? <span className="w-1.5 h-1.5 rounded-full gps-pulse" style={{ background: '#06C167' }} />
-              : gps === 'requesting'
-              ? <span className="w-1.5 h-1.5 rounded-full gps-pulse" style={{ background: '#F5A623' }} />
-              : <WifiOff size={10} style={{ color: 'rgba(255,255,255,0.3)' }} />
+            {gps === 'active' || gps === 'requesting'
+              ? <span style={{
+                  width: 6, height: 6, borderRadius: '50%',
+                  background: gps === 'active' ? '#1DB954' : C.amber,
+                  animation: 'dotBlink 1.6s ease-in-out infinite',
+                  flexShrink: 0,
+                }} />
+              : <WifiOff size={11} color="rgba(255,255,255,0.4)" />
             }
-            <span
-              className="text-[11px] font-semibold"
-              style={{
-                color: gps === 'active' ? '#06C167'
-                     : gps === 'requesting' ? '#F5A623'
-                     : 'rgba(255,255,255,0.3)',
-              }}
-            >
-              {gps === 'active' ? (pingTime ?? 'Live') : gps === 'requesting' ? 'Finding…' : 'GPS Off'}
+            <span style={{
+              fontSize: 11, fontWeight: 600,
+              color: gps === 'active' ? '#1DB954' : gps === 'requesting' ? C.amber : 'rgba(255,255,255,0.4)',
+              letterSpacing: '0.01em',
+            }}>
+              {gps === 'active' ? (ping ?? 'Live') : gps === 'requesting' ? 'Finding…' : 'GPS Off'}
             </span>
           </button>
 
           {/* Lang toggle */}
-          <div
-            className="flex rounded-full overflow-hidden"
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-          >
+          <div style={{
+            display: 'flex', borderRadius: 24, overflow: 'hidden',
+            background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.11)',
+          }}>
             {(['en', 'es'] as Lang[]).map(l => (
-              <button
-                key={l}
-                onClick={() => setLang(l)}
-                className="px-2.5 py-1.5 text-[11px] font-bold uppercase transition-all"
-                style={{
-                  background: lang === l ? 'rgba(255,255,255,0.15)' : 'transparent',
-                  color: lang === l ? '#fff' : 'rgba(255,255,255,0.3)',
-                }}
-              >
-                {l}
-              </button>
+              <button key={l} onClick={() => setLang(l)} style={{
+                padding: '6px 11px', fontSize: 11, fontWeight: 700,
+                textTransform: 'uppercase', letterSpacing: '0.06em',
+                background: lang === l ? 'rgba(255,255,255,0.18)' : 'transparent',
+                color: lang === l ? '#fff' : 'rgba(255,255,255,0.38)',
+                border: 'none', cursor: 'pointer',
+              }}>{l}</button>
             ))}
           </div>
         </div>
       </div>
 
-      {/* ── Hero status card ── */}
-      <div
-        className="mx-4 mb-4 rounded-3xl overflow-hidden"
-        style={{ background: '#111', border: '1px solid rgba(255,255,255,0.07)', minHeight: 148 }}
-      >
-        <div className="px-6 py-6" style={{ background: cfg.gradientBg }}>
-          <div className="flex items-center gap-2 mb-3">
-            <div
-              className="w-2 h-2 rounded-full"
-              style={{ background: cfg.accentColor, opacity: 0.75 }}
-            />
-            <span
-              className="text-[10px] font-black uppercase tracking-[0.15em]"
-              style={{ color: `${cfg.accentColor}88` }}
-            >
-              {t(lang, 'statusLabel')}
-            </span>
+      {/* ─────────────── STATUS RING (HERO) ─────────────── */}
+      <div style={{
+        display: 'flex', flexDirection: 'column', alignItems: 'center',
+        padding: '10px 0 28px',
+      }}>
+        <div style={{ position: 'relative', width: 210, height: 210 }}>
+          {/* Pulse ring 1 — only when active */}
+          {isActive && (
+            <div style={{
+              position: 'absolute', inset: -14, borderRadius: '50%',
+              border: `1.5px solid ${cfg.color}`,
+              animation: 'ringPulse 2.6s ease-out infinite',
+              pointerEvents: 'none',
+            }} />
+          )}
+          {/* Pulse ring 2 — staggered */}
+          {isActive && (
+            <div style={{
+              position: 'absolute', inset: -7, borderRadius: '50%',
+              border: `1px solid ${cfg.color}`,
+              animation: 'ringPulse 2.6s ease-out infinite 0.9s',
+              pointerEvents: 'none',
+            }} />
+          )}
+
+          {/* Main ring */}
+          <div style={{
+            width: 210, height: 210, borderRadius: '50%',
+            border: `2px solid ${cfg.color}`,
+            boxShadow: isActive
+              ? `0 0 0 1px ${cfg.color}15, 0 0 48px ${cfg.color}40, 0 0 100px ${cfg.color}18`
+              : `0 0 0 1px rgba(255,255,255,0.06)`,
+            background: isActive
+              ? `radial-gradient(circle at 50% 35%, ${cfg.color}10 0%, transparent 68%)`
+              : 'radial-gradient(circle at 50% 35%, rgba(255,255,255,0.025) 0%, transparent 65%)',
+            display: 'flex', flexDirection: 'column',
+            alignItems: 'center', justifyContent: 'center',
+            gap: 6, transition: 'all 0.5s ease',
+          }}>
+            {/* Icon */}
+            <RingIcon status={status} color={cfg.color} />
+
+            {/* Status label */}
+            <div style={{
+              fontSize: 20, fontWeight: 900,
+              letterSpacing: '-0.03em', lineHeight: 1,
+              color: cfg.color === C.white ? '#fff' : cfg.color,
+              textAlign: 'center', marginTop: 4,
+            }}>
+              {cfg.ringLabel}
+            </div>
+
+            {/* Sub-label */}
+            <div style={{
+              fontSize: 11, fontWeight: 500,
+              color: 'rgba(255,255,255,0.52)',
+              textAlign: 'center', letterSpacing: '-0.01em',
+            }}>
+              {cfg.ringDesc}
+            </div>
           </div>
-          <p className="text-[30px] font-black tracking-tight leading-none text-white mb-2">
-            {cfg.heroTitle}
-          </p>
-          <p className="text-[13px] leading-snug" style={{ color: 'rgba(255,255,255,0.42)' }}>
-            {cfg.heroSubtitle(load)}
-          </p>
         </div>
-      </div>
 
-      {/* ── Step indicator ── */}
-      <div className="mx-4 mb-4 flex gap-1.5">
-        {STEPS.map((s, i) => {
-          const sc     = STATUS_CFG[s]
-          const active = s === status
-          const done   = i < stepIdx
-          return (
-            <button
-              key={s}
-              onClick={() => applyStatus(s)}
-              className="flex-1 flex flex-col items-center gap-1.5 py-2.5 rounded-2xl transition-all active:scale-95"
-              style={{
-                background: active ? `${sc.accentColor}12` : 'rgba(255,255,255,0.03)',
-                border: `1px solid ${active ? `${sc.accentColor}30` : 'rgba(255,255,255,0.05)'}`,
-              }}
-            >
-              <div
-                className="w-5 h-5 rounded-full flex items-center justify-center"
-                style={{
-                  background: active ? sc.accentColor
-                    : done ? 'rgba(255,255,255,0.18)'
-                    :        'rgba(255,255,255,0.07)',
-                }}
-              >
-                {done
-                  ? (
-                    <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
-                      <path d="M1 3L3 5L7 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                  )
-                  : (
-                    <span
-                      className="text-[8px] font-black"
-                      style={{ color: active ? (sc.accentColor === '#FFFFFF' ? '#000' : '#000') : 'rgba(255,255,255,0.3)' }}
-                    >
-                      {i + 1}
-                    </span>
-                  )
-                }
-              </div>
-              <span
-                className="text-[9px] font-bold uppercase tracking-wide text-center leading-tight"
-                style={{ color: active ? sc.accentColor : 'rgba(255,255,255,0.2)' }}
-              >
-                {t(lang, sc.labelKey)}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-
-      {/* ── Primary action button ── */}
-      {showAction && (
-        <div className="mx-4 mb-4">
-          <button
-            onClick={handleAction}
-            disabled={acting}
-            className="w-full flex items-center justify-center gap-2 rounded-2xl transition-all active:scale-[0.98] disabled:opacity-40"
-            style={{
-              background: cfg.accentColor,
-              padding: '17px 24px',
-              minHeight: 58,
-            }}
-          >
-            {acting
-              ? (
-                <span
-                  className="w-5 h-5 rounded-full btn-spin"
-                  style={{ border: `2.5px solid ${actionTextColor}22`, borderTopColor: `${actionTextColor}88` }}
-                />
-              )
-              : (
-                <>
-                  <span
-                    className="text-[15px] font-black tracking-tight"
-                    style={{ color: actionTextColor }}
-                  >
-                    {lang === 'en' ? cfg.actionEn : (cfg.actionEs ?? cfg.actionEn)}
-                  </span>
-                  <ChevronRight size={16} strokeWidth={2.5} style={{ color: actionChevronColor }} />
-                </>
-              )
-            }
-          </button>
-        </div>
-      )}
-
-      {/* ── Active load card ── */}
-      <div className="mx-4">
+        {/* Route info under ring */}
         {load ? (
-          <div
-            className="rounded-2xl overflow-hidden fade-up"
-            style={{ background: '#111', border: '1px solid rgba(255,255,255,0.07)' }}
-          >
-            {/* Card header row */}
-            <div
-              className="flex items-center justify-between px-4 py-3"
-              style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
-            >
-              <div className="flex items-center gap-2">
-                <Zap size={12} style={{ color: '#3B8EF3' }} fill="#3B8EF3" />
-                <span
-                  className="text-[11px] font-black uppercase tracking-[0.1em]"
-                  style={{ color: 'rgba(255,255,255,0.28)' }}
-                >
-                  Active Load
-                </span>
-              </div>
-              <button
-                onClick={() => router.push('/load')}
-                className="flex items-center gap-0.5 active:opacity-50 transition-opacity"
-                style={{ color: '#3B8EF3' }}
-              >
-                <span className="text-[12px] font-bold">Details</span>
-                <ChevronRight size={12} strokeWidth={2.5} />
-              </button>
+          <div style={{ marginTop: 22, textAlign: 'center', padding: '0 28px' }}>
+            <div style={{
+              fontSize: 26, fontWeight: 900, letterSpacing: '-0.04em',
+              color: '#fff', lineHeight: 1,
+            }}>
+              {load.load_number ?? `#${load.id.slice(0, 8).toUpperCase()}`}
             </div>
-
-            {/* Load number + route */}
-            <div className="px-4 pt-3 pb-2">
-              <p className="text-[22px] font-black tracking-tight text-white mb-2">
-                {load.load_number ?? `#${load.id.slice(0, 8).toUpperCase()}`}
-              </p>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2 h-2 rounded-full shrink-0" style={{ background: '#F5A623' }} />
-                <span className="text-[12px] truncate flex-1" style={{ color: 'rgba(255,255,255,0.45)' }}>
-                  {load.pickup_location?.split(',')[0] ?? '—'}
+            {load.pickup_location && load.delivery_location && (
+              <div style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                gap: 8, marginTop: 8,
+              }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: C.amber, flexShrink: 0 }} />
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.72)', letterSpacing: '-0.01em' }}>
+                  {load.pickup_location.split(',')[0]}
                 </span>
-                <span className="text-[10px] shrink-0 px-1" style={{ color: 'rgba(255,255,255,0.15)' }}>→</span>
-                <span className="w-2 h-2 rounded-full shrink-0" style={{ background: '#06C167' }} />
-                <span className="text-[12px] truncate flex-1" style={{ color: 'rgba(255,255,255,0.45)' }}>
-                  {load.delivery_location?.split(',')[0] ?? '—'}
+                <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)' }}>→</span>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: C.green, flexShrink: 0 }} />
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'rgba(255,255,255,0.72)', letterSpacing: '-0.01em' }}>
+                  {load.delivery_location.split(',')[0]}
                 </span>
-              </div>
-            </div>
-
-            {/* Navigate row */}
-            {(load.pickup_location || load.delivery_location) && (
-              <div
-                className="flex"
-                style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
-              >
-                {load.pickup_location && (
-                  <a
-                    href={`https://maps.google.com/?q=${encodeURIComponent(load.pickup_location)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 flex items-center justify-center gap-2 py-3.5 active:bg-white/5 transition-colors"
-                  >
-                    <Navigation size={14} strokeWidth={2.5} style={{ color: '#F5A623' }} />
-                    <span className="text-[12px] font-bold" style={{ color: 'rgba(255,255,255,0.55)' }}>Pickup</span>
-                  </a>
-                )}
-                {load.pickup_location && load.delivery_location && (
-                  <div style={{ width: 1, background: 'rgba(255,255,255,0.06)' }} />
-                )}
-                {load.delivery_location && (
-                  <a
-                    href={`https://maps.google.com/?q=${encodeURIComponent(load.delivery_location)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 flex items-center justify-center gap-2 py-3.5 active:bg-white/5 transition-colors"
-                  >
-                    <Navigation size={14} strokeWidth={2.5} style={{ color: '#06C167' }} />
-                    <span className="text-[12px] font-bold" style={{ color: 'rgba(255,255,255,0.55)' }}>Delivery</span>
-                  </a>
-                )}
               </div>
             )}
           </div>
         ) : (
-          <div
-            className="rounded-2xl py-8 text-center"
-            style={{ background: '#111', border: '1px solid rgba(255,255,255,0.05)' }}
-          >
-            <div
-              className="w-11 h-11 rounded-2xl mx-auto mb-3 flex items-center justify-center"
-              style={{ background: 'rgba(255,255,255,0.04)' }}
-            >
-              <svg
-                width="20" height="16" viewBox="0 0 24 20" fill="none"
-                stroke="rgba(255,255,255,0.18)" strokeWidth="1.8"
-                strokeLinecap="round" strokeLinejoin="round"
-              >
-                <rect x="1" y="3" width="15" height="13" rx="1"/>
-                <path d="M16 8h4l3 3v5h-7"/>
-                <circle cx="5.5" cy="18.5" r="2"/>
-                <circle cx="18.5" cy="18.5" r="2"/>
-              </svg>
-            </div>
-            <p className="text-[14px] font-semibold" style={{ color: 'rgba(255,255,255,0.28)' }}>
-              {t(lang, 'noLoad')}
-            </p>
+          <div style={{ marginTop: 18, fontSize: 14, fontWeight: 500, color: 'rgba(255,255,255,0.38)' }}>
+            {t(lang, 'noLoad')}
           </div>
         )}
       </div>
 
+      {/* ─────────────── ACTION BUTTON ─────────────── */}
+      {hasAction && (
+        <div style={{ padding: '0 20px 14px' }}>
+          <button
+            onClick={handleAction}
+            disabled={acting}
+            style={{
+              width: '100%', borderRadius: 18,
+              background: cfg.color,
+              border: 'none', padding: '19px 28px',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+              cursor: 'pointer',
+              opacity: acting ? 0.55 : 1,
+              transition: 'opacity 0.15s, transform 0.1s',
+              WebkitTapHighlightColor: 'transparent',
+            }}
+          >
+            {acting ? (
+              <span style={{
+                width: 22, height: 22, borderRadius: '50%',
+                border: `2.5px solid ${btnTextColor}25`,
+                borderTopColor: btnTextColor,
+                animation: 'spin 0.7s linear infinite',
+                display: 'block',
+              }} />
+            ) : (
+              <>
+                <span style={{
+                  fontSize: 17, fontWeight: 900,
+                  letterSpacing: '-0.025em', color: btnTextColor,
+                }}>
+                  {lang === 'en' ? cfg.btnLabel : cfg.btnLabelEs}
+                </span>
+                <ChevronRight size={20} strokeWidth={2.8} color={btnTextColor} style={{ opacity: 0.55 }} />
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* ─────────────── STATUS STEPS (tap to expand) ─────────────── */}
+      <div style={{ padding: '0 20px 14px' }}>
+        <button
+          onClick={() => setShowSteps(v => !v)}
+          style={{
+            width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '12px 16px', borderRadius: 14,
+            background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.09)',
+            cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
+          }}
+        >
+          <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.65)', letterSpacing: '-0.01em' }}>
+            Change Status
+          </span>
+          <ChevronDown
+            size={15}
+            color="rgba(255,255,255,0.4)"
+            style={{ transform: showSteps ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
+          />
+        </button>
+
+        {showSteps && (
+          <div style={{
+            marginTop: 8, borderRadius: 14, overflow: 'hidden',
+            border: '1px solid rgba(255,255,255,0.08)',
+            animation: 'slideUp 0.2s ease-out',
+          }}>
+            {STEPS.map((s, i) => {
+              const sc     = CFG[s]
+              const active = s === status
+              const done   = i < stepIdx
+              return (
+                <button
+                  key={s}
+                  onClick={() => applyStatus(s)}
+                  style={{
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 14,
+                    padding: '15px 18px',
+                    background: active ? `${sc.color}14` : i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.015)',
+                    borderBottom: i < STEPS.length - 1 ? '1px solid rgba(255,255,255,0.06)' : 'none',
+                    cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
+                    transition: 'background 0.15s',
+                  }}
+                >
+                  {/* Step indicator */}
+                  <div style={{
+                    width: 30, height: 30, borderRadius: '50%', flexShrink: 0,
+                    background: active ? sc.color : done ? `${sc.color}25` : 'rgba(255,255,255,0.07)',
+                    border: `2px solid ${active ? sc.color : done ? `${sc.color}60` : 'rgba(255,255,255,0.12)'}`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    {done ? (
+                      <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
+                        <path d="M1.5 4.5L4 7L9.5 1.5" stroke={sc.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    ) : (
+                      <span style={{
+                        fontSize: 10, fontWeight: 800,
+                        color: active ? (sc.color === C.white ? '#000' : '#000') : 'rgba(255,255,255,0.38)',
+                      }}>{i + 1}</span>
+                    )}
+                  </div>
+                  <div style={{ flex: 1, textAlign: 'left' }}>
+                    <div style={{
+                      fontSize: 15, fontWeight: active ? 800 : 600,
+                      letterSpacing: '-0.02em',
+                      color: active ? '#fff' : 'rgba(255,255,255,0.72)',
+                    }}>
+                      {sc.ringLabel}
+                    </div>
+                    <div style={{
+                      fontSize: 12, fontWeight: 500, marginTop: 2,
+                      color: active ? `${sc.color}` : 'rgba(255,255,255,0.4)',
+                    }}>
+                      {sc.ringDesc}
+                    </div>
+                  </div>
+                  {active && (
+                    <div style={{
+                      width: 8, height: 8, borderRadius: '50%',
+                      background: sc.color, flexShrink: 0,
+                      boxShadow: `0 0 8px ${sc.color}`,
+                    }} />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* ─────────────── NAVIGATE ROW ─────────────── */}
+      {load && (load.pickup_location || load.delivery_location) && (
+        <div style={{ padding: '0 20px 10px', display: 'flex', gap: 10 }}>
+          {load.pickup_location && (
+            <a
+              href={`https://maps.google.com/?q=${encodeURIComponent(load.pickup_location)}`}
+              target="_blank" rel="noreferrer"
+              style={{
+                flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                padding: '14px 16px', borderRadius: 14, textDecoration: 'none',
+                background: 'rgba(246,165,27,0.1)', border: `1px solid rgba(246,165,27,0.22)`,
+              }}
+            >
+              <Navigation size={15} strokeWidth={2.5} color={C.amber} />
+              <span style={{ fontSize: 13, fontWeight: 700, color: C.amber, letterSpacing: '-0.01em' }}>
+                Pickup
+              </span>
+            </a>
+          )}
+          {load.delivery_location && (
+            <a
+              href={`https://maps.google.com/?q=${encodeURIComponent(load.delivery_location)}`}
+              target="_blank" rel="noreferrer"
+              style={{
+                flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                padding: '14px 16px', borderRadius: 14, textDecoration: 'none',
+                background: 'rgba(29,185,84,0.1)', border: `1px solid rgba(29,185,84,0.22)`,
+              }}
+            >
+              <Navigation size={15} strokeWidth={2.5} color={C.green} />
+              <span style={{ fontSize: 13, fontWeight: 700, color: C.green, letterSpacing: '-0.01em' }}>
+                Delivery
+              </span>
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* ─────────────── LOAD DETAILS ROW ─────────────── */}
+      {load && (
+        <button
+          onClick={() => router.push('/load')}
+          style={{
+            margin: '0 20px 6px', padding: '14px 18px', borderRadius: 14,
+            background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            cursor: 'pointer', WebkitTapHighlightColor: 'transparent',
+            animation: 'slideUp 0.25s ease-out',
+          }}
+        >
+          <div style={{ textAlign: 'left' }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,0.45)', letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 4 }}>
+              Active Load
+            </div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#fff', letterSpacing: '-0.025em' }}>
+              {load.load_number ?? load.id.slice(0, 8).toUpperCase()}
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.45)' }}>Details</span>
+            <ChevronRight size={15} color="rgba(255,255,255,0.35)" strokeWidth={2.5} />
+          </div>
+        </button>
+      )}
+
       <BottomNav lang={lang} />
-    </main>
+    </div>
+  )
+}
+
+/* ── Ring icon — changes per status ── */
+function RingIcon({ status, color }: { status: LoadStatus; color: string }) {
+  const s = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' }
+
+  if (status === 'empty') return (
+    <svg width="38" height="30" viewBox="0 0 38 30" {...s}>
+      <rect x="1" y="4" width="22" height="18" rx="2" stroke={color} strokeWidth={s.strokeWidth} fill="none"/>
+      <path d="M23 11h6.5L33 17v7h-10V11z" stroke={color} strokeWidth={s.strokeWidth} fill="none" strokeLinejoin="round"/>
+      <circle cx="8.5" cy="27" r="3" stroke={color} strokeWidth={s.strokeWidth} fill="none"/>
+      <circle cx="27.5" cy="27" r="3" stroke={color} strokeWidth={s.strokeWidth} fill="none"/>
+      <path d="M11.5 27h13" stroke={color} strokeWidth={s.strokeWidth}/>
+    </svg>
+  )
+
+  if (status === 'at_pickup') return (
+    <svg width="30" height="36" viewBox="0 0 30 36" fill="none">
+      <circle cx="15" cy="13" r="11" stroke={color} strokeWidth="2"/>
+      <circle cx="15" cy="13" r="4" fill={color}/>
+      <path d="M8 22C6 25 5 28 15 34C25 28 24 25 22 22" stroke={color} strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+  )
+
+  if (status === 'loaded') return (
+    <svg width="38" height="22" viewBox="0 0 38 22" fill="none">
+      <path d="M2 11h34M24 3l12 8-12 8" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  )
+
+  // at_delivery
+  return (
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+      <circle cx="17" cy="17" r="14" stroke={color} strokeWidth="2"/>
+      <path d="M10 17l5 5 9-9" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
   )
 }
