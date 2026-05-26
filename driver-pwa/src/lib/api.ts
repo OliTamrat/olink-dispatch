@@ -57,6 +57,14 @@ export const api = {
     }),
 
   getLoad: () => req<{ load: LoadDetail | null }>('/driver/load'),
+
+  updateLoadStatus: (driver_status: string) =>
+    req<{ ok: boolean; updated: boolean; load_status?: string }>('/driver/load/status', {
+      method: 'POST',
+      body: JSON.stringify({ driver_status }),
+    }),
+
+  getSettlements: () => req<Settlement[]>('/driver/settlements'),
 }
 
 export interface DriverProfile {
@@ -65,6 +73,10 @@ export interface DriverProfile {
   phone: string
   status: string
   preferred_language: string
+  truck_unit: string | null
+  cdl_number: string | null
+  cdl_state: string | null
+  cdl_expiry: string | null
 }
 
 export interface LocationPayload {
@@ -88,4 +100,17 @@ export interface LoadDetail {
   weight_lbs: number | null
   status: string
   driver_instructions: string | null
+}
+
+export interface Settlement {
+  id: string
+  period_start: string | null
+  period_end: string | null
+  gross_pay: number
+  net_pay: number
+  status: string
+  truck_unit: string | null
+  loads: Array<{ route?: string; pickDate?: string; delDate?: string; amount?: number }>
+  deductions: Array<{ label?: string; amount?: number }>
+  notes: string | null
 }

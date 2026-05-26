@@ -5,19 +5,20 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        bg:        '#09090b',
-        surface:   '#18181b',
-        card:      '#1c1c1f',
-        border:    '#27272a',
-        // Status colors
-        empty:     '#52525b',
-        loaded:    '#3B82F6',
-        pickup:    '#F59E0B',
-        delivery:  '#10B981',
+        bg:      '#F0EBE3',   // warm cream page background
+        surface: '#FFFFFF',   // white card surface
+        card:    '#FFFFFF',
+        border:  '#E4DDD5',   // warm divider
+        accent:  '#F97316',   // orange primary
+        // Status
+        empty:    '#71717A',
+        loaded:   '#2563EB',
+        pickup:   '#F97316',
+        delivery: '#16A34A',
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['GeistMono', 'ui-monospace', 'monospace'],
+        sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'system-ui', 'sans-serif'],
+        mono: ['ui-monospace', 'monospace'],
       },
     },
   },
