@@ -17,7 +17,9 @@ Decoded data:
 """
 
 import base64
+import html
 import json
+import re
 import uuid
 from typing import Any
 
@@ -161,6 +163,10 @@ async def _run_pipeline(
 
     subject = msg.subject or ""
     body = msg.body_text or ""
+    # Fallback: strip HTML tags when plain-text body is missing (e.g. forwarded emails)
+    if not body and msg.body_html:
+        body = re.sub(r"<[^>]+>", " ", html.unescape(msg.body_html))
+        body = re.sub(r"\s+", " ", body).strip()
     carrier_id = str(carrier.id)
 
     # Step 1 — Classify

@@ -62,6 +62,36 @@ class GmailProvider(EmailProvider):
         )
         return result["id"]
 
+    def list_history(self, start_history_id: str) -> list[dict[str, Any]]:
+        """Return thread IDs that had new messages added since start_history_id.
+
+        Uses the Gmail History API instead of listing all recent threads, so we
+        only process the exact threads that triggered the Pub/Sub notification.
+        Returns [] on any error so the caller can fall back to list_recent_threads.
+        """
+        try:
+            resp = (
+                self._service.users()
+                .history()
+                .list(
+                    userId="me",
+                    startHistoryId=start_history_id,
+                    historyTypes=["messageAdded"],
+                    labelId="INBOX",
+                )
+                .execute()
+            )
+            thread_ids: set[str] = set()
+            for record in resp.get("history", []):
+                for added in record.get("messagesAdded", []):
+                    tid = added.get("message", {}).get("threadId")
+                    if tid:
+                        thread_ids.add(tid)
+            return [{"id": tid} for tid in thread_ids]
+        except Exception as exc:
+            log.warning("gmail_history_api_error", error=str(exc))
+            return []
+
     def setup_push(self, push_endpoint: str) -> dict[str, Any]:
         """Gmail uses Pub/Sub, not a direct HTTP endpoint.
 
@@ -105,28 +135,33 @@ class GmailProvider(EmailProvider):
 
     @staticmethod
     def _extract_body(payload: dict[str, Any]) -> tuple[str, str]:
+        """Extract plain-text and HTML body from a Gmail message payload.
+
+        Gmail wraps forwarded emails in nested multipart containers, e.g.:
+          multipart/mixed
+            └─ multipart/alternative   (no "data" here — must recurse)
+                 ├─ text/plain
+                 └─ text/html
+        We recurse into any multipart/* part to find the actual body parts.
+        """
         body_text = ""
         body_html = ""
 
         def _decode(data: str) -> str:
             return base64.urlsafe_b64decode(data + "==").decode("utf-8", errors="replace")
 
-        parts = payload.get("parts", [])
-        if not parts:
-            mime = payload.get("mimeType", "")
-            data = payload.get("body", {}).get("data", "")
-            if mime == "text/plain":
-                body_text = _decode(data)
-            elif mime == "text/html":
-                body_html = _decode(data)
-            return body_text, body_html
-
-        for part in parts:
+        def _walk(part: dict[str, Any]) -> None:
+            nonlocal body_text, body_html
             mime = part.get("mimeType", "")
             data = part.get("body", {}).get("data", "")
-            if mime == "text/plain" and data:
-                body_text = _decode(data)
-            elif mime == "text/html" and data:
-                body_html = _decode(data)
 
+            if mime == "text/plain" and data and not body_text:
+                body_text = _decode(data)
+            elif mime == "text/html" and data and not body_html:
+                body_html = _decode(data)
+            elif mime.startswith("multipart/"):
+                for sub in part.get("parts", []):
+                    _walk(sub)
+
+        _walk(payload)
         return body_text, body_html
