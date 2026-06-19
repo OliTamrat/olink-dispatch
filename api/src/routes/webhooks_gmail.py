@@ -23,6 +23,8 @@ import re
 import uuid
 from typing import Any
 
+from sqlalchemy import text
+
 import httpx
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -114,10 +116,18 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
             log.error("email_provider_fetch_error", error=str(e), carrier_id=str(carrier.id))
             raise HTTPException(status_code=500, detail="Email provider error")
 
-    # Persist the new history_id — commit immediately so it's not lost if a thread fails
-    if carrier.email_oauth is not None:
-        carrier.email_oauth = {**oauth_data, "last_history_id": history_id}
+    # Persist the new history_id via raw SQL to avoid asyncpg JSONB type-inference
+    # issues with statement_cache_size=0 on Supabase pgBouncer.
+    try:
+        new_oauth = {**oauth_data, "last_history_id": history_id}
+        await db.execute(
+            text("UPDATE carriers SET email_oauth = :oauth::jsonb WHERE id = :id"),
+            {"oauth": json.dumps(new_oauth), "id": str(carrier.id)},
+        )
         await db.commit()
+    except Exception as e:
+        log.error("history_id_update_failed", error=str(e))
+        await db.rollback()
 
     processed = 0
     for meta in thread_metas:
