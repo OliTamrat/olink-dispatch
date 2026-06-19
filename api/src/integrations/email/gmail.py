@@ -152,6 +152,8 @@ class GmailProvider(EmailProvider):
 
         def _walk(part: dict[str, Any]) -> None:
             nonlocal body_text, body_html
+            if not isinstance(part, dict):
+                return
             mime = part.get("mimeType", "")
             data = part.get("body", {}).get("data", "")
 

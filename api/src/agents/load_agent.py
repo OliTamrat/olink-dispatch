@@ -172,7 +172,11 @@ async def _extract_load_details(body: str) -> dict[str, Any]:
         ),
     )
     try:
-        return json.loads(response.text)  # type: ignore[arg-type]
+        result = json.loads(response.text)  # type: ignore[arg-type]
+        # Gemini occasionally wraps the object in an array — unwrap it
+        if isinstance(result, list):
+            result = result[0] if result and isinstance(result[0], dict) else {}
+        return result if isinstance(result, dict) else {}
     except (json.JSONDecodeError, AttributeError):
         logger.warning("load_extract_parse_error", raw=str(response.text)[:200])
         return {}
