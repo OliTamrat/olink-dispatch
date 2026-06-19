@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bell, WifiOff, Navigation, ChevronRight, ChevronDown } from 'lucide-react'
+import { Bell, WifiOff, Navigation, ChevronRight, ChevronDown, X, AlertCircle } from 'lucide-react'
 import { api, type LoadDetail } from '@/lib/api'
 import { t, type Lang, type strings } from '@/lib/i18n'
 import BottomNav from '@/components/BottomNav'
@@ -77,6 +77,9 @@ export default function HomePage() {
   const [load,      setLoad]      = useState<LoadDetail | null>(null)
   const [acting,    setActing]    = useState(false)
   const [showSteps, setShowSteps] = useState(false)
+  const [speed,     setSpeed]     = useState<number | null>(null)
+  const [avatar,    setAvatar]    = useState<string | null>(null)
+  const [showNotifs, setShowNotifs] = useState(false)
 
   const watchId  = useRef<number | null>(null)
   const timerId  = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -89,8 +92,12 @@ export default function HomePage() {
       const n: string = info.full_name ?? ''
       setName(n)
       setLang((info.preferred_language ?? 'en') as Lang)
-      setInitials(n.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase() || '?')
+      // Filter out words starting with non-letters (e.g. parentheses) before taking initials
+      const safe = n.split(' ').filter((w: string) => /^[A-Za-z]/.test(w))
+      setInitials(safe.map((w: string) => w[0]).join('').slice(0, 2).toUpperCase() || '?')
     } catch { /**/ }
+    const savedAvatar = localStorage.getItem('driver_avatar')
+    if (savedAvatar) setAvatar(savedAvatar)
     api.getLoad().then(r => setLoad(r.load)).catch(() => {})
     api.me().then(p => { if (p.truck_unit) setTruck(p.truck_unit) }).catch(() => {})
   }, [router])
@@ -112,7 +119,13 @@ export default function HomePage() {
     setGps('requesting')
     if (watchId.current != null) navigator.geolocation.clearWatch(watchId.current)
     watchId.current = navigator.geolocation.watchPosition(
-      pos => { lastPos.current = pos; setGps('active') },
+      pos => {
+        lastPos.current = pos
+        setGps('active')
+        if (pos.coords.speed != null && pos.coords.speed >= 0) {
+          setSpeed(Math.round(pos.coords.speed * 2.237))
+        }
+      },
       err => setGps(err.code === 1 ? 'denied' : 'unavailable'),
       { enableHighAccuracy: true },
     )
@@ -181,10 +194,13 @@ export default function HomePage() {
         {/* Avatar + name */}
         <div className="flex items-center gap-3">
           <div
-            className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
-            style={{ background: '#F97316' }}
+            className="w-11 h-11 rounded-full overflow-hidden flex items-center justify-center text-sm font-bold text-white shrink-0"
+            style={{ background: avatar ? 'transparent' : '#F97316' }}
           >
-            {initials}
+            {avatar
+              ? <img src={avatar} alt="" className="w-full h-full object-cover" />
+              : initials
+            }
           </div>
           <div>
             <div className="text-[17px] font-bold text-zinc-900 leading-tight">
@@ -202,6 +218,12 @@ export default function HomePage() {
                 {gps === 'active' ? (ping ? `Updated ${ping}` : 'GPS Active') :
                  gps === 'requesting' ? 'Getting location…' : 'GPS Off'}
               </span>
+              {gps === 'active' && speed != null && speed > 0 && (
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full"
+                  style={{ background: '#E4DDD5', color: '#52525B', lineHeight: 1 }}>
+                  {speed} mph
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -224,15 +246,20 @@ export default function HomePage() {
               </button>
             ))}
           </div>
-          <div
-            className="w-9 h-9 rounded-full flex items-center justify-center"
+          <button
+            onClick={() => setShowNotifs(v => !v)}
+            className="relative w-9 h-9 rounded-full flex items-center justify-center active:opacity-70 transition-opacity"
             style={{ background: '#FFFFFF', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}
           >
             {gps === 'denied' || gps === 'unavailable'
               ? <WifiOff size={16} color="#EF4444" />
               : <Bell size={16} color="#18181B" />
             }
-          </div>
+            {/* Badge dot */}
+            {load && (
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ background: '#F97316' }} />
+            )}
+          </button>
         </div>
       </div>
 
@@ -254,6 +281,58 @@ export default function HomePage() {
         </div>
       )}
 
+      {/* ── Today stats strip ───────────────────────────────────────────── */}
+      <div className="px-5 mb-4">
+        <div className="flex gap-2.5">
+          {/* Status */}
+          <div className="flex-1 rounded-2xl p-4 overflow-hidden relative"
+            style={{ background: cfg.badgeBg, border: `1.5px solid ${cfg.badgeColor}22`, boxShadow: '0 2px 12px rgba(0,0,0,0.07)' }}>
+            <div className="absolute top-0 left-0 right-0 h-0.5 rounded-full" style={{ background: cfg.badgeColor }} />
+            <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: cfg.badgeColor + 'AA' }}>Status</p>
+            <div className="flex items-center gap-2">
+              <div className="w-2.5 h-2.5 rounded-full shrink-0"
+                style={{ background: cfg.badgeColor, animation: status !== 'empty' ? 'dotBlink 2s ease-in-out infinite' : 'none' }} />
+              <p className="text-[14px] font-black truncate" style={{ color: cfg.badgeColor }}>{cfg.ringLabel}</p>
+            </div>
+          </div>
+          {/* Load step progress */}
+          <div className="flex-1 rounded-2xl p-4 overflow-hidden relative"
+            style={{ background: '#FFFFFF', border: '1.5px solid #EDE8E2', boxShadow: '0 2px 12px rgba(0,0,0,0.07)' }}>
+            <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: '#A1A1AA' }}>Progress</p>
+            <div className="flex items-center gap-1 mb-1">
+              {STEPS.map((_, i) => (
+                <div key={i} className="flex-1 rounded-full" style={{
+                  height: 6,
+                  background: i < stepIdx ? cfg.badgeColor : i === stepIdx ? cfg.badgeColor : '#E4DDD5',
+                  opacity: i === stepIdx ? 1 : i < stepIdx ? 0.5 : 0.25,
+                }} />
+              ))}
+            </div>
+            <p className="text-[11px] font-bold" style={{ color: '#71717A' }}>Step {stepIdx + 1} of {STEPS.length}</p>
+          </div>
+          {/* GPS */}
+          <div className="flex-1 rounded-2xl p-4 overflow-hidden relative"
+            style={{
+              background: gps === 'active' ? '#F0FDF4' : '#F9F9F9',
+              border: `1.5px solid ${gps === 'active' ? '#16A34A22' : '#EDE8E2'}`,
+              boxShadow: '0 2px 12px rgba(0,0,0,0.07)',
+            }}>
+            {gps === 'active' && <div className="absolute top-0 left-0 right-0 h-0.5" style={{ background: '#16A34A' }} />}
+            <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: gps === 'active' ? '#16A34A99' : '#A1A1AA' }}>GPS</p>
+            <p className="text-[14px] font-black"
+              style={{ color: gps === 'active' ? '#16A34A' : gps === 'denied' ? '#EF4444' : '#A1A1AA' }}>
+              {speed != null && speed > 0 ? `${speed}mph` : gps === 'active' ? 'Live' : gps === 'requesting' ? '…' : 'Off'}
+            </p>
+            {gps === 'active' && (
+              <div className="flex items-center gap-1 mt-1">
+                <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#16A34A', animation: 'dotBlink 1.5s ease-in-out infinite' }} />
+                <p className="text-[10px] font-semibold" style={{ color: '#16A34A' }}>Tracking</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* ── Current Load Card ────────────────────────────────────────────── */}
       {load ? (
         <div className="px-5 mb-4" style={{ animation: 'slideUp 0.25s ease-out' }}>
@@ -262,6 +341,8 @@ export default function HomePage() {
             className="rounded-3xl overflow-hidden"
             style={{ background: '#FFFFFF', boxShadow: '0 4px 24px rgba(0,0,0,0.09)' }}
           >
+            {/* Status accent strip */}
+            <div style={{ height: 3, background: `linear-gradient(90deg, ${cfg.badgeColor} 0%, transparent 100%)` }} />
             {/* Load # + badge */}
             <div className="flex items-center justify-between px-5 pt-5 pb-3">
               <div>
@@ -501,6 +582,65 @@ export default function HomePage() {
       </div>
 
       <BottomNav lang={lang} />
+
+      {/* ── Notification panel ──────────────────────────────────────────── */}
+      {showNotifs && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 z-40"
+            style={{ background: 'rgba(0,0,0,0.3)' }}
+            onClick={() => setShowNotifs(false)}
+          />
+          {/* Panel */}
+          <div
+            className="fixed top-0 left-0 right-0 z-50 rounded-b-3xl overflow-hidden"
+            style={{
+              background: '#FFFFFF',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.18)',
+              paddingTop: 'max(env(safe-area-inset-top), 52px)',
+              animation: 'slideDown 0.22s ease-out',
+            }}
+          >
+            <div className="flex items-center justify-between px-5 pb-4">
+              <p className="text-[18px] font-black text-zinc-900 tracking-tight">Notifications</p>
+              <button
+                onClick={() => setShowNotifs(false)}
+                className="w-8 h-8 rounded-full flex items-center justify-center active:opacity-70"
+                style={{ background: '#F4F4F5' }}
+              >
+                <X size={15} color="#71717A" />
+              </button>
+            </div>
+
+            <div className="px-5 pb-6 space-y-2">
+              {load ? (
+                <div className="flex items-start gap-3 px-4 py-3.5 rounded-2xl" style={{ background: '#FFF7ED', border: '1px solid rgba(249,115,22,0.2)' }}>
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5" style={{ background: 'rgba(249,115,22,0.15)' }}>
+                    <AlertCircle size={16} color="#F97316" />
+                  </div>
+                  <div>
+                    <p className="text-[14px] font-bold text-zinc-900">Load assigned</p>
+                    <p className="text-[13px] mt-0.5" style={{ color: '#71717A' }}>
+                      Load #{load.load_number ?? load.id.slice(0, 8).toUpperCase()} is ready for pickup
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center py-8 text-center">
+                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3" style={{ background: '#F9F5F2' }}>
+                    <Bell size={22} color="#C4BEB8" />
+                  </div>
+                  <p className="text-[15px] font-bold text-zinc-500">No new notifications</p>
+                  <p className="text-[13px] mt-1" style={{ color: '#A1A1AA' }}>You're all caught up</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
+      <style>{`@keyframes slideDown { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:translateY(0); } }`}</style>
     </div>
   )
 }

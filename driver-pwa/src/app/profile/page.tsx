@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import {
   Phone, Truck, CreditCard, Globe, LogOut,
   Shield, Headphones, MessageSquare, Building2,
-  ChevronRight, BadgeCheck
+  ChevronRight, BadgeCheck, Camera
 } from 'lucide-react'
 import { api, type DriverProfile } from '@/lib/api'
 import { t, type Lang } from '@/lib/i18n'
@@ -41,11 +41,21 @@ function RowDivider() {
   return <div className="h-px mx-5" style={{ background: '#F4F0EC' }} />
 }
 
+function safeInitials(name: string): string {
+  return name.split(' ')
+    .filter(w => /^[A-Za-z]/.test(w))
+    .map(w => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase() || '?'
+}
+
 export default function ProfilePage() {
   const router = useRouter()
   const [lang, setLang]       = useState<Lang>('en')
   const [profile, setProfile] = useState<DriverProfile | null>(null)
   const [loading, setLoading] = useState(true)
+  const [avatar, setAvatar]   = useState<string | null>(null)
 
   useEffect(() => {
     const token = localStorage.getItem('driver_token')
@@ -54,11 +64,25 @@ export default function ProfilePage() {
       const info = JSON.parse(localStorage.getItem('driver_info') ?? '{}')
       setLang((info.preferred_language ?? 'en') as Lang)
     } catch { /**/ }
+    const saved = localStorage.getItem('driver_avatar')
+    if (saved) setAvatar(saved)
     api.me()
       .then(p => { setProfile(p); setLang(p.preferred_language as Lang) })
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [router])
+
+  function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const dataUrl = reader.result as string
+      localStorage.setItem('driver_avatar', dataUrl)
+      setAvatar(dataUrl)
+    }
+    reader.readAsDataURL(file)
+  }
 
   function handleLogout() {
     localStorage.removeItem('driver_token')
@@ -66,9 +90,7 @@ export default function ProfilePage() {
     router.replace('/login')
   }
 
-  const initials = profile?.full_name
-    ? profile.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-    : '?'
+  const initials = profile?.full_name ? safeInitials(profile.full_name) : '?'
 
   const duty = DUTY_BADGE[profile?.status ?? 'available'] ?? DUTY_BADGE.available
 
@@ -104,15 +126,36 @@ export default function ProfilePage() {
           style={{ background: '#FFFFFF', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}
         >
           <div className="relative shrink-0">
-            <div
-              className="w-[72px] h-[72px] rounded-2xl flex items-center justify-center text-[24px] font-black text-white"
-              style={{ background: '#F97316' }}
+            {/* Tap avatar or camera badge to change photo */}
+            <label htmlFor="avatar-upload" className="cursor-pointer block active:opacity-75 transition-opacity">
+              <div
+                className="w-[72px] h-[72px] rounded-2xl overflow-hidden flex items-center justify-center text-[24px] font-black text-white"
+                style={{ background: avatar ? 'transparent' : '#F97316' }}
+              >
+                {avatar
+                  ? <img src={avatar} alt="Profile" className="w-full h-full object-cover" />
+                  : (loading ? '…' : initials)
+                }
+              </div>
+            </label>
+            <input
+              id="avatar-upload"
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={handleAvatarChange}
+            />
+            {/* Camera badge — tap to change photo */}
+            <label htmlFor="avatar-upload"
+              className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full border-2 flex items-center justify-center cursor-pointer active:opacity-70 transition-opacity"
+              style={{ borderColor: '#F0EBE3', background: '#18181B' }}
             >
-              {loading ? '…' : initials}
-            </div>
+              <Camera size={11} color="#fff" />
+            </label>
+            {/* Status dot */}
             <div
-              className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 flex items-center justify-center"
-              style={{ borderColor: '#F0EBE3', background: duty.dot }}
+              className="absolute -top-1 -right-1 w-4 h-4 rounded-full border-2"
+              style={{ borderColor: '#FFFFFF', background: duty.dot }}
             />
           </div>
           <div className="flex-1 min-w-0">
@@ -120,13 +163,26 @@ export default function ProfilePage() {
               {loading ? '—' : (profile?.full_name ?? '—')}
             </p>
             <p className="text-[13px] mt-0.5" style={{ color: '#71717A' }}>{profile?.phone ?? '—'}</p>
-            <span
-              className="inline-flex items-center gap-1.5 mt-2 text-[11px] font-bold px-2.5 py-1 rounded-full"
-              style={{ background: duty.bg, color: duty.color, border: `1px solid ${duty.border}` }}
-            >
-              <span className="w-1.5 h-1.5 rounded-full" style={{ background: duty.dot }} />
-              {duty.label}
-            </span>
+            <div className="flex items-center flex-wrap gap-1.5 mt-2">
+              <span
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full"
+                style={{ background: duty.bg, color: duty.color, border: `1px solid ${duty.border}` }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: duty.dot }} />
+                {duty.label}
+              </span>
+              {profile?.cdl_expiry && (() => {
+                const daysUntil = Math.ceil((new Date(profile.cdl_expiry).getTime() - Date.now()) / 86400000)
+                return (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full" style={{
+                    background: daysUntil < 30 ? '#FEF2F2' : daysUntil < 90 ? '#FFF7ED' : '#F0FDF4',
+                    color: daysUntil < 30 ? '#EF4444' : daysUntil < 90 ? '#EA580C' : '#16A34A',
+                  }}>
+                    CDL · {daysUntil > 365 ? `${Math.floor(daysUntil / 365)}y` : `${daysUntil}d`}
+                  </span>
+                )
+              })()}
+            </div>
           </div>
         </div>
 
@@ -148,18 +204,40 @@ export default function ProfilePage() {
               ? `${profile.cdl_number}${profile.cdl_state ? ` · ${profile.cdl_state}` : ''}`
               : 'Not on file'}
           />
-          {profile?.cdl_expiry && (
-            <>
-              <RowDivider />
-              <InfoRow
-                icon={<Shield size={15} />} iconBg="bg-amber-50" iconColor="text-amber-600"
-                label={t(lang, 'cdlExpiry')}
-                value={new Date(profile.cdl_expiry).toLocaleDateString([], {
-                  year: 'numeric', month: 'long', day: 'numeric'
-                })}
-              />
-            </>
-          )}
+          {profile?.cdl_expiry && (() => {
+            const daysLeft = Math.ceil((new Date(profile.cdl_expiry).getTime() - Date.now()) / 86400000)
+            const pct = Math.max(0, Math.min(100, (daysLeft / (5 * 365)) * 100))
+            return (
+              <>
+                <RowDivider />
+                <InfoRow
+                  icon={<Shield size={15} />} iconBg="bg-amber-50" iconColor="text-amber-600"
+                  label={t(lang, 'cdlExpiry')}
+                  value={new Date(profile.cdl_expiry).toLocaleDateString([], {
+                    year: 'numeric', month: 'long', day: 'numeric'
+                  })}
+                />
+                <div className="px-5 pb-3">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px]" style={{ color: '#A1A1AA' }}>Validity remaining</span>
+                    <span className="text-[10px] font-bold" style={{
+                      color: daysLeft < 30 ? '#EF4444' : daysLeft < 90 ? '#EA580C' : '#16A34A'
+                    }}>
+                      {daysLeft > 365
+                        ? `${Math.floor(daysLeft / 365)}y ${Math.floor((daysLeft % 365) / 30)}m`
+                        : `${daysLeft}d left`}
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#F4F0EC' }}>
+                    <div className="h-full rounded-full transition-all" style={{
+                      width: `${pct}%`,
+                      background: daysLeft < 30 ? '#EF4444' : daysLeft < 90 ? '#F97316' : '#16A34A',
+                    }} />
+                  </div>
+                </div>
+              </>
+            )
+          })()}
           <RowDivider />
           <InfoRow
             icon={<Globe size={15} />} iconBg="bg-green-50" iconColor="text-green-600"
@@ -177,18 +255,30 @@ export default function ProfilePage() {
             {t(lang, 'dispatcherContact')}
           </p>
           <div className="flex items-center gap-3 mb-4">
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
-              style={{ background: '#EFF6FF' }}
-            >
-              <Headphones size={20} color="#2563EB" />
+            <div className="relative shrink-0">
+              <div
+                className="w-12 h-12 rounded-2xl flex items-center justify-center"
+                style={{ background: '#EFF6FF' }}
+              >
+                <Headphones size={20} color="#2563EB" />
+              </div>
+              {/* Live availability pulse */}
+              <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center"
+                style={{ borderColor: '#FFFFFF', background: '#16A34A' }}>
+                <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#fff', animation: 'dotBlink 2s ease-in-out infinite' }} />
+              </div>
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
                 <p className="text-[16px] font-bold text-zinc-900">{DISPATCHER.name}</p>
                 <BadgeCheck size={15} color="#2563EB" />
               </div>
-              <p className="text-[13px] mt-0.5" style={{ color: '#71717A' }}>{DISPATCHER.role}</p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <p className="text-[13px]" style={{ color: '#71717A' }}>{DISPATCHER.role}</p>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: '#F0FDF4', color: '#16A34A' }}>
+                  Available
+                </span>
+              </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -221,7 +311,10 @@ export default function ProfilePage() {
           </div>
           <div>
             <p className="text-[15px] font-bold text-zinc-900">Nehm Trucking LLC</p>
-            <p className="text-[12px] mt-0.5" style={{ color: '#A1A1AA' }}>MC-1219813  ·  DOT 3596118</p>
+            <div className="flex items-center gap-1.5 mt-1.5">
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: '#EFF6FF', color: '#2563EB' }}>MC-1219813</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: '#F4F4F5', color: '#71717A' }}>DOT 3596118</span>
+            </div>
           </div>
         </div>
 

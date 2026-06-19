@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, X, Gauge, DollarSign, MapPin, Calendar, Fuel } from 'lucide-react'
+import { Plus, X, Gauge, DollarSign, MapPin, Calendar, Fuel, TrendingDown, TrendingUp, Droplets } from 'lucide-react'
 import { t, type Lang } from '@/lib/i18n'
 import BottomNav from '@/components/BottomNav'
 
@@ -134,31 +134,108 @@ export default function LogsPage() {
 
       <div className="flex-1 overflow-y-auto px-5 space-y-3 pb-4">
 
-        {/* ── Stats ──────────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl p-4" style={{ background: '#FFFFFF', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-3" style={{ background: '#FFF7ED' }}>
-              <DollarSign size={16} color="#EA580C" />
-            </div>
-            <p className="text-[11px] font-bold uppercase tracking-wider mb-1" style={{ color: '#A1A1AA' }}>
-              {t(lang, 'monthSpent')}
-            </p>
-            <p className="text-[22px] font-black text-zinc-900">{fmt(monthSpent)}</p>
-            <p className="text-[11px] mt-0.5" style={{ color: '#A1A1AA' }}>{fmt(totalSpent)} all time</p>
-          </div>
-          <div className="rounded-2xl p-4" style={{ background: '#FFFFFF', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-3" style={{ background: '#EFF6FF' }}>
-              <Gauge size={16} color="#2563EB" />
-            </div>
-            <p className="text-[11px] font-bold uppercase tracking-wider mb-1" style={{ color: '#A1A1AA' }}>
-              {t(lang, 'totalMiles')}
-            </p>
-            <p className="text-[22px] font-black text-zinc-900">
-              {estMiles != null ? estMiles.toLocaleString() : '—'}
-            </p>
-            <p className="text-[11px] mt-0.5" style={{ color: '#A1A1AA' }}>from odometer</p>
-          </div>
-        </div>
+        {/* ── KPI summary cards ──────────────────────────────────────────── */}
+        {(() => {
+          const totalGallons = entries.reduce((a, e) => a + e.gallons, 0)
+          const avgPricePerGal = totalGallons > 0
+            ? entries.reduce((a, e) => a + e.pricePerGal * e.gallons, 0) / totalGallons
+            : 0
+          const estCPM = estMiles && estMiles > 0 && totalSpent > 0
+            ? totalSpent / estMiles : null
+          // Price trend: last entry vs first entry
+          const sortedByDate = [...entries].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+          const priceTrend = sortedByDate.length >= 2
+            ? sortedByDate[sortedByDate.length - 1].pricePerGal - sortedByDate[0].pricePerGal
+            : 0
+
+          // Mini sparkline for last 8 price-per-gal entries
+          const last8 = sortedByDate.slice(-8).map(e => e.pricePerGal)
+          const sparkMax = Math.max(...last8, 0.01)
+          const sparkMin = Math.min(...last8)
+          const sparkRange = sparkMax - sparkMin || 0.01
+
+          const kpis = [
+            { icon: DollarSign, bg: '#FFF7ED', iconColor: '#EA580C',
+              label: 'This Month', value: fmt(monthSpent), sub: `${fmt(totalSpent)} all time` },
+            { icon: Droplets, bg: '#EFF6FF', iconColor: '#2563EB',
+              label: 'Total Gallons', value: totalGallons > 0 ? totalGallons.toFixed(1) : '—', sub: `${monthEntries.reduce((a,e) => a + e.gallons, 0).toFixed(1)} gal this month` },
+            { icon: Gauge, bg: '#F0FDF4', iconColor: '#16A34A',
+              label: 'Avg $/Gallon', value: avgPricePerGal > 0 ? `$${avgPricePerGal.toFixed(3)}` : '—',
+              sub: priceTrend !== 0 ? (priceTrend > 0 ? `▲ $${priceTrend.toFixed(3)} vs first fill` : `▼ $${Math.abs(priceTrend).toFixed(3)} vs first fill`) : 'consistent pricing' },
+            { icon: TrendingDown, bg: '#FFF1F2', iconColor: '#E11D48',
+              label: 'Cost per Mile', value: estCPM ? `$${estCPM.toFixed(3)}` : '—', sub: 'from odometer readings' },
+          ]
+
+          return (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                {kpis.map((k, i) => (
+                  <div key={i} className="rounded-2xl p-4" style={{ background: '#FFFFFF', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-3" style={{ background: k.bg }}>
+                      <k.icon size={16} color={k.iconColor} />
+                    </div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: '#A1A1AA' }}>{k.label}</p>
+                    <p className="text-[20px] font-black text-zinc-900 leading-tight">{k.value}</p>
+                    <p className="text-[10px] mt-0.5 truncate" style={{ color: '#A1A1AA' }}>{k.sub}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Mini sparkline for price trend */}
+              {last8.length >= 3 && (
+                <div className="rounded-2xl px-4 py-4" style={{ background: '#FFFFFF', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <p className="text-[12px] font-bold text-zinc-800">Fuel Price Trend</p>
+                      <p className="text-[10px]" style={{ color: '#A1A1AA' }}>Last {last8.length} fill-ups · $/gal</p>
+                    </div>
+                    <div className="flex items-center gap-1" style={{ color: priceTrend > 0 ? '#E11D48' : '#16A34A' }}>
+                      {priceTrend > 0
+                        ? <TrendingUp size={14} />
+                        : <TrendingDown size={14} />}
+                      <span className="text-[11px] font-bold">
+                        {priceTrend > 0 ? '+' : ''}{priceTrend.toFixed(3)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="relative">
+                    <svg width="100%" height="48" viewBox={`0 0 ${last8.length * 28 - 4} 48`} preserveAspectRatio="none">
+                      {/* Area fill */}
+                      <defs>
+                        <linearGradient id="fuelGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#F97316" stopOpacity="0.25" />
+                          <stop offset="100%" stopColor="#F97316" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+                      <polyline
+                        fill="none" stroke="#F97316" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
+                        points={last8.map((v, i) => `${i * 28},${44 - ((v - sparkMin) / sparkRange) * 40}`).join(' ')}
+                      />
+                      <polygon
+                        fill="url(#fuelGrad)"
+                        points={[
+                          ...last8.map((v, i) => `${i * 28},${44 - ((v - sparkMin) / sparkRange) * 40}`),
+                          `${(last8.length - 1) * 28},48`, `0,48`,
+                        ].join(' ')}
+                      />
+                      {/* Dots at each point */}
+                      {last8.map((v, i) => (
+                        <circle key={i} cx={i * 28} cy={44 - ((v - sparkMin) / sparkRange) * 40} r={3}
+                          fill="#F97316" />
+                      ))}
+                    </svg>
+                    {/* Y-axis labels */}
+                    <div className="flex justify-between mt-1">
+                      {last8.map((v, i) => (
+                        <span key={i} className="text-[9px] font-mono" style={{ color: '#A1A1AA' }}>${v.toFixed(2)}</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )
+        })()}
 
         {/* ── Empty state ────────────────────────────────────────────────── */}
         {entries.length === 0 && (
@@ -187,58 +264,77 @@ export default function LogsPage() {
             <p className="text-[12px] font-bold uppercase tracking-wider px-1 mb-2" style={{ color: '#A1A1AA' }}>
               {t(lang, 'fuelLog')}
             </p>
-            <div className="space-y-2">
-              {entries.map(e => (
-                <div
-                  key={e.id}
-                  className="rounded-2xl px-4 py-4"
-                  style={{ background: '#FFFFFF', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-2">
-                        <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#FFF7ED' }}>
-                          <Fuel size={14} color="#EA580C" />
+            {(() => {
+              const allPrices = entries.map(e => e.pricePerGal)
+              const maxPrice = Math.max(...allPrices, 0.01)
+              const minPrice = Math.min(...allPrices)
+              return (
+                <div className="space-y-2">
+                  {entries.map(e => {
+                    const totalCost = e.gallons * e.pricePerGal
+                    const priceNorm = (e.pricePerGal - minPrice) / (maxPrice - minPrice || 0.01)
+                    const barColor = priceNorm > 0.7 ? '#E11D48' : priceNorm > 0.4 ? '#F97316' : '#16A34A'
+                    return (
+                      <div key={e.id} className="rounded-2xl overflow-hidden"
+                        style={{ background: '#FFFFFF', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        {/* Price indicator top bar */}
+                        <div className="h-1 w-full" style={{ background: '#F4F0EC' }}>
+                          <div className="h-full rounded-full transition-all" style={{ width: `${Math.max(10, priceNorm * 100)}%`, background: barColor }} />
                         </div>
-                        <div className="flex items-center gap-1.5">
-                          <Calendar size={11} color="#A1A1AA" />
-                          <p className="text-[12px] font-medium" style={{ color: '#71717A' }}>{fmtDate(e.date)}</p>
+                        <div className="px-4 py-3.5">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1 min-w-0">
+                              {/* Header: icon + date */}
+                              <div className="flex items-center gap-2 mb-2">
+                                <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#FFF7ED' }}>
+                                  <Fuel size={14} color="#EA580C" />
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <Calendar size={11} color="#A1A1AA" />
+                                  <p className="text-[12px] font-semibold" style={{ color: '#71717A' }}>{fmtDate(e.date)}</p>
+                                </div>
+                              </div>
+                              {/* Total cost */}
+                              <p className="text-[22px] font-black text-zinc-900 leading-none mb-2">
+                                {fmt(totalCost)}
+                              </p>
+                              {/* Stats row */}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                                  style={{ background: '#F9F5F2', color: '#52525B' }}>
+                                  {e.gallons} gal
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full"
+                                  style={{ background: `${barColor}15`, color: barColor }}>
+                                  {fmt(e.pricePerGal)}/gal
+                                </span>
+                                {e.odometer != null && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                                    style={{ background: '#EFF6FF', color: '#2563EB' }}>
+                                    <Gauge size={9} /> {e.odometer.toLocaleString()} mi
+                                  </span>
+                                )}
+                              </div>
+                              {e.station !== '—' && (
+                                <div className="flex items-center gap-1.5 mt-1.5">
+                                  <MapPin size={10} color="#A1A1AA" />
+                                  <p className="text-[11px] truncate" style={{ color: '#A1A1AA' }}>{e.station}</p>
+                                </div>
+                              )}
+                            </div>
+                            <button onClick={() => handleDelete(e.id)}
+                              className="ml-3 w-7 h-7 rounded-full flex items-center justify-center active:opacity-60"
+                              style={{ background: '#F4F4F5' }}>
+                              <X size={13} color="#A1A1AA" />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                      <p className="text-[22px] font-black text-zinc-900 leading-none mb-1.5">
-                        {fmt(e.gallons * e.pricePerGal)}
-                      </p>
-                      <div className="flex flex-wrap gap-x-3 gap-y-1">
-                        <span className="text-[12px]" style={{ color: '#71717A' }}>
-                          <span className="font-bold text-zinc-700">{e.gallons}</span> gal
-                          <span className="mx-1" style={{ color: '#C4BEB8' }}>·</span>
-                          <span className="font-bold text-zinc-700">{fmt(e.pricePerGal)}</span>/gal
-                        </span>
-                        {e.odometer != null && (
-                          <span className="text-[12px] flex items-center gap-1" style={{ color: '#71717A' }}>
-                            <Gauge size={11} color="#A1A1AA" />
-                            <span className="font-bold text-zinc-700">{e.odometer.toLocaleString()}</span> mi
-                          </span>
-                        )}
-                      </div>
-                      {e.station !== '—' && (
-                        <div className="flex items-center gap-1.5 mt-2">
-                          <MapPin size={11} color="#A1A1AA" />
-                          <p className="text-[12px] truncate" style={{ color: '#71717A' }}>{e.station}</p>
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => handleDelete(e.id)}
-                      className="ml-3 w-7 h-7 rounded-full flex items-center justify-center transition-colors active:opacity-60"
-                      style={{ background: '#F4F4F5' }}
-                    >
-                      <X size={13} color="#A1A1AA" />
-                    </button>
-                  </div>
+                    )
+                  })}
                 </div>
-              ))}
-            </div>
+              )
+            })()}
           </div>
         )}
       </div>

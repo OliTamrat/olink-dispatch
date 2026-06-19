@@ -22,7 +22,7 @@ body {
   background: #F0EBE3;
   color: #18181B;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
-    'Inter', 'Helvetica Neue', system-ui, sans-serif;
+    var(--font-pjs, 'Plus Jakarta Sans'), 'Helvetica Neue', system-ui, sans-serif;
   overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

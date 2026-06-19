@@ -52,8 +52,22 @@ export default function LoginPage() {
     return (
       <main
         className="min-h-[100dvh] flex flex-col"
-        style={{ background: '#18181B', position: 'relative', overflow: 'hidden' }}
+        style={{ background: '#0C0C0E', position: 'relative', overflow: 'hidden' }}
       >
+        {/* Ambient glow behind truck */}
+        <div style={{
+          position: 'absolute', top: '20%', left: '50%', transform: 'translateX(-50%)',
+          width: 340, height: 240, borderRadius: '50%',
+          background: 'radial-gradient(ellipse, rgba(249,115,22,0.18) 0%, transparent 70%)',
+          pointerEvents: 'none',
+        }} />
+        {/* Subtle dot grid */}
+        <div style={{
+          position: 'absolute', inset: 0, opacity: 0.035,
+          backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+          pointerEvents: 'none',
+        }} />
         {/* Lang toggle */}
         <div className="absolute top-0 right-4 z-10 flex gap-1" style={{ paddingTop: 'max(env(safe-area-inset-top), 16px)' }}>
           {(['en', 'es'] as Lang[]).map(l => (
@@ -118,13 +132,17 @@ export default function LoginPage() {
 
         {/* Text content */}
         <div className="px-8 pb-6">
+          {/* Orange accent line */}
+          <div className="w-10 h-1 rounded-full mb-4" style={{ background: '#F97316' }} />
           <h1
-            className="text-[34px] font-black text-white leading-tight mb-3"
-            style={{ letterSpacing: '-0.03em' }}
+            className="text-[38px] font-black text-white leading-tight mb-3"
+            style={{ letterSpacing: '-0.04em' }}
           >
-            Track every delivery in real time
+            Track every<br />
+            <span style={{ color: '#F97316' }}>delivery</span> in<br />
+            real time
           </h1>
-          <p className="text-[15px] font-medium mb-8" style={{ color: 'rgba(255,255,255,0.5)' }}>
+          <p className="text-[15px] font-medium mb-8" style={{ color: 'rgba(255,255,255,0.45)', lineHeight: 1.6 }}>
             Check in, update your status, and manage loads from one powerful app.
           </p>
 
