@@ -184,7 +184,7 @@ export default function PayPage() {
                     </div>
                     <div>
                       <p className="text-[13px] font-black text-zinc-900">Fleet Card Charges</p>
-                      <p className="text-[11px]" style={{ color: '#71717A' }}>Ayele&apos;s card · pending deduction</p>
+                      <p className="text-[11px]" style={{ color: '#71717A' }}>Fleet card · pending deduction</p>
                     </div>
                   </div>
                   <div className="text-right">

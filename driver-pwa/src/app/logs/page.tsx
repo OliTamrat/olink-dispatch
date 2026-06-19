@@ -402,7 +402,7 @@ export default function LogsPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] font-bold text-blue-700">Fleet Card Charges</p>
-                <p className="text-[11px] text-blue-500 truncate">{cardEntries.length} fill-up{cardEntries.length > 1 ? 's' : ''} charged to Ayele&apos;s card</p>
+                <p className="text-[11px] text-blue-500 truncate">{cardEntries.length} fill-up{cardEntries.length > 1 ? 's' : ''} charged to fleet card</p>
               </div>
               <div className="text-right shrink-0">
                 <p className="text-[17px] font-black text-blue-700">{fmt(cardTotal)}</p>
@@ -536,14 +536,15 @@ export default function LogsPage() {
 
       {/* ── Add fuel sheet ─────────────────────────────────────────────── */}
       {showForm && (
-        <div className="fixed inset-0 z-40 flex flex-col justify-end">
+        <div className="fixed inset-0 z-[200] flex flex-col justify-end">
           <div className="absolute inset-0 bg-black/40" onClick={() => setShowForm(false)} />
           <div
-            className="relative rounded-t-3xl px-5 pt-5 z-50 space-y-4"
+            className="relative rounded-t-3xl px-5 pt-5 z-[201] space-y-4 overflow-y-auto"
             style={{
               background: '#F0EBE3',
-              paddingBottom: 'max(env(safe-area-inset-bottom), 24px)',
+              paddingBottom: 'max(calc(env(safe-area-inset-bottom) + 24px), 40px)',
               boxShadow: '0 -8px 32px rgba(0,0,0,0.15)',
+              maxHeight: '92dvh',
             }}
           >
             {/* Handle */}
@@ -579,7 +580,7 @@ export default function LogsPage() {
                   Charged to fleet card
                 </p>
                 <p className="text-[11px]" style={{ color: fuelCard ? '#3B82F6' : '#A1A1AA' }}>
-                  {fuelCard ? "Ayele's fuel card — will deduct from settlement" : "Tap to mark as fleet card charge"}
+                  {fuelCard ? "Company fleet card — will deduct from settlement" : "Tap to mark as fleet card charge"}
                 </p>
               </div>
               {/* Toggle pill */}
