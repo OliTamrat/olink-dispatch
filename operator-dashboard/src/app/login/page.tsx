@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Truck, Bot, Eye, EyeOff, AlertCircle } from 'lucide-react'
+import { Truck, Bot, Eye, EyeOff, AlertCircle, Mail, MapPin, FileText, ArrowRight } from 'lucide-react'
 import { api } from '@/lib/api'
 
 export default function LoginPage() {
@@ -21,7 +21,6 @@ export default function LoginPage() {
     try {
       const { access_token } = await api.login(email, password)
       localStorage.setItem('olink_token', access_token)
-      // Fetch user profile and store for header display
       const me = await api.me()
       localStorage.setItem('olink_user', me.full_name)
       localStorage.setItem('olink_carrier', me.carrier_name)
@@ -34,34 +33,97 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center p-4">
-      {/* Background grid */}
-      <div
-        className="fixed inset-0 opacity-[0.03] pointer-events-none"
-        style={{ backgroundImage: 'linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)', backgroundSize: '48px 48px' }}
-      />
+    <div className="min-h-screen flex">
 
-      <div className="relative w-full max-w-sm">
+      {/* ── Left panel ── */}
+      <div
+        className="hidden lg:flex lg:w-[55%] flex-col justify-between p-12 relative overflow-hidden"
+        style={{ background: 'linear-gradient(135deg, #030712 0%, #0a1628 50%, #030e1f 100%)' }}
+      >
+        {/* Subtle grid */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: 'linear-gradient(rgba(6,182,212,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(6,182,212,0.04) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+          }}
+        />
+
+        {/* Glow orb */}
+        <div
+          className="absolute top-0 left-0 w-[500px] h-[500px] rounded-full pointer-events-none opacity-20"
+          style={{ background: 'radial-gradient(circle, #06B6D4 0%, transparent 70%)', transform: 'translate(-30%, -30%)' }}
+        />
+
         {/* Logo */}
-        <div className="flex items-center justify-center gap-2.5 mb-8">
-          <div className="w-9 h-9 rounded-lg bg-cyan/10 border border-cyan/30 flex items-center justify-center">
-            <Truck size={18} className="text-cyan" />
+        <div className="relative flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-lg bg-cyan/10 border border-cyan/25 flex items-center justify-center">
+            <Truck size={17} className="text-cyan" />
           </div>
           <div>
-            <p className="text-[15px] font-bold text-t-primary leading-tight">Olink Dispatch</p>
-            <p className="text-[11px] text-t-subtle leading-tight">Operator Console</p>
+            <p className="text-[15px] font-bold text-white leading-tight">Olink Dispatch</p>
+            <p className="text-[11px] text-white/35 leading-tight">Operator Console</p>
           </div>
         </div>
 
-        {/* Card */}
-        <div className="bg-card border border-border rounded-xl p-6 shadow-2xl">
-          <h1 className="text-[18px] font-semibold text-t-primary mb-1">Sign in</h1>
-          <p className="text-[13px] text-t-subtle mb-6">Access your dispatch dashboard</p>
+        {/* Main copy */}
+        <div className="relative">
+          <h2
+            className="text-[42px] font-extrabold text-white leading-[1.1] mb-6"
+            style={{ letterSpacing: '-0.02em' }}
+          >
+            Your AI dispatcher
+            <br />
+            <span className="text-cyan">never sleeps.</span>
+          </h2>
+          <p className="text-[15px] text-white/45 leading-relaxed max-w-xs mb-10">
+            Broker emails answered, loads queued for review, and drivers tracked —
+            all from one console.
+          </p>
+
+          {/* Feature bullets */}
+          <div className="space-y-4">
+            {[
+              { icon: <Mail size={15} className="text-cyan" />,    text: 'AI reads & replies to broker emails in seconds' },
+              { icon: <MapPin size={15} className="text-cyan" />,  text: 'Live driver map with GPS pings' },
+              { icon: <FileText size={15} className="text-cyan" />, text: 'One-click settlements & driver payroll' },
+            ].map(f => (
+              <div key={f.text} className="flex items-center gap-3">
+                <div className="w-7 h-7 rounded bg-cyan/8 border border-cyan/15 flex items-center justify-center flex-shrink-0">
+                  {f.icon}
+                </div>
+                <span className="text-[13px] text-white/55">{f.text}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Bottom AI note */}
+        <div className="relative flex items-center gap-2 px-4 py-3 rounded-xl border border-cyan/10 bg-cyan/5 w-fit">
+          <Bot size={13} className="text-cyan flex-shrink-0" />
+          <span className="text-[12px] text-white/45">Multi-agent pipeline · Gemini + Gmail API</span>
+        </div>
+      </div>
+
+      {/* ── Right panel (form) ── */}
+      <div className="flex-1 flex items-center justify-center p-8 bg-bg">
+        <div className="w-full max-w-sm">
+
+          {/* Mobile logo */}
+          <div className="flex lg:hidden items-center gap-2.5 mb-10">
+            <div className="w-8 h-8 rounded-lg bg-cyan/10 border border-cyan/30 flex items-center justify-center">
+              <Truck size={15} className="text-cyan" />
+            </div>
+            <span className="font-bold text-[15px]">Olink Dispatch</span>
+          </div>
+
+          <h1 className="text-[26px] font-bold text-t-primary mb-1 tracking-tight">Welcome back</h1>
+          <p className="text-[13px] text-t-subtle mb-8">Sign in to your dispatch console</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-[11px] font-semibold text-t-subtle uppercase tracking-wider mb-1.5">
-                Email
+                Email address
               </label>
               <input
                 type="email"
@@ -75,9 +137,11 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-t-subtle uppercase tracking-wider mb-1.5">
-                Password
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-[11px] font-semibold text-t-subtle uppercase tracking-wider">
+                  Password
+                </label>
+              </div>
               <div className="relative">
                 <input
                   type={showPw ? 'text' : 'password'}
@@ -100,7 +164,7 @@ export default function LoginPage() {
 
             {error && (
               <div className="flex items-center gap-2 px-3 py-2.5 bg-critical/10 border border-critical/30 rounded-md text-[12px] text-critical">
-                <AlertCircle size={13} />
+                <AlertCircle size={13} className="flex-shrink-0" />
                 {error}
               </div>
             )}
@@ -108,24 +172,40 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading || !email || !password}
-              className="w-full bg-cyan hover:bg-cyan-dim text-black font-semibold py-2.5 rounded-md text-[13px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+              className="w-full bg-cyan hover:bg-cyan-dim text-black font-bold py-3 rounded-md text-[14px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
             >
-              {loading ? 'Signing in…' : 'Sign in'}
+              {loading ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-black/30 border-t-black rounded-full animate-spin" />
+                  Signing in…
+                </>
+              ) : (
+                <>
+                  Sign in
+                  <ArrowRight size={14} />
+                </>
+              )}
             </button>
           </form>
-        </div>
 
-        <p className="text-center text-[12px] text-t-subtle mt-4">
-          New carrier?{' '}
-          <Link href="/register" className="text-cyan hover:underline">Create an account</Link>
-        </p>
+          <p className="text-center text-[12px] text-t-subtle mt-6">
+            New carrier?{' '}
+            <Link href="/register" className="text-cyan hover:underline font-medium">
+              Create a free account
+            </Link>
+          </p>
 
-        {/* AI note */}
-        <div className="flex items-center justify-center gap-1.5 mt-4 text-[11px] text-t-subtle">
-          <Bot size={11} className="text-ai" />
-          <span>AI pipeline active · Multi-agent dispatch</span>
+          <div className="mt-8 pt-6 border-t border-border">
+            <p className="text-[11px] text-t-subtle text-center">
+              By signing in you agree to Olink&apos;s terms of service.
+              <br />
+              Built by{' '}
+              <span className="text-t-muted">Olink Technologies</span>
+            </p>
+          </div>
         </div>
       </div>
+
     </div>
   )
 }
