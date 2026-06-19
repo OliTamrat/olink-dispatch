@@ -429,7 +429,7 @@ async def _record_decision(
     operator_id: str,
 ) -> None:
     aq.decision = decision
-    aq.decided_at = datetime.now(timezone.utc)
+    aq.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
     aq.decided_by = operator_id
 
     db.add(AuditLog(
@@ -1274,7 +1274,7 @@ async def update_settlement(
     s.net_pay = body.net_pay
     s.status = body.status
     s.notes = body.notes
-    s.updated_at = datetime.now(timezone.utc)
+    s.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
     await db.commit()
     await db.refresh(s)
     return _settlement_out(s)
