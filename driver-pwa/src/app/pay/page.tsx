@@ -2,10 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { TrendingUp, ChevronDown, ChevronUp, Banknote } from 'lucide-react'
+import { TrendingUp, ChevronDown, ChevronUp, Banknote, CreditCard, Fuel } from 'lucide-react'
 import { api, type Settlement } from '@/lib/api'
 import { t, type Lang } from '@/lib/i18n'
 import BottomNav from '@/components/BottomNav'
+
+interface FuelEntry {
+  id: string; date: string; gallons: number; pricePerGal: number
+  odometer: number | null; station: string; fuelCard?: boolean
+}
 
 const STATUS_META: Record<string, { bg: string; color: string; border: string; label: string }> = {
   settled: { bg: '#F0FDF4', color: '#16A34A', border: 'rgba(22,163,74,0.2)',   label: 'Settled' },
@@ -47,6 +52,7 @@ export default function PayPage() {
   const [settlements, setSettlements] = useState<Settlement[]>([])
   const [loading, setLoading]         = useState(true)
   const [expanded, setExpanded]       = useState<string | null>(null)
+  const [fuelCardEntries, setFuelCardEntries] = useState<FuelEntry[]>([])
 
   useEffect(() => {
     const token = localStorage.getItem('driver_token')
@@ -56,6 +62,10 @@ export default function PayPage() {
       setLang((info.preferred_language ?? 'en') as Lang)
     } catch { /**/ }
     api.getSettlements().then(setSettlements).catch(() => {}).finally(() => setLoading(false))
+    try {
+      const all: FuelEntry[] = JSON.parse(localStorage.getItem('olink_fuel_log') ?? '[]')
+      setFuelCardEntries(all.filter(e => e.fuelCard))
+    } catch { /**/ }
   }, [router])
 
   const totalNet     = settlements.filter(s => s.status === 'settled').reduce((a, s) => a + s.net_pay, 0)
@@ -150,6 +160,76 @@ export default function PayPage() {
             </div>
           )}
         </div>
+
+        {/* ── Fleet card charges card ──────────────────────────────────────── */}
+        {fuelCardEntries.length > 0 && (() => {
+          const cardTotal = fuelCardEntries.reduce((a, e) => a + e.gallons * e.pricePerGal, 0)
+          const totalGallons = fuelCardEntries.reduce((a, e) => a + e.gallons, 0)
+          // Group by station
+          const byStation = new Map<string, number>()
+          fuelCardEntries.forEach(e => {
+            if (e.station !== '—') byStation.set(e.station, (byStation.get(e.station) ?? 0) + e.gallons * e.pricePerGal)
+          })
+          return (
+            <div className="rounded-2xl overflow-hidden"
+              style={{ background: '#FFFFFF', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', border: '1.5px solid rgba(37,99,235,0.2)' }}>
+              {/* Top accent */}
+              <div className="h-1" style={{ background: 'linear-gradient(90deg,#2563EB,#60A5FA)' }} />
+              <div className="px-4 pt-3.5 pb-4">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center"
+                      style={{ background: 'rgba(37,99,235,0.08)' }}>
+                      <CreditCard size={16} color="#2563EB" />
+                    </div>
+                    <div>
+                      <p className="text-[13px] font-black text-zinc-900">Fleet Card Charges</p>
+                      <p className="text-[11px]" style={{ color: '#71717A' }}>Ayele&apos;s card · pending deduction</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[20px] font-black" style={{ color: '#1D4ED8' }}>{fmt(cardTotal)}</p>
+                    <p className="text-[10px]" style={{ color: '#93C5FD' }}>{totalGallons.toFixed(1)} gal total</p>
+                  </div>
+                </div>
+
+                {/* Per-fill breakdown */}
+                <div className="space-y-1.5">
+                  {fuelCardEntries.slice(0, 5).map((e, i) => (
+                    <div key={i} className="flex items-center gap-2.5 px-3 py-2 rounded-xl"
+                      style={{ background: 'rgba(37,99,235,0.04)' }}>
+                      <div className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
+                        style={{ background: 'rgba(37,99,235,0.1)' }}>
+                        <Fuel size={11} color="#2563EB" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[12px] text-zinc-700 truncate">{e.station !== '—' ? e.station : 'Fuel stop'}</p>
+                        <p className="text-[10px]" style={{ color: '#A1A1AA' }}>
+                          {new Date(e.date).toLocaleDateString([], { month: 'short', day: 'numeric' })} · {e.gallons} gal @ ${e.pricePerGal.toFixed(3)}
+                        </p>
+                      </div>
+                      <span className="text-[12px] font-bold shrink-0 px-2 py-0.5 rounded-lg"
+                        style={{ background: 'rgba(37,99,235,0.1)', color: '#1D4ED8' }}>
+                        {fmt(e.gallons * e.pricePerGal)}
+                      </span>
+                    </div>
+                  ))}
+                  {fuelCardEntries.length > 5 && (
+                    <p className="text-[11px] text-center py-1" style={{ color: '#93C5FD' }}>
+                      +{fuelCardEntries.length - 5} more in Fuel Log
+                    </p>
+                  )}
+                </div>
+
+                <div className="mt-3 px-3 py-2.5 rounded-xl flex items-center justify-between"
+                  style={{ background: 'rgba(37,99,235,0.06)', border: '1px dashed rgba(37,99,235,0.3)' }}>
+                  <p className="text-[12px] font-semibold" style={{ color: '#3B82F6' }}>Total deducted from settlement</p>
+                  <p className="text-[14px] font-black" style={{ color: '#1D4ED8' }}>−{fmt(cardTotal)}</p>
+                </div>
+              </div>
+            </div>
+          )
+        })()}
 
         {/* ── Settlement bar chart (last 8) ───────────────────────────────── */}
         {settlements.length >= 2 && (() => {

@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, X, Gauge, DollarSign, MapPin, Calendar, Fuel, TrendingDown, TrendingUp, Droplets } from 'lucide-react'
+import {
+  Plus, X, Gauge, DollarSign, MapPin, Calendar, Fuel, TrendingDown, TrendingUp,
+  Droplets, CreditCard, Zap, Brain,
+} from 'lucide-react'
 import { t, type Lang } from '@/lib/i18n'
 import BottomNav from '@/components/BottomNav'
 
@@ -13,6 +16,7 @@ interface FuelEntry {
   pricePerGal: number
   odometer: number | null
   station: string
+  fuelCard?: boolean
 }
 
 const STORAGE_KEY = 'olink_fuel_log'
@@ -41,6 +45,21 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
+/** Compute per-entry MPG using consecutive odometer readings (sorted by date) */
+function computeMpgMap(entries: FuelEntry[]): Map<string, number> {
+  const map = new Map<string, number>()
+  const withOdo = [...entries]
+    .filter(e => e.odometer != null)
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+  for (let i = 1; i < withOdo.length; i++) {
+    const miles = withOdo[i].odometer! - withOdo[i - 1].odometer!
+    if (miles > 0 && withOdo[i].gallons > 0) {
+      map.set(withOdo[i].id, miles / withOdo[i].gallons)
+    }
+  }
+  return map
+}
+
 export default function LogsPage() {
   const router = useRouter()
   const [lang, setLang]         = useState<Lang>('en')
@@ -51,6 +70,7 @@ export default function LogsPage() {
   const [pricePer, setPricePer] = useState('')
   const [odometer, setOdometer] = useState('')
   const [station, setStation]   = useState('')
+  const [fuelCard, setFuelCard] = useState(false)
 
   useEffect(() => {
     const token = localStorage.getItem('driver_token')
@@ -70,11 +90,13 @@ export default function LogsPage() {
       id: Date.now().toString(), date, gallons: g, pricePerGal: p,
       odometer: odometer ? parseFloat(odometer) : null,
       station: station.trim() || '—',
+      fuelCard,
     }
     const updated = [entry, ...entries]
     setEntries(updated); saveEntries(updated)
     setShowForm(false)
     setGallons(''); setPricePer(''); setOdometer(''); setStation('')
+    setFuelCard(false)
     setDate(new Date().toISOString().slice(0, 10))
   }
 
@@ -98,6 +120,8 @@ export default function LogsPage() {
 
   const totalPreview = gallons && pricePer
     ? parseFloat(gallons) * parseFloat(pricePer) : null
+
+  const mpgMap = computeMpgMap(entries)
 
   return (
     <main className="min-h-[100dvh] flex flex-col" style={{ background: '#F0EBE3', paddingBottom: 96 }}>
@@ -142,7 +166,6 @@ export default function LogsPage() {
             : 0
           const estCPM = estMiles && estMiles > 0 && totalSpent > 0
             ? totalSpent / estMiles : null
-          // Price trend: last entry vs first entry
           const sortedByDate = [...entries].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
           const priceTrend = sortedByDate.length >= 2
             ? sortedByDate[sortedByDate.length - 1].pricePerGal - sortedByDate[0].pricePerGal
@@ -158,7 +181,7 @@ export default function LogsPage() {
             { icon: DollarSign, bg: '#FFF7ED', iconColor: '#EA580C',
               label: 'This Month', value: fmt(monthSpent), sub: `${fmt(totalSpent)} all time` },
             { icon: Droplets, bg: '#EFF6FF', iconColor: '#2563EB',
-              label: 'Total Gallons', value: totalGallons > 0 ? totalGallons.toFixed(1) : '—', sub: `${monthEntries.reduce((a,e) => a + e.gallons, 0).toFixed(1)} gal this month` },
+              label: 'Total Gallons', value: totalGallons > 0 ? totalGallons.toFixed(1) : '—', sub: `${monthEntries.reduce((a, e) => a + e.gallons, 0).toFixed(1)} gal this month` },
             { icon: Gauge, bg: '#F0FDF4', iconColor: '#16A34A',
               label: 'Avg $/Gallon', value: avgPricePerGal > 0 ? `$${avgPricePerGal.toFixed(3)}` : '—',
               sub: priceTrend !== 0 ? (priceTrend > 0 ? `▲ $${priceTrend.toFixed(3)} vs first fill` : `▼ $${Math.abs(priceTrend).toFixed(3)} vs first fill`) : 'consistent pricing' },
@@ -200,7 +223,6 @@ export default function LogsPage() {
                   </div>
                   <div className="relative">
                     <svg width="100%" height="48" viewBox={`0 0 ${last8.length * 28 - 4} 48`} preserveAspectRatio="none">
-                      {/* Area fill */}
                       <defs>
                         <linearGradient id="fuelGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="#F97316" stopOpacity="0.25" />
@@ -218,13 +240,11 @@ export default function LogsPage() {
                           `${(last8.length - 1) * 28},48`, `0,48`,
                         ].join(' ')}
                       />
-                      {/* Dots at each point */}
                       {last8.map((v, i) => (
                         <circle key={i} cx={i * 28} cy={44 - ((v - sparkMin) / sparkRange) * 40} r={3}
                           fill="#F97316" />
                       ))}
                     </svg>
-                    {/* Y-axis labels */}
                     <div className="flex justify-between mt-1">
                       {last8.map((v, i) => (
                         <span key={i} className="text-[9px] font-mono" style={{ color: '#A1A1AA' }}>${v.toFixed(2)}</span>
@@ -234,6 +254,161 @@ export default function LogsPage() {
                 </div>
               )}
             </>
+          )
+        })()}
+
+        {/* ── AI Insight panel ───────────────────────────────────────────── */}
+        {entries.length >= 3 && (() => {
+          const sortedAsc = [...entries].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+
+          // MPG stats
+          const mpgValues = Array.from(mpgMap.values())
+          const avgMpg = mpgValues.length > 0 ? mpgValues.reduce((a, v) => a + v, 0) / mpgValues.length : null
+          const recentMpgVals = mpgValues.slice(-3)
+          const olderMpgVals  = mpgValues.slice(0, Math.max(1, mpgValues.length - 3))
+          const recentAvgMpg  = recentMpgVals.length > 0 ? recentMpgVals.reduce((a, v) => a + v, 0) / recentMpgVals.length : null
+          const olderAvgMpg   = olderMpgVals.length > 0 ? olderMpgVals.reduce((a, v) => a + v, 0) / olderMpgVals.length : null
+          const mpgTrend: 'up' | 'down' | 'flat' =
+            recentAvgMpg && olderAvgMpg
+              ? recentAvgMpg > olderAvgMpg + 0.3 ? 'up'
+              : recentAvgMpg < olderAvgMpg - 0.3 ? 'down'
+              : 'flat'
+              : 'flat'
+
+          // Best station by avg price
+          const stationMap = new Map<string, { total: number; count: number }>()
+          entries.filter(e => e.station !== '—').forEach(e => {
+            const s = stationMap.get(e.station) ?? { total: 0, count: 0 }
+            stationMap.set(e.station, { total: s.total + e.pricePerGal, count: s.count + 1 })
+          })
+          let bestStation = ''
+          let bestStationAvg = Infinity
+          stationMap.forEach((v, k) => {
+            const avg = v.total / v.count
+            if (avg < bestStationAvg) { bestStation = k; bestStationAvg = avg }
+          })
+
+          // Monthly projection based on last 30 days pace
+          const thirtyDaysAgo = new Date(); thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
+          const last30 = entries.filter(e => new Date(e.date) >= thirtyDaysAgo)
+          const last30Spend = last30.reduce((a, e) => a + e.gallons * e.pricePerGal, 0)
+          const daysElapsed = Math.max(1, (now.getTime() - thirtyDaysAgo.getTime()) / 86400000)
+          const monthlyProjection = (last30Spend / daysElapsed) * 30
+
+          // Efficiency score: benchmark CDL-A heavy diesel is ~6.5 MPG; score 0–100
+          const benchmarkMpg = 6.5
+          const effScore = avgMpg ? Math.min(100, Math.round((avgMpg / benchmarkMpg) * 100)) : null
+
+          // Last entry price vs avg
+          const allPrices = entries.map(e => e.pricePerGal)
+          const avgPrice = allPrices.reduce((a, v) => a + v, 0) / allPrices.length
+          const lastPrice = sortedAsc[sortedAsc.length - 1].pricePerGal
+          const vsAvg = lastPrice - avgPrice
+
+          const insights: Array<{ icon: typeof Zap; color: string; text: string }> = []
+
+          if (mpgTrend === 'up' && recentAvgMpg) {
+            insights.push({ icon: TrendingUp, color: '#16A34A', text: `MPG improving — recent avg ${recentAvgMpg.toFixed(1)} mpg. Keep it up.` })
+          } else if (mpgTrend === 'down' && recentAvgMpg) {
+            insights.push({ icon: TrendingDown, color: '#E11D48', text: `MPG declining — recent avg ${recentAvgMpg.toFixed(1)} mpg. Check tire pressure and idling.` })
+          }
+
+          if (bestStation && stationMap.size > 1) {
+            insights.push({ icon: MapPin, color: '#2563EB', text: `Best price: ${bestStation} at $${bestStationAvg.toFixed(3)}/gal avg.` })
+          }
+
+          if (monthlyProjection > 0) {
+            insights.push({ icon: DollarSign, color: '#F97316', text: `Projected month: ${fmt(monthlyProjection)} at current pace.` })
+          }
+
+          if (Math.abs(vsAvg) > 0.05) {
+            insights.push({
+              icon: vsAvg > 0 ? TrendingUp : TrendingDown,
+              color: vsAvg > 0 ? '#E11D48' : '#16A34A',
+              text: vsAvg > 0
+                ? `Last fill was $${vsAvg.toFixed(3)}/gal above your avg — consider comparing stations next time.`
+                : `Good deal — last fill was $${Math.abs(vsAvg).toFixed(3)}/gal below your avg.`,
+            })
+          }
+
+          if (insights.length === 0) return null
+
+          return (
+            <div
+              className="rounded-2xl overflow-hidden"
+              style={{
+                background: 'linear-gradient(135deg, #18181B 0%, #1C1019 100%)',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.18)',
+                border: '1px solid rgba(139,92,246,0.25)',
+              }}
+            >
+              {/* Header */}
+              <div className="flex items-center gap-2.5 px-4 pt-4 pb-3">
+                <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                  style={{ background: 'rgba(139,92,246,0.2)', border: '1px solid rgba(139,92,246,0.35)' }}>
+                  <Brain size={15} color="#A78BFA" />
+                </div>
+                <div>
+                  <p className="text-[13px] font-black text-white">Fuel Intelligence</p>
+                  <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.4)' }}>AI-powered insights from your log</p>
+                </div>
+                {effScore != null && (
+                  <div className="ml-auto flex flex-col items-center">
+                    <div className="relative w-10 h-10">
+                      <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                        <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" />
+                        <circle cx="18" cy="18" r="14" fill="none"
+                          stroke={effScore >= 80 ? '#22C55E' : effScore >= 55 ? '#F97316' : '#EF4444'}
+                          strokeWidth="3" strokeDasharray={`${effScore * 0.88} 88`} strokeLinecap="round" />
+                      </svg>
+                      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-white">{effScore}</span>
+                    </div>
+                    <p className="text-[8px] font-bold" style={{ color: 'rgba(255,255,255,0.4)' }}>EFF</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Insight rows */}
+              <div className="px-4 pb-4 space-y-2">
+                {insights.map((ins, i) => (
+                  <div key={i} className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl"
+                    style={{ background: 'rgba(255,255,255,0.05)' }}>
+                    <ins.icon size={13} color={ins.color} style={{ marginTop: 1, flexShrink: 0 }} />
+                    <p className="text-[12px] leading-snug" style={{ color: 'rgba(255,255,255,0.75)' }}>{ins.text}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )
+        })()}
+
+        {/* ── Fleet card balance banner ──────────────────────────────────── */}
+        {(() => {
+          const cardEntries = entries.filter(e => e.fuelCard)
+          const cardTotal = cardEntries.reduce((a, e) => a + e.gallons * e.pricePerGal, 0)
+          if (cardTotal === 0) return null
+          return (
+            <div
+              className="rounded-2xl px-4 py-3.5 flex items-center gap-3"
+              style={{
+                background: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)',
+                border: '1px solid rgba(37,99,235,0.2)',
+                boxShadow: '0 2px 8px rgba(37,99,235,0.1)',
+              }}
+            >
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{ background: 'rgba(37,99,235,0.12)' }}>
+                <CreditCard size={18} color="#2563EB" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[12px] font-bold text-blue-700">Fleet Card Charges</p>
+                <p className="text-[11px] text-blue-500 truncate">{cardEntries.length} fill-up{cardEntries.length > 1 ? 's' : ''} charged to Ayele&apos;s card</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-[17px] font-black text-blue-700">{fmt(cardTotal)}</p>
+                <p className="text-[10px] text-blue-400">will be deducted</p>
+              </div>
+            </div>
           )
         })()}
 
@@ -274,9 +449,14 @@ export default function LogsPage() {
                     const totalCost = e.gallons * e.pricePerGal
                     const priceNorm = (e.pricePerGal - minPrice) / (maxPrice - minPrice || 0.01)
                     const barColor = priceNorm > 0.7 ? '#E11D48' : priceNorm > 0.4 ? '#F97316' : '#16A34A'
+                    const mpg = mpgMap.get(e.id)
                     return (
                       <div key={e.id} className="rounded-2xl overflow-hidden"
-                        style={{ background: '#FFFFFF', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+                        style={{
+                          background: '#FFFFFF',
+                          boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
+                          border: e.fuelCard ? '1.5px solid rgba(37,99,235,0.25)' : 'none',
+                        }}>
                         {/* Price indicator top bar */}
                         <div className="h-1 w-full" style={{ background: '#F4F0EC' }}>
                           <div className="h-full rounded-full transition-all" style={{ width: `${Math.max(10, priceNorm * 100)}%`, background: barColor }} />
@@ -284,15 +464,24 @@ export default function LogsPage() {
                         <div className="px-4 py-3.5">
                           <div className="flex items-start justify-between">
                             <div className="flex-1 min-w-0">
-                              {/* Header: icon + date */}
-                              <div className="flex items-center gap-2 mb-2">
-                                <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: '#FFF7ED' }}>
-                                  <Fuel size={14} color="#EA580C" />
+                              {/* Header: icon + date + fuel card badge */}
+                              <div className="flex items-center gap-2 mb-2 flex-wrap">
+                                <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
+                                  style={{ background: e.fuelCard ? 'rgba(37,99,235,0.1)' : '#FFF7ED' }}>
+                                  {e.fuelCard
+                                    ? <CreditCard size={14} color="#2563EB" />
+                                    : <Fuel size={14} color="#EA580C" />}
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                   <Calendar size={11} color="#A1A1AA" />
                                   <p className="text-[12px] font-semibold" style={{ color: '#71717A' }}>{fmtDate(e.date)}</p>
                                 </div>
+                                {e.fuelCard && (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                    style={{ background: 'rgba(37,99,235,0.1)', color: '#2563EB' }}>
+                                    Fleet Card
+                                  </span>
+                                )}
                               </div>
                               {/* Total cost */}
                               <p className="text-[22px] font-black text-zinc-900 leading-none mb-2">
@@ -312,6 +501,12 @@ export default function LogsPage() {
                                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full"
                                     style={{ background: '#EFF6FF', color: '#2563EB' }}>
                                     <Gauge size={9} /> {e.odometer.toLocaleString()} mi
+                                  </span>
+                                )}
+                                {mpg != null && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full"
+                                    style={{ background: '#F0FDF4', color: '#16A34A' }}>
+                                    <Zap size={9} /> {mpg.toFixed(1)} mpg
                                   </span>
                                 )}
                               </div>
@@ -364,6 +559,41 @@ export default function LogsPage() {
               </button>
             </div>
 
+            {/* Fleet card toggle */}
+            <button
+              onClick={() => setFuelCard(f => !f)}
+              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all active:opacity-80"
+              style={{
+                background: fuelCard ? 'rgba(37,99,235,0.08)' : '#FFFFFF',
+                border: `1.5px solid ${fuelCard ? 'rgba(37,99,235,0.4)' : '#E4DDD5'}`,
+              }}
+            >
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                style={{ background: fuelCard ? 'rgba(37,99,235,0.12)' : '#F4F4F5' }}
+              >
+                <CreditCard size={16} color={fuelCard ? '#2563EB' : '#A1A1AA'} />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-[14px] font-bold" style={{ color: fuelCard ? '#1D4ED8' : '#52525B' }}>
+                  Charged to fleet card
+                </p>
+                <p className="text-[11px]" style={{ color: fuelCard ? '#3B82F6' : '#A1A1AA' }}>
+                  {fuelCard ? "Ayele's fuel card — will deduct from settlement" : "Tap to mark as fleet card charge"}
+                </p>
+              </div>
+              {/* Toggle pill */}
+              <div
+                className="w-11 h-6 rounded-full relative transition-all"
+                style={{ background: fuelCard ? '#2563EB' : '#E4DDD5' }}
+              >
+                <div
+                  className="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all"
+                  style={{ left: fuelCard ? 26 : 4 }}
+                />
+              </div>
+            </button>
+
             <Field label={t(lang, 'date')}>
               <input type="date" value={date} onChange={e => setDate(e.target.value)}
                 className="w-full rounded-xl px-4 py-3 text-[15px] text-zinc-900 focus:outline-none"
@@ -383,7 +613,7 @@ export default function LogsPage() {
                   style={{ background: '#FFFFFF', border: '1.5px solid #E4DDD5' }} />
               </Field>
             </div>
-            <Field label={`${t(lang, 'odometer')} (optional)`}>
+            <Field label={`${t(lang, 'odometer')} (optional — used for MPG)`}>
               <input type="number" inputMode="numeric" placeholder="148250" value={odometer}
                 onChange={e => setOdometer(e.target.value)}
                 className="w-full rounded-xl px-4 py-3 text-[15px] text-zinc-900 placeholder-zinc-300 focus:outline-none"
@@ -414,7 +644,7 @@ export default function LogsPage() {
               </button>
               <button onClick={handleSave} disabled={!gallons || !pricePer}
                 className="flex-1 py-3.5 rounded-2xl text-[14px] font-black text-white active:opacity-80 disabled:opacity-40"
-                style={{ background: '#F97316' }}>
+                style={{ background: fuelCard ? '#2563EB' : '#F97316' }}>
                 {t(lang, 'saveEntry')}
               </button>
             </div>
