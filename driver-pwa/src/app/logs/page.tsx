@@ -7,6 +7,7 @@ import {
   Droplets, CreditCard, Zap, Brain,
 } from 'lucide-react'
 import { t, type Lang } from '@/lib/i18n'
+import { api } from '@/lib/api'
 import BottomNav from '@/components/BottomNav'
 
 interface FuelEntry {
@@ -94,6 +95,15 @@ export default function LogsPage() {
     }
     const updated = [entry, ...entries]
     setEntries(updated); saveEntries(updated)
+    // Sync to backend — fire and forget, localStorage is the source of truth if offline
+    api.logFuelEntry({
+      date: entry.date,
+      gallons: entry.gallons,
+      price_per_gallon: entry.pricePerGal,
+      odometer_miles: entry.odometer ?? undefined,
+      station: entry.station !== '—' ? entry.station : null,
+      fleet_card: entry.fuelCard ?? false,
+    }).catch(() => { /* silent — driver may be offline */ })
     setShowForm(false)
     setGallons(''); setPricePer(''); setOdometer(''); setStation('')
     setFuelCard(false)

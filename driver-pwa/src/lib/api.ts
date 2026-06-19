@@ -65,6 +65,12 @@ export const api = {
     }),
 
   getSettlements: () => req<Settlement[]>('/driver/settlements'),
+
+  logFuelEntry: (entry: FuelEntryPayload) =>
+    req<{ ok: boolean; id: number }>('/driver/fuel-entries', {
+      method: 'POST',
+      body: JSON.stringify(entry),
+    }),
 }
 
 export interface DriverProfile {
@@ -100,6 +106,15 @@ export interface LoadDetail {
   weight_lbs: number | null
   status: string
   driver_instructions: string | null
+}
+
+export interface FuelEntryPayload {
+  date: string
+  gallons: number
+  price_per_gallon: number
+  odometer_miles?: number | null
+  station?: string | null
+  fleet_card: boolean
 }
 
 export interface Settlement {

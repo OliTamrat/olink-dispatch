@@ -223,11 +223,17 @@ function printSettlement(s: Settlement, carrierName: string) {
 </body>
 </html>`
 
-  const w = window.open('', '_blank', 'width=900,height=700')
+  const printBar = `<div id="pbar" style="background:#111;color:#fff;padding:10px 20px;display:flex;gap:10px;align-items:center;font-family:sans-serif;border-bottom:1px solid #333;"><span style="flex:1;font-weight:700;font-size:13px;">Settlement Preview</span><button onclick="window.print()" style="padding:7px 16px;background:#555;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">🖨 Print</button><button onclick="window.print()" style="padding:7px 16px;background:#06b6d4;color:#000;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">⬇ Save as PDF</button><button onclick="window.close()" style="padding:7px 14px;background:#333;color:#aaa;border:none;border-radius:6px;cursor:pointer;font-size:12px;">✕</button></div>`
+
+  const fullHtml = html.replace(
+    '<style>',
+    '<style>#pbar { } @media print { #pbar { display:none!important; } }\n  '
+  )
+
+  const w = window.open('', '_blank', 'width=900,height=750')
   if (!w) return
-  w.document.write(html)
+  w.document.write(printBar + fullHtml)
   w.document.close()
-  w.onload = () => w.print()
 }
 
 // ── Settlement form ───────────────────────────────────────────────────────────
@@ -244,16 +250,33 @@ function SettlementForm({
   const [form, setForm] = useState(initial)
   const [selectedDriverId, setSelectedDriverId] = useState('')
   const [autoFilling, setAutoFilling] = useState(false)
+  const [fuelCard, setFuelCard] = useState<{ total: number; count: number } | null>(null)
+  const [fuelCardAdded, setFuelCardAdded] = useState(false)
 
   const set = (k: keyof typeof form, v: unknown) => setForm(f => ({ ...f, [k]: v }))
 
-  // If driver selected from dropdown, autofill name/phone
+  // If driver selected from dropdown, autofill name/phone + fetch fleet card charges
   function selectDriver(driverId: string) {
     setSelectedDriverId(driverId)
+    setFuelCard(null); setFuelCardAdded(false)
     const d = drivers.find(d => d.id === driverId)
     if (d) {
       setForm(f => ({ ...f, driverName: d.full_name, driverPhone: d.phone }))
     }
+    if (driverId) {
+      api.fuelCardCharges(driverId, form.periodStart || undefined, form.periodEnd || undefined)
+        .then(r => { if (r.count > 0) setFuelCard({ total: r.total, count: r.count }) })
+        .catch(() => {})
+    }
+  }
+
+  function addFuelCardDeduction() {
+    if (!fuelCard) return
+    set('deductions', [
+      ...form.deductions,
+      { id: uid(), label: 'Fleet Card Fuel', amount: fuelCard.total },
+    ])
+    setFuelCardAdded(true)
   }
 
   // Auto-Fill shows as soon as driver is selected; dates default to last 7 days
@@ -360,7 +383,7 @@ function SettlementForm({
           </div>
           <div>
             <label className={labelCls}>Carrier Name</label>
-            <input className={inputCls} placeholder="Nehim Trucking LLC"
+            <input className={inputCls} placeholder="Nehm Trucking LLC"
               value={form.carrierName} onChange={e => set('carrierName', e.target.value)} />
           </div>
         </div>
@@ -449,6 +472,39 @@ function SettlementForm({
             <span className="font-mono font-bold text-available text-[14px]">{fmtMoney(gross)}</span>
           </div>
         </div>
+
+        {/* Fleet Card Charges — auto-fetched when driver is selected */}
+        {fuelCard && !fuelCardAdded && (
+          <div className="flex items-center justify-between px-3.5 py-3 rounded-lg border"
+            style={{ background: 'rgba(37,99,235,0.06)', borderColor: 'rgba(37,99,235,0.25)' }}>
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                style={{ background: 'rgba(37,99,235,0.12)' }}>
+                <DollarSign size={13} color="#2563EB" />
+              </div>
+              <div>
+                <p className="text-[12px] font-bold" style={{ color: '#2563EB' }}>
+                  Fleet Card Charges · {fuelCard.count} fill-up{fuelCard.count > 1 ? 's' : ''}
+                </p>
+                <p className="text-[10px]" style={{ color: '#93C5FD' }}>
+                  {fmtMoney(fuelCard.total)} logged by driver this period
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={addFuelCardDeduction}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white transition-colors"
+              style={{ background: '#2563EB' }}
+            >
+              <Plus size={11} /> Add
+            </button>
+          </div>
+        )}
+        {fuelCard && fuelCardAdded && (
+          <p className="text-[11px] flex items-center gap-1.5 px-1" style={{ color: '#22C55E' }}>
+            <Check size={12} /> Fleet Card Fuel ({fmtMoney(fuelCard.total)}) added to deductions
+          </p>
+        )}
 
         {/* Deductions */}
         <div>
@@ -584,7 +640,7 @@ function SettlementCard({
       <div className="flex gap-2">
         <button onClick={onPrint}
           className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-cyan text-black text-[11px] font-bold rounded hover:opacity-90 transition-opacity">
-          <Printer size={12} /> Print / PDF
+          <Printer size={12} /> Preview / Print
         </button>
         <button onClick={onEdit}
           className="flex-1 flex items-center justify-center gap-1.5 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised text-[11px] rounded transition-colors">

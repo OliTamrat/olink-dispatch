@@ -1,7 +1,7 @@
 """Driver PWA API — SMS auth, GPS location updates, load status, current load.
 
 Endpoints:
-  POST /driver/auth/send-code   — send 6-digit OTP via Twilio SMS
+  POST /driver/auth/send-code   — send 6-digit OTP via Twilio Verify
   POST /driver/auth/verify      — verify OTP, return driver JWT
   GET  /driver/me               — current driver profile
   POST /driver/location         — GPS ping (writes driver_locations + upserts driver_current_location)
@@ -10,13 +10,11 @@ Endpoints:
 
 Auth: Bearer JWT with role=driver — obtained via /driver/auth/verify.
 
-OTP store: in-memory dict (fine for single-instance / Nehim MVP).
-FIXME: move to DB table or Redis before multi-instance production deployment.
+OTP: Twilio Verify service (no in-memory store needed — Twilio manages state).
 """
 
-import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 import structlog
@@ -24,21 +22,22 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from twilio.rest import Client as TwilioClient
 
 from src.auth.driver_deps import CurrentDriver
 from src.auth.jwt import create_access_token
 from src.config import settings
-from src.db.models import Driver, DriverCurrentLocation, DriverLocation, Load
+from src.db.models import Driver, DriverCurrentLocation, DriverLocation, DriverSettlement, FuelTransaction, Load, Truck
 from src.db.session import get_db
-from src.integrations.twilio_sms import send_sms
 
 log = structlog.get_logger()
 router = APIRouter()
 
-# phone (E.164) → (otp_code, expires_at)
-_otp_store: dict[str, tuple[str, datetime]] = {}
-
 _ACTIVE_LOAD_STATUSES = {"dispatched", "at_pickup", "picked_up", "in_transit", "at_delivery"}
+
+
+def _twilio() -> TwilioClient:
+    return TwilioClient(settings.twilio_account_sid, settings.twilio_auth_token)
 
 
 # ---------------------------------------------------------------------------
@@ -72,6 +71,20 @@ class StatusUpdate(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+def _normalize_phone(raw: str) -> str:
+    """Normalize a US phone number to E.164 (+1XXXXXXXXXX).
+
+    Handles: 2027515309, 202-751-5309, (202) 751-5309, +12027515309, 12027515309
+    """
+    digits = "".join(c for c in raw if c.isdigit())
+    if len(digits) == 10:
+        return f"+1{digits}"
+    if len(digits) == 11 and digits.startswith("1"):
+        return f"+{digits}"
+    # Already E.164 or unknown format — return with + prefix if missing
+    return raw if raw.startswith("+") else f"+{digits}"
+
+
 @router.post("/auth/send-code")
 async def send_code(
     body: SendCodeRequest,
@@ -80,20 +93,19 @@ async def send_code(
     """Send a 6-digit OTP SMS to the driver's registered phone number.
 
     Always returns {"sent": true} — never reveals whether the phone is in the DB
-    (prevents enumeration).
+    (prevents enumeration). Normalizes US phone numbers to E.164 before lookup.
     """
-    result = await db.execute(select(Driver).where(Driver.phone == body.phone))
+    phone = _normalize_phone(body.phone.strip())
+    result = await db.execute(select(Driver).where(Driver.phone == phone))
     driver = result.scalar_one_or_none()
 
     if driver:
-        code = f"{secrets.randbelow(1_000_000):06d}"
-        _otp_store[body.phone] = (code, datetime.now(timezone.utc) + timedelta(minutes=10))
-        msg = f"Your Olink Dispatch code: {code}\nExpires in 10 min. Do not share."
         try:
-            send_sms(body.phone, msg)
+            _twilio().verify.v2.services(settings.twilio_verify_service_sid) \
+                .verifications.create(to=phone, channel="sms")
             log.info("driver_otp_sent", driver_id=str(driver.id))
         except Exception:
-            log.exception("driver_otp_send_failed", phone=body.phone)
+            log.exception("driver_otp_send_failed", phone=phone)
 
     return {"sent": True}
 
@@ -103,24 +115,22 @@ async def verify_code(
     body: VerifyCodeRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """Verify OTP and return a signed driver JWT."""
-    entry = _otp_store.get(body.phone)
+    """Verify OTP via Twilio Verify and return a signed driver JWT."""
+    phone = _normalize_phone(body.phone.strip())
+
+    # Dev bypass: code 000000 skips Twilio Verify in non-production environments
     is_dev_bypass = settings.env != "production" and body.code == "000000"
-    if not entry and not is_dev_bypass:
-        raise HTTPException(status_code=400, detail="No code was sent to this number — request a new one")
 
-    if entry:
-        code, expires_at = entry
-        if datetime.now(timezone.utc) > expires_at:
-            _otp_store.pop(body.phone, None)
-            if not is_dev_bypass:
-                raise HTTPException(status_code=400, detail="Code expired — request a new one")
-        elif not is_dev_bypass and body.code != code:
-            raise HTTPException(status_code=400, detail="Invalid code")
+    if not is_dev_bypass:
+        try:
+            check = _twilio().verify.v2.services(settings.twilio_verify_service_sid) \
+                .verification_checks.create(to=phone, code=body.code)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid or expired code")
+        if check.status != "approved":
+            raise HTTPException(status_code=400, detail="Invalid or expired code")
 
-    _otp_store.pop(body.phone, None)
-
-    result = await db.execute(select(Driver).where(Driver.phone == body.phone))
+    result = await db.execute(select(Driver).where(Driver.phone == phone))
     driver = result.scalar_one_or_none()
     if not driver:
         raise HTTPException(status_code=404, detail="Driver not found")
@@ -145,15 +155,55 @@ async def verify_code(
 
 
 @router.get("/me")
-async def get_me(current: CurrentDriver) -> dict[str, Any]:
-    driver, _ = current
+async def get_me(current: CurrentDriver, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    driver, carrier_id = current
+    # Look up the truck currently assigned to this driver
+    truck_result = await db.execute(
+        select(Truck).where(Truck.current_driver_id == driver.id)
+    )
+    truck = truck_result.scalar_one_or_none()
     return {
         "id": str(driver.id),
         "full_name": driver.full_name,
         "phone": driver.phone,
         "status": driver.status,
         "preferred_language": driver.preferred_language or "en",
+        "truck_unit": truck.unit_number if truck else None,
+        "cdl_number": driver.cdl_number,
+        "cdl_state": driver.cdl_state,
+        "cdl_expiry": driver.cdl_expiry.isoformat() if driver.cdl_expiry else None,
     }
+
+
+@router.get("/settlements")
+async def get_driver_settlements(
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Return the driver's pay settlements, most recent first."""
+    driver, _ = current
+    result = await db.execute(
+        select(DriverSettlement)
+        .where(DriverSettlement.driver_id == driver.id)
+        .order_by(DriverSettlement.period_end.desc())
+        .limit(20)
+    )
+    settlements = result.scalars().all()
+    return [
+        {
+            "id": str(s.id),
+            "period_start": s.period_start.isoformat() if s.period_start else None,
+            "period_end": s.period_end.isoformat() if s.period_end else None,
+            "gross_pay": float(s.gross_pay) if s.gross_pay else 0,
+            "net_pay": float(s.net_pay) if s.net_pay else 0,
+            "status": s.status,
+            "truck_unit": s.truck_unit,
+            "loads": s.loads or [],
+            "deductions": s.deductions or [],
+            "notes": s.notes,
+        }
+        for s in settlements
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -238,6 +288,157 @@ async def update_status(
     await db.commit()
     log.info("driver_status_updated", driver_id=str(driver.id), status=body.status)
     return {"ok": True, "status": body.status}
+
+
+# ---------------------------------------------------------------------------
+# Load status — driver updates the canonical Load.status from the PWA
+# ---------------------------------------------------------------------------
+
+# Maps driver PWA tap → canonical Load.status
+_DRIVER_TO_LOAD_STATUS: dict[str, str] = {
+    "at_pickup":   "at_pickup",
+    "loaded":      "picked_up",
+    "at_delivery": "at_delivery",
+    # "empty" intentionally omitted — operator marks delivered, driver just goes available
+}
+
+
+class FuelEntryCreate(BaseModel):
+    date: str               # ISO date string e.g. "2026-06-19"
+    gallons: float
+    price_per_gallon: float
+    odometer_miles: float | None = None
+    station: str | None = None
+    fleet_card: bool = False
+
+
+# ---------------------------------------------------------------------------
+# Fuel entries
+# ---------------------------------------------------------------------------
+
+
+@router.post("/fuel-entries")
+async def create_fuel_entry(
+    body: FuelEntryCreate,
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Record a driver fuel fill-up in the database.
+
+    Stores to fuel_transactions (migration 0002 + 0009).
+    Called by the PWA after every fuel log save.
+    """
+    from datetime import date as date_type
+    driver, carrier_id = current
+
+    try:
+        txn_date = date_type.fromisoformat(body.date)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format — use YYYY-MM-DD")
+
+    txn = FuelTransaction(
+        carrier_id=carrier_id,
+        driver_id=driver.id,
+        gallons=round(body.gallons, 3),
+        price_per_gallon=round(body.price_per_gallon, 4),
+        amount=round(body.gallons * body.price_per_gallon, 2),
+        location_name=body.station or None,
+        odometer_miles=body.odometer_miles,
+        fleet_card=body.fleet_card,
+        fuel_type="diesel",
+        transacted_at=datetime(txn_date.year, txn_date.month, txn_date.day, tzinfo=timezone.utc),
+    )
+    db.add(txn)
+    await db.commit()
+    await db.refresh(txn)
+    log.info("fuel_entry_created", driver_id=str(driver.id), amount=float(txn.amount or 0), fleet_card=body.fleet_card)
+    return {"ok": True, "id": txn.id}
+
+
+@router.get("/fuel-entries")
+async def list_fuel_entries(
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    """Return this driver's fuel entries, most recent first."""
+    driver, _ = current
+    result = await db.execute(
+        select(FuelTransaction)
+        .where(FuelTransaction.driver_id == driver.id)
+        .order_by(FuelTransaction.transacted_at.desc())
+        .limit(limit)
+    )
+    entries = result.scalars().all()
+    return [
+        {
+            "id": e.id,
+            "date": e.transacted_at.date().isoformat() if e.transacted_at else None,
+            "gallons": float(e.gallons or 0),
+            "price_per_gallon": float(e.price_per_gallon or 0),
+            "amount": float(e.amount or 0),
+            "station": e.location_name,
+            "odometer_miles": float(e.odometer_miles) if e.odometer_miles is not None else None,
+            "fleet_card": e.fleet_card,
+        }
+        for e in entries
+    ]
+
+
+class LoadStatusUpdate(BaseModel):
+    driver_status: str  # empty | loaded | at_pickup | at_delivery (from PWA buttons)
+
+
+@router.post("/load/status")
+async def update_load_status(
+    body: LoadStatusUpdate,
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Translate a driver PWA tap into a canonical Load.status update.
+
+    at_pickup  → Load.status = at_pickup
+    loaded     → Load.status = picked_up
+    at_delivery→ Load.status = at_delivery
+    empty      → no-op (operator marks the load delivered)
+    """
+    driver, carrier_id = current
+
+    # Always sync driver_current_location.load_status from the PWA tap
+    # so the Live Fleet panel updates immediately (no GPS ping required)
+    dcl_result = await db.execute(
+        select(DriverCurrentLocation).where(DriverCurrentLocation.driver_id == driver.id)
+    )
+    dcl = dcl_result.scalar_one_or_none()
+    if dcl:
+        dcl.load_status = body.driver_status if body.driver_status in {"empty", "loaded", "at_pickup", "at_delivery"} else dcl.load_status
+
+    load_status = _DRIVER_TO_LOAD_STATUS.get(body.driver_status)
+
+    if not load_status:
+        # "empty" tap — no load table update, but DCL was synced above
+        await db.commit()
+        return {"ok": True, "updated": False}
+
+    result = await db.execute(
+        select(Load)
+        .where(Load.assigned_driver_id == driver.id)
+        .where(Load.status.in_(_ACTIVE_LOAD_STATUSES))
+        .order_by(Load.updated_at.desc())
+        .limit(1)
+    )
+    load = result.scalar_one_or_none()
+    if not load:
+        await db.commit()
+        return {"ok": True, "updated": False, "reason": "no active load"}
+
+    old_status = load.status
+    load.status = load_status
+    await db.commit()
+    log.info("load_status_updated_by_driver",
+             driver_id=str(driver.id), load_id=str(load.id),
+             old=old_status, new=load_status)
+    return {"ok": True, "updated": True, "load_id": str(load.id), "load_status": load_status}
 
 
 # ---------------------------------------------------------------------------

@@ -8,11 +8,13 @@ function token() {
 }
 
 async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
+  const isFormData = opts.body instanceof FormData
   const res = await fetch(`${BASE}${path}`, {
     ...opts,
     headers: {
       'Authorization': `Bearer ${token()}`,
-      'Content-Type': 'application/json',
+      // Don't set Content-Type for FormData — browser sets it with multipart boundary
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(opts.headers ?? {}),
     },
   })
@@ -57,6 +59,16 @@ export const api = {
 
   inviteDriver: (id: string) => req(`/operator/drivers/${id}/invite`, { method: 'POST', body: '{}' }),
 
+  fuelCardCharges: (driverId: string, periodStart?: string, periodEnd?: string) => {
+    const p = new URLSearchParams()
+    if (periodStart) p.set('period_start', periodStart)
+    if (periodEnd)   p.set('period_end',   periodEnd)
+    const qs = p.toString() ? `?${p}` : ''
+    return req<{ driver_id: string; total: number; total_gallons: number; count: number; entries: Array<{ id: number; date: string | null; gallons: number; amount: number; station: string | null }> }>(
+      `/operator/drivers/${driverId}/fuel-card-charges${qs}`
+    )
+  },
+
   carrier: {
     get: () => req<{
       id: string; name: string; mc_number: string | null; dot_number: string | null
@@ -68,8 +80,21 @@ export const api = {
       req('/operator/carrier', { method: 'PUT', body: JSON.stringify(body) }),
   },
 
-  loads:   (status?: string) => req<ApiLoad[]>(`/operator/loads${status ? `?status=${status}` : ''}`),
-  load:    (id: string) => req<ApiLoad>(`/operator/loads/${id}`),
+  loads:      (status?: string) => req<ApiLoad[]>(`/operator/loads${status ? `?status=${status}` : ''}`),
+  load:       (id: string) => req<ApiLoad>(`/operator/loads/${id}`),
+  createLoad: (body: LoadCreate) => req<ApiLoad>('/operator/loads', { method: 'POST', body: JSON.stringify(body) }),
+  assignLoad: (loadId: string, driverId: string | null) =>
+    req<{ ok: boolean; status: string; driver_name: string | null }>(`/operator/loads/${loadId}/assign`, {
+      method: 'PATCH', body: JSON.stringify({ driver_id: driverId }),
+    }),
+  loadDocuments: (loadId: string) => req<ApiLoadDocument[]>(`/operator/loads/${loadId}/documents`),
+  uploadDocument: async (loadId: string, file: File): Promise<ApiLoadDocument> => {
+    const form = new FormData()
+    form.append('file', file)
+    return req<ApiLoadDocument>(`/operator/loads/${loadId}/documents`, { method: 'POST', body: form })
+  },
+  deleteDocument: (loadId: string, docId: string) =>
+    req<{ ok: boolean }>(`/operator/loads/${loadId}/documents/${docId}`, { method: 'DELETE' }),
   trucks:  () => req<ApiTruck[]>('/operator/trucks'),
   stats:   () => req<ApiStats>('/operator/stats'),
   simulateEmail: (body: { from_email: string; subject: string; body: string }) =>
@@ -126,6 +151,22 @@ export interface ThreadDetail extends Thread {
   action_summary: string | null
 }
 
+export interface LoadCreate {
+  load_number?: string
+  pickup_location: string
+  pickup_time?: string
+  delivery_location: string
+  delivery_time?: string
+  rate?: number
+  commodity?: string
+  weight_lbs?: number
+  broker_name?: string
+  broker_email?: string
+  driver_id?: string
+  driver_instructions?: string
+  special_requirements?: string
+}
+
 export interface ApiLoad {
   id: string
   load_number: string | null
@@ -145,6 +186,15 @@ export interface ApiLoad {
   special_requirements: string | null
   created_at: string
   updated_at?: string
+}
+
+export interface ApiLoadDocument {
+  id: string
+  file_name: string
+  content_type: string | null
+  file_size_bytes: number | null
+  created_at: string
+  url: string
 }
 
 export interface ApiTruck {

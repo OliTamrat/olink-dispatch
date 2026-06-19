@@ -14,8 +14,9 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+import httpx
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import RedirectResponse
 from google_auth_oauthlib.flow import Flow  # type: ignore[import-untyped]
 from pydantic import BaseModel
@@ -31,7 +32,7 @@ from src.agents.info_agent import (
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import CurrentUser
 from src.config import settings
-from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, Load, Truck
+from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, FuelTransaction, Load, LoadDocument, Truck
 from src.db.session import get_db
 from src.integrations.email.factory import get_email_provider
 
@@ -225,6 +226,74 @@ async def list_drivers(
         }
         for d, loc in rows
     ]
+
+
+# ---------------------------------------------------------------------------
+# Fuel card charges — operator view for payroll
+# ---------------------------------------------------------------------------
+
+
+@router.get("/drivers/{driver_id}/fuel-card-charges")
+async def get_driver_fuel_card_charges(
+    driver_id: uuid.UUID,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+    period_start: str | None = None,
+    period_end: str | None = None,
+) -> dict[str, Any]:
+    """Return fleet-card fuel charges for a driver within a pay period.
+
+    Used by the payroll page to auto-populate the fleet card deduction.
+    """
+    from datetime import date, datetime, timezone
+
+    _, carrier_uuid = current
+
+    stmt = (
+        select(FuelTransaction)
+        .where(FuelTransaction.carrier_id == carrier_uuid)
+        .where(FuelTransaction.driver_id == driver_id)
+        .where(FuelTransaction.fleet_card.is_(True))
+        .order_by(FuelTransaction.transacted_at.desc())
+    )
+
+    if period_start:
+        try:
+            ps = datetime.combine(date.fromisoformat(period_start), datetime.min.time(), tzinfo=timezone.utc)
+            stmt = stmt.where(FuelTransaction.transacted_at >= ps)
+        except ValueError:
+            pass
+
+    if period_end:
+        try:
+            pe = datetime.combine(date.fromisoformat(period_end), datetime.max.time().replace(microsecond=0), tzinfo=timezone.utc)
+            stmt = stmt.where(FuelTransaction.transacted_at <= pe)
+        except ValueError:
+            pass
+
+    result = await db.execute(stmt)
+    entries = result.scalars().all()
+
+    total = sum(float(e.amount or 0) for e in entries)
+    total_gallons = sum(float(e.gallons or 0) for e in entries)
+
+    return {
+        "driver_id": str(driver_id),
+        "total": round(total, 2),
+        "total_gallons": round(total_gallons, 3),
+        "count": len(entries),
+        "entries": [
+            {
+                "id": e.id,
+                "date": e.transacted_at.date().isoformat() if e.transacted_at else None,
+                "gallons": float(e.gallons or 0),
+                "price_per_gallon": float(e.price_per_gallon or 0),
+                "amount": float(e.amount or 0),
+                "station": e.location_name,
+            }
+            for e in entries
+        ],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -510,31 +579,25 @@ async def simulate_broker_email(
         auto_reply=classification.auto_reply,
     )
 
-    # Step 2 — Gather data + compose draft
-    if classification.intent == "info_request":
-        data = await gather_info_request_data(db, carrier_id)
-    elif classification.intent == "check_call":
-        data = await gather_check_call_data(db, carrier_id)
-    elif classification.intent == "document_request":
-        data = await gather_document_request_data(db, carrier_id)
-    else:
-        # Non-auto intents: include email body so Gemini has context to draft from
-        data = {
-            "carrier": {"name": carrier.name or "Dispatch"},
-            "email_body": payload.body,
-            "available_trucks": [],
-        }
+    # Step 2 & 3 — Route by intent
+    from src.agents.load_agent import handle_load_offer, handle_rate_con
 
-    draft = await compose_reply(
-        intent=classification.intent,
-        data=data,
-        thread_subject=payload.subject,
-    )
-
-    # Step 3 — Route
+    draft = ""
     if classification.auto_reply:
+        # Auto-reply intents: compose and save as outbound message (simulated send)
+        if classification.intent == "info_request":
+            data = await gather_info_request_data(db, carrier_id)
+        elif classification.intent == "check_call":
+            data = await gather_check_call_data(db, carrier_id)
+        else:  # document_request
+            data = await gather_document_request_data(db, carrier_id)
+
+        draft = await compose_reply(
+            intent=classification.intent,
+            data=data,
+            thread_subject=payload.subject,
+        )
         thread.status = "auto_replied"
-        # Save draft as outbound message (simulated — no actual send)
         db.add(EmailMessage(
             thread_id=thread.id,
             gmail_message_id=f"sim-reply-{uuid.uuid4().hex[:12]}",
@@ -544,7 +607,35 @@ async def simulate_broker_email(
             subject=f"Re: {payload.subject}",
             body_text=draft,
         ))
+
+    elif classification.intent == "load_offer":
+        # Route through LoadAgent — it creates the ApprovalQueue entry and sets thread status
+        await handle_load_offer(
+            db=db,
+            thread_id=str(thread.id),
+            carrier_id=carrier_id,
+            body=payload.body,
+            subject=payload.subject,
+        )
+        draft = "(see approval queue)"
+
+    elif classification.intent == "rate_confirmation":
+        await handle_rate_con(
+            db=db,
+            thread_id=str(thread.id),
+            carrier_id=carrier_id,
+            body=payload.body,
+            subject=payload.subject,
+        )
+        draft = "(see approval queue)"
+
     else:
+        # "other" intent — compose a contextual reply using the email body
+        draft = await compose_reply(
+            intent="other",
+            data={"carrier": {"name": carrier.name or "Dispatch"}, "email_body": payload.body},
+            thread_subject=payload.subject,
+        )
         thread.status = "awaiting_approval"
         db.add(ApprovalQueue(
             thread_id=thread.id,
@@ -695,11 +786,111 @@ async def list_loads(
             "driver_name": driver_map.get(l.assigned_driver_id) if l.assigned_driver_id else None,
             "driver_id": str(l.assigned_driver_id) if l.assigned_driver_id else None,
             "driver_instructions": l.driver_instructions,
-            "special_requirements": " | ".join(l.special_requirements) if l.special_requirements else None,
+            "special_requirements": l.special_requirements,
             "created_at": l.created_at.isoformat(),
         }
         for l in loads
     ]
+
+
+class LoadCreate(BaseModel):
+    load_number: str | None = None
+    pickup_location: str
+    pickup_time: str | None = None   # ISO datetime string e.g. "2026-06-01T10:00"
+    delivery_location: str
+    delivery_time: str | None = None
+    rate: float | None = None
+    commodity: str | None = None
+    weight_lbs: int | None = None
+    broker_name: str | None = None
+    broker_email: str | None = None
+    driver_id: str | None = None
+    driver_instructions: str | None = None
+    special_requirements: str | None = None
+
+
+@router.post("/loads")
+async def create_load(
+    body: LoadCreate,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Manually create a load — for loads booked via phone call."""
+    from decimal import Decimal as _Decimal
+
+    _, carrier_id = current
+
+    load = Load(
+        carrier_id=carrier_id,
+        load_number=body.load_number,
+        pickup_location=body.pickup_location,
+        pickup_time=datetime.fromisoformat(body.pickup_time) if body.pickup_time else None,
+        delivery_location=body.delivery_location,
+        delivery_time=datetime.fromisoformat(body.delivery_time) if body.delivery_time else None,
+        rate=_Decimal(str(body.rate)) if body.rate is not None else None,
+        commodity=body.commodity,
+        weight_lbs=body.weight_lbs,
+        broker_name=body.broker_name,
+        broker_email=body.broker_email,
+        driver_instructions=body.driver_instructions,
+        special_requirements=body.special_requirements,
+        status="booked",
+    )
+
+    if body.driver_id:
+        driver_uuid = uuid.UUID(body.driver_id)
+        dr = await db.execute(
+            select(Driver).where(Driver.id == driver_uuid, Driver.carrier_id == carrier_id)
+        )
+        driver = dr.scalar_one_or_none()
+        if not driver:
+            raise HTTPException(status_code=404, detail="Driver not found")
+        load.assigned_driver_id = driver_uuid
+        load.status = "dispatched"
+
+    db.add(load)
+    await db.flush()
+
+    db.add(AuditLog(
+        carrier_id=carrier_id,
+        actor="operator",
+        action="manual_load_created",
+        entity_type="load",
+        entity_id=str(load.id),
+        log_metadata={
+            "load_number": body.load_number,
+            "pickup": body.pickup_location,
+            "delivery": body.delivery_location,
+        },
+    ))
+    await db.commit()
+    await db.refresh(load)
+
+    driver_name = None
+    if load.assigned_driver_id:
+        dr2 = await db.execute(select(Driver).where(Driver.id == load.assigned_driver_id))
+        d = dr2.scalar_one_or_none()
+        driver_name = d.full_name if d else None
+
+    return {
+        "id": str(load.id),
+        "load_number": load.load_number,
+        "status": load.status,
+        "broker_name": load.broker_name,
+        "broker_email": load.broker_email,
+        "pickup_location": load.pickup_location,
+        "pickup_time": load.pickup_time.isoformat() if load.pickup_time else None,
+        "delivery_location": load.delivery_location,
+        "delivery_time": load.delivery_time.isoformat() if load.delivery_time else None,
+        "rate": float(load.rate) if load.rate else None,
+        "commodity": load.commodity,
+        "weight_lbs": load.weight_lbs,
+        "driver_name": driver_name,
+        "driver_id": str(load.assigned_driver_id) if load.assigned_driver_id else None,
+        "driver_instructions": load.driver_instructions,
+        "special_requirements": load.special_requirements,
+        "created_at": load.created_at.isoformat(),
+    }
 
 
 @router.get("/loads/{load_id}")
@@ -737,7 +928,7 @@ async def get_load(
         "commodity": load.commodity,
         "weight_lbs": load.weight_lbs,
         "driver_instructions": load.driver_instructions,
-        "special_requirements": " | ".join(load.special_requirements) if load.special_requirements else None,
+        "special_requirements": load.special_requirements,
         "driver_name": driver_name,
         "driver_id": str(load.assigned_driver_id) if load.assigned_driver_id else None,
         "created_at": load.created_at.isoformat(),
@@ -1211,3 +1402,220 @@ async def get_stats(
             "revenue":   round(total_revenue),
         },
     }
+
+
+# ---------------------------------------------------------------------------
+# Load assignment
+# ---------------------------------------------------------------------------
+
+
+class AssignLoadBody(BaseModel):
+    driver_id: str | None = None  # null to unassign
+
+
+@router.patch("/loads/{load_id}/assign")
+async def assign_load(
+    load_id: str,
+    body: AssignLoadBody,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Assign (or unassign) a driver to a load. Advances status to dispatched."""
+    _, carrier_id = current
+    result = await db.execute(
+        select(Load).where(Load.id == uuid.UUID(load_id), Load.carrier_id == carrier_id)
+    )
+    load = result.scalar_one_or_none()
+    if not load:
+        raise HTTPException(status_code=404, detail="Load not found")
+
+    if body.driver_id:
+        driver_uuid = uuid.UUID(body.driver_id)
+        dr = await db.execute(select(Driver).where(Driver.id == driver_uuid, Driver.carrier_id == carrier_id))
+        driver = dr.scalar_one_or_none()
+        if not driver:
+            raise HTTPException(status_code=404, detail="Driver not found")
+        load.assigned_driver_id = driver_uuid
+        if load.status in ("offered", "booked"):
+            load.status = "dispatched"
+        driver_name = driver.full_name
+    else:
+        load.assigned_driver_id = None
+        driver_name = None
+
+    await db.commit()
+    return {"ok": True, "load_id": load_id, "driver_id": body.driver_id, "driver_name": driver_name, "status": load.status}
+
+
+# ---------------------------------------------------------------------------
+# Load documents
+# ---------------------------------------------------------------------------
+
+_STORAGE_BUCKET = "load-documents"
+_ALLOWED_CONTENT_TYPES = {
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+_MAX_FILE_BYTES = 20 * 1024 * 1024  # 20 MB
+
+
+def _storage_url(path: str) -> str:
+    return f"{settings.supabase_url}/storage/v1/object/{_STORAGE_BUCKET}/{path}"
+
+
+def _storage_headers() -> dict[str, str]:
+    return {
+        "Authorization": f"Bearer {settings.supabase_service_role_key}",
+        "Content-Type": "application/octet-stream",
+    }
+
+
+async def _signed_url(storage_path: str) -> str:
+    """Generate a 1-hour signed download URL from Supabase Storage."""
+    sign_url = f"{settings.supabase_url}/storage/v1/object/sign/{_STORAGE_BUCKET}/{storage_path}"
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.post(
+            sign_url,
+            headers={"Authorization": f"Bearer {settings.supabase_service_role_key}"},
+            json={"expiresIn": 3600},
+        )
+    if resp.status_code == 200:
+        data = resp.json()
+        return f"{settings.supabase_url}/storage/v1{data.get('signedURL', '')}"
+    return ""
+
+
+@router.get("/loads/{load_id}/documents")
+async def list_load_documents(
+    load_id: str,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    _, carrier_id = current
+    # verify load belongs to carrier
+    load_res = await db.execute(
+        select(Load.id).where(Load.id == uuid.UUID(load_id), Load.carrier_id == carrier_id)
+    )
+    if not load_res.scalar_one_or_none():
+        raise HTTPException(status_code=404, detail="Load not found")
+
+    docs_res = await db.execute(
+        select(LoadDocument)
+        .where(LoadDocument.load_id == uuid.UUID(load_id), LoadDocument.carrier_id == carrier_id)
+        .order_by(LoadDocument.created_at.desc())
+    )
+    docs = docs_res.scalars().all()
+
+    result = []
+    for doc in docs:
+        url = await _signed_url(doc.storage_path)
+        result.append({
+            "id": str(doc.id),
+            "file_name": doc.file_name,
+            "content_type": doc.content_type,
+            "file_size_bytes": doc.file_size_bytes,
+            "created_at": doc.created_at.isoformat(),
+            "url": url,
+        })
+    return result
+
+
+@router.post("/loads/{load_id}/documents")
+async def upload_load_document(
+    load_id: str,
+    file: UploadFile,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    _, carrier_id = current
+
+    # verify load belongs to carrier
+    load_res = await db.execute(
+        select(Load.id).where(Load.id == uuid.UUID(load_id), Load.carrier_id == carrier_id)
+    )
+    if not load_res.scalar_one_or_none():
+        raise HTTPException(status_code=404, detail="Load not found")
+
+    content_type = file.content_type or "application/octet-stream"
+    if content_type not in _ALLOWED_CONTENT_TYPES:
+        raise HTTPException(status_code=415, detail=f"Unsupported file type: {content_type}. Allowed: PDF, JPG, PNG, DOCX.")
+
+    file_bytes = await file.read()
+    if len(file_bytes) > _MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail="File exceeds 20 MB limit.")
+
+    # sanitise file name and build storage path
+    safe_name = "".join(c for c in (file.filename or "document") if c.isalnum() or c in "._- ")
+    storage_path = f"{carrier_id}/{load_id}/{uuid.uuid4().hex[:8]}_{safe_name}"
+
+    # upload to Supabase Storage
+    async with httpx.AsyncClient(timeout=30) as client:
+        upload_resp = await client.post(
+            _storage_url(storage_path),
+            content=file_bytes,
+            headers={
+                "Authorization": f"Bearer {settings.supabase_service_role_key}",
+                "Content-Type": content_type,
+                "x-upsert": "true",
+            },
+        )
+    if upload_resp.status_code not in (200, 201):
+        log.error("supabase_storage_upload_error", status=upload_resp.status_code, body=upload_resp.text)
+        raise HTTPException(status_code=502, detail="Storage upload failed.")
+
+    doc = LoadDocument(
+        carrier_id=carrier_id,
+        load_id=uuid.UUID(load_id),
+        file_name=safe_name,
+        storage_path=storage_path,
+        content_type=content_type,
+        file_size_bytes=len(file_bytes),
+    )
+    db.add(doc)
+    await db.commit()
+    await db.refresh(doc)
+
+    url = await _signed_url(storage_path)
+    return {
+        "id": str(doc.id),
+        "file_name": doc.file_name,
+        "content_type": doc.content_type,
+        "file_size_bytes": doc.file_size_bytes,
+        "created_at": doc.created_at.isoformat(),
+        "url": url,
+    }
+
+
+@router.delete("/loads/{load_id}/documents/{doc_id}")
+async def delete_load_document(
+    load_id: str,
+    doc_id: str,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    _, carrier_id = current
+    res = await db.execute(
+        select(LoadDocument).where(
+            LoadDocument.id == uuid.UUID(doc_id),
+            LoadDocument.load_id == uuid.UUID(load_id),
+            LoadDocument.carrier_id == carrier_id,
+        )
+    )
+    doc = res.scalar_one_or_none()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    # delete from Supabase Storage
+    async with httpx.AsyncClient(timeout=10) as client:
+        await client.delete(
+            _storage_url(doc.storage_path),
+            headers={"Authorization": f"Bearer {settings.supabase_service_role_key}"},
+        )
+
+    await db.delete(doc)
+    await db.commit()
+    return {"ok": True}

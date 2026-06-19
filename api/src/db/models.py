@@ -354,6 +354,23 @@ class Load(Base):
     assigned_truck: Mapped["Truck | None"] = relationship(foreign_keys=[assigned_truck_id])
     invoices: Mapped[list["Invoice"]] = relationship(back_populates="load")
     rate_confirmations: Mapped[list["RateConfirmation"]] = relationship(back_populates="load")
+    documents: Mapped[list["LoadDocument"]] = relationship(back_populates="load", cascade="all, delete-orphan")
+
+
+class LoadDocument(Base):
+    __tablename__ = "load_documents"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"))
+    load_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("loads.id", ondelete="CASCADE"))
+    file_name: Mapped[str] = mapped_column(Text)
+    storage_path: Mapped[str] = mapped_column(Text)
+    content_type: Mapped[str | None] = mapped_column(Text)
+    file_size_bytes: Mapped[int | None] = mapped_column(Integer)
+    uploaded_by_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    load: Mapped["Load"] = relationship(back_populates="documents")
 
 
 # =========================================================================== #
@@ -513,6 +530,8 @@ class FuelTransaction(Base):
     location_state: Mapped[str | None] = mapped_column(Text)
     lat: Mapped[float | None] = mapped_column(Double)
     lng: Mapped[float | None] = mapped_column(Double)
+    odometer_miles: Mapped[Decimal | None] = mapped_column(Numeric(8, 1))
+    fleet_card: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     transacted_at: Mapped[datetime | None] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
