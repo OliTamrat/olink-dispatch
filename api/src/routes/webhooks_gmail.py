@@ -114,10 +114,10 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
             log.error("email_provider_fetch_error", error=str(e), carrier_id=str(carrier.id))
             raise HTTPException(status_code=500, detail="Email provider error")
 
-    # Persist the new history_id so the next push only fetches what's new
+    # Persist the new history_id — commit immediately so it's not lost if a thread fails
     if carrier.email_oauth is not None:
         carrier.email_oauth = {**oauth_data, "last_history_id": history_id}
-        await db.flush()
+        await db.commit()
 
     processed = 0
     for meta in thread_metas:
@@ -125,14 +125,15 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
         if not thread_id:
             continue
         try:
-            async with db.begin_nested():  # savepoint — one failure won't kill the session
-                provider_thread = provider.get_thread(thread_id)
-                thread_row, is_new = await _upsert_thread(db, carrier, provider_thread)
-                if is_new and thread_row is not None:
-                    await _run_pipeline(db, carrier, provider, thread_row)
-                    processed += 1
+            provider_thread = provider.get_thread(thread_id)
+            thread_row, is_new = await _upsert_thread(db, carrier, provider_thread)
+            if is_new and thread_row is not None:
+                await _run_pipeline(db, carrier, provider, thread_row)
+                processed += 1
+            await db.commit()
         except Exception as e:
             log.error("pipeline_error", thread_id=thread_id, error=str(e))
+            await db.rollback()  # reset session cleanly for the next thread
 
     await _write_audit(db, carrier, history_id, processed)
     await db.commit()
@@ -172,6 +173,20 @@ async def _run_pipeline(
 
     # Step 1 — Classify
     classification = await classify_email(subject=subject, body=body)
+
+    # Never auto-reply to emails forwarded from the carrier's own address.
+    # When the dispatcher (e.g. nehmtrucking@gmail.com) forwards a broker email
+    # to the dispatch inbox, the "from" is the carrier, not the broker.
+    # Auto-replying would send a response back to the dispatcher, not the broker.
+    if classification.auto_reply and carrier.email_address:
+        from_addr = msg.from_addr or ""
+        if carrier.email_address.lower() in from_addr.lower():
+            log.info(
+                "auto_reply_suppressed_internal_forward",
+                thread_id=str(thread_row.id),
+                from_addr=from_addr,
+            )
+            classification = classification.model_copy(update={"auto_reply": False})
 
     thread_row.intent = classification.intent
     thread_row.classifier_confidence = classification.confidence
