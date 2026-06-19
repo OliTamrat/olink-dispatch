@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     twilio_auth_token: str = ""
     twilio_phone_number: str = ""
     twilio_messaging_service_sid: str = ""  # A2P campaign messaging service
+    twilio_verify_service_sid: str = ""    # Twilio Verify -- driver OTP auth
 
     # ------------------------------------------------------------------ #
     # App                                                                  #
@@ -60,8 +61,8 @@ class Settings(BaseSettings):
     # Ezlogz ELD                                                           #
     # ------------------------------------------------------------------ #
     # Ezlogz ELD credentials
-    ezlogz_app_key: str = ""   # External Fleet Key: UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ
-    ezlogz_app_id: str = ""    # Fleet numeric ID: 59215 (received 2026-05-20)
+    ezlogz_app_key: str = ""     # Per-fleet External Fleet Key (Ezlogz Dashboard → Fleet Settings)
+    ezlogz_client_key: str = ""  # Integration partner key — request from Ezlogz support
     jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
     jwt_access_token_expire_hours: int = 24
 

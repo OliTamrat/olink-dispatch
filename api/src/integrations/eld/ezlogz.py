@@ -1,24 +1,23 @@
 """Ezlogz ELD integration.
 
-Ezlogz is an FMCSA-certified ELD provider used by Nehim Trucking.
+Ezlogz is an FMCSA-certified ELD provider used by Nehm Trucking.
 Developer portal: https://developer.ezlogz.com
 API base:         https://api.ezlogz.com/api/external/
 
-Auth (confirmed 2026-05-20 via Ezlogz support):
-  Only ONE credential is needed — the "External Fleet Key" from
-  Fleet Settings in the Ezlogz Admin app.
-  Nehim key: UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ  (set as EZLOGZ_APP_KEY)
+Auth (per developer.ezlogz.com/reference/authentication.md):
+  TWO headers are required:
+    App-Key:      The per-fleet "External Fleet Key" from Ezlogz Dashboard →
+                  Settings → Fleet Settings → External Fleet Keys.
+                  Nehim key: UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ (EZLOGZ_APP_KEY)
+    X-Client-Key: An integration credential issued by Ezlogz to companies
+                  building on their API. Must be requested from Ezlogz directly.
+                  Set as EZLOGZ_CLIENT_KEY in environment/Secret Manager.
 
-  Status: API returns 403 "Access Denied" for EVERY request regardless of
-  credentials, headers, or params. This points to IP-level blocking, not
-  an auth param issue. Likely requires IP whitelisting by Ezlogz support.
-
-  Action: Ask Ezlogz support:
-    "We call api.ezlogz.com/api/external/drivers with our External Fleet Key
-    and get 403 on every request including unauthenticated ones. Does the API
-    require IP whitelisting? What IP do we submit to enable access?"
-
-  The key is sent multiple ways — will be cleaned up once auth is resolved.
+  Action: Email Ezlogz support and ask:
+    "We are building a dispatch platform (Olink Dispatch) integrating with
+    Ezlogz. We have the External Fleet Key for our carrier but we are getting
+    403. Your API docs say an X-Client-Key is also required for integration
+    partners. How do we obtain our X-Client-Key?"
 
 Confirmed endpoints (all return JSON, PHP/7.2.33 backend):
   GET /drivers                               — list all fleet drivers
@@ -47,25 +46,27 @@ log = structlog.get_logger()
 BASE_URL = "https://api.ezlogz.com/api/external"
 
 
-def _auth_params() -> dict[str, str]:
-    """Build auth query params.
-
-    Ezlogz support confirmed the External Fleet Key is the only credential.
-    Sending it under both known param names until we confirm which one the
-    PHP backend checks (App-Key vs external_key).
-    """
-    key = settings.ezlogz_app_key
-    return {"App-Key": key, "external_key": key}
-
-
 def _auth_headers() -> dict[str, str]:
-    """Auth headers — sent alongside query params as a fallback."""
-    return {"X-External-Key": settings.ezlogz_app_key}
+    """Build Ezlogz auth headers.
+
+    Requires two headers per developer.ezlogz.com/reference/authentication.md:
+      App-Key      — per-fleet External Fleet Key (EZLOGZ_APP_KEY)
+      X-Client-Key — integration partner key issued by Ezlogz (EZLOGZ_CLIENT_KEY)
+    """
+    headers = {"App-Key": settings.ezlogz_app_key}
+    if settings.ezlogz_client_key:
+        headers["X-Client-Key"] = settings.ezlogz_client_key
+    return headers
 
 
 def _check_auth_ready() -> None:
     if not settings.ezlogz_app_key:
         raise RuntimeError("EZLOGZ_APP_KEY not set in environment")
+    if not settings.ezlogz_client_key:
+        raise RuntimeError(
+            "EZLOGZ_CLIENT_KEY not set — request this from Ezlogz support "
+            "as an integration partner credential"
+        )
 
 
 class EzlogzClient:
@@ -75,7 +76,6 @@ class EzlogzClient:
         _check_auth_ready()
         self._client = httpx.AsyncClient(
             base_url=BASE_URL,
-            params=_auth_params(),
             headers={"Accept": "application/json", **_auth_headers()},
             timeout=15.0,
         )

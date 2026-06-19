@@ -79,17 +79,43 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
         log.error("gmail_push_no_oauth", carrier_id=str(carrier.id))
         return {"status": "ignored", "reason": "no_oauth_tokens"}
 
-    # Fetch recent threads from Gmail
+    # Build email provider
     try:
         provider = get_email_provider(
             email_provider=carrier.email_provider,
             email_oauth=carrier.email_oauth,
             email_config=carrier.email_config,
         )
-        thread_metas = provider.list_recent_threads(max_results=5)
     except Exception as e:
-        log.error("email_provider_fetch_error", error=str(e), carrier_id=str(carrier.id))
+        err_str = str(e)
+        log.error("email_provider_fetch_error", error=err_str, carrier_id=str(carrier.id))
+        # Return 200 for expired/revoked tokens — retrying won't fix it and
+        # returning 500 causes Pub/Sub to retry endlessly (retry storm).
+        if "invalid_grant" in err_str or "Token has been expired" in err_str:
+            return {"status": "ignored", "reason": "oauth_token_expired"}
         raise HTTPException(status_code=500, detail="Email provider error")
+
+    # Use Gmail History API to find exactly which threads changed.
+    # Fall back to listing 20 recent inbox threads if no prior history ID is stored
+    # (first push) or if the History API returns nothing (history gap / expiry).
+    oauth_data: dict = dict(carrier.email_oauth) if carrier.email_oauth else {}
+    last_history_id: str | None = oauth_data.get("last_history_id")
+
+    thread_metas: list[dict] = []
+    if last_history_id:
+        thread_metas = provider.list_history(last_history_id)  # type: ignore[attr-defined]
+
+    if not thread_metas:
+        try:
+            thread_metas = provider.list_recent_threads(max_results=20)
+        except Exception as e:
+            log.error("email_provider_fetch_error", error=str(e), carrier_id=str(carrier.id))
+            raise HTTPException(status_code=500, detail="Email provider error")
+
+    # Persist the new history_id so the next push only fetches what's new
+    if carrier.email_oauth is not None:
+        carrier.email_oauth = {**oauth_data, "last_history_id": history_id}
+        await db.flush()
 
     processed = 0
     for meta in thread_metas:
@@ -97,11 +123,12 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
         if not thread_id:
             continue
         try:
-            provider_thread = provider.get_thread(thread_id)
-            thread_row, is_new = await _upsert_thread(db, carrier, provider_thread)
-            if is_new and thread_row is not None:
-                await _run_pipeline(db, carrier, provider, thread_row)
-                processed += 1
+            async with db.begin_nested():  # savepoint — one failure won't kill the session
+                provider_thread = provider.get_thread(thread_id)
+                thread_row, is_new = await _upsert_thread(db, carrier, provider_thread)
+                if is_new and thread_row is not None:
+                    await _run_pipeline(db, carrier, provider, thread_row)
+                    processed += 1
         except Exception as e:
             log.error("pipeline_error", thread_id=thread_id, error=str(e))
 
@@ -165,8 +192,6 @@ async def _run_pipeline(
         await _handle_auto_reply(db, provider, carrier, carrier_id, thread_row, classification.intent, subject)
     else:
         await _handle_approval_queue(db, carrier, carrier_id, thread_row, classification.intent, subject, body)
-
-    await db.commit()
 
 
 async def _handle_auto_reply(
@@ -246,10 +271,11 @@ async def _handle_approval_queue(
             subject=subject,
         )
     else:
-        # Generic fallback for "other" intent
+        # Generic fallback for "other" intent — include the email body so the
+        # AI has context to draft something meaningful instead of a generic reply.
         draft = await compose_reply(
-            intent="info_request",
-            data={"carrier": {"name": carrier.name or "Dispatch"}, "available_trucks": []},
+            intent="other",
+            data={"carrier": {"name": carrier.name or "Dispatch"}, "email_body": body[:800]},
             thread_subject=subject,
         )
         db.add(ApprovalQueue(
@@ -276,16 +302,27 @@ async def _notify_operator(
     subject: str,
     broker_email: str,
 ) -> None:
-    """Send an approval-queue notification email to the operator via SendGrid.
+    """Send an approval-queue notification email to the carrier's dispatcher.
 
-    Silently skipped if SENDGRID_API_KEY or OPERATOR_EMAIL is not configured.
+    Primary recipient: carrier.contact_email (per-carrier dispatcher).
+    CC: OPERATOR_NOTIFY_CC env var (comma-separated platform-level watchers, e.g. Oli).
+    Silently skipped if RESEND_API_KEY is not configured or no recipients found.
     """
-    if not settings.resend_api_key or not settings.operator_email:
-        log.warning(
-            "operator_notify_skipped",
-            reason="RESEND_API_KEY or OPERATOR_EMAIL not set",
-        )
+    if not settings.resend_api_key:
+        log.warning("operator_notify_skipped", reason="RESEND_API_KEY not set")
         return
+
+    # Primary: carrier's own dispatcher email; fallback to global OPERATOR_EMAIL
+    primary = carrier.contact_email or settings.operator_email
+    if not primary:
+        log.warning("operator_notify_skipped", reason="no dispatcher email on carrier and OPERATOR_EMAIL not set")
+        return
+
+    to_list = [primary]
+    # Platform-level watchers (Oli + others) — CC on all carriers
+    if settings.operator_notify_cc:
+        extras = [e.strip() for e in settings.operator_notify_cc.split(",") if e.strip() and e.strip() != primary]
+        to_list += extras
 
     dashboard_url = f"{settings.app_base_url}/approvals"
     intent_label = intent.replace("_", " ").title()
@@ -318,7 +355,7 @@ async def _notify_operator(
 
     payload = {
         "from": f"Olink Dispatch <{settings.resend_from_email}>",
-        "to": [settings.operator_email],
+        "to": to_list,
         "subject": f"[Action Required] {intent_label}: {subject[:60]}",
         "text": text_body,
         "html": html_body,
@@ -334,7 +371,7 @@ async def _notify_operator(
         if resp.status_code not in (200, 201):
             log.error("resend_error", status=resp.status_code, body=resp.text[:200])
         else:
-            log.info("operator_notified", to=settings.operator_email, intent=intent)
+            log.info("operator_notified", to=to_list, intent=intent)
     except Exception as e:
         log.error("operator_notify_error", error=str(e))
 
