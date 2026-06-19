@@ -135,6 +135,7 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
             log.error("pipeline_error", thread_id=thread_id, error=str(e))
 
     await _write_audit(db, carrier, history_id, processed)
+    await db.commit()
     log.info("gmail_push_done", processed=processed, carrier_id=str(carrier.id))
     return {"status": "ok", "processed": processed}
 
