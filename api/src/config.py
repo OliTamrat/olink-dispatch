@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     app_base_url: str = "http://localhost:8000"
     cron_secret: str = ""  # shared secret for /gmail/watch/renew-all cron endpoint
     resend_api_key: str = ""  # Resend API key — resend.com
-    resend_from_email: str = "dispatch@olink.ai"  # verified sender domain in Resend
+    resend_from_email: str = "dispatch@olinkgo.us"  # verified sender domain in Resend
 
     # ------------------------------------------------------------------ #
     # Ezlogz ELD                                                           #
