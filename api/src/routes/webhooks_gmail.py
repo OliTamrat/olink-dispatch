@@ -121,7 +121,7 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
     try:
         new_oauth = {**oauth_data, "last_history_id": history_id}
         await db.execute(
-            text("UPDATE carriers SET email_oauth = :oauth::jsonb WHERE id = :id"),
+            text("UPDATE carriers SET email_oauth = CAST(:oauth AS jsonb) WHERE id = CAST(:id AS uuid)"),
             {"oauth": json.dumps(new_oauth), "id": str(carrier.id)},
         )
         await db.commit()
@@ -143,7 +143,12 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
             await db.commit()
         except Exception as e:
             log.error("pipeline_error", thread_id=thread_id, error=str(e))
-            await db.rollback()  # reset session cleanly for the next thread
+            await db.rollback()
+            # Rollback expires all ORM objects — refresh carrier so next iteration works
+            try:
+                await db.refresh(carrier)
+            except Exception:
+                pass
 
     await _write_audit(db, carrier, history_id, processed)
     await db.commit()
