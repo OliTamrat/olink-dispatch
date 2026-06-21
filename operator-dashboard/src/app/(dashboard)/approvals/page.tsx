@@ -1,7 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bot, Check, X, Edit3, ChevronRight, ChevronLeft, Inbox } from 'lucide-react'
+import {
+  Bot, Check, X, Edit3, ChevronRight, ChevronLeft, Inbox,
+  DollarSign, TrendingUp, TrendingDown, Minus, MapPin, Calendar,
+  Truck, Users, Package, ArrowRight, RefreshCw,
+} from 'lucide-react'
 import { api, type Approval } from '@/lib/api'
 import { fmtTime } from '@/lib/utils'
 
@@ -19,6 +23,128 @@ function Empty() {
   )
 }
 
+function RateVerdict({ offered, lane }: {
+  offered: number | undefined
+  lane: { load_count: number; avg_rate?: number; min_rate?: number; max_rate?: number } | undefined
+}) {
+  if (!offered && !lane?.avg_rate) return null
+
+  const avg = lane?.avg_rate
+  const pct = offered && avg ? ((offered / avg) - 1) * 100 : null
+  const isBelow = pct !== null && pct < 0
+  const isAbove = pct !== null && pct >= 0
+
+  return (
+    <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+      <div className="flex items-center gap-2 mb-1">
+        <DollarSign size={13} className="text-cyan" />
+        <span className="text-[11px] font-bold uppercase tracking-wider text-t-subtle">Rate Analysis</span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        {offered && (
+          <div className="bg-raised rounded-md px-3 py-2.5">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-t-subtle mb-1">Offered Rate</p>
+            <p className="text-[18px] font-bold font-mono text-t-primary">${offered.toLocaleString()}</p>
+          </div>
+        )}
+        {avg && (
+          <div className="bg-raised rounded-md px-3 py-2.5">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-t-subtle mb-1">Lane Average</p>
+            <p className="text-[18px] font-bold font-mono text-t-primary">${avg.toLocaleString()}</p>
+          </div>
+        )}
+      </div>
+
+      {pct !== null && (
+        <div className={`flex items-center gap-2 px-3 py-2 rounded-md text-[12px] font-semibold ${
+          isBelow ? 'bg-critical/10 text-critical border border-critical/20' :
+          isAbove ? 'bg-available/10 text-available border border-available/20' :
+          'bg-idle/10 text-idle border border-idle/20'
+        }`}>
+          {isBelow ? <TrendingDown size={13} /> : isAbove ? <TrendingUp size={13} /> : <Minus size={13} />}
+          {Math.abs(pct).toFixed(0)}% {isBelow ? 'below' : 'above'} lane average
+          {isBelow && pct < -10 && ' — counter recommended'}
+        </div>
+      )}
+
+      {lane && lane.load_count > 0 && (
+        <div className="flex items-center gap-4 text-[11px] text-t-subtle">
+          <span>{lane.load_count} prior load{lane.load_count !== 1 ? 's' : ''} on this lane</span>
+          {lane.min_rate && lane.max_rate && (
+            <span className="font-mono">Range: ${lane.min_rate.toLocaleString()} – ${lane.max_rate.toLocaleString()}</span>
+          )}
+        </div>
+      )}
+
+      {(!lane || lane.load_count === 0) && (
+        <p className="text-[11px] text-t-subtle">No prior loads on this lane — no rate benchmark available</p>
+      )}
+    </div>
+  )
+}
+
+function LoadDetails({ data }: { data: NonNullable<NonNullable<Approval['context']>['load_data']> }) {
+  const rows = [
+    { icon: MapPin, label: 'Route', value: data.origin_city && data.destination_city ? `${data.origin_city} → ${data.destination_city}` : null },
+    { icon: Calendar, label: 'Pickup', value: data.pickup_date },
+    { icon: Calendar, label: 'Delivery', value: data.delivery_date },
+    { icon: Package, label: 'Commodity', value: data.commodity },
+    { icon: Truck, label: 'Trailer', value: data.trailer_type?.replace(/_/g, ' ') },
+    { icon: ArrowRight, label: 'Miles', value: data.miles ? `${data.miles.toLocaleString()} mi` : null },
+  ].filter(r => r.value)
+
+  if (rows.length === 0) return null
+
+  return (
+    <div className="bg-card border border-border rounded-lg p-4">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-3 flex items-center gap-1.5">
+        <Package size={11} className="text-cyan" /> Load Details
+      </p>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+        {rows.map(r => (
+          <div key={r.label} className="flex items-center gap-2 py-1">
+            <r.icon size={11} className="text-t-subtle shrink-0" />
+            <span className="text-[11px] text-t-subtle w-14 shrink-0">{r.label}</span>
+            <span className="text-[12px] text-t-primary font-medium capitalize">{r.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function DriverAvailability({ drivers }: { drivers: { id: string; name: string; phone: string }[] }) {
+  if (!drivers || drivers.length === 0) {
+    return (
+      <div className="bg-critical/5 border border-critical/20 rounded-lg px-4 py-3 flex items-center gap-2">
+        <Users size={13} className="text-critical" />
+        <span className="text-[12px] text-critical font-medium">No drivers available for this window</span>
+      </div>
+    )
+  }
+  return (
+    <div className="bg-card border border-border rounded-lg p-4">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-3 flex items-center gap-1.5">
+        <Users size={11} className="text-available" /> Available Drivers ({drivers.length})
+      </p>
+      <div className="space-y-2">
+        {drivers.slice(0, 5).map(d => (
+          <div key={d.id} className="flex items-center gap-3 bg-raised rounded-md px-3 py-2">
+            <div className="w-7 h-7 rounded-full bg-available/10 border border-available/30 flex items-center justify-center text-[10px] font-bold text-available">
+              {d.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+            </div>
+            <div>
+              <p className="text-[12px] font-medium text-t-primary">{d.name}</p>
+              <p className="text-[10px] text-t-subtle font-mono">{d.phone}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function ApprovalsPage() {
   const [queue,   setQueue]   = useState<Approval[]>([])
   const [idx,     setIdx]     = useState(0)
@@ -28,6 +154,10 @@ export default function ApprovalsPage() {
   const [acting,  setActing]  = useState(false)
   const [toast,   setToast]   = useState<{ msg: string; ok: boolean } | null>(null)
 
+  // Counter-offer state
+  const [counterInput,   setCounterInput]   = useState('')
+  const [counterLoading, setCounterLoading] = useState(false)
+
   useEffect(() => {
     api.approvals().then(q => { setQueue(q); setLoading(false) }).catch(() => setLoading(false))
   }, [])
@@ -35,7 +165,11 @@ export default function ApprovalsPage() {
   const item = queue[idx]
 
   useEffect(() => {
-    if (item) { setDraft(item.draft_reply ?? ''); setEditing(false) }
+    if (item) {
+      setDraft(item.draft_reply ?? '')
+      setEditing(false)
+      setCounterInput(item.context?.counter_rate ? String(item.context.counter_rate) : '')
+    }
   }, [item])
 
   function showToast(msg: string, ok: boolean) {
@@ -66,7 +200,28 @@ export default function ApprovalsPage() {
     }
   }
 
+  async function handleCounter() {
+    if (!item) return
+    const rate = parseInt(counterInput, 10)
+    if (!rate || rate <= 0) { showToast('Enter a valid rate', false); return }
+    setCounterLoading(true)
+    try {
+      const { draft_reply } = await api.counterOffer(item.id, rate)
+      setDraft(draft_reply)
+      setEditing(true)
+      showToast(`Counter-offer draft at $${rate.toLocaleString()} generated`, true)
+    } catch (e) {
+      showToast(String(e), false)
+    } finally {
+      setCounterLoading(false)
+    }
+  }
+
   const ctx = item?.context ?? {}
+  const loadData = ctx.load_data
+  const laneHist = ctx.lane_history
+  const availDrivers = ctx.available_drivers
+  const isLoadOffer = ctx.intent === 'load_offer'
 
   return (
     <div className="flex h-[calc(100vh-48px)]">
@@ -130,6 +285,11 @@ export default function ApprovalsPage() {
                     <span className="text-[10px] font-bold uppercase text-ai border border-ai/30 bg-ai/10 px-2 py-0.5 rounded-full flex items-center gap-1">
                       <Bot size={9} /> AI Draft
                     </span>
+                    {ctx.counter_rate && (
+                      <span className="text-[10px] font-bold uppercase text-idle border border-idle/30 bg-idle/10 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <TrendingUp size={9} /> Counter @ ${ctx.counter_rate.toLocaleString()}
+                      </span>
+                    )}
                   </div>
                   <h2 className="text-xl font-semibold text-t-primary">{item.subject ?? '(no subject)'}</h2>
                   <p className="text-[13px] text-t-subtle mt-1">From: {item.broker_email ?? 'Unknown broker'}</p>
@@ -156,19 +316,48 @@ export default function ApprovalsPage() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-8 space-y-6">
-              {/* Intent + context */}
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  { label: 'Intent',     value: (ctx.intent ?? item.intent ?? 'load offer').replace(/_/g,' ') },
-                  { label: 'Action',     value: item.action_summary?.split('—')[0] ?? 'Review required' },
-                  { label: 'Received',   value: fmtTime(item.created_at) },
-                ].map(c => (
-                  <div key={c.label} className="bg-card border border-border rounded-md px-4 py-3">
-                    <p className="text-[10px] font-bold uppercase text-t-subtle tracking-wider mb-1">{c.label}</p>
-                    <p className="text-[13px] font-medium text-t-primary capitalize">{c.value}</p>
+              {/* Load details + Rate analysis side by side for load offers */}
+              {isLoadOffer && (loadData || laneHist) && (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {loadData && <LoadDetails data={loadData} />}
+                  <RateVerdict offered={loadData?.rate_usd} lane={laneHist} />
+                </div>
+              )}
+
+              {/* Driver availability */}
+              {isLoadOffer && <DriverAvailability drivers={availDrivers ?? []} />}
+
+              {/* Counter-offer input — load offers only */}
+              {isLoadOffer && (
+                <div className="bg-card border border-border rounded-lg p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-3 flex items-center gap-1.5">
+                    <DollarSign size={11} className="text-idle" /> Counter-Offer
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <div className="relative flex-1 max-w-xs">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[13px]">$</span>
+                      <input
+                        type="number"
+                        value={counterInput}
+                        onChange={e => setCounterInput(e.target.value)}
+                        placeholder={laneHist?.avg_rate ? String(laneHist.avg_rate) : '0'}
+                        className="w-full bg-raised border border-border rounded-md pl-7 pr-3 py-2 text-[13px] text-t-primary font-mono outline-none focus:border-idle transition-colors"
+                      />
+                    </div>
+                    <button
+                      onClick={handleCounter}
+                      disabled={counterLoading || !counterInput}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-idle/10 border border-idle/30 text-idle text-[12px] font-semibold hover:bg-idle/20 transition-colors disabled:opacity-40"
+                    >
+                      <RefreshCw size={12} className={counterLoading ? 'animate-spin' : ''} />
+                      {counterLoading ? 'Drafting…' : 'Generate Counter Draft'}
+                    </button>
                   </div>
-                ))}
-              </div>
+                  <p className="text-[10px] text-t-subtle mt-2">
+                    AI will draft a polite counter-offer email at your rate. You can still edit before sending.
+                  </p>
+                </div>
+              )}
 
               {/* Email preview */}
               <div>

@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Olink Dispatch — AI-Powered Dispatch for Independent Carriers</title>
+  <meta name="description" content="Olink reads every broker email, drafts professional replies, tracks your drivers live, and runs payroll — automatically. Built for US trucking fleets." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital@1&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ─── RESET ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: #050505;
+      color: #f0f0f0;
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+
+    /* ─── TOKENS ─── */
+    :root {
+      --bg:         #050505;
+      --bg-1:       #0a0a0a;
+      --bg-2:       #0f0f0f;
+      --bg-3:       #141414;
+      --border:     rgba(255,255,255,0.07);
+      --border-hi:  rgba(255,255,255,0.13);
+      --text:       #f0f0f0;
+      --text-2:     rgba(240,240,240,0.5);
+      --text-3:     rgba(240,240,240,0.28);
+      --purple:     #7c3aed;
+      --purple-hi:  #9b72ef;
+      --purple-dim: rgba(124,58,237,0.12);
+      --purple-glow:rgba(124,58,237,0.4);
+      --green:      #10b981;
+      --amber:      #f59e0b;
+      --blue:       #3b82f6;
+      --red:        #ef4444;
+    }
+
+    /* ─── TYPOGRAPHY ─── */
+    .serif { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 400; }
+    h1, h2, h3 { font-family: 'Inter', sans-serif; font-weight: 800; letter-spacing: -0.03em; line-height: 1.06; color: var(--text); }
+    h1 { font-size: clamp(44px, 6.5vw, 88px); }
+    h2 { font-size: clamp(34px, 4.5vw, 62px); }
+    h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    p  { color: var(--text-2); font-weight: 400; }
+    .grad-text {
+      background: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 40%, #7c3aed 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ─── PILL BADGE ─── */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(124,58,237,0.1);
+      border: 1px solid rgba(124,58,237,0.25);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--purple-hi);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    .pill-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--purple-hi);
+    }
+
+    /* ─── BUTTONS ─── */
+    .btn-purple {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--purple); color: #fff;
+      font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600;
+      padding: 13px 28px; border-radius: 100px; border: none; cursor: pointer;
+      transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+      letter-spacing: -0.01em; white-space: nowrap;
+    }
+    .btn-purple:hover {
+      background: var(--purple-hi);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(124,58,237,0.4);
+    }
+    .btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: transparent; color: var(--text-2);
+      font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 500;
+      padding: 13px 24px; border-radius: 100px;
+      border: 1px solid var(--border-hi); cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+      letter-spacing: -0.01em;
+    }
+    .btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.28); }
+    .btn-ghost-light {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: transparent; color: rgba(255,255,255,0.7);
+      font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 500;
+      padding: 13px 24px; border-radius: 100px;
+      border: 1px solid rgba(255,255,255,0.22); cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .btn-ghost-light:hover { color: #fff; border-color: rgba(255,255,255,0.45); }
+
+    /* ─── LAYOUT ─── */
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 0 36px; }
+    .section-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(124,58,237,0.35) 50%, transparent 100%);
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 36px;
+      transition: background 0.4s, backdrop-filter 0.4s, border-color 0.4s;
+      border-bottom: 1px solid transparent;
+    }
+    nav.scrolled {
+      background: rgba(5,5,5,0.88);
+      backdrop-filter: blur(24px);
+      border-color: var(--border);
+    }
+    .nav-logo {
+      font-size: 16px; font-weight: 800; letter-spacing: -0.03em;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .nav-logo-mark {
+      width: 30px; height: 30px; background: var(--purple); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-logo-mark svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-links { display: flex; align-items: center; gap: 34px; list-style: none; }
+    .nav-links a { font-size: 14px; font-weight: 500; color: var(--text-2); transition: color 0.2s; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions { display: flex; align-items: center; gap: 12px; }
+    .nav-login {
+      font-size: 14px; font-weight: 500; color: var(--text-2);
+      transition: color 0.2s; padding: 8px 0;
+    }
+    .nav-login:hover { color: var(--text); }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative; min-height: 100svh;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: flex-start; padding: 130px 36px 0;
+      overflow: visible; text-align: center;
+    }
+    .hero-blob {
+      position: absolute; inset: 0; pointer-events: none;
+      z-index: 2; opacity: 0.5;
+      background:
+        radial-gradient(ellipse 70% 60% at 25% 45%, rgba(109,28,209,0.55) 0%, transparent 55%),
+        radial-gradient(ellipse 60% 70% at 75% 38%, rgba(124,58,237,0.4) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 40% at 50% 85%, rgba(167,139,250,0.18) 0%, transparent 55%),
+        radial-gradient(ellipse 90% 40% at 50% 5%, rgba(91,33,182,0.14) 0%, transparent 60%);
+      filter: blur(80px);
+      animation: blobDrift 18s ease-in-out infinite;
+    }
+    .hero-grid {
+      position: absolute; inset: 0; pointer-events: none; z-index: 3;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.055) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, black 0%, transparent 100%);
+    }
+    .hero-inner {
+      position: relative; z-index: 4; max-width: 860px;
+    }
+    .hero-live-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 100px; padding: 7px 16px;
+      font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.75);
+      margin-bottom: 32px;
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 8px var(--green);
+      animation: livepulse 2s infinite; flex-shrink: 0;
+    }
+    @keyframes livepulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+    .hero h1 { margin-bottom: 26px; }
+    .hero-sub {
+      font-size: clamp(16px, 2vw, 20px); color: rgba(240,240,240,0.5);
+      font-weight: 400; line-height: 1.7;
+      max-width: 540px; margin: 0 auto 40px;
+    }
+    .hero-btns { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 48px; }
+    .hero-trust {
+      display: flex; align-items: center; justify-content: center; gap: 22px;
+      flex-wrap: wrap; margin-bottom: 72px;
+    }
+    .hero-trust-item {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 13px; color: var(--text-3);
+    }
+    .hero-trust-item svg { width: 12px; height: 12px; stroke: var(--text-3); fill: none; stroke-width: 2.2; }
+    .trust-sep { width: 1px; height: 14px; background: var(--border-hi); }
+
+    /* ─── MOCKUP ─── */
+    .mockup-outer {
+      position: relative; z-index: 5;
+      width: 100%; max-width: 1020px;
+      margin: 0 auto;
+    }
+    .mockup-glow-bg {
+      position: absolute; bottom: -60px; left: 8%; right: 8%; height: 120px;
+      background: radial-gradient(ellipse at center, rgba(124,58,237,0.45) 0%, transparent 70%);
+      filter: blur(40px); pointer-events: none; z-index: 0;
+    }
+    .mockup-scene {
+      perspective: 1600px; perspective-origin: 50% 25%;
+      position: relative; z-index: 5;
+    }
+    .mockup-tilt {
+      transform: rotateX(14deg) rotateY(-5deg);
+      transform-style: preserve-3d;
+      transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 16px;
+      box-shadow: 0 50px 120px rgba(0,0,0,0.7), 0 0 80px rgba(124,58,237,0.18);
+    }
+    .mockup-scene:hover .mockup-tilt { transform: rotateX(5deg) rotateY(-2deg); }
+
+    /* Floating notification cards */
+    @keyframes floatAnim { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
+    .float-card {
+      position: absolute; z-index: 20;
+      background: rgba(14,14,14,0.95);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.13);
+      border-radius: 14px; padding: 12px 16px;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+      white-space: nowrap; pointer-events: none;
+      animation: floatAnim ease-in-out infinite;
+    }
+    .fc-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 14px;
+    }
+    .fc-icon-email { background: rgba(59,130,246,0.15); }
+    .fc-icon-check { background: rgba(16,185,129,0.15); }
+    .fc-icon-loc   { background: rgba(124,58,237,0.15); }
+    .fc-title { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; }
+    .fc-sub   { font-size: 11px; color: var(--text-2); line-height: 1.3; }
+    .fc-time  { font-size: 11px; color: var(--text-3); margin-left: auto; }
+    .fc-badge-new {
+      background: rgba(16,185,129,0.2); color: var(--green);
+      font-size: 10px; font-weight: 700; padding: 2px 7px;
+      border-radius: 100px; border: 1px solid rgba(16,185,129,0.3);
+      letter-spacing: 0.04em;
+    }
+    .float-card-1 { top: 18%; right: -7%; animation-duration: 5.5s; animation-delay: -1s; }
+    .float-card-2 { bottom: 30%; left: -7%; animation-duration: 7s; animation-delay: -3.5s; }
+    .float-card-3 { top: 55%; right: -9%; animation-duration: 6.5s; animation-delay: -2s; }
+
+    /* ─── BROWSER CHROME ─── */
+    .browser-chrome {
+      background: #111111; border-radius: 16px 16px 0 0;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .browser-bar {
+      height: 40px; display: flex; align-items: center;
+      padding: 0 16px; gap: 14px;
+    }
+    .browser-dots { display: flex; gap: 6px; }
+    .browser-dots span { width: 11px; height: 11px; border-radius: 50%; }
+    .browser-dots span:nth-child(1) { background: #ff5f57; }
+    .browser-dots span:nth-child(2) { background: #febc2e; }
+    .browser-dots span:nth-child(3) { background: #28c840; }
+    .browser-url-bar {
+      flex: 1; max-width: 260px; margin: 0 auto;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; height: 24px;
+      display: flex; align-items: center; gap: 6px;
+      padding: 0 10px;
+    }
+    .browser-url-bar svg { width: 10px; height: 10px; flex-shrink: 0; }
+    .browser-url-text {
+      font-size: 10.5px; color: rgba(255,255,255,0.38);
+      font-weight: 400; font-family: 'Inter', sans-serif;
+    }
+
+    /* ─── DASHBOARD INTERNALS ─── */
+    .dash-frame {
+      display: flex; height: 400px;
+      background: #070707;
+      border-radius: 0 0 16px 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-top: none; overflow: hidden;
+    }
+    .dash-sidebar {
+      width: 196px; flex-shrink: 0;
+      background: #0a0a0a;
+      border-right: 1px solid rgba(255,255,255,0.06);
+      padding: 18px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .dash-sidebar-logo {
+      display: flex; align-items: center; gap: 8px;
+      padding: 4px 8px; margin-bottom: 14px;
+    }
+    .dash-logo-sq {
+      width: 22px; height: 22px; background: var(--purple);
+      border-radius: 5px; flex-shrink: 0;
+    }
+    .dash-logo-name { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+    .dash-nav-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 10px; border-radius: 7px;
+      font-size: 12px; color: rgba(255,255,255,0.38);
+      cursor: default;
+    }
+    .dash-nav-item.active {
+      background: rgba(124,58,237,0.16);
+      color: #a78bfa;
+      border-left: 2px solid var(--purple);
+      padding-left: 8px;
+    }
+    .dash-nav-item svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .d-badge {
+      margin-left: auto; font-size: 10px; font-weight: 600;
+      padding: 1px 6px; border-radius: 100px;
+      background: rgba(124,58,237,0.2); color: #a78bfa;
+    }
+    .d-badge.amber { background: rgba(245,158,11,0.15); color: #fbbf24; }
+    .dash-main-area {
+      flex: 1; overflow: hidden; padding: 16px 20px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .dash-topbar {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .dash-topbar-title { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+    .dash-topbar-right { display: flex; align-items: center; gap: 9px; }
+    .dash-search-box {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px; padding: 4px 10px;
+      font-size: 10px; color: rgba(255,255,255,0.25);
+      width: 130px;
+    }
+    .dash-avatar {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #5b21b6);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; color: #fff;
+    }
+    .dash-stats-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    }
+    .dash-stat-card {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .ds-val {
+      font-size: 20px; font-weight: 800; letter-spacing: -0.04em;
+      line-height: 1; margin-bottom: 4px; font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .ds-val.amber { color: var(--amber); }
+    .ds-val.green { color: var(--green); }
+    .ds-val.purple { color: #a78bfa; }
+    .ds-lbl { font-size: 10px; color: rgba(255,255,255,0.3); }
+    .dash-table-card {
+      background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px; overflow: hidden; flex: 1;
+    }
+    .dash-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .dash-tbl thead { background: rgba(255,255,255,0.03); }
+    .dash-tbl th {
+      padding: 7px 14px; text-align: left; font-weight: 500;
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
+      color: rgba(255,255,255,0.28); border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .dash-tbl td {
+      padding: 8px 14px; color: rgba(255,255,255,0.65);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .dash-tbl tr:last-child td { border-bottom: none; }
+    .td-num  { color: rgba(255,255,255,0.32) !important; font-family: 'Inter', monospace; }
+    .td-route{ color: rgba(255,255,255,0.8)  !important; }
+    .td-rate { color: var(--green) !important; font-weight: 600; }
+    .st {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 100px; font-size: 10px; font-weight: 500;
+    }
+    .st::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+    .st-blue   { background: rgba(59,130,246,0.14);  color: #60a5fa; }
+    .st-green  { background: rgba(16,185,129,0.14);  color: #34d399; }
+    .st-amber  { background: rgba(245,158,11,0.14);  color: #fbbf24; }
+    .st-purple { background: rgba(124,58,237,0.14);  color: #a78bfa; }
+
+    /* ─── LOGOS BAR ─── */
+    .logos-bar { padding: 60px 0; border-top: 1px solid var(--border); }
+    .logos-label { text-align: center; font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 28px; }
+    .logos-row { display: flex; align-items: center; justify-content: center; gap: 48px; flex-wrap: wrap; }
+    .logo-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.25);
+      letter-spacing: -0.02em; transition: color 0.2s, transform 0.25s;
+      cursor: default;
+    }
+    .logo-chip:hover { color: rgba(255,255,255,0.5); transform: scale(1.07); }
+    .logo-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ─── FEATURES ─── */
+    .features { padding: 100px 0; }
+    .features-head { text-align: center; margin-bottom: 64px; }
+    .features-head h2 { margin-bottom: 16px; }
+    .features-head p { font-size: 18px; max-width: 520px; margin: 0 auto; line-height: 1.7; }
+    .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .feat-card {
+      background: rgba(255,255,255,0.028);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px; padding: 28px;
+      transition: border-color 0.3s, background 0.3s;
+      transform-style: preserve-3d;
+      cursor: default;
+    }
+    .feat-card:hover { border-color: rgba(124,58,237,0.3); background: rgba(255,255,255,0.04); }
+    .feat-icon-spot {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px; flex-shrink: 0;
+    }
+    .feat-icon-spot svg { width: 22px; height: 22px; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .fi-purple { background: rgba(124,58,237,0.15); border: 1px solid rgba(124,58,237,0.2); }
+    .fi-purple svg { stroke: #a78bfa; }
+    .fi-blue   { background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.2); }
+    .fi-blue   svg { stroke: #60a5fa; }
+    .fi-green  { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.2); }
+    .fi-green  svg { stroke: #34d399; }
+    .fi-amber  { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.2); }
+    .fi-amber  svg { stroke: #fbbf24; }
+    .fi-red    { background: rgba(239,68,68,0.15);  border: 1px solid rgba(239,68,68,0.2); }
+    .fi-red    svg { stroke: #f87171; }
+    .fi-cyan   { background: rgba(6,182,212,0.15);  border: 1px solid rgba(6,182,212,0.2); }
+    .fi-cyan   svg { stroke: #22d3ee; }
+    .feat-card h3 { font-size: 16px; margin-bottom: 10px; }
+    .feat-card p  { font-size: 13.5px; line-height: 1.75; color: var(--text-2); }
+
+    /* ─── DASHBOARD SHOWCASE ─── */
+    .showcase { padding: 100px 0 120px; position: relative; overflow: hidden; }
+    .showcase::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 30%, rgba(91,33,182,0.1) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .showcase-head { text-align: center; margin-bottom: 64px; }
+    .showcase-head h2 { margin-bottom: 16px; }
+    .showcase-head p { font-size: 18px; color: var(--text-2); max-width: 560px; margin: 0 auto; line-height: 1.7; }
+    .showcase-frame-wrap {
+      position: relative;
+      border-radius: 20px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(124,58,237,0.4), rgba(167,139,250,0.1), rgba(124,58,237,0.4));
+    }
+    .showcase-frame-inner {
+      background: #0d0d0d; border-radius: 19px; overflow: hidden;
+    }
+    .showcase-browser-bar {
+      background: #131313; height: 40px;
+      display: flex; align-items: center; padding: 0 16px; gap: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .showcase-dash-frame {
+      display: flex; height: 480px; background: #070707;
+    }
+    /* Reuse dash-sidebar, expand dash-main for showcase */
+    .showcase-sidebar {
+      width: 200px; flex-shrink: 0;
+      background: #0a0a0a;
+      border-right: 1px solid rgba(255,255,255,0.05);
+      padding: 18px 12px;
+    }
+    .showcase-main {
+      flex: 1; display: flex; overflow: hidden;
+    }
+    .showcase-content {
+      flex: 1; padding: 20px 24px; overflow: hidden;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .showcase-panel {
+      width: 300px; flex-shrink: 0;
+      border-left: 1px solid rgba(255,255,255,0.05);
+      padding: 18px;
+      display: flex; flex-direction: column; gap: 12px;
+      background: rgba(255,255,255,0.01);
+    }
+    .sp-title { font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+    .approval-item {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px; padding: 12px;
+    }
+    .ap-from { font-size: 10px; color: rgba(255,255,255,0.35); margin-bottom: 3px; }
+    .ap-subject { font-size: 11px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .ap-preview { font-size: 10px; color: var(--text-2); line-height: 1.5; margin-bottom: 8px; }
+    .ap-meta { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+    .ap-tag { font-size: 10px; padding: 2px 7px; border-radius: 100px; font-weight: 500; }
+    .ap-tag-offer { background: rgba(124,58,237,0.15); color: #a78bfa; }
+    .ap-tag-rate  { background: rgba(16,185,129,0.12); color: #34d399; }
+    .ap-tag-alert { background: rgba(245,158,11,0.12); color: #fbbf24; }
+    .ap-actions { display: flex; gap: 6px; }
+    .ap-btn {
+      flex: 1; padding: 5px 0; border-radius: 6px; font-size: 10px; font-weight: 600;
+      text-align: center; cursor: default;
+    }
+    .ap-btn-approve { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.2); }
+    .ap-btn-edit    { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.08); }
+    .inbox-row {
+      display: flex; align-items: flex-start; gap: 10px; padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04); cursor: default;
+    }
+    .inbox-row:last-child { border-bottom: none; }
+    .inbox-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--purple-hi); flex-shrink: 0; margin-top: 4px; }
+    .inbox-dot.read { background: transparent; border: 1px solid rgba(255,255,255,0.15); }
+    .inbox-from { font-size: 11px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+    .inbox-subj { font-size: 11px; color: var(--text-2); }
+    .inbox-intent {
+      margin-left: auto; flex-shrink: 0;
+      font-size: 10px; padding: 2px 7px; border-radius: 100px; font-weight: 500;
+    }
+    .ii-offer    { background: rgba(124,58,237,0.12); color: #a78bfa; }
+    .ii-info     { background: rgba(59,130,246,0.12); color: #60a5fa; }
+    .ii-ratecon  { background: rgba(16,185,129,0.12); color: #34d399; }
+
+    /* ─── HOW IT WORKS ─── */
+    .how {
+      padding: 100px 0; text-align: center;
+      position: relative;
+    }
+    .how::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 60% 50% at 80% 60%, rgba(124,58,237,0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .how-head { margin-bottom: 72px; }
+    .how-head h2 { margin-bottom: 16px; }
+    .how-head p { font-size: 17px; color: var(--text-2); max-width: 480px; margin: 0 auto; line-height: 1.7; }
+    .steps-row {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 0; align-items: start; position: relative; margin-bottom: 56px;
+    }
+    .steps-row::before {
+      content: '';
+      position: absolute; top: 28px; left: calc(16.66% + 28px); right: calc(16.66% + 28px);
+      height: 1px;
+      background: linear-gradient(90deg, rgba(124,58,237,0.4), rgba(124,58,237,0.15), rgba(124,58,237,0.4));
+    }
+    .step {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding: 0 24px;
+      cursor: default;
+    }
+    .step-num {
+      width: 56px; height: 56px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 800; letter-spacing: -0.02em;
+      background: var(--bg-3); border: 1px solid rgba(124,58,237,0.3);
+      color: var(--purple-hi); margin-bottom: 24px;
+      position: relative; z-index: 1;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .step:hover .step-num {
+      background: rgba(124,58,237,0.15);
+      box-shadow: 0 0 0 6px rgba(124,58,237,0.08);
+    }
+    .step h3 { font-size: 18px; margin-bottom: 12px; }
+    .step p  { font-size: 14px; line-height: 1.75; color: var(--text-2); }
+
+    /* ─── BENEFITS ─── */
+    .benefits { padding: 100px 0; border-top: 1px solid var(--border); }
+    .benefits-head { text-align: center; margin-bottom: 64px; }
+    .benefits-head h2 { margin-bottom: 16px; }
+    .benefits-head p  { font-size: 18px; color: var(--text-2); max-width: 520px; margin: 0 auto; line-height: 1.7; }
+    .benefits-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start; }
+
+    .metrics-card {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 20px; padding: 32px; margin-bottom: 20px;
+      transition: border-color 0.4s;
+    }
+    .metrics-card:hover { border-color: rgba(124,58,237,0.28); }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+    .metric-val {
+      font-size: 40px; font-weight: 800; letter-spacing: -0.05em;
+      line-height: 1; margin-bottom: 6px; font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .metric-val .accent { color: var(--purple-hi); }
+    .metric-desc { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+    .quote-card {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 16px; padding: 26px;
+    }
+    .quote-stars { color: var(--amber); font-size: 14px; letter-spacing: 2px; margin-bottom: 14px; }
+    .quote-text  { font-size: 14px; color: var(--text-2); line-height: 1.8; margin-bottom: 16px; font-style: italic; }
+    .quote-author{ font-size: 13px; font-weight: 600; color: var(--text); }
+    .quote-role  { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .benefits-list { display: flex; flex-direction: column; gap: 0; padding-top: 4px; }
+    .benefit-item {
+      padding: 24px 0; border-bottom: 1px solid var(--border);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); cursor: default;
+    }
+    .benefit-item:first-child { padding-top: 0; }
+    .benefit-item:last-child  { border-bottom: none; }
+    .benefit-item:hover { transform: translateX(6px); }
+    .benefit-num { font-size: 11px; font-weight: 700; color: var(--purple-hi); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+    .benefit-item h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.025em; margin-bottom: 8px; }
+    .benefit-item p  { font-size: 14px; color: var(--text-2); line-height: 1.75; }
+
+    /* ─── TICKER ─── */
+    .ticker-wrap { overflow: hidden; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 22px 0; }
+    .ticker-track { display: flex; width: max-content; animation: tickerScroll 30s linear infinite; }
+    .ticker-track:hover { animation-play-state: paused; }
+    @keyframes tickerScroll { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+    .ticker-item {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 100px; padding: 8px 18px;
+      font-size: 13px; font-weight: 500; color: var(--text-2);
+      white-space: nowrap; margin-right: 10px;
+      cursor: default; transition: color 0.2s, border-color 0.2s;
+    }
+    .ticker-item:hover { color: var(--text); border-color: rgba(255,255,255,0.22); }
+    .ticker-item svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; flex-shrink: 0; }
+
+    /* ─── PRICING ─── */
+    .pricing { padding: 100px 0; text-align: center; }
+    .pricing-head { margin-bottom: 48px; }
+    .pricing-head h2 { margin-bottom: 14px; }
+    .pricing-head p { font-size: 17px; color: var(--text-2); max-width: 400px; margin: 0 auto; }
+    .billing-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 52px; }
+    .bill-lbl { font-size: 14px; color: var(--text-2); font-weight: 500; cursor: pointer; transition: color 0.2s; }
+    .bill-lbl.on { color: var(--text); }
+    .tgl { width: 40px; height: 22px; border-radius: 100px; background: var(--bg-3); border: 1px solid var(--border-hi); position: relative; cursor: pointer; }
+    .tgl.on { background: var(--purple-dim); border-color: rgba(124,58,237,0.35); }
+    .tgl-knob { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-3); transition: transform 0.2s, background 0.2s; }
+    .tgl.on .tgl-knob { transform: translateX(18px); background: var(--purple-hi); }
+    .save-tag { background: var(--purple-dim); border: 1px solid rgba(124,58,237,0.25); color: var(--purple-hi); font-size: 11px; font-weight: 600; padding: 3px 11px; border-radius: 100px; }
+    .price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; text-align: left; }
+    .price-card {
+      background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 22px; padding: 32px 28px;
+      display: flex; flex-direction: column;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s, border-color 0.25s;
+    }
+    .price-card:hover { transform: translateY(-5px); box-shadow: 0 20px 54px rgba(0,0,0,0.45); }
+    .price-card.featured {
+      background: #0e0b16; position: relative;
+      border-color: transparent;
+    }
+    .price-card.featured::before {
+      content: '';
+      position: absolute; inset: -1px;
+      border-radius: 23px; z-index: -1;
+      background: linear-gradient(135deg, #7c3aed, #a78bfa, #c4b5fd, #7c3aed);
+      background-size: 300% 300%;
+      animation: animBorder 4s linear infinite;
+    }
+    @keyframes animBorder {
+      0%  { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100%{ background-position: 0% 50%; }
+    }
+    .price-card.featured:hover { box-shadow: 0 20px 54px rgba(124,58,237,0.25); }
+    .featured-badge {
+      position: absolute; top: -13px; left: 50%;
+      transform: translateX(-50%);
+      background: var(--purple); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 4px 14px;
+      border-radius: 100px; white-space: nowrap;
+    }
+    .price-tier { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); margin-bottom: 14px; }
+    .price-card.featured .price-tier { color: var(--purple-hi); }
+    .price-amount { font-size: 50px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+    .price-amount sup { font-size: 22px; vertical-align: super; }
+    .price-unit  { font-size: 12px; color: var(--text-3); margin-bottom: 6px; }
+    .price-cap   { font-size: 12px; color: var(--text-3); margin-bottom: 24px; }
+    .price-desc  { font-size: 14px; color: var(--text-2); line-height: 1.65; margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+    .price-feats { list-style: none; flex: 1; margin-bottom: 28px; }
+    .price-feats li { display: flex; align-items: flex-start; gap: 9px; font-size: 13.5px; color: var(--text-2); margin-bottom: 11px; line-height: 1.5; }
+    .pf-on  { color: var(--purple-hi); flex-shrink: 0; margin-top: 1px; }
+    .pf-off { color: var(--border-hi); flex-shrink: 0; margin-top: 1px; }
+
+    /* ─── FAQ ─── */
+    .faq { padding: 80px 0 100px; }
+    .faq-head { text-align: center; margin-bottom: 56px; }
+    .faq-head h2 { margin-bottom: 12px; }
+    .faq-head p { font-size: 17px; color: var(--text-2); }
+    .faq-row { border-bottom: 1px solid var(--border); }
+    .faq-row:first-child { border-top: 1px solid var(--border); }
+    .faq-q { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; cursor: pointer; gap: 24px; user-select: none; }
+    .faq-q-text { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; color: var(--text); transition: color 0.2s; flex: 1; }
+    .faq-q:hover .faq-q-text { color: rgba(255,255,255,0.8); }
+    .faq-plus { font-size: 22px; font-weight: 300; color: var(--text-3); flex-shrink: 0; transition: transform 0.25s, color 0.2s; line-height: 1; }
+    .faq-row.open .faq-plus { transform: rotate(45deg); color: var(--purple-hi); }
+    .faq-a { max-height: 0; overflow: hidden; transition: max-height 0.35s ease, padding 0.25s; font-size: 15px; color: var(--text-2); line-height: 1.8; }
+    .faq-row.open .faq-a { max-height: 260px; padding-bottom: 24px; }
+
+    /* ─── CTA ─── */
+    .cta-section { padding: 0 0 100px; }
+    .cta-inner {
+      position: relative; overflow: hidden;
+      border-radius: 28px; padding: 100px 48px; text-align: center;
+      background: #08060f;
+    }
+    .cta-blob {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 70% 60% at 28% 55%, rgba(109,28,209,0.6) 0%, transparent 60%),
+        radial-gradient(ellipse 65% 75% at 74% 38%, rgba(124,58,237,0.45) 0%, transparent 60%),
+        radial-gradient(ellipse 45% 55% at 55% 88%, rgba(167,139,250,0.2) 0%, transparent 55%);
+      filter: blur(70px); pointer-events: none;
+      animation: blobDrift 22s ease-in-out infinite reverse;
+    }
+    .cta-grid {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 0%, transparent 100%);
+    }
+    .cta-content { position: relative; z-index: 2; }
+    .cta-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 100px; padding: 7px 16px;
+      font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.7); margin-bottom: 30px;
+    }
+    .cta-section h2 { margin-bottom: 16px; font-size: clamp(36px, 4.5vw, 64px); }
+    .cta-section p { font-size: 17px; color: rgba(240,240,240,0.5); max-width: 440px; margin: 0 auto 40px; line-height: 1.7; }
+    .cta-btns { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+
+    /* ─── FOOTER ─── */
+    footer {
+      border-top: 1px solid var(--border); padding: 36px 36px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;
+    }
+    .foot-left { display: flex; align-items: center; gap: 10px; }
+    .foot-logo-sq { width: 24px; height: 24px; background: var(--purple); border-radius: 6px; flex-shrink: 0; }
+    .foot-brand { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+    .foot-links { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+    .foot-links a { font-size: 13px; color: var(--text-3); font-weight: 500; transition: color 0.2s; }
+    .foot-links a:hover { color: var(--text-2); }
+    .foot-copy { font-size: 13px; color: var(--text-3); }
+
+    /* ─── ANIMATIONS ─── */
+    @keyframes blobDrift {
+      0%,100% { transform: translate(0,0) scale(1); }
+      25%  { transform: translate(-2.5%, 2%) scale(1.04); }
+      50%  { transform: translate(2%, -1.5%) scale(0.97); }
+      75%  { transform: translate(-1%, -2.5%) scale(1.02); }
+    }
+    @keyframes heroFadeUp {
+      from { opacity: 0; transform: translateY(26px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .hero-inner > * {
+      animation: heroFadeUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .hero-inner > *:nth-child(1) { animation-delay: 0.05s; }
+    .hero-inner > *:nth-child(2) { animation-delay: 0.18s; }
+    .hero-inner > *:nth-child(3) { animation-delay: 0.30s; }
+    .hero-inner > *:nth-child(4) { animation-delay: 0.42s; }
+    .hero-inner > *:nth-child(5) { animation-delay: 0.52s; }
+    .hero-mockup-anim {
+      animation: heroFadeUp 1s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both;
+    }
+    .anim-up {
+      opacity: 0; transform: translateY(30px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .anim-up.visible { opacity: 1; transform: translateY(0); }
+
+    /* ─── TRUCK CANVAS ─── */
+    #truck-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    #truck-canvas.ready { opacity: 1; }
+
+    /* ─── CURSOR SPOTLIGHT ─── */
+    #cursor-glow {
+      position: fixed; pointer-events: none; z-index: 9990;
+      width: 700px; height: 700px; border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(124,58,237,0.075) 0%, rgba(124,58,237,0.025) 35%, transparent 70%);
+      transition: opacity 0.5s;
+      opacity: 0;
+    }
+
+    /* ─── BENTO FEATURE GRID ─── */
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: auto;
+      gap: 16px;
+    }
+    /* Wide cards */
+    .feat-card:nth-child(1) { grid-column: span 2; }
+    .feat-card:nth-child(5) { grid-column: span 2; }
+
+    /* Large card inner layout */
+    .feat-card-wide {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .feat-card-wide-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+    .feat-card-visual {
+      margin-top: 20px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 11px;
+    }
+    .email-preview { display: flex; flex-direction: column; gap: 8px; }
+    .ep-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 8px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+    }
+    .ep-row.highlight { background: rgba(124,58,237,0.1); border-color: rgba(124,58,237,0.2); }
+    .ep-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .ep-from { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.7); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ep-tag { font-size: 9px; padding: 2px 6px; border-radius: 100px; font-weight: 600; white-space: nowrap; }
+    .ep-tag-offer  { background: rgba(124,58,237,0.2); color: #a78bfa; }
+    .ep-tag-info   { background: rgba(59,130,246,0.18); color: #60a5fa; }
+    .ep-tag-check  { background: rgba(16,185,129,0.16); color: #34d399; }
+
+    .payroll-visual { display: flex; flex-direction: column; gap: 8px; }
+    .pv-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; border-radius: 8px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+    }
+    .pv-name  { font-size: 10px; color: rgba(255,255,255,0.6); }
+    .pv-amount{ font-size: 11px; font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; }
+    .pv-total {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; border-radius: 8px;
+      background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2);
+    }
+    .pv-total-lbl  { font-size: 10px; font-weight: 600; color: var(--green); }
+    .pv-total-val  { font-size: 13px; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+
+    /* ─── SECTION DEPTH ORBS ─── */
+    .section-orb {
+      position: absolute; border-radius: 50%; pointer-events: none; filter: blur(80px);
+    }
+    .features  { position: relative; overflow: hidden; }
+    .how       { position: relative; overflow: hidden; }
+
+    /* ─── ENHANCED SECTION BACKGROUNDS ─── */
+    .features::before {
+      content: '';
+      position: absolute; top: -20%; right: -15%;
+      width: 600px; height: 600px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(59,130,246,0.07) 0%, transparent 70%);
+      pointer-events: none; filter: blur(60px);
+    }
+    .features::after {
+      content: '';
+      position: absolute; bottom: -10%; left: -10%;
+      width: 500px; height: 500px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(124,58,237,0.07) 0%, transparent 70%);
+      pointer-events: none; filter: blur(60px);
+    }
+    .benefits::before {
+      content: '';
+      position: absolute; top: 10%; right: -8%;
+      width: 500px; height: 500px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(124,58,237,0.08) 0%, transparent 70%);
+      pointer-events: none; filter: blur(80px);
+    }
+    .benefits { position: relative; }
+
+    /* ─── HERO STATS STRIP ─── */
+    .hero-stats {
+      display: inline-flex; align-items: center; gap: 0;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px; overflow: hidden;
+      margin-bottom: 56px;
+    }
+    .hs-item {
+      padding: 14px 28px; text-align: center;
+      position: relative;
+    }
+    .hs-item + .hs-item::before {
+      content: '';
+      position: absolute; left: 0; top: 20%; bottom: 20%;
+      width: 1px; background: rgba(255,255,255,0.1);
+    }
+    .hs-val {
+      font-size: 22px; font-weight: 800; letter-spacing: -0.04em;
+      color: var(--text); line-height: 1; margin-bottom: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .hs-val.purple { color: var(--purple-hi); }
+    .hs-lbl { font-size: 11px; color: var(--text-3); font-weight: 500; white-space: nowrap; }
+
+    /* ─── GLOW HEADINGS ─── */
+    .glow-line {
+      display: inline-block;
+      position: relative;
+    }
+    .glow-line::after {
+      content: '';
+      position: absolute; left: 0; right: 0; bottom: -4px; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--purple-hi), transparent);
+      opacity: 0.6; border-radius: 2px;
+    }
+
+    /* ─── MOCKUP RINGS ─── */
+    .mockup-ring {
+      position: absolute; border-radius: 50%;
+      border: 1px solid rgba(124,58,237,0.12);
+      pointer-events: none;
+      animation: ringPulse 6s ease-in-out infinite;
+    }
+    .mockup-ring-1 { inset: -20px; animation-delay: 0s; }
+    .mockup-ring-2 { inset: -44px; animation-delay: 1.5s; opacity: 0.6; }
+    .mockup-ring-3 { inset: -72px; animation-delay: 3s;   opacity: 0.3; }
+    @keyframes ringPulse {
+      0%,100% { opacity: var(--ro, 0.4); transform: scale(1); }
+      50%      { opacity: 0; transform: scale(1.02); }
+    }
+    .mockup-ring-1 { --ro: 0.4; }
+    .mockup-ring-2 { --ro: 0.25; }
+    .mockup-ring-3 { --ro: 0.12; }
+
+    /* ─── PRICING SECTION GLOW ─── */
+    .pricing { position: relative; overflow: hidden; }
+    .pricing::before {
+      content: '';
+      position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%);
+      width: 700px; height: 400px; border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(124,58,237,0.08) 0%, transparent 70%);
+      pointer-events: none; filter: blur(60px);
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 960px) {
+      nav { padding: 16px 20px; }
+      .nav-links, .nav-login { display: none; }
+      .feat-grid { grid-template-columns: 1fr 1fr; }
+      .feat-card:nth-child(1),
+      .feat-card:nth-child(5) { grid-column: span 2; }
+      .feat-card-wide { grid-template-columns: 1fr; }
+      .feat-card-visual { display: none; }
+      .steps-row { grid-template-columns: 1fr; gap: 40px; }
+      .steps-row::before { display: none; }
+      .benefits-layout { grid-template-columns: 1fr; }
+      .price-grid { grid-template-columns: 1fr; max-width: 400px; margin: 0 auto; }
+      .float-card { display: none; }
+      .showcase-panel { display: none; }
+      .hero-stats { flex-wrap: wrap; }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 0 20px; }
+      h1 { font-size: clamp(38px, 9vw, 60px); }
+      .hero { padding: 110px 20px 0; }
+      .feat-grid { grid-template-columns: 1fr; }
+      .feat-card:nth-child(1),
+      .feat-card:nth-child(5) { grid-column: span 1; }
+      .cta-inner { padding: 64px 24px; border-radius: 18px; }
+      footer { flex-direction: column; align-items: flex-start; }
+      .metrics-grid { grid-template-columns: 1fr 1fr; }
+      .showcase { padding: 60px 0; }
+      .hero-stats { border-radius: 12px; }
+      .hs-item { padding: 12px 18px; }
+    }
+  </style>
+</head>
+<body>
+<div id="cursor-glow"></div>
+
+<!-- ─── NAV ─── -->
+<nav id="nav">
+  <div class="nav-logo">
+    <div class="nav-logo-mark">
+      <svg viewBox="0 0 24 24"><path d="M3 8l1.5-4h13L19 8M3 8h16M3 8v10a1 1 0 001 1h1m14-11v10a1 1 0 01-1 1h-1m-13 0a2 2 0 104 0m9 0a2 2 0 104 0"/></svg>
+    </div>
+    Olink Dispatch
+  </div>
+
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#showcase">Dashboard</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#faq">FAQ</a></li>
+  </ul>
+
+  <div class="nav-actions">
+    <a href="#" class="nav-login">Log in</a>
+    <a href="#pricing" class="btn-purple" style="font-size:13px;padding:9px 20px">Get started</a>
+  </div>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section class="hero">
+  <canvas id="truck-canvas"></canvas>
+  <div class="hero-blob"></div>
+  <div class="hero-grid"></div>
+
+  <div class="hero-inner">
+    <div class="hero-live-badge">
+      <div class="live-dot"></div>
+      Live in beta · Nehm Trucking running on Olink
+    </div>
+
+    <h1>Dispatch like the big carriers<br><span class="grad-text serif">without the staff.</span></h1>
+
+    <p class="hero-sub">
+      Olink reads every broker email, drafts a reply in 4 seconds, tracks your drivers live, and runs payroll — all without a full-time dispatcher.
+    </p>
+
+    <div class="hero-btns">
+      <a href="#pricing" class="btn-purple">Start free — 14 days</a>
+      <a href="#showcase" class="btn-ghost">See the dashboard</a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="hs-item">
+        <div class="hs-val purple">4s</div>
+        <div class="hs-lbl">AI response time</div>
+      </div>
+      <div class="hs-item">
+        <div class="hs-val">38%</div>
+        <div class="hs-lbl">Less time on emails</div>
+      </div>
+      <div class="hs-item">
+        <div class="hs-val">60m</div>
+        <div class="hs-lbl">To get started</div>
+      </div>
+      <div class="hs-item">
+        <div class="hs-val purple">$0</div>
+        <div class="hs-lbl">Setup fee</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D Dashboard Mockup -->
+  <div class="mockup-outer hero-mockup-anim">
+    <div class="mockup-glow-bg"></div>
+
+    <!-- Floating notification cards -->
+    <div class="float-card float-card-1">
+      <div class="fc-icon fc-icon-email">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#60a5fa;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>
+      </div>
+      <div>
+        <div class="fc-title">New load offer · TQL Logistics</div>
+        <div class="fc-sub">ATL → CHI · $2,800 · Draft ready</div>
+      </div>
+      <div class="fc-badge-new">NEW</div>
+    </div>
+
+    <div class="float-card float-card-2">
+      <div class="fc-icon fc-icon-check">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#34d399;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div>
+        <div class="fc-title">AI reply sent</div>
+        <div class="fc-sub">Response time: 0.4 seconds</div>
+      </div>
+    </div>
+
+    <div class="float-card float-card-3">
+      <div class="fc-icon fc-icon-loc">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#a78bfa;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 00-8-8z"/></svg>
+      </div>
+      <div>
+        <div class="fc-title">Ahmad K. · Driver update</div>
+        <div class="fc-sub">Gary, IN · On route to Chicago</div>
+      </div>
+    </div>
+
+    <div class="mockup-scene">
+      <div class="mockup-ring mockup-ring-1"></div>
+      <div class="mockup-ring mockup-ring-2"></div>
+      <div class="mockup-ring mockup-ring-3"></div>
+      <div class="mockup-tilt">
+        <!-- Browser chrome -->
+        <div class="browser-chrome">
+          <div class="browser-bar">
+            <div class="browser-dots"><span></span><span></span><span></span></div>
+            <div class="browser-url-bar">
+              <svg viewBox="0 0 24 24" style="stroke:rgba(255,255,255,0.3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+              <span class="browser-url-text">app.olinkdispatch.com/loads</span>
+            </div>
+          </div>
+        </div>
+        <!-- Dashboard -->
+        <div class="dash-frame">
+          <!-- Sidebar -->
+          <div class="dash-sidebar">
+            <div class="dash-sidebar-logo">
+              <div class="dash-logo-sq"></div>
+              <span class="dash-logo-name">Olink</span>
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              Dashboard
+            </div>
+            <div class="dash-nav-item active">
+              <svg viewBox="0 0 24 24"><path d="M3 8l1.5-4h13L19 8M3 8h16M3 8v10a1 1 0 001 1h1m14-11v10a1 1 0 01-1 1h-1m-13 0a2 2 0 104 0m9 0a2 2 0 104 0"/></svg>
+              Loads
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>
+              Inbox
+              <span class="d-badge">3</span>
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              Drivers
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 00-8-8z"/></svg>
+              Fleet Map
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+              Payroll
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              Approvals
+              <span class="d-badge amber">2</span>
+            </div>
+          </div>
+
+          <!-- Main content -->
+          <div class="dash-main-area">
+            <div class="dash-topbar">
+              <div class="dash-topbar-title">Loads</div>
+              <div class="dash-topbar-right">
+                <div class="dash-search-box">Search loads...</div>
+                <div class="dash-avatar">AY</div>
+              </div>
+            </div>
+
+            <div class="dash-stats-row">
+              <div class="dash-stat-card">
+                <div class="ds-val">12</div>
+                <div class="ds-lbl">Active Loads</div>
+              </div>
+              <div class="dash-stat-card">
+                <div class="ds-val amber">2</div>
+                <div class="ds-lbl">Pending Approval</div>
+              </div>
+              <div class="dash-stat-card">
+                <div class="ds-val green">5</div>
+                <div class="ds-lbl">Drivers Available</div>
+              </div>
+              <div class="dash-stat-card">
+                <div class="ds-val purple">$42.8k</div>
+                <div class="ds-lbl">This Week</div>
+              </div>
+            </div>
+
+            <div class="dash-table-card">
+              <table class="dash-tbl">
+                <thead>
+                  <tr><th>Load #</th><th>Route</th><th>Status</th><th>Driver</th><th>Rate</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="td-num">LD-0421</td>
+                    <td class="td-route">Atlanta, GA → Chicago, IL</td>
+                    <td><span class="st st-blue">In Transit</span></td>
+                    <td>Ahmad K.</td>
+                    <td class="td-rate">$2,800</td>
+                  </tr>
+                  <tr>
+                    <td class="td-num">LD-0420</td>
+                    <td class="td-route">New York, NY → Miami, FL</td>
+                    <td><span class="st st-green">Delivered</span></td>
+                    <td>Marcus W.</td>
+                    <td class="td-rate">$3,200</td>
+                  </tr>
+                  <tr>
+                    <td class="td-num">LD-0419</td>
+                    <td class="td-route">Dallas, TX → Houston, TX</td>
+                    <td><span class="st st-amber">Pending</span></td>
+                    <td>—</td>
+                    <td class="td-rate">$1,600</td>
+                  </tr>
+                  <tr>
+                    <td class="td-num">LD-0418</td>
+                    <td class="td-route">Chicago, IL → Detroit, MI</td>
+                    <td><span class="st st-purple">Dispatched</span></td>
+                    <td>James T.</td>
+                    <td class="td-rate">$2,100</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── LOGOS ─── -->
+<div class="section-divider"></div>
+<div class="logos-bar">
+  <div class="wrap">
+    <div class="logos-label">Works with the tools carriers already use</div>
+    <div class="logos-row">
+      <span class="logo-chip"><span class="logo-dot" style="background:#EA4335"></span>Gmail</span>
+      <span class="logo-chip"><span class="logo-dot" style="background:#F22F46"></span>Twilio</span>
+      <span class="logo-chip"><span class="logo-dot" style="background:#8b5cf6"></span>Gemini AI</span>
+      <span class="logo-chip"><span class="logo-dot" style="background:#00A2FF"></span>Samsara</span>
+      <span class="logo-chip"><span class="logo-dot" style="background:#1E6EFF"></span>Ezlogz</span>
+      <span class="logo-chip"><span class="logo-dot" style="background:#3ECF8E"></span>Supabase</span>
+    </div>
+  </div>
+</div>
+<div class="section-divider"></div>
+
+<!-- ─── FEATURES ─── -->
+<section class="features" id="features">
+  <div class="wrap">
+    <div class="features-head">
+      <span class="pill"><span class="pill-dot"></span>Features</span>
+      <h2>Reasons you will <span class="serif">love</span> Olink.</h2>
+      <p>Once you try Olink Dispatch, you'll never manage broker emails manually again. Seriously.</p>
+    </div>
+
+    <div class="feat-grid">
+
+      <!-- WIDE: Email AI (spans 2 cols) -->
+      <div class="feat-card">
+        <div class="feat-card-wide">
+          <div>
+            <div class="feat-icon-spot fi-purple">
+              <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>
+            </div>
+            <h3>AI Email Classification</h3>
+            <p>Every broker email classified the moment it arrives — load offer, rate confirmation, info request — and handled automatically in under 30 seconds.</p>
+          </div>
+          <div class="feat-card-wide-right">
+            <div class="feat-card-visual">
+              <div class="email-preview">
+                <div class="ep-row highlight">
+                  <div class="ep-dot" style="background:#a78bfa"></div>
+                  <div class="ep-from">TQL Logistics</div>
+                  <span class="ep-tag ep-tag-offer">Load Offer</span>
+                </div>
+                <div class="ep-row">
+                  <div class="ep-dot" style="background:#60a5fa"></div>
+                  <div class="ep-from">Coyote · availability?</div>
+                  <span class="ep-tag ep-tag-info">Info</span>
+                </div>
+                <div class="ep-row">
+                  <div class="ep-dot" style="background:#34d399"></div>
+                  <div class="ep-from">Echo · check call</div>
+                  <span class="ep-tag ep-tag-check">Auto-sent ✓</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smart Drafts -->
+      <div class="feat-card">
+        <div class="feat-icon-spot fi-blue">
+          <svg viewBox="0 0 24 24"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+        </div>
+        <h3>Smart Draft Replies</h3>
+        <p>Gemini AI drafts a professional, compliant reply queued for your one-tap approval — never auto-committed to any rate.</p>
+      </div>
+
+      <!-- Fleet Tracking -->
+      <div class="feat-card">
+        <div class="feat-icon-spot fi-green">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 00-8-8z"/></svg>
+        </div>
+        <h3>Live Fleet Tracking</h3>
+        <p>Drivers tap an SMS link to install. GPS updates your fleet map every 5 minutes — no ELD hardware required.</p>
+      </div>
+
+      <!-- Rate Negotiation -->
+      <div class="feat-card">
+        <div class="feat-icon-spot fi-amber">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        </div>
+        <h3>Rate Negotiation AI</h3>
+        <p>Below 90% of your lane average? Olink drafts a counter-offer automatically. You approve before anything sends.</p>
+      </div>
+
+      <!-- WIDE: One-Click Payroll (spans 2 cols) -->
+      <div class="feat-card">
+        <div class="feat-card-wide">
+          <div>
+            <div class="feat-icon-spot fi-cyan">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <h3>One-Click Payroll</h3>
+            <p>Select a driver and date range. Olink pulls every delivered load, applies the 9% dispatch fee, and generates a complete itemized settlement sheet instantly.</p>
+          </div>
+          <div class="feat-card-wide-right">
+            <div class="feat-card-visual">
+              <div class="payroll-visual">
+                <div class="pv-row"><span class="pv-name">Ahmad K. · 4 loads</span><span class="pv-amount">$9,400</span></div>
+                <div class="pv-row"><span class="pv-name">Marcus W. · 3 loads</span><span class="pv-amount">$7,100</span></div>
+                <div class="pv-row"><span class="pv-name">Dispatch fee (9%)</span><span class="pv-amount" style="color:var(--text-3)">-$1,485</span></div>
+                <div class="pv-total"><span class="pv-total-lbl">Net payout</span><span class="pv-total-val">$15,015</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-Carrier -->
+      <div class="feat-card">
+        <div class="feat-icon-spot fi-red">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <h3>Multi-Carrier Ready</h3>
+        <p>Full tenant isolation from day one. Every load, driver, and email scoped to your carrier. Scale as you grow.</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── DASHBOARD SHOWCASE ─── -->
+<section class="showcase" id="showcase">
+  <div class="wrap">
+    <div class="showcase-head">
+      <span class="pill"><span class="pill-dot"></span>Dashboard</span>
+      <h2>Your entire fleet,<br><span class="serif">one screen.</span></h2>
+      <p>The Olink operator dashboard gives you full control — inbox, loads, drivers, payroll, and the AI approval queue in a single clean interface.</p>
+    </div>
+  </div>
+
+  <div style="padding: 0 36px; max-width: 1200px; margin: 0 auto;">
+    <div class="showcase-frame-wrap anim-up">
+      <div class="showcase-frame-inner">
+
+        <!-- Browser bar -->
+        <div class="showcase-browser-bar">
+          <div class="browser-dots"><span></span><span></span><span></span></div>
+          <div class="browser-url-bar" style="max-width:300px">
+            <svg viewBox="0 0 24 24" style="width:10px;height:10px;stroke:rgba(255,255,255,0.3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            <span class="browser-url-text">app.olinkdispatch.com/operator/inbox</span>
+          </div>
+        </div>
+
+        <!-- Showcase dashboard -->
+        <div class="showcase-dash-frame">
+          <!-- Sidebar (reuse styles) -->
+          <div class="dash-sidebar showcase-sidebar">
+            <div class="dash-sidebar-logo">
+              <div class="dash-logo-sq"></div>
+              <span class="dash-logo-name">Olink</span>
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              Dashboard
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M3 8l1.5-4h13L19 8M3 8h16M3 8v10a1 1 0 001 1h1m14-11v10a1 1 0 01-1 1h-1m-13 0a2 2 0 104 0m9 0a2 2 0 104 0"/></svg>
+              Loads
+            </div>
+            <div class="dash-nav-item active">
+              <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>
+              Inbox
+              <span class="d-badge">3</span>
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              Drivers
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 00-8-8z"/></svg>
+              Fleet Map
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+              Payroll
+            </div>
+            <div class="dash-nav-item">
+              <svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              Approvals
+              <span class="d-badge amber">2</span>
+            </div>
+          </div>
+
+          <!-- Main area -->
+          <div class="showcase-main">
+            <div class="showcase-content">
+              <div class="dash-topbar">
+                <div class="dash-topbar-title">Inbox — 3 unread</div>
+                <div class="dash-topbar-right">
+                  <div class="dash-search-box">Search threads...</div>
+                  <div class="dash-avatar">AY</div>
+                </div>
+              </div>
+
+              <!-- Inbox threads -->
+              <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:0 16px;flex:1;overflow:hidden;">
+                <div class="inbox-row">
+                  <div class="inbox-dot"></div>
+                  <div style="flex:1;min-width:0;">
+                    <div class="inbox-from">TQL Logistics · tql-dispatch@tql.com</div>
+                    <div class="inbox-subj">Load offer: ATL → CHI, 05/28, 42,000 lbs dry van</div>
+                  </div>
+                  <span class="inbox-intent ii-offer">Load Offer</span>
+                </div>
+                <div class="inbox-row">
+                  <div class="inbox-dot"></div>
+                  <div style="flex:1;min-width:0;">
+                    <div class="inbox-from">Coyote Logistics · ops@coyote.com</div>
+                    <div class="inbox-subj">Re: Truck availability — NYC metro next week</div>
+                  </div>
+                  <span class="inbox-intent ii-info">Info Request</span>
+                </div>
+                <div class="inbox-row">
+                  <div class="inbox-dot read"></div>
+                  <div style="flex:1;min-width:0;">
+                    <div class="inbox-from" style="color:rgba(255,255,255,0.45);">Echo Global Logistics</div>
+                    <div class="inbox-subj" style="color:rgba(255,255,255,0.35);">Rate confirmation #RC-20481 — LD-0421</div>
+                  </div>
+                  <span class="inbox-intent ii-ratecon">Rate Con</span>
+                </div>
+                <div class="inbox-row">
+                  <div class="inbox-dot read"></div>
+                  <div style="flex:1;min-width:0;">
+                    <div class="inbox-from" style="color:rgba(255,255,255,0.45);">CH Robinson</div>
+                    <div class="inbox-subj" style="color:rgba(255,255,255,0.35);">Check call: LD-0418 — Chicago to Detroit</div>
+                  </div>
+                  <span class="inbox-intent ii-info">Check Call</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Approval queue panel -->
+            <div class="showcase-panel">
+              <div class="sp-title">Approval Queue</div>
+
+              <div class="approval-item">
+                <div class="ap-from">TQL Logistics · 2 min ago</div>
+                <div class="ap-subject">Load offer — ATL → CHI</div>
+                <div class="ap-preview">Dry van, 42,000 lbs. Pickup 05/28 08:00. Rate offered: $2,800 flat. Our lane avg: $2,650. Rate is 5% above average — recommended to accept.</div>
+                <div class="ap-meta">
+                  <span class="ap-tag ap-tag-offer">Load Offer</span>
+                  <span class="ap-tag ap-tag-rate">+5% above avg</span>
+                </div>
+                <div class="ap-actions">
+                  <div class="ap-btn ap-btn-approve">Approve &amp; Send</div>
+                  <div class="ap-btn ap-btn-edit">Edit Draft</div>
+                </div>
+              </div>
+
+              <div class="approval-item">
+                <div class="ap-from">Coyote Logistics · 8 min ago</div>
+                <div class="ap-subject">Counter-offer — NYC → MIA</div>
+                <div class="ap-preview">Broker offered $2,200. Our lane avg is $2,800. Counter drafted at $2,750. Review before sending.</div>
+                <div class="ap-meta">
+                  <span class="ap-tag ap-tag-offer">Load Offer</span>
+                  <span class="ap-tag ap-tag-alert">Counter needed</span>
+                </div>
+                <div class="ap-actions">
+                  <div class="ap-btn ap-btn-approve">Send Counter</div>
+                  <div class="ap-btn ap-btn-edit">Edit</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider" style="margin-top:80px"></div>
+
+<!-- ─── HOW IT WORKS ─── -->
+<section class="how" id="how">
+  <div class="wrap">
+    <div class="how-head anim-up">
+      <span class="pill"><span class="pill-dot"></span>Process</span>
+      <h2>Your dispatch, <span class="serif">automated.</span></h2>
+      <p>Begin your AI dispatch journey in three effortless steps. No complex setup, no IT team required.</p>
+    </div>
+
+    <div class="steps-row">
+      <div class="step anim-up">
+        <div class="step-num">01</div>
+        <h3>Connect Gmail</h3>
+        <p>Authorize Olink to monitor your dispatch inbox in one click. Real-time email monitoring starts immediately via the Gmail API — no forwarding rules.</p>
+      </div>
+      <div class="step anim-up">
+        <div class="step-num">02</div>
+        <h3>Review &amp; Approve</h3>
+        <p>Info requests auto-reply in seconds. Load offers land in your approval queue with an AI-drafted reply waiting for your one-tap decision.</p>
+      </div>
+      <div class="step anim-up">
+        <div class="step-num">03</div>
+        <h3>Track &amp; Settle</h3>
+        <p>Watch drivers live on the fleet map, assign loads, and generate complete payroll settlements at the end of every week — one click.</p>
+      </div>
+    </div>
+
+    <div style="text-align:center">
+      <a href="#pricing" class="btn-purple">Book a free demo</a>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── BENEFITS ─── -->
+<section class="benefits" id="benefits">
+  <div class="wrap">
+    <div class="benefits-head anim-up">
+      <span class="pill"><span class="pill-dot"></span>Benefits</span>
+      <h2>Fast, smart, <span class="serif">&amp; limitless.</span></h2>
+      <p>Olink replaces hours of manual inbox work with AI that responds in seconds — so you can focus on running your fleet, not managing email.</p>
+    </div>
+
+    <div class="benefits-layout">
+      <div>
+        <div class="metrics-card anim-up">
+          <div class="metrics-grid">
+            <div>
+              <div class="metric-val"><span class="cnt38">38</span><span class="accent">%</span></div>
+              <div class="metric-desc">Less time spent on broker emails each week</div>
+            </div>
+            <div>
+              <div class="metric-val">$2<span class="accent">.</span>84</div>
+              <div class="metric-desc">Average rate per mile with AI counter-offers</div>
+            </div>
+            <div>
+              <div class="metric-val">24<span class="accent">/7</span></div>
+              <div class="metric-desc">Broker inbox monitored automatically</div>
+            </div>
+            <div>
+              <div class="metric-val"><span class="cnt60">60</span><span class="accent">m</span></div>
+              <div class="metric-desc">Average onboarding time for a new carrier</div>
+            </div>
+          </div>
+        </div>
+        <div class="quote-card anim-up">
+          <div class="quote-stars">★★★★★</div>
+          <div class="quote-text">"Dealing with broker emails was killing my time. Olink handles it while I focus on dispatch. The AI replies are professional and I'm catching more loads."</div>
+          <div class="quote-author">Nehim Tesfaye</div>
+          <div class="quote-role">Owner, Nehm Trucking · 3 trucks</div>
+        </div>
+      </div>
+
+      <div class="benefits-list">
+        <div class="benefit-item anim-up">
+          <div class="benefit-num">01</div>
+          <h3>Auto-reply to brokers instantly</h3>
+          <p>Info requests, availability checks, and check calls go out in under 30 seconds — no operator needed. Load offers always require your approval first.</p>
+        </div>
+        <div class="benefit-item anim-up">
+          <div class="benefit-num">02</div>
+          <h3>Know your lane rates</h3>
+          <p>Olink tracks your historical rate per lane. When a broker offers below average, it flags it and drafts a counter automatically — you approve before anything sends.</p>
+        </div>
+        <div class="benefit-item anim-up">
+          <div class="benefit-num">03</div>
+          <h3>Drivers stay connected</h3>
+          <p>No app store install. Drivers tap a link, add Olink to their home screen, and GPS tracking is live. Works on any Android or iPhone browser.</p>
+        </div>
+        <div class="benefit-item anim-up">
+          <div class="benefit-num">04</div>
+          <h3>Settlements without spreadsheets</h3>
+          <p>Every load automatically feeds into payroll. One click generates a complete, itemized settlement with 9% dispatch fee calculated and all deductions listed.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TICKER ─── -->
+<div class="ticker-wrap">
+  <div class="ticker-track">
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>Email AI</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 00-8-8z"/></svg>Driver Tracking</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Payroll &amp; Settlements</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Approval Queue</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Load Management</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Rate Negotiation</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Driver PWA</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>Fleet Map</span>
+    <!-- mirror -->
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>Email AI</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 00-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 00-8-8z"/></svg>Driver Tracking</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Payroll &amp; Settlements</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Approval Queue</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Load Management</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Rate Negotiation</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Driver PWA</span>
+    <span class="ticker-item"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>Fleet Map</span>
+  </div>
+</div>
+
+<div class="section-divider"></div>
+
+<!-- ─── PRICING ─── -->
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="pricing-head anim-up">
+      <span class="pill"><span class="pill-dot"></span>Pricing</span>
+      <h2>Simple <span class="serif">pricing.</span></h2>
+      <p>No setup fees. No per-email charges. Cancel any time.</p>
+    </div>
+
+    <div class="billing-row">
+      <span class="bill-lbl on" id="mo-lbl">Monthly</span>
+      <div class="tgl" id="tgl" onclick="toggleBill()"><div class="tgl-knob"></div></div>
+      <span class="bill-lbl" id="yr-lbl">Yearly</span>
+      <span class="save-tag">Save 20%</span>
+    </div>
+
+    <div class="price-grid">
+
+      <div class="price-card anim-up">
+        <div class="price-tier">Starter</div>
+        <div class="price-amount"><sup>$</sup><span id="p-s">79</span></div>
+        <div class="price-unit">/month per truck</div>
+        <div class="price-cap">Up to 3 trucks</div>
+        <div class="price-desc">Perfect for owner-operators taking their first step into AI dispatch.</div>
+        <ul class="price-feats">
+          <li><span class="pf-on">✓</span>AI email classification + auto-reply</li>
+          <li><span class="pf-on">✓</span>Approval queue with drafted replies</li>
+          <li><span class="pf-on">✓</span>Live GPS tracking (Driver PWA)</li>
+          <li><span class="pf-on">✓</span>Load management dashboard</li>
+          <li><span class="pf-on">✓</span>Driver settlements &amp; payroll</li>
+          <li><span class="pf-off">✗</span>Rate negotiation counter-offers</li>
+          <li><span class="pf-off">✗</span>ELD integrations</li>
+          <li><span class="pf-off">✗</span>Priority support</li>
+        </ul>
+        <a href="#" class="btn-ghost" style="text-align:center;display:block">Get started</a>
+      </div>
+
+      <div class="price-card featured anim-up">
+        <div class="featured-badge">Most Popular</div>
+        <div class="price-tier">Pro</div>
+        <div class="price-amount" style="color:var(--purple-hi)"><sup>$</sup><span id="p-p">99</span></div>
+        <div class="price-unit">/month per truck</div>
+        <div class="price-cap">Up to 15 trucks</div>
+        <div class="price-desc">For growing fleets that want every AI feature and full dispatch automation.</div>
+        <ul class="price-feats">
+          <li><span class="pf-on">✓</span>Everything in Starter</li>
+          <li><span class="pf-on">✓</span>Rate negotiation counter-offers</li>
+          <li><span class="pf-on">✓</span>Lane rate history &amp; market intel</li>
+          <li><span class="pf-on">✓</span>ELD integrations (Samsara, Ezlogz)</li>
+          <li><span class="pf-on">✓</span>Driver invite SMS flow</li>
+          <li><span class="pf-on">✓</span>BOL photo capture in driver app</li>
+          <li><span class="pf-on">✓</span>Email notifications + webhooks</li>
+          <li><span class="pf-on">✓</span>Priority support</li>
+        </ul>
+        <a href="#" class="btn-purple" style="text-align:center;display:block">Get started</a>
+      </div>
+
+      <div class="price-card anim-up">
+        <div class="price-tier">Fleet</div>
+        <div class="price-amount" style="font-size:34px;letter-spacing:-0.02em;padding-bottom:14px">Custom</div>
+        <div class="price-cap">16+ trucks · volume pricing</div>
+        <div class="price-desc">For mid-size carriers needing custom integrations and a dedicated support team.</div>
+        <ul class="price-feats">
+          <li><span class="pf-on">✓</span>Everything in Pro</li>
+          <li><span class="pf-on">✓</span>Custom ELD / TMS integrations</li>
+          <li><span class="pf-on">✓</span>Dedicated account manager</li>
+          <li><span class="pf-on">✓</span>White-label driver app option</li>
+          <li><span class="pf-on">✓</span>SLA uptime guarantee</li>
+          <li><span class="pf-on">✓</span>Custom AI training on your lanes</li>
+          <li><span class="pf-on">✓</span>On-site onboarding available</li>
+          <li><span class="pf-on">✓</span>24/7 phone support</li>
+        </ul>
+        <a href="mailto:dispatch@olinktech.com" class="btn-ghost" style="text-align:center;display:block">Contact sales</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ─── FAQ ─── -->
+<section class="faq" id="faq">
+  <div class="wrap">
+    <div class="faq-head anim-up">
+      <h2>Got <span class="serif">questions?</span></h2>
+      <p>Everything you need to know about Olink Dispatch.</p>
+    </div>
+
+    <div class="faq-list">
+      <div class="faq-row open anim-up">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span class="faq-q-text">Will Olink ever auto-accept a load or commit to a rate?</span>
+          <span class="faq-plus">+</span>
+        </div>
+        <div class="faq-a">Never. This is a hard rule in the system. Olink's AI will never accept a rate, commit to a pickup date, or sign any document without your explicit one-tap approval. Every load offer draft goes into your queue first. The AI only auto-sends safe, non-committal responses — availability confirmations, info replies, check call acknowledgements.</div>
+      </div>
+
+      <div class="faq-row anim-up">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span class="faq-q-text">Do my drivers need to download an app from the store?</span>
+          <span class="faq-plus">+</span>
+        </div>
+        <div class="faq-a">No app store needed. Your driver gets an SMS invite with a link. They open it in Chrome or Safari, tap "Add to Home Screen," and the Olink Driver PWA is installed in under 2 minutes on any Android or iPhone. GPS tracking, load details, and BOL photo capture all work instantly.</div>
+      </div>
+
+      <div class="faq-row anim-up">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span class="faq-q-text">How does Olink decide what to auto-reply vs. hold for approval?</span>
+          <span class="faq-plus">+</span>
+        </div>
+        <div class="faq-a">Gemini AI classifies every email into one of five intents. Info requests, check calls, and document requests auto-reply in seconds — no money or commitment involved. Load offers and rate confirmations always go to your approval queue, no exceptions. You can see the AI classification tag on every thread in your inbox.</div>
+      </div>
+
+      <div class="faq-row anim-up">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span class="faq-q-text">What email providers does Olink support?</span>
+          <span class="faq-plus">+</span>
+        </div>
+        <div class="faq-a">Olink currently supports Gmail and Google Workspace. Connect in one click via the Settings page — we use the official Gmail API with read-and-send permissions only. Microsoft Outlook / Office 365 support is on the roadmap for Q3 2026.</div>
+      </div>
+
+      <div class="faq-row anim-up">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span class="faq-q-text">How is the 9% dispatch fee calculated in payroll?</span>
+          <span class="faq-plus">+</span>
+        </div>
+        <div class="faq-a">Olink pulls all delivered loads for the selected driver and date range, sums the gross revenue, and calculates 9% as the dispatch fee — itemized separately on the settlement sheet. You can add custom deductions (fuel advances, tolls, equipment charges) and the final net pay is calculated instantly.</div>
+      </div>
+
+      <div class="faq-row anim-up">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span class="faq-q-text">Can I try Olink before committing to a paid plan?</span>
+          <span class="faq-plus">+</span>
+        </div>
+        <div class="faq-a">Yes. All plans include a 14-day free trial with no credit card required. You get full Pro plan access during the trial. After 14 days you choose your plan or walk away — no charge.</div>
+      </div>
+
+      <div class="faq-row anim-up">
+        <div class="faq-q" onclick="toggleFaq(this)">
+          <span class="faq-q-text">Is my broker email data secure?</span>
+          <span class="faq-plus">+</span>
+        </div>
+        <div class="faq-a">Your email data is processed in a dedicated tenant environment — never shared with other carriers. Google's Gemini API does not train on your data by default. All data is encrypted at rest and in transit. We are SOC2-aware and FMCSA-aligned in our data handling practices.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CTA ─── -->
+<section class="cta-section">
+  <div class="wrap">
+    <div class="cta-inner">
+      <div class="cta-blob"></div>
+      <div class="cta-grid"></div>
+      <div class="cta-content">
+        <div class="cta-badge">
+          <div class="live-dot"></div>
+          Only 10 spots available in beta
+        </div>
+        <h2>Are you <span class="serif">ready?</span></h2>
+        <p>Join the carriers already running smarter with Olink Dispatch. This could be the start of something big for your fleet.</p>
+        <div class="cta-btns">
+          <a href="#pricing" class="btn-purple">Get started free</a>
+          <a href="#pricing" class="btn-ghost-light">See plans</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="foot-left">
+    <div class="foot-logo-sq"></div>
+    <span class="foot-brand">Olink Dispatch</span>
+  </div>
+  <div class="foot-links">
+    <a href="#features">Features</a>
+    <a href="#showcase">Dashboard</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#faq">FAQ</a>
+    <a href="mailto:dispatch@olinktech.com">Contact</a>
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+  </div>
+  <div class="foot-copy">© 2026 Olink Technologies PLC</div>
+</footer>
+
+<script>
+  // ── Nav scroll
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 20), { passive: true });
+
+  // ── Billing toggle
+  let yearly = false;
+  function toggleBill() {
+    yearly = !yearly;
+    document.getElementById('tgl').classList.toggle('on', yearly);
+    document.getElementById('mo-lbl').classList.toggle('on', !yearly);
+    document.getElementById('yr-lbl').classList.toggle('on', yearly);
+    document.getElementById('p-s').textContent = yearly ? '63' : '79';
+    document.getElementById('p-p').textContent = yearly ? '79' : '99';
+  }
+  document.getElementById('mo-lbl').onclick = () => { if (yearly) toggleBill(); };
+  document.getElementById('yr-lbl').onclick = () => { if (!yearly) toggleBill(); };
+
+  // ── FAQ
+  function toggleFaq(el) {
+    const row = el.parentElement;
+    const open = row.classList.contains('open');
+    document.querySelectorAll('.faq-row').forEach(r => r.classList.remove('open'));
+    if (!open) row.classList.add('open');
+  }
+
+  // ── Smooth scroll
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const id = a.getAttribute('href').slice(1);
+      if (!id) return;
+      const t = document.getElementById(id);
+      if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth' }); }
+    });
+  });
+
+  // ── SCROLL ANIMATIONS
+  function assignAnim(sel, step) {
+    document.querySelectorAll(sel).forEach((el, i) => {
+      el.classList.add('anim-up');
+      if (step) el.style.transitionDelay = (i * step).toFixed(2) + 's';
+    });
+  }
+  assignAnim('.logo-chip', 0.07);
+  assignAnim('.feat-card', 0.09);
+  assignAnim('.step',      0.13);
+  assignAnim('.price-card',0.12);
+  assignAnim('.faq-row',   0.04);
+
+  const animIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); animIO.unobserve(e.target); } });
+  }, { threshold: 0.1, rootMargin: '0px 0px -24px 0px' });
+  document.querySelectorAll('.anim-up').forEach(el => animIO.observe(el));
+
+  // ── METRIC COUNTERS
+  function countUp(el, target, dur) {
+    const t0 = performance.now();
+    (function tick(now) {
+      const p = Math.min((now - t0) / dur, 1);
+      el.textContent = Math.round((1 - Math.pow(1 - p, 3)) * target);
+      if (p < 1) requestAnimationFrame(tick);
+    })(performance.now());
+  }
+  const mc = document.querySelector('.metrics-card');
+  if (mc) {
+    let fired = false;
+    new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && !fired) {
+        fired = true;
+        const e38 = mc.querySelector('.cnt38'), e60 = mc.querySelector('.cnt60');
+        if (e38) countUp(e38, 38, 1500);
+        if (e60) countUp(e60, 60, 1300);
+      }
+    }, { threshold: 0.4 }).observe(mc);
+  }
+
+  // ── FEATURE CARD TILT (3D mouse tracking)
+  document.querySelectorAll('.feat-card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width  - 0.5;
+      const y = (e.clientY - r.top)  / r.height - 0.5;
+      card.style.transform = `perspective(700px) rotateX(${-y * 9}deg) rotateY(${x * 9}deg) translateZ(8px)`;
+      card.style.transition = 'transform 0.08s linear';
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+      card.style.transition = 'transform 0.6s cubic-bezier(0.22,1,0.36,1), border-color 0.3s, background 0.3s';
+    });
+  });
+
+  // ══════════════════════════════════════════════════════
+  // ── GPS DISPATCH MAP + 3D TRUCK ANIMATION
+  // ══════════════════════════════════════════════════════
+  (function() {
+    const canvas = document.getElementById('truck-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    // US city nodes on the dispatch map
+    const CITIES = [
+      { id:'atl', label:'Atlanta',      nx:0.10, ny:0.80, color:'#a78bfa', active:true  },
+      { id:'nas', label:'Nashville',    nx:0.24, ny:0.64, color:'#94a3b8', active:false },
+      { id:'ind', label:'Indianapolis', nx:0.36, ny:0.46, color:'#94a3b8', active:false },
+      { id:'chi', label:'Chicago',      nx:0.50, ny:0.28, color:'#60a5fa', active:true  },
+      { id:'det', label:'Detroit',      nx:0.67, ny:0.34, color:'#94a3b8', active:false },
+      { id:'cle', label:'Cleveland',    nx:0.72, ny:0.48, color:'#94a3b8', active:false },
+      { id:'nyc', label:'New York',     nx:0.90, ny:0.42, color:'#34d399', active:true  },
+    ];
+    // Route the truck follows (city indices)
+    const ROUTE_IDX = [0, 1, 2, 3, 4, 5, 6];
+
+    // ── Catmull-Rom spline helpers ──
+    function crPoint(pts, t) {
+      const n = pts.length - 1;
+      const seg = Math.min(Math.floor(t * n), n - 1);
+      const u = t * n - seg;
+      const p0 = pts[Math.max(0, seg-1)];
+      const p1 = pts[seg];
+      const p2 = pts[Math.min(n, seg+1)];
+      const p3 = pts[Math.min(n, seg+2)];
+      const u2=u*u, u3=u2*u;
+      return {
+        x: .5*((2*p1.x)+(-p0.x+p2.x)*u+(2*p0.x-5*p1.x+4*p2.x-p3.x)*u2+(-p0.x+3*p1.x-3*p2.x+p3.x)*u3),
+        y: .5*((2*p1.y)+(-p0.y+p2.y)*u+(2*p0.y-5*p1.y+4*p2.y-p3.y)*u2+(-p0.y+3*p1.y-3*p2.y+p3.y)*u3),
+      };
+    }
+    function crAngle(pts, t) {
+      const d=0.004;
+      const a=crPoint(pts, Math.max(0,t-d));
+      const b=crPoint(pts, Math.min(1,t+d));
+      return Math.atan2(b.y-a.y, b.x-a.x);
+    }
+
+    let W, H, routePts, trailPts=[], truckT=0.02, frame=0, ready=false;
+
+    function resize() {
+      const hero = canvas.parentElement;
+      W = canvas.width  = hero.offsetWidth  || window.innerWidth;
+      H = canvas.height = hero.offsetHeight || window.innerHeight;
+      routePts = ROUTE_IDX.map(i=>({ x:CITIES[i].nx*W, y:CITIES[i].ny*H }));
+      trailPts = [];
+    }
+
+    // ── LAYER 1: Map grid ──
+    function drawGrid() {
+      const g = Math.min(W,H)/16;
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 0.5;
+      for(let x=0;x<W;x+=g){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+      for(let y=0;y<H;y+=g){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    }
+
+    // ── LAYER 2: Secondary roads ──
+    function drawRoads() {
+      const roads=[
+        [{nx:.25,ny:0},{nx:.25,ny:1}],
+        [{nx:.55,ny:0},{nx:.55,ny:1}],
+        [{nx:.75,ny:0},{nx:.75,ny:1}],
+        [{nx:0,ny:.55},{nx:1,ny:.52}],
+        [{nx:0,ny:.35},{nx:1,ny:.30}],
+      ];
+      ctx.strokeStyle='rgba(255,255,255,0.10)';
+      ctx.lineWidth=1.5;
+      ctx.setLineDash([]);
+      roads.forEach(r=>{
+        ctx.beginPath();
+        ctx.moveTo(r[0].nx*W, r[0].ny*H);
+        ctx.lineTo(r[1].nx*W, r[1].ny*H);
+        ctx.stroke();
+      });
+    }
+
+    // ── LAYER 3: Route guide (dashed planned route) ──
+    function drawRouteLine() {
+      ctx.strokeStyle='rgba(167,139,250,0.55)';
+      ctx.lineWidth=2.5;
+      ctx.setLineDash([6,8]);
+      ctx.beginPath();
+      ctx.moveTo(routePts[0].x, routePts[0].y);
+      for(let t=0.01;t<=1;t+=0.015){
+        const p=crPoint(routePts,t);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // ── LAYER 4: Truck trail ──
+    function drawTrail() {
+      if(trailPts.length<2) return;
+      for(let i=1;i<trailPts.length;i++){
+        const a=i/trailPts.length;
+        ctx.strokeStyle=`rgba(167,139,250,${a*0.95})`;
+        ctx.lineWidth=3*a;
+        ctx.lineCap='round';
+        ctx.beginPath();
+        ctx.moveTo(trailPts[i-1].x, trailPts[i-1].y);
+        ctx.lineTo(trailPts[i].x,   trailPts[i].y);
+        ctx.stroke();
+      }
+    }
+
+    // ── LAYER 5: City nodes ──
+    function drawCities() {
+      CITIES.forEach((c,i)=>{
+        const cx=c.nx*W, cy=c.ny*H;
+        const pulse=(Math.sin(frame*0.028+i*1.4)+1)/2;
+        // Outer ring pulse
+        ctx.strokeStyle=`rgba(124,58,237,${0.25+pulse*0.25})`;
+        ctx.lineWidth=1.5;
+        ctx.beginPath();
+        ctx.arc(cx,cy,16+pulse*6,0,Math.PI*2);
+        ctx.stroke();
+        // Second inner ring for active cities
+        if(c.active){
+          ctx.strokeStyle=`rgba(167,139,250,${0.15+pulse*0.15})`;
+          ctx.lineWidth=1;
+          ctx.beginPath();
+          ctx.arc(cx,cy,10,0,Math.PI*2);
+          ctx.stroke();
+        }
+        // Center dot
+        ctx.fillStyle=c.active ? c.color : 'rgba(148,163,184,0.65)';
+        ctx.shadowBlur=c.active?20:6;
+        ctx.shadowColor=c.color;
+        ctx.beginPath();
+        ctx.arc(cx,cy,c.active?6:4,0,Math.PI*2);
+        ctx.fill();
+        ctx.shadowBlur=0;
+        // Label
+        ctx.fillStyle=c.active?'rgba(255,255,255,0.85)':'rgba(255,255,255,0.4)';
+        ctx.font=`600 ${Math.max(11,Math.min(W,H)*0.016)}px Inter,sans-serif`;
+        ctx.textAlign='center'; ctx.textBaseline='bottom';
+        ctx.fillText(c.label, cx, cy-20);
+      });
+    }
+
+    // ── LAYER 6: GPS ping rings at truck ──
+    function drawGPSPing(x,y) {
+      for(let i=0;i<3;i++){
+        const cycle=((frame*0.014+i/3)%1);
+        const alpha=Math.max(0,0.75*(1-cycle));
+        const r=10+65*cycle;
+        ctx.strokeStyle=`rgba(167,139,250,${alpha})`;
+        ctx.lineWidth=2;
+        ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke();
+      }
+      ctx.fillStyle='#a78bfa';
+      ctx.shadowBlur=24; ctx.shadowColor='#a78bfa';
+      ctx.beginPath(); ctx.arc(x,y,8,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur=0;
+    }
+
+    // ── LAYER 7: Top-Down GPS Truck (viewed from above — never flips) ──
+    function drawTruck(x, y, angle) {
+      // Top-down aerial perspective = no upside-down issue.
+      // +X after ctx.rotate(angle) = direction of travel, ±Y = truck sides.
+      const s = Math.min(W, H) / 820;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      // Layout: trailer behind (negative X), cab in front (positive X)
+      const tLen=148*s, tHW=13*s;   // trailer half-length, trailer half-width
+      const cLen=48*s,  cHW=15*s;   // cab length, cab half-width
+      const gap=5*s;                 // hitch gap between trailer front and cab rear
+      const tx1=-tLen, tx2=-gap;    // trailer x range
+      const cx1=gap,   cx2=gap+cLen;// cab x range
+      const wW=6*s, wD=3*s;         // wheel contact patch, wheel depth
+
+      // === GROUND SHADOW ===
+      const sg=ctx.createRadialGradient(-tLen*0.3,0,0,-tLen*0.3,0,tLen*0.85);
+      sg.addColorStop(0,'rgba(0,0,0,0.55)'); sg.addColorStop(1,'transparent');
+      ctx.fillStyle=sg;
+      ctx.beginPath(); ctx.ellipse(-tLen*0.3,5*s,tLen*0.9,18*s,0,0,Math.PI*2); ctx.fill();
+
+      // ======== TRAILER ========
+
+      // Outer shell
+      ctx.fillStyle='#0d0b18';
+      ctx.strokeStyle='rgba(124,58,237,0.72)';
+      ctx.lineWidth=1.5;
+      ctx.beginPath();
+      ctx.roundRect(tx1,-tHW,tx2-tx1,tHW*2,[2,2,4*s,4*s]);
+      ctx.fill(); ctx.stroke();
+
+      // Surface depth gradient (centre-bright = 3D roof feel)
+      const tSurf=ctx.createLinearGradient(0,-tHW,0,tHW);
+      tSurf.addColorStop(0,  'rgba(40,28,70,0)');
+      tSurf.addColorStop(0.3,'rgba(60,42,95,0.32)');
+      tSurf.addColorStop(0.7,'rgba(60,42,95,0.32)');
+      tSurf.addColorStop(1,  'rgba(40,28,70,0)');
+      ctx.fillStyle=tSurf;
+      ctx.beginPath();
+      ctx.roundRect(tx1+2,-tHW+2,(tx2-tx1)-4,tHW*2-4,[1,1,3*s,3*s]);
+      ctx.fill();
+
+      // Cargo door ribs
+      ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=0.6;
+      for(let i=1;i<=7;i++){
+        const lx=tx1+(tx2-tx1)*i/8;
+        ctx.beginPath(); ctx.moveTo(lx,-tHW+3); ctx.lineTo(lx,tHW-3); ctx.stroke();
+      }
+
+      // Purple spine stripe
+      ctx.strokeStyle='rgba(139,92,246,0.38)'; ctx.lineWidth=1.3;
+      ctx.beginPath(); ctx.moveTo(tx1+4,0); ctx.lineTo(tx2-4,0); ctx.stroke();
+
+      // OLINK DISPATCH branding
+      ctx.save();
+      ctx.fillStyle='rgba(167,139,250,0.85)';
+      ctx.font='700 '+Math.max(6,7.5*s)+'px Inter,sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('OLINK DISPATCH',(tx1+tx2)/2,0);
+      ctx.restore();
+
+      // Rear LED bar
+      ctx.strokeStyle='rgba(239,68,68,0.92)'; ctx.lineWidth=2.5*s;
+      ctx.shadowBlur=9; ctx.shadowColor='#ef4444';
+      ctx.beginPath(); ctx.moveTo(tx1+1,-tHW+3); ctx.lineTo(tx1+1,tHW-3); ctx.stroke();
+      ctx.shadowBlur=0;
+
+      // Rear corner reflectors
+      [[tx1+1.5,-tHW+3.5],[tx1+1.5,tHW-3.5]].forEach(function([rx,ry]){
+        ctx.fillStyle='#f87171'; ctx.shadowBlur=7; ctx.shadowColor='#ef4444';
+        ctx.beginPath(); ctx.arc(rx,ry,2.5*s,0,Math.PI*2); ctx.fill();
+      });
+      ctx.shadowBlur=0;
+
+      // Dual rear axle wheels (tandem)
+      ctx.fillStyle='#111018'; ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=0.5;
+      [tx1+(tx2-tx1)*0.70, tx1+(tx2-tx1)*0.83].forEach(function(wx){
+        ctx.beginPath(); ctx.roundRect(wx-wW/2, tHW+1,       wW,wD,1); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(wx-wW/2, tHW+wD+2,    wW,wD,1); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(wx-wW/2,-tHW-wD-1,    wW,wD,1); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(wx-wW/2,-tHW-2*wD-2,  wW,wD,1); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle='rgba(255,255,255,0.06)';
+        ctx.beginPath(); ctx.moveTo(wx,-tHW-2*wD-2); ctx.lineTo(wx,tHW+2*wD+2); ctx.stroke();
+        ctx.strokeStyle='rgba(255,255,255,0.18)';
+      });
+
+      // Fifth-wheel coupling plate
+      ctx.fillStyle='#1c1830'; ctx.strokeStyle='rgba(255,255,255,0.13)'; ctx.lineWidth=0.8;
+      ctx.beginPath(); ctx.roundRect(tx2-10*s,-5.5*s,14*s,11*s,2*s); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='rgba(167,139,250,0.12)';
+      ctx.beginPath(); ctx.arc(tx2-4*s,0,4*s,0,Math.PI*2); ctx.fill();
+
+      // ======== CAB ========
+
+      // Cab body (wider than trailer)
+      ctx.fillStyle='#13101f';
+      ctx.strokeStyle='rgba(139,92,246,0.95)';
+      ctx.lineWidth=1.9;
+      ctx.beginPath();
+      ctx.roundRect(cx1,-cHW,cx2-cx1,cHW*2,[3*s,13*s,13*s,3*s]);
+      ctx.fill(); ctx.stroke();
+
+      // Cab radial surface highlight
+      const cabSurf=ctx.createRadialGradient((cx1+cx2)*0.4,0,0,(cx1+cx2)*0.4,0,cHW*1.15);
+      cabSurf.addColorStop(0,'rgba(110,75,190,0.28)');
+      cabSurf.addColorStop(1,'rgba(12,8,22,0)');
+      ctx.fillStyle=cabSurf;
+      ctx.beginPath();
+      ctx.roundRect(cx1+2,-cHW+2,(cx2-cx1)-4,cHW*2-4,[2*s,11*s,11*s,2*s]);
+      ctx.fill();
+
+      // Purple glow edge
+      ctx.shadowBlur=15; ctx.shadowColor='rgba(124,58,237,0.75)';
+      ctx.strokeStyle='rgba(124,58,237,0.3)'; ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.roundRect(cx1+1,-cHW+1,(cx2-cx1)-2,cHW*2-2,[2.5*s,12*s,12*s,2.5*s]);
+      ctx.stroke(); ctx.shadowBlur=0;
+
+      // Cab door divider
+      const dLine=cx1+(cx2-cx1)*0.42;
+      ctx.strokeStyle='rgba(255,255,255,0.09)'; ctx.lineWidth=0.9;
+      ctx.beginPath(); ctx.moveTo(dLine,-cHW+3); ctx.lineTo(dLine,cHW-3); ctx.stroke();
+
+      // Windshield (blue-tinted glass at front)
+      ctx.fillStyle='rgba(96,165,250,0.18)';
+      ctx.strokeStyle='rgba(96,165,250,0.42)'; ctx.lineWidth=1.1;
+      ctx.beginPath();
+      ctx.roundRect(cx2-14*s,-cHW+5.5*s,12*s,cHW*2-11*s,3*s);
+      ctx.fill(); ctx.stroke();
+      // Glare diagonal
+      ctx.fillStyle='rgba(255,255,255,0.09)';
+      ctx.beginPath();
+      ctx.moveTo(cx2-13*s,-cHW+6.5*s);
+      ctx.lineTo(cx2-5.5*s,-cHW+6.5*s);
+      ctx.lineTo(cx2-9.5*s,-cHW+11.5*s);
+      ctx.closePath(); ctx.fill();
+
+      // Side mirrors
+      const mX=cx2-12*s;
+      ctx.fillStyle='#0c091a'; ctx.strokeStyle='rgba(255,255,255,0.15)'; ctx.lineWidth=0.5;
+      ctx.beginPath(); ctx.roundRect(mX,-cHW-5*s,7.5*s,3.5*s,1); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(mX, cHW+1.5*s,7.5*s,3.5*s,1); ctx.fill(); ctx.stroke();
+
+      // Exhaust stacks (rear of cab roof, symmetrical)
+      ctx.fillStyle='#08060f'; ctx.strokeStyle='rgba(255,255,255,0.16)'; ctx.lineWidth=0.5;
+      [[-4*s],[4*s]].forEach(function([sy]){
+        ctx.beginPath(); ctx.roundRect(cx1+4*s,sy-2*s,5.5*s,4*s,1); ctx.fill(); ctx.stroke();
+      });
+
+      // Steer axle single wheels
+      ctx.fillStyle='#111018'; ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=0.5;
+      const fwX=cx1+(cx2-cx1)*0.22;
+      ctx.beginPath(); ctx.roundRect(fwX-wW/2, cHW+1,    wW,wD+1,1); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(fwX-wW/2,-cHW-wD-1, wW,wD+1,1); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,0.06)';
+      ctx.beginPath(); ctx.moveTo(fwX,-cHW-wD*2); ctx.lineTo(fwX,cHW+wD*2); ctx.stroke();
+
+      // HEADLIGHTS
+      ctx.shadowBlur=26; ctx.shadowColor='#fbbf24'; ctx.fillStyle='#fef3c7';
+      [[-cHW+5*s],[cHW-5*s]].forEach(function([hy]){
+        ctx.beginPath(); ctx.arc(cx2-1,hy,3.5*s,0,Math.PI*2); ctx.fill();
+      });
+      // Beam fan
+      const beamG=ctx.createLinearGradient(cx2,0,cx2+90*s,0);
+      beamG.addColorStop(0,'rgba(254,243,199,0.15)');
+      beamG.addColorStop(1,'rgba(254,243,199,0)');
+      ctx.fillStyle=beamG; ctx.shadowBlur=0;
+      ctx.beginPath();
+      ctx.moveTo(cx2,-cHW+5*s);
+      ctx.lineTo(cx2+90*s,-cHW-24*s);
+      ctx.lineTo(cx2+90*s, cHW+24*s);
+      ctx.lineTo(cx2, cHW-5*s);
+      ctx.closePath(); ctx.fill();
+
+      // Amber running lights (cab sides)
+      ctx.shadowBlur=9; ctx.shadowColor='#f59e0b'; ctx.fillStyle='#fbbf24';
+      [[cx1+6*s,-cHW+1],[cx1+6*s,cHW-1]].forEach(function([lx,ly]){
+        ctx.beginPath(); ctx.arc(lx,ly,2.2*s,0,Math.PI*2); ctx.fill();
+      });
+      ctx.shadowBlur=0;
+
+      ctx.restore();
+    }
+
+    // ── LAYER 8: Floating driver info card ──
+    function drawInfoCard(x, y, angle) {
+      const CW=170, CH=50, CR=10, PAD=80;
+      // Position card above truck, account for direction
+      const cardX = Math.max(CW/2+10, Math.min(W-CW/2-10, x));
+      const cardY = y - PAD;
+      if(cardY < 10) return;
+
+      ctx.fillStyle='rgba(12,12,16,0.92)';
+      ctx.strokeStyle='rgba(255,255,255,0.13)';
+      ctx.lineWidth=1; ctx.shadowBlur=20; ctx.shadowColor='rgba(0,0,0,0.6)';
+      ctx.beginPath(); ctx.roundRect(cardX-CW/2,cardY-CH/2,CW,CH,CR); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur=0;
+
+      // Green status dot
+      ctx.fillStyle='#10b981'; ctx.shadowBlur=6; ctx.shadowColor='#10b981';
+      ctx.beginPath(); ctx.arc(cardX-CW/2+14,cardY-4,3.5,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur=0;
+
+      ctx.textBaseline='middle'; ctx.textAlign='left';
+      ctx.fillStyle='rgba(255,255,255,0.88)';
+      ctx.font=`600 11px Inter,sans-serif`;
+      ctx.fillText('Ahmad K. · On Route', cardX-CW/2+24, cardY-6);
+
+      ctx.fillStyle='rgba(255,255,255,0.38)';
+      ctx.font=`400 10px Inter,sans-serif`;
+      ctx.fillText('Atlanta → Chicago  ·  GPS Live', cardX-CW/2+14, cardY+9);
+
+      // Arrow pointer
+      ctx.fillStyle='rgba(12,12,16,0.92)'; ctx.strokeStyle='rgba(255,255,255,0.13)'; ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.moveTo(cardX-6, cardY+CH/2);
+      ctx.lineTo(cardX+6, cardY+CH/2);
+      ctx.lineTo(cardX, cardY+CH/2+8);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    // ── MAIN LOOP ──
+    function animate() {
+      requestAnimationFrame(animate);
+      frame++;
+      // Dark map background — makes the GPS animation visible
+      ctx.fillStyle = 'rgba(3,2,9,0.97)';
+      ctx.fillRect(0,0,W,H);
+
+      drawGrid();
+      drawRoads();
+      drawRouteLine();
+      drawTrail();
+      drawCities();
+
+      if(routePts && routePts.length > 1) {
+        const pos   = crPoint(routePts, truckT);
+        const angle = crAngle(routePts, truckT);
+        const px=pos.x, py=pos.y;
+
+        trailPts.push({x:px,y:py});
+        if(trailPts.length > 500) trailPts.shift();
+
+        drawGPSPing(px, py);
+        drawTruck(px, py, angle);
+        drawInfoCard(px, py, angle);
+
+        truckT += 0.00045;
+        if(truckT >= 0.995) { truckT=0.02; trailPts=[]; }
+      }
+
+      if(!ready) { canvas.classList.add('ready'); ready=true; }
+    }
+
+    window.addEventListener('resize', ()=>{ resize(); trailPts=[]; });
+    resize();
+    animate();
+  })();
+
+  // ── CURSOR SPOTLIGHT
+  const cursorGlow = document.getElementById('cursor-glow');
+  let glowVisible = false;
+  document.addEventListener('mousemove', e => {
+    cursorGlow.style.left = e.clientX + 'px';
+    cursorGlow.style.top  = e.clientY + 'px';
+    if (!glowVisible) { cursorGlow.style.opacity = '1'; glowVisible = true; }
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => { cursorGlow.style.opacity = '0'; glowVisible = false; });
+
+  // ── HERO BLOB MOUSE PARALLAX
+  (() => {
+    const hero = document.querySelector('.hero');
+    const blob = document.querySelector('.hero-blob');
+    if (!hero || !blob) return;
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:absolute;inset:0;pointer-events:none;will-change:transform;';
+    blob.parentNode.insertBefore(wrap, blob);
+    wrap.appendChild(blob);
+    let raf, lx = 0, ly = 0;
+    document.addEventListener('mousemove', e => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const r = hero.getBoundingClientRect();
+        if (r.bottom < 0) return;
+        const mx = (e.clientX - r.width / 2) / r.width;
+        const my = (e.clientY - r.top - r.height * 0.4) / r.height;
+        lx += (mx * 22 - lx) * 0.055;
+        ly += (my * 14 - ly) * 0.055;
+        wrap.style.transform = `translate(${lx}px,${ly}px)`;
+      });
+    }, { passive: true });
+  })();
+</script>
+
+</body>
+</html>

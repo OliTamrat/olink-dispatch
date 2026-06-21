@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Truck, Bot, Eye, EyeOff, AlertCircle, Mail, MapPin, FileText, ArrowRight } from 'lucide-react'
+import { Truck, Eye, EyeOff, AlertCircle, ArrowUpRight, Shield, Zap, BarChart3 } from 'lucide-react'
 import { api } from '@/lib/api'
 
 export default function LoginPage() {
@@ -13,6 +13,20 @@ export default function LoginPage() {
   const [showPw,   setShowPw]   = useState(false)
   const [loading,  setLoading]  = useState(false)
   const [error,    setError]    = useState<string | null>(null)
+
+  const videoRef = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const v = videoRef.current
+    if (!v) return
+    const onTime = () => {
+      if (v.duration && v.currentTime >= v.duration - 0.3) {
+        v.currentTime = 0
+        v.play()
+      }
+    }
+    v.addEventListener('timeupdate', onTime)
+    return () => v.removeEventListener('timeupdate', onTime)
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -33,96 +47,99 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex" style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
 
-      {/* ── Left panel ── */}
-      <div
-        className="hidden lg:flex lg:w-[55%] flex-col justify-between p-12 relative overflow-hidden"
-        style={{ background: 'linear-gradient(135deg, #030712 0%, #0a1628 50%, #030e1f 100%)' }}
-      >
-        {/* Subtle grid */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            backgroundImage: 'linear-gradient(rgba(6,182,212,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(6,182,212,0.04) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-          }}
-        />
+      {/* ── Left: Video panel ── */}
+      <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden">
+        <video
+          ref={videoRef}
+          autoPlay muted playsInline
+          className="absolute inset-0 w-full h-full object-cover"
+        >
+          <source src="/hero-trimmed.mp4" type="video/mp4" />
+        </video>
 
-        {/* Glow orb */}
-        <div
-          className="absolute top-0 left-0 w-[500px] h-[500px] rounded-full pointer-events-none opacity-20"
-          style={{ background: 'radial-gradient(circle, #06B6D4 0%, transparent 70%)', transform: 'translate(-30%, -30%)' }}
-        />
+        {/* Subtle gradient for text readability */}
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(to right, rgba(10,9,8,0.3) 0%, rgba(10,9,8,0.1) 50%, rgba(10,9,8,0.5) 100%)' }} />
 
-        {/* Logo */}
-        <div className="relative flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-cyan/10 border border-cyan/25 flex items-center justify-center">
-            <Truck size={17} className="text-cyan" />
+        {/* Overlay content */}
+        <div className="relative z-10 flex flex-col justify-between p-12 w-full">
+          {/* Top: Logo */}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(12px)' }}>
+              <Truck size={18} color="white" />
+            </div>
+            <div>
+              <p className="text-[16px] font-bold text-white leading-tight">Olink Dispatch</p>
+              <p className="text-[11px] text-white/50 leading-tight">AI-Powered Fleet Management</p>
+            </div>
           </div>
-          <div>
-            <p className="text-[15px] font-bold text-white leading-tight">Olink Dispatch</p>
-            <p className="text-[11px] text-white/35 leading-tight">Operator Console</p>
-          </div>
-        </div>
 
-        {/* Main copy */}
-        <div className="relative">
-          <h2
-            className="text-[42px] font-extrabold text-white leading-[1.1] mb-6"
-            style={{ letterSpacing: '-0.02em' }}
-          >
-            Your AI dispatcher
-            <br />
-            <span className="text-cyan">never sleeps.</span>
-          </h2>
-          <p className="text-[15px] text-white/45 leading-relaxed max-w-xs mb-10">
-            Broker emails answered, loads queued for review, and drivers tracked —
-            all from one console.
-          </p>
+          {/* Bottom: Value props */}
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-[32px] font-extrabold text-white leading-tight" style={{ letterSpacing: '-0.03em' }}>
+                Your fleet,<br />fully automated.
+              </h2>
+              <p className="text-[14px] text-white/60 mt-3 max-w-md leading-relaxed">
+                AI reads broker emails, drafts replies, and manages your loads — so you can focus on driving revenue.
+              </p>
+            </div>
 
-          {/* Feature bullets */}
-          <div className="space-y-4">
-            {[
-              { icon: <Mail size={15} className="text-cyan" />,    text: 'AI reads & replies to broker emails in seconds' },
-              { icon: <MapPin size={15} className="text-cyan" />,  text: 'Live driver map with GPS pings' },
-              { icon: <FileText size={15} className="text-cyan" />, text: 'One-click settlements & driver payroll' },
-            ].map(f => (
-              <div key={f.text} className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded bg-cyan/8 border border-cyan/15 flex items-center justify-center flex-shrink-0">
-                  {f.icon}
+            <div className="flex gap-6">
+              {[
+                { icon: Zap,       label: 'AI Email Agent',     desc: 'Auto-classify & draft' },
+                { icon: Shield,    label: 'Rate Intelligence',  desc: 'Lane history & counters' },
+                { icon: BarChart3, label: 'Live Fleet Map',     desc: 'Real-time GPS tracking' },
+              ].map(f => (
+                <div key={f.label} className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: 'rgba(255,255,255,0.1)' }}>
+                    <f.icon size={14} className="text-white/80" />
+                  </div>
+                  <div>
+                    <p className="text-[12px] font-semibold text-white">{f.label}</p>
+                    <p className="text-[11px] text-white/40">{f.desc}</p>
+                  </div>
                 </div>
-                <span className="text-[13px] text-white/55">{f.text}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+              ))}
+            </div>
 
-        {/* Bottom AI note */}
-        <div className="relative flex items-center gap-2 px-4 py-3 rounded-xl border border-cyan/10 bg-cyan/5 w-fit">
-          <Bot size={13} className="text-cyan flex-shrink-0" />
-          <span className="text-[12px] text-white/45">Multi-agent pipeline · Gemini + Gmail API</span>
+            <p className="text-[11px] text-white/25">
+              © 2026 Olink Technologies · olinkgo.us
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* ── Right panel (form) ── */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-bg">
-        <div className="w-full max-w-sm">
-
-          {/* Mobile logo */}
-          <div className="flex lg:hidden items-center gap-2.5 mb-10">
-            <div className="w-8 h-8 rounded-lg bg-cyan/10 border border-cyan/30 flex items-center justify-center">
-              <Truck size={15} className="text-cyan" />
+      {/* ── Right: Form panel ── */}
+      <div className="flex-1 flex items-center justify-center px-6 py-12" style={{ background: '#f3f4f6' }}>
+        <div
+          className="w-full max-w-sm rounded-2xl p-8"
+          style={{
+            background: 'rgba(255,255,255,0.97)',
+            backdropFilter: 'blur(20px)',
+            boxShadow: '0 32px 80px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.04)',
+          }}
+        >
+          {/* Logo */}
+          <div className="flex items-center gap-2.5 mb-8">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#0a0908' }}>
+              <Truck size={15} color="white" />
             </div>
-            <span className="font-bold text-[15px]">Olink Dispatch</span>
+            <div>
+              <p className="text-[14px] font-bold text-gray-900 leading-tight">Olink Dispatch</p>
+              <p className="text-[11px] text-gray-400 leading-tight">Operator Console</p>
+            </div>
           </div>
 
-          <h1 className="text-[26px] font-bold text-t-primary mb-1 tracking-tight">Welcome back</h1>
-          <p className="text-[13px] text-t-subtle mb-8">Sign in to your dispatch console</p>
+          <h1 className="text-[26px] font-extrabold text-gray-900 mb-1" style={{ letterSpacing: '-0.03em' }}>
+            Welcome back
+          </h1>
+          <p className="text-[13px] text-gray-400 mb-7">Sign in to your dispatch console</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-semibold text-t-subtle uppercase tracking-wider mb-1.5">
+              <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
                 Email address
               </label>
               <input
@@ -132,16 +149,17 @@ export default function LoginPage() {
                 required
                 autoComplete="email"
                 placeholder="operator@carrier.com"
-                className="w-full bg-raised border border-border rounded-md px-3 py-2.5 text-[13px] text-t-primary placeholder:text-t-subtle outline-none focus:border-cyan transition-colors"
+                className="w-full rounded-xl px-4 py-3 text-[13px] text-gray-900 placeholder:text-gray-300 outline-none transition-all"
+                style={{ background: '#f9fafb', border: '1.5px solid #e5e7eb' }}
+                onFocus={e => { e.currentTarget.style.borderColor = '#0a0908'; e.currentTarget.style.boxShadow = '0 0 0 3px rgba(10,9,8,0.06)' }}
+                onBlur={e => { e.currentTarget.style.borderColor = '#e5e7eb'; e.currentTarget.style.boxShadow = 'none' }}
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-[11px] font-semibold text-t-subtle uppercase tracking-wider">
-                  Password
-                </label>
-              </div>
+              <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+                Password
+              </label>
               <div className="relative">
                 <input
                   type={showPw ? 'text' : 'password'}
@@ -150,21 +168,25 @@ export default function LoginPage() {
                   required
                   autoComplete="current-password"
                   placeholder="••••••••"
-                  className="w-full bg-raised border border-border rounded-md px-3 py-2.5 pr-10 text-[13px] text-t-primary placeholder:text-t-subtle outline-none focus:border-cyan transition-colors"
+                  className="w-full rounded-xl px-4 py-3 pr-11 text-[13px] text-gray-900 placeholder:text-gray-300 outline-none transition-all"
+                  style={{ background: '#f9fafb', border: '1.5px solid #e5e7eb' }}
+                  onFocus={e => { e.currentTarget.style.borderColor = '#0a0908'; e.currentTarget.style.boxShadow = '0 0 0 3px rgba(10,9,8,0.06)' }}
+                  onBlur={e => { e.currentTarget.style.borderColor = '#e5e7eb'; e.currentTarget.style.boxShadow = 'none' }}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPw(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-t-subtle hover:text-t-primary transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-600 transition-colors"
                 >
-                  {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
+                  {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 px-3 py-2.5 bg-critical/10 border border-critical/30 rounded-md text-[12px] text-critical">
-                <AlertCircle size={13} className="flex-shrink-0" />
+              <div className="flex items-center gap-2 px-4 py-3 rounded-xl text-[13px]"
+                style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626' }}>
+                <AlertCircle size={14} className="flex-shrink-0" />
                 {error}
               </div>
             )}
@@ -172,40 +194,33 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading || !email || !password}
-              className="w-full bg-cyan hover:bg-cyan-dim text-black font-bold py-3 rounded-md text-[14px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-2"
+              className="w-full inline-flex items-center justify-between rounded-full font-semibold text-[14px] transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed mt-2"
+              style={{ background: '#0a0908', color: '#fff', padding: '11px 11px 11px 22px' }}
             >
               {loading ? (
-                <>
-                  <span className="w-3.5 h-3.5 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                  Signing in…
-                </>
+                <span className="flex items-center gap-2 mx-auto">
+                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Signing in...
+                </span>
               ) : (
                 <>
-                  Sign in
-                  <ArrowRight size={14} />
+                  <span>Sign in</span>
+                  <span className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.15)' }}>
+                    <ArrowUpRight size={16} />
+                  </span>
                 </>
               )}
             </button>
           </form>
 
-          <p className="text-center text-[12px] text-t-subtle mt-6">
+          <p className="text-center text-[13px] text-gray-400 mt-6">
             New carrier?{' '}
-            <Link href="/register" className="text-cyan hover:underline font-medium">
+            <Link href="/register" className="font-semibold text-gray-900 hover:underline">
               Create a free account
             </Link>
           </p>
-
-          <div className="mt-8 pt-6 border-t border-border">
-            <p className="text-[11px] text-t-subtle text-center">
-              By signing in you agree to Olink&apos;s terms of service.
-              <br />
-              Built by{' '}
-              <span className="text-t-muted">Olink Technologies</span>
-            </p>
-          </div>
         </div>
       </div>
-
     </div>
   )
 }

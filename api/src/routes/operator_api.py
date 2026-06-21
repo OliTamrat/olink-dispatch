@@ -6,6 +6,7 @@ Endpoints:
   POST /operator/approvals/{id}/approve  — send the draft reply as-is
   POST /operator/approvals/{id}/edit     — send an edited draft
   POST /operator/approvals/{id}/reject   — discard and close thread
+  POST /operator/approvals/{id}/counter  — re-draft as counter-offer at operator's rate
 
 Auth: Bearer JWT — obtain via POST /auth/token.
 """
@@ -29,6 +30,7 @@ from src.agents.info_agent import (
     gather_document_request_data,
     gather_info_request_data,
 )
+from src.agents.load_agent import _draft_load_reply
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import CurrentUser
 from src.config import settings
@@ -510,6 +512,53 @@ async def reject_reply(
     return {"status": "rejected", "approval_id": approval_id}
 
 
+class CounterBody(BaseModel):
+    counter_rate: int
+    operator_id: str = "operator"
+
+
+@router.post("/approvals/{approval_id}/counter")
+async def counter_offer(
+    approval_id: str,
+    body: CounterBody,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    """Re-draft the reply as a polite counter-offer at the operator's chosen rate."""
+    _, carrier_uuid = current
+    aq, thread, carrier = await _get_approval_item(approval_id, str(carrier_uuid), db)
+
+    ctx = aq.context_json or {}
+    load_data = ctx.get("load_data", {})
+    subject = ctx.get("subject", thread.subject or "")
+
+    draft = await _draft_load_reply(
+        intent="load_offer",
+        load_data=load_data,
+        carrier_name=carrier.name or "Dispatch",
+        thread_subject=subject,
+        counter_rate=body.counter_rate,
+        email_body=ctx.get("body_preview", ""),
+    )
+
+    # Persist the counter rate in context for audit trail
+    ctx["counter_rate"] = body.counter_rate
+    aq.context_json = ctx
+
+    db.add(AuditLog(
+        carrier_id=carrier_uuid,
+        actor=body.operator_id,
+        action="counter_offer_drafted",
+        entity_type="approval_queue",
+        entity_id=str(aq.id),
+        log_metadata={"counter_rate": body.counter_rate},
+    ))
+    await db.commit()
+
+    log.info("counter_offer_drafted", approval_id=approval_id, rate=body.counter_rate)
+    return {"draft_reply": draft, "approval_id": approval_id}
+
+
 # ---------------------------------------------------------------------------
 # Simulate — dev/test only
 # ---------------------------------------------------------------------------
@@ -596,6 +645,7 @@ async def simulate_broker_email(
             intent=classification.intent,
             data=data,
             thread_subject=payload.subject,
+            email_body=payload.body,
         )
         thread.status = "auto_replied"
         db.add(EmailMessage(

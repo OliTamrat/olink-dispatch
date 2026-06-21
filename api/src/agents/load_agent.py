@@ -55,35 +55,51 @@ Rules:
 - Never invent values. If a field is not in the email, set it to null.
 """
 
-_DRAFT_SYSTEM = """You are a professional trucking dispatcher drafting a reply to a broker.
+_DRAFT_SYSTEM = """You are a senior dispatcher at a professional US trucking company. You write formal,
+business-quality broker emails — the kind a Fortune 500 logistics team would respect.
 
-Rules (CRITICAL — never violate):
-1. NEVER confirm a pickup date/time. Express interest only.
-2. NEVER use casual language. Be professional and brief (3-5 sentences max).
-3. Always end with the carrier name on its own line.
-4. For standard load offers (no counter): express interest, state truck is available, ask for rate confirmation.
-5. For counter-offer drafts: politely state your rate, keep it professional, do not be aggressive.
-6. For rate confirmations: acknowledge receipt, say it is under review, do not sign or confirm.
+VOICE AND TONE:
+- Formal, confident, and courteous — never casual, never salesy.
+- Write like a real dispatcher who handles loads daily — direct and knowledgeable.
+- Address the broker by name if it appears in the email. Otherwise use "Dear Freight Team,".
 
-Standard closing for load offers (no counter):
-  "Truck available — please send rate confirmation for review."
+STRUCTURE (follow this exactly):
+1. Opening: "Dear [Name/Team]," + blank line
+2. Body: 4-8 sentences acknowledging the load details and confirming availability
+3. Closing: "Best regards," + carrier name + " Dispatch" on next line
 
-Standard closing for counter-offers:
-  "Please let us know if you can meet our rate and we will send a signed rate confirmation promptly."
+WHAT TO INCLUDE in your reply:
+- Confirm you have a truck/driver available for the lane
+- Acknowledge the load number, route, pickup/delivery dates, commodity, and weight from the email
+- If the broker offered a rate: acknowledge it and say the rate is under review by your team
+- If driver availability info is provided: mention how many drivers are available
+- If the broker asked a question: answer it or say you will follow up
+- Reference the broker's specific language and details — prove you read their email
 
-Standard closing for rate confirmations:
-  "Rate confirmation received and under review. We will follow up shortly."
+WHAT TO NEVER DO:
+- NEVER accept or commit to a specific dollar rate — say "under review" or "we will respond shortly"
+- NEVER sign or commit to pickup times — say "we can accommodate the requested pickup window"
+- NEVER invent data not in the email or load details (no fake MC numbers, phone numbers, etc.)
+- NEVER use markdown, bullet points, or numbered lists — plain email prose only
+- NEVER use the word "interested" — you are CONFIRMING availability, not expressing vague interest
 """
 
-_COUNTER_SYSTEM = """You are a professional trucking dispatcher writing a polite counter-offer email.
+_COUNTER_SYSTEM = """You are a senior dispatcher at a professional US trucking company writing a counter-offer.
 
-Rules:
-1. Keep it brief — 3-4 sentences maximum.
-2. Do not be aggressive or confrontational — brokers are repeat business.
-3. Reference the lane and pickup date naturally.
-4. State the counter rate clearly: "Our rate for this lane is $X,XXX."
-5. Close with the standard line and carrier name.
-6. No markdown, no bullet points — plain email prose.
+VOICE: Formal, confident, respectful. Brokers are long-term business partners.
+
+STRUCTURE:
+1. "Dear [Name/Team]," + blank line
+2. Body: 4-6 sentences — acknowledge the load, state your rate clearly, explain briefly
+3. "Best regards," + carrier name + " Dispatch"
+
+RULES:
+- Acknowledge the load details (route, dates, commodity) from the original email
+- State your counter rate clearly: "Our rate for this lane is $X,XXX."
+- Be firm but professional — never aggressive or apologetic
+- If you have lane history data, reference it naturally: "Based on current market conditions for this lane..."
+- Close with: "Please let us know if this works and we will send a signed rate confirmation promptly."
+- No markdown, no bullet points — plain email prose only
 """
 
 
@@ -188,6 +204,8 @@ async def _draft_load_reply(
     carrier_name: str,
     thread_subject: str,
     counter_rate: int | None = None,
+    email_body: str = "",
+    available_drivers: list[dict[str, Any]] | None = None,
 ) -> str:
     """Use Gemini to draft a compliant reply for the operator to review.
 
@@ -200,27 +218,65 @@ async def _draft_load_reply(
     dest = load_data.get("destination_city") or "destination"
     pickup = load_data.get("pickup_date") or "TBD"
 
+    # Build rich load context from ALL extracted fields
+    detail_lines = [f"Route: {origin} to {dest}", f"Pickup: {pickup}"]
+    if load_data.get("delivery_date"):
+        detail_lines.append(f"Delivery: {load_data['delivery_date']}")
+    if load_data.get("commodity"):
+        detail_lines.append(f"Commodity: {load_data['commodity']}")
+    if load_data.get("weight_lbs"):
+        detail_lines.append(f"Weight: {load_data['weight_lbs']:,} lbs")
+    if load_data.get("trailer_type"):
+        detail_lines.append(f"Trailer: {load_data['trailer_type']}")
+    if load_data.get("miles"):
+        detail_lines.append(f"Miles: {load_data['miles']}")
+    if load_data.get("load_number"):
+        detail_lines.append(f"Load #: {load_data['load_number']}")
+    if load_data.get("special_instructions"):
+        detail_lines.append(f"Special instructions: {load_data['special_instructions']}")
+    load_context = "\n".join(detail_lines)
+
+    # Include the original email so Gemini can craft a contextual reply
+    body_section = ""
+    if email_body:
+        body_section = f"\n\n--- ORIGINAL BROKER EMAIL ---\n{email_body[:1500]}\n--- END EMAIL ---\n"
+
+    # Driver availability context
+    driver_info = ""
+    if available_drivers:
+        names = ", ".join(d["name"] for d in available_drivers[:3])
+        driver_info = f"\nDriver availability: {len(available_drivers)} driver(s) available — {names}"
+    elif available_drivers is not None:
+        driver_info = "\nDriver availability: No drivers currently available for this window"
+
     if intent == "load_offer" and counter_rate:
         user_prompt = (
-            f"Draft a polite counter-offer reply to this load offer.\n"
-            f"Route: {origin} to {dest}\n"
-            f"Pickup: {pickup}\n"
+            f"Draft a counter-offer reply to this broker's load offer.\n"
             f"Subject: {thread_subject}\n"
-            f"Carrier: {carrier_name}\n"
+            f"Carrier name (sign with this): {carrier_name}\n"
             f"Our counter rate: ${counter_rate:,}\n\n"
-            f"State our rate clearly. Be professional and brief. "
-            f"Do NOT commit to pickup date or any other terms."
+            f"Load details:\n{load_context}"
+            f"{driver_info}"
+            f"{body_section}\n"
+            f"Write a formal counter-offer email. Acknowledge the load details from their email. "
+            f"State our counter rate confidently. If the broker included their name, address them by name."
         )
         system = _COUNTER_SYSTEM
     elif intent == "load_offer":
         user_prompt = (
-            f"Draft a reply to this load offer.\n"
-            f"Route: {origin} to {dest}\n"
-            f"Pickup: {pickup}\n"
+            f"Draft a professional reply to this broker's load offer.\n"
             f"Subject: {thread_subject}\n"
-            f"Carrier: {carrier_name}\n\n"
-            f"Express interest. Ask them to send rate confirmation. "
-            f"Do NOT quote any rate or commit to pickup date."
+            f"Carrier name (sign with this): {carrier_name}\n\n"
+            f"Load details:\n{load_context}"
+            f"{driver_info}"
+            f"{body_section}\n"
+            f"Write a formal dispatch email that:\n"
+            f"- Confirms truck/driver availability for this load\n"
+            f"- Acknowledges the load number, route, dates, commodity, and weight\n"
+            f"- If a rate was offered, say it is under review by your team\n"
+            f"- Says you can accommodate the requested pickup window\n"
+            f"- If the broker included their name, address them by name\n"
+            f"- Asks them to send the rate confirmation for your review and signature"
         )
         system = _DRAFT_SYSTEM
     else:  # rate_confirmation
@@ -228,9 +284,13 @@ async def _draft_load_reply(
         user_prompt = (
             f"Draft a reply acknowledging receipt of a rate confirmation.\n"
             f"Load: {load_num}\n"
-            f"Route: {origin} to {dest}\n"
-            f"Carrier: {carrier_name}\n\n"
-            f"Acknowledge receipt. Say it is under review. Do NOT sign or confirm any rate."
+            f"Subject: {thread_subject}\n"
+            f"Carrier name (sign with this): {carrier_name}\n\n"
+            f"Load details:\n{load_context}"
+            f"{body_section}\n"
+            f"Write a formal email acknowledging receipt. Reference the load number, route, and dates. "
+            f"Say it is under review by your dispatch team and you will respond within one business day. "
+            f"If the broker included their name, address them by name."
         )
         system = _DRAFT_SYSTEM
 
@@ -239,7 +299,7 @@ async def _draft_load_reply(
         contents=user_prompt,
         config=types.GenerateContentConfig(
             system_instruction=system,
-            temperature=0.3,
+            temperature=0.5,
         ),
     )
     return (response.text or "").strip()  # type: ignore[union-attr]
@@ -308,7 +368,10 @@ async def handle_load_offer(
     elif not rate:
         rate_verdict = "Rate not specified in email — request rate confirmation."
 
-    draft = await _draft_load_reply("load_offer", load_data, carrier_name, subject, counter_rate)
+    draft = await _draft_load_reply(
+        "load_offer", load_data, carrier_name, subject, counter_rate,
+        email_body=body, available_drivers=available_drivers,
+    )
 
     # Build rich action summary
     avail_str = (
@@ -340,7 +403,7 @@ async def handle_load_offer(
             "lane_history": lane_hist,
             "counter_rate": counter_rate,
             "available_drivers": available_drivers,
-            "body_preview": body[:500],
+            "body_preview": body[:1500],
         },
     )
     db.add(aq)
@@ -357,8 +420,8 @@ async def handle_load_offer(
         actor="load_agent",
         action="load_offer_queued",
         entity_type="approval_queue",
-        entity_id=aq.id,
-        metadata={"origin": origin, "dest": dest, "pickup": pickup},
+        entity_id=str(aq.id),
+        log_metadata={"origin": origin, "dest": dest, "pickup": pickup},
     ))
 
     logger.info("load_offer_queued", thread_id=thread_id, origin=origin, dest=dest)
@@ -386,7 +449,7 @@ async def handle_rate_con(
     load_data = await _extract_load_details(body)
     logger.info("rate_con_extracted", carrier_id=carrier_id, data=load_data)
 
-    draft = await _draft_load_reply("rate_confirmation", load_data, carrier_name, subject)
+    draft = await _draft_load_reply("rate_confirmation", load_data, carrier_name, subject, email_body=body)
 
     load_num = load_data.get("load_number", "unknown")
     origin = load_data.get("origin_city", "?")
@@ -407,7 +470,7 @@ async def handle_rate_con(
             "intent": "rate_confirmation",
             "subject": subject,
             "load_data": load_data,
-            "body_preview": body[:500],
+            "body_preview": body[:1500],
         },
     )
     db.add(aq)
@@ -424,8 +487,8 @@ async def handle_rate_con(
         actor="load_agent",
         action="rate_con_queued",
         entity_type="approval_queue",
-        entity_id=aq.id,
-        metadata={"load_number": load_num, "rate_usd": rate},
+        entity_id=str(aq.id),
+        log_metadata={"load_number": load_num, "rate_usd": rate},
     ))
 
     logger.info("rate_con_queued", thread_id=thread_id, load_num=load_num)

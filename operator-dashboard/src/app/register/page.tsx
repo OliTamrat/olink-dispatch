@@ -1,40 +1,27 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Truck, Bot, Eye, EyeOff, AlertCircle, ChevronRight } from 'lucide-react'
+import { Truck, Eye, EyeOff, AlertCircle, ArrowUpRight, CheckCircle2 } from 'lucide-react'
 import { api } from '@/lib/api'
 
-interface Field { label: string; key: keyof FormState; type?: string; placeholder: string; required?: boolean }
-
 interface FormState {
-  company_name: string
-  mc_number: string
-  dot_number: string
-  dispatch_email: string
-  full_name: string
-  email: string
-  phone: string
-  password: string
+  company_name: string; mc_number: string; dot_number: string; dispatch_email: string
+  full_name: string; email: string; phone: string; password: string
 }
 
-const CARRIER_FIELDS: Field[] = [
-  { label: 'Company Name',     key: 'company_name',    placeholder: 'Nehim Trucking LLC',              required: true },
-  { label: 'MC Number',        key: 'mc_number',       placeholder: 'MC-123456' },
-  { label: 'DOT Number',       key: 'dot_number',      placeholder: '1234567' },
-  { label: 'Dispatch Email',   key: 'dispatch_email',  placeholder: 'dispatch@yourcompany.com', type: 'email', required: true },
-]
+const inputCls = 'w-full rounded-lg px-[13px] h-[40px] text-[13px] text-gray-900 placeholder:text-gray-300 outline-none transition-all'
+const inputStyle: React.CSSProperties = { background: '#f9fafb', border: '1.5px solid #e5e7eb' }
 
-const OWNER_FIELDS: Field[] = [
-  { label: 'Your Full Name',   key: 'full_name',       placeholder: 'Ayele Kassaye',                   required: true },
-  { label: 'Login Email',      key: 'email',           placeholder: 'you@example.com', type: 'email',  required: true },
-  { label: 'Phone',            key: 'phone',           placeholder: '+1 (202) 555-0100', type: 'tel' },
-  { label: 'Password',         key: 'password',        placeholder: '••••••••',        type: 'password', required: true },
-]
-
-const inputCls = 'w-full bg-raised border border-border rounded-md px-3 py-2.5 text-[13px] text-t-primary placeholder:text-t-subtle outline-none focus:border-cyan transition-colors'
-const labelCls = 'block text-[11px] font-semibold text-t-subtle uppercase tracking-wider mb-1.5'
+function focusBorder(e: React.FocusEvent<HTMLInputElement>) {
+  e.currentTarget.style.borderColor = '#0a0908'
+  e.currentTarget.style.boxShadow = '0 0 0 3px rgba(10,9,8,0.06)'
+}
+function blurBorder(e: React.FocusEvent<HTMLInputElement>) {
+  e.currentTarget.style.borderColor = '#e5e7eb'
+  e.currentTarget.style.boxShadow = 'none'
+}
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -42,13 +29,25 @@ export default function RegisterPage() {
     company_name: '', mc_number: '', dot_number: '', dispatch_email: '',
     full_name: '', email: '', phone: '', password: '',
   })
-  const [showPw, setShowPw]   = useState(false)
+  const [showPw,  setShowPw]  = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError]     = useState<string | null>(null)
+  const [error,   setError]   = useState<string | null>(null)
 
-  function set(k: keyof FormState, v: string) {
-    setForm(f => ({ ...f, [k]: v }))
-  }
+  function set(k: keyof FormState, v: string) { setForm(f => ({ ...f, [k]: v })) }
+
+  const videoRef = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const v = videoRef.current
+    if (!v) return
+    const onTime = () => {
+      if (v.duration && v.currentTime >= v.duration - 0.3) {
+        v.currentTime = 0
+        v.play()
+      }
+    }
+    v.addEventListener('timeupdate', onTime)
+    return () => v.removeEventListener('timeupdate', onTime)
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -68,80 +67,217 @@ export default function RegisterPage() {
     }
   }
 
-  function renderField(f: Field) {
-    const isPassword = f.key === 'password'
-    return (
-      <div key={f.key}>
-        <label className={labelCls}>{f.label}{f.required && <span className="text-critical ml-0.5">*</span>}</label>
-        <div className="relative">
-          <input
-            type={isPassword ? (showPw ? 'text' : 'password') : (f.type ?? 'text')}
-            placeholder={f.placeholder}
-            required={f.required}
-            value={form[f.key]}
-            onChange={e => set(f.key, e.target.value)}
-            className={inputCls + (isPassword ? ' pr-10' : '')}
-          />
-          {isPassword && (
-            <button type="button" onClick={() => setShowPw(v => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-t-subtle hover:text-t-primary transition-colors">
-              {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
-            </button>
-          )}
+  return (
+    <div className="min-h-screen flex" style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+
+      {/* ── Left: Video panel ── */}
+      <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden">
+        <video
+          ref={videoRef}
+          autoPlay muted playsInline
+          className="absolute inset-0 w-full h-full object-cover"
+        >
+          <source src="/hero-trimmed.mp4" type="video/mp4" />
+        </video>
+
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(to right, rgba(10,9,8,0.3) 0%, rgba(10,9,8,0.1) 50%, rgba(10,9,8,0.5) 100%)' }} />
+
+        <div className="relative z-10 flex flex-col justify-between p-12 w-full">
+          {/* Top: Logo */}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(12px)' }}>
+              <Truck size={18} color="white" />
+            </div>
+            <div>
+              <p className="text-[16px] font-bold text-white leading-tight">Olink Dispatch</p>
+              <p className="text-[11px] text-white/50 leading-tight">AI-Powered Fleet Management</p>
+            </div>
+          </div>
+
+          {/* Bottom: Social proof */}
+          <div className="space-y-8">
+            <div>
+              <h2 className="text-[28px] font-extrabold text-white leading-tight" style={{ letterSpacing: '-0.03em' }}>
+                Get your fleet on<br />autopilot in 2 minutes.
+              </h2>
+              <p className="text-[14px] text-white/60 mt-3 max-w-md leading-relaxed">
+                Join carriers who save 15+ hours a week on email management with AI-powered dispatch.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {[
+                'AI reads & responds to broker emails',
+                'Rate intelligence with lane history',
+                'Driver management & live GPS tracking',
+                'Payroll, settlements & document storage',
+              ].map(item => (
+                <div key={item} className="flex items-center gap-3">
+                  <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
+                  <span className="text-[13px] text-white/80">{item}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-4 pt-2">
+              <div className="px-4 py-2 rounded-lg" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                <p className="text-[20px] font-bold text-white">$100</p>
+                <p className="text-[10px] text-white/40 uppercase tracking-wider">per truck / mo</p>
+              </div>
+              <div className="px-4 py-2 rounded-lg" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                <p className="text-[20px] font-bold text-white">14 days</p>
+                <p className="text-[10px] text-white/40 uppercase tracking-wider">free trial</p>
+              </div>
+              <div className="px-4 py-2 rounded-lg" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                <p className="text-[20px] font-bold text-white">No CC</p>
+                <p className="text-[10px] text-white/40 uppercase tracking-wider">required</p>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-white/25">
+              © 2026 Olink Technologies · olinkgo.us
+            </p>
+          </div>
         </div>
       </div>
-    )
-  }
 
-  return (
-    <div className="min-h-screen bg-bg flex items-center justify-center p-4">
-      <div
-        className="fixed inset-0 opacity-[0.03] pointer-events-none"
-        style={{ backgroundImage: 'linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)', backgroundSize: '48px 48px' }}
-      />
-
-      <div className="relative w-full max-w-md">
-        {/* Logo */}
-        <div className="flex items-center justify-center gap-2.5 mb-8">
-          <div className="w-9 h-9 rounded-lg bg-cyan/10 border border-cyan/30 flex items-center justify-center">
-            <Truck size={18} className="text-cyan" />
-          </div>
-          <div>
-            <p className="text-[15px] font-bold text-t-primary leading-tight">Olink Dispatch</p>
-            <p className="text-[11px] text-t-subtle leading-tight">New Carrier Signup</p>
-          </div>
-        </div>
-
-        <div className="bg-card border border-border rounded-xl p-6 shadow-2xl">
-          <h1 className="text-[18px] font-semibold text-t-primary mb-1">Create your account</h1>
-          <p className="text-[13px] text-t-subtle mb-6">Get your fleet on Olink Dispatch in 2 minutes</p>
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Carrier section */}
+      {/* ── Right: Form panel ── */}
+      <div className="flex-1 flex items-center justify-center px-6" style={{ background: '#f3f4f6' }}>
+        <div
+          className="w-full max-w-md rounded-2xl px-7 py-8"
+          style={{
+            background: 'rgba(255,255,255,0.97)',
+            backdropFilter: 'blur(20px)',
+            boxShadow: '0 32px 80px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.04)',
+          }}
+        >
+          {/* Header: logo + title inline */}
+          <div className="flex items-center gap-3 mb-5">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: '#0a0908' }}>
+              <Truck size={15} color="white" />
+            </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-cyan mb-3">Carrier Info</p>
-              <div className="space-y-3">
-                {CARRIER_FIELDS.map(renderField)}
+              <h1 className="text-[20px] font-extrabold text-gray-900 leading-tight" style={{ letterSpacing: '-0.03em' }}>Create your account</h1>
+              <p className="text-[11px] text-gray-400 leading-tight">Get your fleet on Olink Dispatch in 2 minutes</p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+
+            {/* ── Carrier Info ── */}
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400 mb-1.5">
+                Carrier Info
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">
+                    Company Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text" required placeholder="Nehm Trucking LLC"
+                    value={form.company_name} onChange={e => set('company_name', e.target.value)}
+                    className={inputCls} style={inputStyle}
+                    onFocus={focusBorder} onBlur={blurBorder}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">
+                    Dispatch Email <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email" required placeholder="dispatch@yourcompany.com"
+                    value={form.dispatch_email} onChange={e => set('dispatch_email', e.target.value)}
+                    className={inputCls} style={inputStyle}
+                    onFocus={focusBorder} onBlur={blurBorder}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">MC Number</label>
+                  <input
+                    type="text" placeholder="MC-123456"
+                    value={form.mc_number} onChange={e => set('mc_number', e.target.value)}
+                    className={inputCls} style={inputStyle}
+                    onFocus={focusBorder} onBlur={blurBorder}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">DOT Number</label>
+                  <input
+                    type="text" placeholder="1234567"
+                    value={form.dot_number} onChange={e => set('dot_number', e.target.value)}
+                    className={inputCls} style={inputStyle}
+                    onFocus={focusBorder} onBlur={blurBorder}
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="border-t border-border" />
+            {/* Divider */}
+            <div className="h-px" style={{ background: '#f0f0f0' }} />
 
-            {/* Owner section */}
+            {/* ── Owner / Admin ── */}
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-cyan mb-3">Owner / Admin</p>
-              <div className="space-y-3">
-                {OWNER_FIELDS.map(renderField)}
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400 mb-1.5">
+                Owner / Admin
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">
+                    Full Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text" required placeholder="Ayele Kassaye"
+                    value={form.full_name} onChange={e => set('full_name', e.target.value)}
+                    className={inputCls} style={inputStyle}
+                    onFocus={focusBorder} onBlur={blurBorder}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">Phone</label>
+                  <input
+                    type="tel" placeholder="+1 (202) 555-0100"
+                    value={form.phone} onChange={e => set('phone', e.target.value)}
+                    className={inputCls} style={inputStyle}
+                    onFocus={focusBorder} onBlur={blurBorder}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">
+                    Login Email <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="email" required placeholder="you@example.com"
+                    value={form.email} onChange={e => set('email', e.target.value)}
+                    className={inputCls} style={inputStyle}
+                    onFocus={focusBorder} onBlur={blurBorder}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">
+                    Password <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPw ? 'text' : 'password'}
+                      required placeholder="••••••••"
+                      value={form.password} onChange={e => set('password', e.target.value)}
+                      className={inputCls + ' pr-11'} style={inputStyle}
+                      onFocus={focusBorder} onBlur={blurBorder}
+                    />
+                    <button type="button" onClick={() => setShowPw(v => !v)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-600 transition-colors">
+                      {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
-
-            <p className="text-[11px] text-t-subtle">
-              Dispatch email is the Gmail inbox where broker emails arrive. Login email is for the dashboard.
-            </p>
 
             {error && (
-              <div className="flex items-center gap-2 px-3 py-2.5 bg-critical/10 border border-critical/30 rounded-md text-[12px] text-critical">
-                <AlertCircle size={13} />
+              <div className="flex items-center gap-3 px-3 py-2 rounded-lg text-[12px]"
+                style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626' }}>
+                <AlertCircle size={13} className="flex-shrink-0" />
                 {error}
               </div>
             )}
@@ -149,21 +285,35 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading || !form.company_name || !form.dispatch_email || !form.full_name || !form.email || !form.password}
-              className="w-full flex items-center justify-center gap-2 bg-cyan hover:bg-cyan-dim text-black font-semibold py-2.5 rounded-md text-[13px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full inline-flex items-center justify-between rounded-full font-semibold text-[14px] transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+              style={{ background: '#0a0908', color: '#fff', padding: '10px 10px 10px 22px' }}
             >
-              {loading ? 'Creating account…' : <><span>Create account</span><ChevronRight size={14} /></>}
+              {loading ? (
+                <span className="flex items-center gap-3 mx-auto">
+                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Creating account...
+                </span>
+              ) : (
+                <>
+                  <span>Create account</span>
+                  <span className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.15)' }}>
+                    <ArrowUpRight size={16} />
+                  </span>
+                </>
+              )}
             </button>
           </form>
-        </div>
 
-        <p className="text-center text-[12px] text-t-subtle mt-4">
-          Already have an account?{' '}
-          <Link href="/login" className="text-cyan hover:underline">Sign in</Link>
-        </p>
+          <p className="text-center text-[13px] text-gray-400 mt-6">
+            Already have an account?{' '}
+            <Link href="/login" className="font-semibold text-gray-900 hover:underline">
+              Sign in
+            </Link>
+          </p>
 
-        <div className="flex items-center justify-center gap-1.5 mt-4 text-[11px] text-t-subtle">
-          <Bot size={11} className="text-ai" />
-          <span>14-day free trial · No credit card required</span>
+          <p className="text-center text-[11px] text-gray-300 mt-3">
+            Free 14-day trial · No credit card required
+          </p>
         </div>
       </div>
     </div>

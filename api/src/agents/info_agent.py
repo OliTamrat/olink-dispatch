@@ -75,7 +75,7 @@ async def _get_active_load_for_thread(
         "delivery_location": load.delivery_location,
         "pickup_time": load.pickup_time.isoformat() if load.pickup_time else None,
         "delivery_time": load.delivery_time.isoformat() if load.delivery_time else None,
-        "driver_name": driver.name if driver else None,
+        "driver_name": driver.full_name if driver else None,
         "driver_phone": driver.phone if driver else None,
     }
 

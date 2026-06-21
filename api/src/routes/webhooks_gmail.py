@@ -226,7 +226,7 @@ async def _run_pipeline(
 
     # Step 2 — Route
     if classification.auto_reply:
-        await _handle_auto_reply(db, provider, carrier, carrier_id, thread_row, classification.intent, subject)
+        await _handle_auto_reply(db, provider, carrier, carrier_id, thread_row, classification.intent, subject, body)
     else:
         await _handle_approval_queue(db, carrier, carrier_id, thread_row, classification.intent, subject, body)
 
@@ -239,6 +239,7 @@ async def _handle_auto_reply(
     thread_row: EmailThread,
     intent: str,
     subject: str,
+    body: str = "",
 ) -> None:
     """Gather data → compose reply → send via email provider → update thread status."""
     # Gather data
@@ -249,8 +250,8 @@ async def _handle_auto_reply(
     else:  # document_request
         data = await gather_document_request_data(db, carrier_id)
 
-    # Compose
-    reply_body = await compose_reply(intent=intent, data=data, thread_subject=subject)
+    # Compose — pass email body so Gemini drafts a contextual reply
+    reply_body = await compose_reply(intent=intent, data=data, thread_subject=subject, email_body=body)
 
     # Send via email provider
     try:
@@ -312,8 +313,9 @@ async def _handle_approval_queue(
         # AI has context to draft something meaningful instead of a generic reply.
         draft = await compose_reply(
             intent="other",
-            data={"carrier": {"name": carrier.name or "Dispatch"}, "email_body": body[:800]},
+            data={"carrier": {"name": carrier.name or "Dispatch"}},
             thread_subject=subject,
+            email_body=body,
         )
         db.add(ApprovalQueue(
             thread_id=thread_row.id,

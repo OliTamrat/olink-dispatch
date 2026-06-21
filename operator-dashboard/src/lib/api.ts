@@ -56,6 +56,8 @@ export const api = {
   reject:  (id: string) => req(`/operator/approvals/${id}/reject`,  { method: 'POST', body: '{}' }),
   edit:    (id: string, edited_reply: string) =>
     req(`/operator/approvals/${id}/edit`, { method: 'POST', body: JSON.stringify({ edited_reply }) }),
+  counterOffer: (id: string, rate: number) =>
+    req<{ draft_reply: string }>(`/operator/approvals/${id}/counter`, { method: 'POST', body: JSON.stringify({ counter_rate: rate }) }),
 
   inviteDriver: (id: string) => req(`/operator/drivers/${id}/invite`, { method: 'POST', body: '{}' }),
 
@@ -222,7 +224,20 @@ export interface Approval {
   intent: string | null
   draft_reply: string | null
   action_summary: string | null
-  context: { intent?: string; body_preview?: string } | null
+  context: {
+    intent?: string
+    body_preview?: string
+    load_data?: {
+      origin_city?: string; destination_city?: string
+      pickup_date?: string; delivery_date?: string
+      rate_usd?: number; rate_per_mile?: number
+      miles?: number; commodity?: string; trailer_type?: string
+      load_number?: string; special_instructions?: string
+    }
+    lane_history?: { load_count: number; avg_rate?: number; min_rate?: number; max_rate?: number }
+    counter_rate?: number
+    available_drivers?: { id: string; name: string; phone: string }[]
+  } | null
   created_at: string | null
 }
 

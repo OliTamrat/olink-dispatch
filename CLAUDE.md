@@ -6,7 +6,8 @@
 
 **Olink Dispatch** — a multi-agent dispatch assistant for small US trucking fleets, built by Olink Technologies PLC. Reads broker emails, auto-replies for info requests, drafts replies for load offers, tracks drivers via PWA + SMS.
 
-**Pilot tenant:** Nehim Trucking (validates the MVP). After validation, Olink Dispatch ships as a multi-tenant SaaS.
+**Pilot tenant:** Nehm Trucking (validates the MVP). After validation, Olink Dispatch ships as a multi-tenant SaaS.
+**Second tenant (blocked):** Get It Trucking — awaiting custom domain for Gmail OAuth.
 
 ## Stack
 
@@ -14,10 +15,11 @@
 - **Agents:** Google ADK + Gemini (`gemini-2.5-flash` for classifier, `gemini-2.5-pro` for load reasoning)
 - **DB:** Supabase Postgres (aws-1-us-east-1), SQLAlchemy 2.x + Alembic migrations
 - **Email:** Gmail API + Pub/Sub push
-- **Driver app:** Expo React Native (background GPS + push + BOL photo capture)
-- **Operator dashboard:** Next.js 14 App Router (`operator-dashboard/`)
+- **Driver app:** Expo React Native PWA at `https://driver-pwa-woad.vercel.app`
+- **Operator dashboard:** Next.js 14 App Router at `https://operator-dashboard-dun.vercel.app`
 - **SMS:** Twilio
 - **Maps:** Leaflet.js (operator dashboard), Google Maps Distance Matrix (API)
+- **Storage:** Supabase Storage bucket `load-documents` (private, signed URLs)
 
 ## Localization scope
 
@@ -58,24 +60,44 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 
 ## Current phase
 
-**Week 4 — Core backend + AI payroll complete. Blocked on custom domain for email pipeline.**
+**Week 6 — Core platform complete. Domain live at olinkgo.us. Waiting on driver acceptance + Ezlogz X-Client-Key.**
 
-### What's complete (as of 2026-05-23)
+### What's complete (as of 2026-06-20)
 
 | Area | Status | Notes |
 |---|---|---|
 | All 15 dashboard routes | ✅ | Live API, dark/light theme, slide-outs |
 | `/payroll` | ✅ | AI auto-fill, DB persistence, 9% dispatch fee, 7-day bracket, calendar picker |
 | JWT auth | ✅ | Bearer token on all FastAPI routes via `CurrentUser` dep |
-| Resend notifications | ✅ | `_notify_operator()` fires on new approval queue items |
-| LoadAgent | ✅ | Driver availability + lane history with asyncio.gather |
+| Resend notifications | ✅ | `_notify_operator()` fires on new approval queue items — domain verified, emails delivering |
+| LoadAgent v2 | ✅ | Lane history, counter-offer logic, operator counter-offer UI, rate analysis cards, contextual AI drafts |
 | Driver settlements | ✅ | Migration 0006, 5 CRUD endpoints, full frontend migration from localStorage |
-| Approval queue fixes | ✅ | Real intent + email body to Gemini; send fallback when OAuth missing |
+| Approval queue v2 | ✅ | Rate analysis cards, load details, driver availability, operator counter-offer input |
 | Loads INP fix | ✅ | useTransition + requestAnimationFrame (was 279ms block) |
-| Migrations | ✅ | 0001–0007 including settlements + TEXT[]→TEXT fix |
+| Migrations | ✅ | 0001–0008 including settlements, TEXT[]→TEXT fix, load_documents |
 | Weekly seeds | ✅ | 10 loads each for Get It Trucking + Nehim (May 19–23 2026) |
-| Gmail OAuth (Nehim) | ✅ | `nehm332@gmail.com` connected; watch expires 2026-05-27 |
-| Gmail OAuth (Get It) | ❌ | Blocked — needs domain + Cloud Run URL as redirect URI |
+| Gmail OAuth (Nehim) | ✅ | `nehm332@gmail.com` connected; auto-renews every 6 days via Cloud Scheduler |
+| Gmail OAuth (Oli) | ✅ | `olitamrat@gmail.com` connected |
+| Domain + Resend | ✅ | `olinkgo.us` live — landing, dispatch.olinkgo.us, driver.olinkgo.us |
+| Self-serve carrier signup | ✅ | POST /auth/register + /register page — creates Carrier + User + JWT |
+| `/drivers` page | ✅ | Live API (`/operator/drivers`), status filters, slide-out panel, invite button |
+| `/fleet-map` page | ✅ | Live API, 15s polling, Leaflet dark/light tiles, driver list sidebar |
+| Assign Load | ✅ | PATCH `/operator/loads/{id}/assign` → dispatched status |
+| Map marker initials | ✅ | `mkInitials()` strips non-letters; pulse ring for drivers active <15 min |
+| Load instructions display | ✅ | Fixed `" | ".join()` bug on TEXT column — shows plain text now |
+| Document upload | ✅ | Migration 0008, Supabase Storage bucket, upload/list/delete API + dashboard modal |
+| CRON_SECRET | ✅ | Secret Manager `olink-dispatch-cron-secret` set; Cloud Scheduler job confirmed working |
+| PATCH proxy route | ✅ | Added to `operator-dashboard/src/app/api/proxy/[...path]/route.ts` |
+| **Email pipeline E2E** | ✅ | **Verified 2026-06-19 — full broker email → AI extract → draft → approval queue** |
+| Login/Register video | ✅ | `hero-trimmed.mp4`, split-screen layout, seamless loop |
+| Contextual AI drafts | ✅ | Email body + all extracted fields passed to Gemini — unique replies per email |
+
+**Cloud Run:**
+- Service URL: `https://olink-dispatch-api-77787515848.us-east1.run.app`
+- Current revision: `olink-dispatch-api-00078-gbr` (2026-06-20)
+- Port: **8000** — always deploy with `--port 8000`
+- **Dockerfile is in `api/` subdir** — `cd api/` before `docker build`
+- Deploy command: `gcloud run deploy olink-dispatch-api --image gcr.io/olink-dispatch/olink-dispatch-api:latest --region us-east1 --port 8000 --min-instances 1 --service-account olink-dispatch-api@olink-dispatch.iam.gserviceaccount.com --project olink-dispatch --quiet`
 
 **Dashboard design system:**
 - True black palette with CSS variable dark/light/system theming
@@ -83,25 +105,48 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 - SlideOut component: `z-[9998]` backdrop, `z-[9999]` panel
 - Header: `z-[9997]`, dropdowns `z-[9999]`
 - Sidebar: `z-[9996]`
+- DocumentsModal: `z-[10000]`
 - Windows build fix: `experimental: { workerThreads: false, cpus: 1 }` in `next.config.mjs`
 
 **Dev server:** `cd operator-dashboard && npm run dev` (lands on 3000–3003)
 
-### Immediate blockers (domain-gated)
+### Nehm Trucking — onboarding status
 
-1. **Purchase custom domain** — unlocks everything below
-2. **Gmail OAuth for Get It Trucking** — run `/gmail/auth?carrier_id=<uuid>&email=olitamratoli@gmail.com` after domain live
-3. **Pub/Sub subscription URL** — update to point to Cloud Run `/webhooks/gmail`
-4. **Set `CRON_SECRET`** — watch renewal cron fails without it; Nehim watch expires 2026-05-27
-5. **End-to-end email test** — send real broker email to `nehm332@gmail.com`, verify pipeline
+| Step | Status | Notes |
+|---|---|---|
+| Account created | ✅ | Carrier record in DB |
+| Operator dashboard access | ✅ | `nehmtrucking@gmail.com` / `NehimDispatch2026!` |
+| Loads seeded | ✅ | 16 loads total (May 2026), active in dashboard |
+| Gmail connected | ✅ | `nehm332@gmail.com`, auto-renews every 6 days |
+| Load assignment | ✅ | Operators can assign drivers; status advances to dispatched |
+| Document upload | ✅ | Rate confirmations, BOLs uploadable per load |
+| Email pipeline E2E | ✅ | **Verified 2026-06-19** — broker email → AI extract → draft → approval queue |
+| Domain + Resend | ✅ | olinkgo.us live, Resend verified, emails delivering |
+| Driver PWA | ⏳ | App live at `https://driver.olinkgo.us` — waiting on driver acceptance |
+| ELD integration | ⏳ | Ezlogz — waiting on X-Client-Key from Ezlogz support |
 
-### Week 4 targets
+**Remaining to complete Nehim onboarding:**
+1. Accept drivers → SMS each `https://driver.olinkgo.us`
+2. Ezlogz X-Client-Key (waiting on Ezlogz support response)
 
-- Multi-tenant onboarding flow (self-serve carrier signup)
-- Driver invite flow (operator SMS → driver installs PWA)
-- Rate negotiation agent (LoadAgent v2)
-- Ezlogz ELD live data (pending IP whitelist from Ayele)
-- Connect loads/drivers/fleet-map pages to live API (currently fixture data)
+### Get It Trucking — onboarding status
+
+| Step | Status | Notes |
+|---|---|---|
+| Account created | ✅ | Carrier record in DB |
+| Gmail OAuth | ✅ | `olitamrat@gmail.com` connected |
+| Domain unblocked | ✅ | olinkgo.us purchased — OAuth redirect URI available |
+
+### Pending (external, not code)
+
+1. **Accept drivers** — then SMS driver.olinkgo.us invites
+2. **Ezlogz X-Client-Key** — waiting on Ezlogz support response
+
+### Next code targets
+
+- ~~Deploy to Cloud Run~~ — DONE rev 00078-gbr (2026-06-20)
+- Ezlogz ELD live GPS sync (blocked on X-Client-Key)
+- Rate negotiation refinement with real lane data
 
 ## What to ask before starting work
 
@@ -109,11 +154,22 @@ Always check whether the task touches data we don't have yet (Section 11 in HAND
 
 ## Gotchas
 
-- Gmail Pub/Sub push expires every 7 days — watch needs renewal cron.
+- Gmail Pub/Sub push expires every 7 days — Cloud Scheduler job `gmail-watch-renewal` runs every 6 days. Manual renewal: `curl -X POST <api-url>/gmail/watch/renew-all -H "X-Cron-Secret: <secret>" -H "Content-Length: 0"`
+- `special_requirements` was TEXT[] pre-migration 0007 — do NOT use `.join()` on it; it is now plain TEXT.
+- Cloud Run must be deployed with `--port 8000` — uvicorn binds to 8000, not 8080. Using wrong port causes startup TCP probe to fail.
+- Cloud Run REST API PATCH (without gcloud CLI) loses `serviceAccount` field → defaults to Compute SA which lacks Secret Manager access → `DATABASE_URL` missing → app crashes.
 - Geolocation on iOS Safari only works on HTTPS; Vercel preview URLs are fine, local dev needs `mkcert`.
 - Twilio inbound SMS is plain HTTP POST, not JSON — use `request.form()` in FastAPI.
 - Supabase pgBouncer: `statement_cache_size=0` in asyncpg connect_args; Alembic must use direct port 5432.
+- **UUID → TEXT bug pattern**: `AuditLog.entity_id` is TEXT — always pass `str(uuid_obj)`, never a raw UUID. asyncpg with `statement_cache_size=0` can't infer TEXT type from a UUID object → DataError on $N argument.
+- **`AuditLog.log_metadata`** is the Python attribute name; `"metadata"` is the SQL column alias. Using `metadata=` as an ORM kwarg is silently ignored — always use `log_metadata=`.
+- **`!` in passwords**: bash escapes `!` even in single quotes. Use Python `urllib` or `curl --data-urlencode` when testing auth with passwords containing `!`.
+- **Dockerfile is in `api/`**: `cd api/` before `docker build` — it's not in the repo root.
+- **pgBouncer + SAVEPOINTs**: `begin_nested()` savepoints are unreliable in transaction mode. Use per-operation `try/commit … except/rollback` instead. After rollback, call `await db.refresh(carrier)` — rollback expires all ORM objects.
+- **Pub/Sub retry storm**: if `last_history_id` fails to update (e.g. JSONB write error), Pub/Sub retries all old history IDs simultaneously, saturating the DB pool and causing auth 500s. The CAST fix (`CAST(:oauth AS jsonb)`) resolved this.
 - Distance Matrix API has a 100 elements/sec limit — batch ETAs for multiple drivers.
 - Leaflet z-index: ALWAYS wrap map div with `style={{ isolation: 'isolate' }}` — Leaflet internal layers reach z-index 1000 and will cover fixed headers and slide-outs without this.
 - `send_reply()` uses param `to=`, not `to_addr=`.
 - Windows Next.js build OOM: needs `experimental: { workerThreads: false, cpus: 1 }` in next.config.mjs.
+- FormData uploads: `req()` in `api.ts` must NOT set `Content-Type: application/json` when body is FormData — browser sets multipart boundary automatically.
+- Leaflet `animate-ping` Tailwind class won't work inside divIcon HTML (outside React tree) — inject `@keyframes` via `document.head` with a guard ID instead.
