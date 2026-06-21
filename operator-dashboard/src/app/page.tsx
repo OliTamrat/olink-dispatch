@@ -128,7 +128,7 @@ export default function LandingPage() {
           className="absolute inset-0"
           style={{
             zIndex: 1,
-            background: 'linear-gradient(to right, rgba(10,9,8,0.85) 0%, rgba(10,9,8,0.60) 30%, rgba(10,9,8,0.15) 60%, rgba(10,9,8,0.0) 100%)',
+            background: 'linear-gradient(to right, rgba(10,9,8,0.95) 0%, rgba(10,9,8,0.85) 25%, rgba(10,9,8,0.45) 50%, rgba(10,9,8,0.05) 75%, rgba(10,9,8,0.0) 100%)',
           }}
         />
         <div
