@@ -1,0 +1,8 @@
+api/
+driver-pwa/
+landing/
+infra/
+scripts/
+docs/
+*.md
+!operator-dashboard/**
