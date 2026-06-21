@@ -56,7 +56,7 @@ export default function LoginPage() {
           autoPlay muted playsInline
           className="absolute inset-0 w-full h-full object-cover"
         >
-          <source src="/hero-trimmed.mp4" type="video/mp4" />
+          <source src="/hero-web.mp4" type="video/mp4" />
         </video>
 
         {/* Subtle gradient for text readability */}

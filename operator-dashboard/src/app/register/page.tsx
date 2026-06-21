@@ -77,7 +77,7 @@ export default function RegisterPage() {
           autoPlay muted playsInline
           className="absolute inset-0 w-full h-full object-cover"
         >
-          <source src="/hero-trimmed.mp4" type="video/mp4" />
+          <source src="/hero-web.mp4" type="video/mp4" />
         </video>
 
         <div className="absolute inset-0" style={{ background: 'linear-gradient(to right, rgba(10,9,8,0.3) 0%, rgba(10,9,8,0.1) 50%, rgba(10,9,8,0.5) 100%)' }} />
