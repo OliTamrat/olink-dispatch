@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Olink Driver",
+    "slug": "olink-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "olink-driver",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#09090B"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "us.olinkgo.driver",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Olink Driver uses your location to report your position to dispatch.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Olink Driver uses background location to keep dispatch updated on your position while driving.",
+        "UIBackgroundModes": ["location", "remote-notification"]
+      }
+    },
+    "android": {
+      "package": "us.olinkgo.driver",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#09090B"
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-haptics",
+      [
+        "expo-location",
+        { "locationAlwaysAndWhenInUsePermission": "Olink Driver uses your location to report your position to dispatch while driving." }
+      ],
+      [
+        "expo-notifications",
+        { "icon": "./assets/notification-icon.png", "color": "#7c3aed" }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

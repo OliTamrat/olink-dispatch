@@ -1,0 +1,16 @@
+{
+  "name": "@olink/ui",
+  "version": "1.0.0",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "react-native-reanimated": "~3.16.0",
+    "react-native-gesture-handler": "~2.21.0",
+    "expo-haptics": "~14.0.0",
+    "lucide-react-native": "^0.468.0"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  }
+}

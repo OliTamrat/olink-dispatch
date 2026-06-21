@@ -1,0 +1,40 @@
+{
+  "name": "olink-driver",
+  "version": "1.0.0",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "build:dev": "eas build --profile development --platform all",
+    "build:preview": "eas build --profile preview --platform all",
+    "build:prod": "eas build --profile production --platform all"
+  },
+  "dependencies": {
+    "@olink/ui": "*",
+    "@olink/shared": "*",
+    "@tanstack/react-query": "^5.60.0",
+    "axios": "^1.7.0",
+    "expo": "~53.0.0",
+    "expo-haptics": "~14.0.0",
+    "expo-location": "~18.0.0",
+    "expo-notifications": "~0.29.0",
+    "expo-router": "~4.0.0",
+    "expo-secure-store": "~14.0.0",
+    "expo-status-bar": "~2.2.0",
+    "lucide-react-native": "^0.468.0",
+    "react": "18.3.1",
+    "react-native": "0.76.9",
+    "react-native-gesture-handler": "~2.21.0",
+    "react-native-maps": "1.20.1",
+    "react-native-reanimated": "~3.16.0",
+    "react-native-safe-area-context": "~5.4.0",
+    "react-native-screens": "~4.9.0",
+    "react-native-svg": "~15.11.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "~18.3.0",
+    "typescript": "~5.8.0"
+  }
+}

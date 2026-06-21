@@ -1,0 +1,8 @@
+{
+  "name": "olink-mobile",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

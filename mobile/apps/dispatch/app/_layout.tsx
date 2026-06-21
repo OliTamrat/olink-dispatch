@@ -1,0 +1,58 @@
+import { useEffect, useState } from 'react'
+import { useColorScheme } from 'react-native'
+import { Stack, useRouter, useSegments } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { api, useAuthStore, useUIStore } from '@olink/shared'
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 2, staleTime: 30_000 } },
+})
+
+export default function RootLayout() {
+  const colorScheme = useColorScheme()
+  const setDark = useUIStore((s) => s.setDark)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const setAuth = useAuthStore((s) => s.setAuth)
+  const [ready, setReady] = useState(false)
+  const router = useRouter()
+  const segments = useSegments()
+
+  useEffect(() => { setDark(colorScheme === 'dark') }, [colorScheme, setDark])
+
+  useEffect(() => {
+    async function checkAuth() {
+      const authenticated = await api.isAuthenticated()
+      if (authenticated) {
+        const role = await api.getStoredRole()
+        if (role && role !== 'driver') {
+          setAuth({ role })
+        }
+      }
+      setReady(true)
+    }
+    checkAuth()
+  }, [setAuth])
+
+  useEffect(() => {
+    if (!ready) return
+    const inAuth = segments[0] === '(auth)'
+    if (!isAuthenticated && !inAuth) {
+      router.replace('/(auth)/login')
+    } else if (isAuthenticated && inAuth) {
+      router.replace('/(tabs)')
+    }
+  }, [isAuthenticated, segments, ready, router])
+
+  if (!ready) return null
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
+  )
+}
