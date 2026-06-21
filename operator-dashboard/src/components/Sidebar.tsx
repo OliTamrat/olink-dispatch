@@ -4,19 +4,20 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Inbox, CheckSquare, Truck, Users,
-  Map, BarChart3, Settings, HelpCircle, Zap, ChevronLeft, Receipt,
+  Map, BarChart3, Settings, HelpCircle, Zap, ChevronLeft, Receipt, Search,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const NAV = [
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/inbox',     icon: Inbox,           label: 'Inbox',    badge: true },
-  { href: '/approvals', icon: CheckSquare,      label: 'Approvals', badge: true },
-  { href: '/loads',     icon: Truck,            label: 'Loads' },
-  { href: '/drivers',   icon: Users,            label: 'Drivers' },
-  { href: '/fleet-map', icon: Map,              label: 'Fleet Map' },
-  { href: '/analytics', icon: BarChart3,        label: 'Analytics' },
-  { href: '/payroll',   icon: Receipt,          label: 'Payroll' },
+  { href: '/dashboard',  icon: LayoutDashboard, label: 'Dashboard' },
+  { href: '/find-loads', icon: Search,           label: 'Find Loads' },
+  { href: '/inbox',      icon: Inbox,            label: 'Inbox',    badge: true },
+  { href: '/approvals',  icon: CheckSquare,      label: 'Approvals', badge: true },
+  { href: '/loads',      icon: Truck,            label: 'Loads' },
+  { href: '/drivers',    icon: Users,            label: 'Drivers' },
+  { href: '/fleet-map',  icon: Map,              label: 'Fleet Map' },
+  { href: '/analytics',  icon: BarChart3,        label: 'Analytics' },
+  { href: '/payroll',    icon: Receipt,          label: 'Payroll' },
 ]
 
 const BOTTOM = [

@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
-import { View, TextInput, Text, Pressable, type ViewStyle, type TextInputProps } from 'react-native'
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated'
-import { radius, spacing, layout, typography } from './theme'
+import { View, TextInput, Text, type ViewStyle, type TextInputProps } from 'react-native'
+import { radius, spacing, layout } from './theme'
 
 interface InputProps extends Omit<TextInputProps, 'style'> {
   label?: string
@@ -24,60 +23,37 @@ export function Input({
   ...props
 }: InputProps) {
   const [focused, setFocused] = useState(false)
-  const borderColor = useSharedValue('#E5E7EB')
-
-  const animatedBorder = useAnimatedStyle(() => ({
-    borderColor: borderColor.value,
-  }))
-
-  function handleFocus(e: any) {
-    setFocused(true)
-    borderColor.value = withTiming('#7c3aed', { duration: 150 })
-    props.onFocus?.(e)
-  }
-
-  function handleBlur(e: any) {
-    setFocused(false)
-    borderColor.value = withTiming(error ? '#EF4444' : '#E5E7EB', { duration: 150 })
-    props.onBlur?.(e)
-  }
 
   return (
     <View style={containerStyle}>
       {label && (
-        <Text
-          style={{
-            fontSize: 13,
-            fontWeight: '600',
-            color: error ? '#EF4444' : '#374151',
-            marginBottom: 6,
-            letterSpacing: 0.2,
-          }}
-        >
+        <Text style={{
+          fontSize: 13, fontWeight: '600',
+          color: error ? '#EF4444' : '#374151',
+          marginBottom: 6, letterSpacing: 0.2,
+        }}>
           {label}
         </Text>
       )}
-      <Animated.View
-        style={[
-          {
-            flexDirection: 'row',
-            alignItems: 'center',
-            height: layout.inputHeight,
-            borderRadius: radius.md,
-            borderWidth: 1.5,
-            backgroundColor: '#F9FAFB',
-            paddingHorizontal: spacing.lg,
-            gap: spacing.sm,
-          },
-          animatedBorder,
-          style,
-        ]}
-      >
+      <View style={[
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          height: layout.inputHeight,
+          borderRadius: radius.md,
+          borderWidth: 1.5,
+          borderColor: focused ? '#7c3aed' : error ? '#EF4444' : '#E5E7EB',
+          backgroundColor: '#F9FAFB',
+          paddingHorizontal: spacing.lg,
+          gap: spacing.sm,
+        },
+        style,
+      ]}>
         {icon}
         <TextInput
           {...props}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
+          onFocus={(e) => { setFocused(true); props.onFocus?.(e) }}
+          onBlur={(e) => { setFocused(false); props.onBlur?.(e) }}
           placeholderTextColor="#9CA3AF"
           style={{
             flex: 1,
@@ -87,13 +63,9 @@ export function Input({
           }}
         />
         {iconRight}
-      </Animated.View>
-      {error && (
-        <Text style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{error}</Text>
-      )}
-      {hint && !error && (
-        <Text style={{ fontSize: 12, color: '#9CA3AF', marginTop: 4 }}>{hint}</Text>
-      )}
+      </View>
+      {error && <Text style={{ fontSize: 12, color: '#EF4444', marginTop: 4 }}>{error}</Text>}
+      {hint && !error && <Text style={{ fontSize: 12, color: '#9CA3AF', marginTop: 4 }}>{hint}</Text>}
     </View>
   )
 }

@@ -994,3 +994,93 @@ class DriverSettlement(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+# =========================================================================== #
+# Load Finder (AI Load Board Search)                                           #
+# =========================================================================== #
+
+
+class LoadSearchProfile(Base):
+    __tablename__ = "load_search_profiles"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    origin_city: Mapped[str | None] = mapped_column(Text)
+    origin_state: Mapped[str | None] = mapped_column(Text)
+    origin_radius_miles: Mapped[int] = mapped_column(Integer, server_default="150")
+    destination_city: Mapped[str | None] = mapped_column(Text)
+    destination_state: Mapped[str | None] = mapped_column(Text)
+    destination_radius_miles: Mapped[int] = mapped_column(Integer, server_default="150")
+    equipment_types: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    min_rate: Mapped[Decimal | None] = mapped_column(Numeric)
+    min_rpm: Mapped[Decimal | None] = mapped_column(Numeric)
+    max_deadhead_miles: Mapped[int] = mapped_column(Integer, server_default="100")
+    min_weight_lbs: Mapped[int | None] = mapped_column(Integer)
+    max_weight_lbs: Mapped[int | None] = mapped_column(Integer)
+    preferred_brokers: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    excluded_brokers: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    is_default: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class LoadBoardCache(Base):
+    __tablename__ = "load_board_cache"
+    __table_args__ = (
+        UniqueConstraint("carrier_id", "source", "external_load_id", name="uq_load_board_cache_source_ext"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    external_load_id: Mapped[str] = mapped_column(Text, nullable=False)
+    origin_city: Mapped[str | None] = mapped_column(Text)
+    origin_state: Mapped[str | None] = mapped_column(Text)
+    destination_city: Mapped[str | None] = mapped_column(Text)
+    destination_state: Mapped[str | None] = mapped_column(Text)
+    pickup_date: Mapped[date | None] = mapped_column(Date)
+    delivery_date: Mapped[date | None] = mapped_column(Date)
+    rate: Mapped[Decimal | None] = mapped_column(Numeric)
+    rate_per_mile: Mapped[Decimal | None] = mapped_column(Numeric)
+    miles: Mapped[int | None] = mapped_column(Integer)
+    weight_lbs: Mapped[int | None] = mapped_column(Integer)
+    equipment_type: Mapped[str | None] = mapped_column(Text)
+    commodity: Mapped[str | None] = mapped_column(Text)
+    broker_name: Mapped[str | None] = mapped_column(Text)
+    broker_email: Mapped[str | None] = mapped_column(Text)
+    broker_phone: Mapped[str | None] = mapped_column(Text)
+    broker_mc: Mapped[str | None] = mapped_column(Text)
+    special_instructions: Mapped[str | None] = mapped_column(Text)
+    raw_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    ai_score: Mapped[Decimal | None] = mapped_column(Numeric)
+    ai_verdict: Mapped[str | None] = mapped_column(Text)
+    market_rate_avg: Mapped[Decimal | None] = mapped_column(Numeric)
+    status: Mapped[str] = mapped_column(Text, server_default="'new'")
+    fetched_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime | None] = mapped_column()
+
+
+class LoadBid(Base):
+    __tablename__ = "load_bids"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    cache_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("load_board_cache.id"))
+    load_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("loads.id"))
+    broker_email: Mapped[str] = mapped_column(Text, nullable=False)
+    bid_rate: Mapped[Decimal | None] = mapped_column(Numeric)
+    email_draft: Mapped[str] = mapped_column(Text, nullable=False)
+    email_sent: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    sent_at: Mapped[datetime | None] = mapped_column()
+    broker_response: Mapped[str | None] = mapped_column(Text)
+    response_rate: Mapped[Decimal | None] = mapped_column(Numeric)
+    responded_at: Mapped[datetime | None] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

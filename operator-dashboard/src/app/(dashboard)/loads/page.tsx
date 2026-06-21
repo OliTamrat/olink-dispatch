@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
-import { Package, MapPin, Truck, Search, ChevronRight, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, RefreshCw } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import { Package, MapPin, Truck, Search, ChevronRight, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
-import { api, type ApiLoad } from '@/lib/api'
+import { api, type ApiLoad, type ApiDriver, type ApiLoadDocument, type LoadCreate } from '@/lib/api'
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
   offered:     { label: 'Offered',     color: '#8B5CF6' },
@@ -40,7 +40,161 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
+function fmtBytes(b: number | null) {
+  if (!b) return ''
+  if (b < 1024) return `${b} B`
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`
+  return `${(b / 1024 / 1024).toFixed(1)} MB`
+}
+
+function DocumentsModal({ loadId, onClose }: { loadId: string; onClose: (count?: number) => void }) {
+  const [docs, setDocs] = useState<ApiLoadDocument[]>([])
+  const [loading, setLoading] = useState(true)
+  const [uploading, setUploading] = useState(false)
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [savedName, setSavedName] = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const fetchDocs = useCallback(() => {
+    setLoading(true)
+    api.loadDocuments(loadId)
+      .then(d => { setDocs(d); setLoading(false) })
+      .catch(() => setLoading(false))
+  }, [loadId])
+
+  useEffect(() => { fetchDocs() }, [fetchDocs])
+
+  async function handleUpload(file: File) {
+    setUploading(true)
+    setError(null)
+    setSavedName(null)
+    try {
+      const doc = await api.uploadDocument(loadId, file)
+      setDocs(prev => [doc, ...prev])
+      setSavedName(doc.file_name)
+      setTimeout(() => setSavedName(null), 4000)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Upload failed')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  async function handleDelete(docId: string) {
+    setDeleting(docId)
+    try {
+      await api.deleteDocument(loadId, docId)
+      setDocs(prev => prev.filter(d => d.id !== docId))
+    } catch {
+      setError('Delete failed')
+    } finally {
+      setDeleting(null)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60" onClick={() => onClose(docs.length)} />
+      <div className="relative bg-surface border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[80vh]">
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
+          <div>
+            <p className="text-[13px] font-bold text-t-primary">Documents</p>
+            <p className="text-[10px] text-t-subtle">Files are saved automatically on upload</p>
+          </div>
+          <button onClick={() => onClose(docs.length)} className="text-t-subtle hover:text-t-primary"><X size={16} /></button>
+        </div>
+
+        {/* Upload zone */}
+        <div
+          className="mx-5 mt-4 border-2 border-dashed border-border rounded-lg p-4 text-center cursor-pointer hover:border-cyan/50 hover:bg-cyan/5 transition-colors shrink-0"
+          onClick={() => inputRef.current?.click()}
+          onDragOver={e => e.preventDefault()}
+          onDrop={e => {
+            e.preventDefault()
+            const file = e.dataTransfer.files[0]
+            if (file) handleUpload(file)
+          }}
+        >
+          <input
+            ref={inputRef}
+            type="file"
+            className="hidden"
+            accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+            onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }}
+          />
+          {uploading
+            ? <div className="flex items-center justify-center gap-2 text-[12px] text-t-muted"><Loader2 size={14} className="animate-spin" /> Uploading…</div>
+            : <div className="flex flex-col items-center gap-1">
+                <Upload size={16} className="text-t-subtle" />
+                <p className="text-[12px] text-t-muted">Drop a file or <span className="text-cyan">click to browse</span></p>
+                <p className="text-[10px] text-t-subtle">PDF, JPG, PNG, DOCX — max 20 MB</p>
+              </div>
+          }
+        </div>
+
+        {savedName && (
+          <p className="mx-5 mt-2 text-[11px] text-available bg-available/10 border border-available/20 rounded px-3 py-1.5 shrink-0">
+            ✓ &quot;{savedName}&quot; saved
+          </p>
+        )}
+        {error && (
+          <p className="mx-5 mt-2 text-[11px] text-red-400 bg-red-500/10 border border-red-500/20 rounded px-3 py-1.5 shrink-0">{error}</p>
+        )}
+
+        {/* Doc list */}
+        <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2">
+          {loading ? (
+            <div className="space-y-2">
+              {[1,2].map(i => <div key={i} className="h-12 skeleton rounded" />)}
+            </div>
+          ) : docs.length === 0 ? (
+            <p className="text-center text-[12px] text-t-subtle py-8">No documents attached yet</p>
+          ) : docs.map(doc => (
+            <div key={doc.id} className="flex items-center gap-3 px-3 py-2.5 bg-raised rounded-lg">
+              <FileText size={14} className="text-t-subtle shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-[12px] text-t-primary truncate">{doc.file_name}</p>
+                <p className="text-[10px] text-t-subtle">{fmtBytes(doc.file_size_bytes)} · {new Date(doc.created_at).toLocaleDateString()}</p>
+              </div>
+              <a href={doc.url} target="_blank" rel="noreferrer" className="p-1.5 hover:bg-border rounded text-t-subtle hover:text-t-primary" title="Download">
+                <Download size={13} />
+              </a>
+              <button
+                onClick={() => handleDelete(doc.id)}
+                disabled={deleting === doc.id}
+                className="p-1.5 hover:bg-red-500/10 rounded text-t-subtle hover:text-red-400 disabled:opacity-40"
+                title="Delete"
+              >
+                {deleting === doc.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="px-5 py-3 border-t border-border shrink-0 flex items-center justify-between">
+          <p className="text-[10px] text-t-subtle">{docs.length} document{docs.length !== 1 ? 's' : ''} attached</p>
+          <button
+            onClick={() => onClose(docs.length)}
+            className="px-4 py-1.5 bg-raised border border-border rounded text-[12px] text-t-muted hover:text-t-primary transition-colors"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function LoadPanel({ load }: { load: ApiLoad }) {
+  const [showDocs, setShowDocs] = useState(false)
+  const [docCount, setDocCount] = useState<number | null>(null)
+
+  useEffect(() => {
+    api.loadDocuments(load.id).then(d => setDocCount(d.length)).catch(() => {})
+  }, [load.id])
+
   return (
     <div className="p-6 space-y-6">
       {/* Status + load number */}
@@ -122,10 +276,184 @@ function LoadPanel({ load }: { load: ApiLoad }) {
             <Truck size={12} /> Assign Driver
           </button>
         )}
-        <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised rounded text-[12px] transition-colors">
+        <button
+          onClick={() => setShowDocs(true)}
+          className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised rounded text-[12px] transition-colors"
+        >
           <FileText size={12} /> Documents
+          {docCount !== null && docCount > 0 && (
+            <span className="ml-1 bg-cyan text-black text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">
+              {docCount}
+            </span>
+          )}
         </button>
       </div>
+
+      {showDocs && (
+        <DocumentsModal
+          loadId={load.id}
+          onClose={(count) => { setShowDocs(false); if (count !== undefined) setDocCount(count) }}
+        />
+      )}
+    </div>
+  )
+}
+
+function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: (load: ApiLoad) => void }) {
+  const [drivers, setDrivers] = useState<ApiDriver[]>([])
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [form, setForm] = useState<LoadCreate>({
+    pickup_location: '',
+    delivery_location: '',
+  })
+
+  useEffect(() => {
+    api.drivers().then(setDrivers).catch(() => {})
+  }, [])
+
+  function set(field: keyof LoadCreate, value: string | number | undefined) {
+    setForm(f => ({ ...f, [field]: value }))
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.pickup_location.trim() || !form.delivery_location.trim()) {
+      setError('Pickup and delivery locations are required.')
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      const load = await api.createLoad(form)
+      onCreated(load)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create load')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const inputCls = 'w-full bg-card border border-border rounded px-3 py-2 text-[13px] text-t-primary placeholder:text-t-subtle outline-none focus:border-cyan transition-colors'
+  const labelCls = 'block text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1'
+
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <form
+        onSubmit={handleSubmit}
+        className="relative bg-surface border border-border rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh]"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
+          <div>
+            <p className="text-[14px] font-bold text-t-primary">Add Load Manually</p>
+            <p className="text-[11px] text-t-subtle">For loads booked via phone call</p>
+          </div>
+          <button type="button" onClick={onClose} className="text-t-subtle hover:text-t-primary"><X size={16} /></button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          {/* Route */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Pickup Location *</label>
+              <input className={inputCls} placeholder="City, ST" value={form.pickup_location}
+                onChange={e => set('pickup_location', e.target.value)} required />
+            </div>
+            <div>
+              <label className={labelCls}>Pickup Date &amp; Time</label>
+              <input type="datetime-local" className={inputCls} value={form.pickup_time ?? ''}
+                onChange={e => set('pickup_time', e.target.value || undefined)} />
+            </div>
+            <div>
+              <label className={labelCls}>Delivery Location *</label>
+              <input className={inputCls} placeholder="City, ST" value={form.delivery_location}
+                onChange={e => set('delivery_location', e.target.value)} required />
+            </div>
+            <div>
+              <label className={labelCls}>Delivery Date &amp; Time</label>
+              <input type="datetime-local" className={inputCls} value={form.delivery_time ?? ''}
+                onChange={e => set('delivery_time', e.target.value || undefined)} />
+            </div>
+          </div>
+
+          {/* Load details */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Load # (Broker Ref)</label>
+              <input className={inputCls} placeholder="e.g. NFI-10042" value={form.load_number ?? ''}
+                onChange={e => set('load_number', e.target.value || undefined)} />
+            </div>
+            <div>
+              <label className={labelCls}>Rate ($)</label>
+              <input type="number" min="0" step="0.01" className={inputCls} placeholder="e.g. 2800"
+                value={form.rate ?? ''} onChange={e => set('rate', e.target.value ? parseFloat(e.target.value) : undefined)} />
+            </div>
+            <div>
+              <label className={labelCls}>Commodity</label>
+              <input className={inputCls} placeholder="e.g. General freight" value={form.commodity ?? ''}
+                onChange={e => set('commodity', e.target.value || undefined)} />
+            </div>
+            <div>
+              <label className={labelCls}>Weight (lbs)</label>
+              <input type="number" min="0" className={inputCls} placeholder="e.g. 42000"
+                value={form.weight_lbs ?? ''} onChange={e => set('weight_lbs', e.target.value ? parseInt(e.target.value) : undefined)} />
+            </div>
+          </div>
+
+          {/* Broker */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Broker Name</label>
+              <input className={inputCls} placeholder="e.g. NFI Industries" value={form.broker_name ?? ''}
+                onChange={e => set('broker_name', e.target.value || undefined)} />
+            </div>
+            <div>
+              <label className={labelCls}>Broker Email</label>
+              <input type="email" className={inputCls} placeholder="broker@example.com" value={form.broker_email ?? ''}
+                onChange={e => set('broker_email', e.target.value || undefined)} />
+            </div>
+          </div>
+
+          {/* Driver */}
+          <div>
+            <label className={labelCls}>Assign Driver</label>
+            <select className={inputCls} value={form.driver_id ?? ''}
+              onChange={e => set('driver_id', e.target.value || undefined)}>
+              <option value="">— Unassigned —</option>
+              {drivers.map(d => (
+                <option key={d.id} value={d.id}>{d.full_name}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Instructions */}
+          <div>
+            <label className={labelCls}>Driver Instructions</label>
+            <textarea rows={2} className={cn(inputCls, 'resize-none')} placeholder="Pickup reference, delivery contact, special notes…"
+              value={form.driver_instructions ?? ''}
+              onChange={e => set('driver_instructions', e.target.value || undefined)} />
+          </div>
+
+          {error && (
+            <p className="text-[12px] text-red-400 bg-red-500/10 border border-red-500/20 rounded px-3 py-2">{error}</p>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-5 py-3 border-t border-border shrink-0 flex items-center justify-end gap-3">
+          <button type="button" onClick={onClose}
+            className="px-4 py-2 rounded border border-border text-[12px] text-t-muted hover:text-t-primary transition-colors">
+            Cancel
+          </button>
+          <button type="submit" disabled={saving}
+            className="flex items-center gap-2 px-5 py-2 rounded bg-cyan text-black font-semibold text-[13px] hover:opacity-90 transition-opacity disabled:opacity-50">
+            {saving ? <><Loader2 size={13} className="animate-spin" /> Saving…</> : <><Plus size={13} /> Add Load</>}
+          </button>
+        </div>
+      </form>
     </div>
   )
 }
@@ -142,18 +470,24 @@ const FILTER_LABELS: Record<FilterKey, string> = {
 }
 
 export default function LoadsPage() {
-  const [loads,    setLoads]    = useState<ApiLoad[]>([])
-  const [loading,  setLoading]  = useState(true)
-  const [filter,   setFilter]   = useState<FilterKey>('all')
-  const [search,   setSearch]   = useState('')
-  const [selected, setSelected] = useState<ApiLoad | null>(null)
-  const [, startTransition]     = useTransition()
+  const [loads,       setLoads]       = useState<ApiLoad[]>([])
+  const [loading,     setLoading]     = useState(true)
+  const [filter,      setFilter]      = useState<FilterKey>('all')
+  const [search,      setSearch]      = useState('')
+  const [selected,    setSelected]    = useState<ApiLoad | null>(null)
+  const [showAddLoad, setShowAddLoad] = useState(false)
+  const [, startTransition]           = useTransition()
 
-  function load() {
-    setLoading(true)
+  function load(silent = false) {
+    if (!silent) setLoading(true)
     api.loads().then(d => { setLoads(d); setLoading(false) }).catch(() => setLoading(false))
   }
-  useEffect(load, [])
+  useEffect(() => {
+    load()
+    const interval = setInterval(() => load(true), 30_000)
+    return () => clearInterval(interval)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const filtered = loads.filter(l => {
     const matchFilter = filter === 'all' || l.status === filter
@@ -205,27 +539,51 @@ export default function LoadsPage() {
                 className="bg-transparent text-[12px] text-t-primary placeholder:text-t-subtle outline-none w-full"
               />
             </div>
-            <button onClick={load} disabled={loading}
+            <button onClick={() => load(false)} disabled={loading}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] text-t-muted hover:text-t-primary hover:bg-raised transition-all">
               <RefreshCw size={12} className={cn(loading && 'animate-spin')} /> Refresh
+            </button>
+            <button
+              onClick={() => setShowAddLoad(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-cyan text-black text-[12px] font-semibold hover:opacity-90 transition-opacity"
+            >
+              <Plus size={12} /> Add Load
             </button>
           </div>
         </div>
 
-        {/* Stats strip */}
+        {/* Stats strip with mini proportion rings */}
         <div className="grid grid-cols-5 divide-x divide-border border-b border-border bg-surface shrink-0">
-          {[
-            { label: 'Total Loads',   value: loads.length,  color: 'text-t-primary'  },
-            { label: 'Active',        value: activeLoads,   color: 'text-on-load'    },
-            { label: 'Offered',       value: counts['offered'] ?? 0, color: 'text-ai' },
-            { label: 'Delivered',     value: counts['delivered'] ?? 0, color: 'text-t-subtle' },
-            { label: 'Total Revenue', value: fmtRate(totalRevenue) ?? '$0', color: 'text-available' },
-          ].map(s => (
-            <div key={s.label} className="px-4 py-3 text-center">
-              <p className={cn('text-xl font-bold font-mono', s.color)}>{s.value}</p>
-              <p className="text-[10px] text-t-subtle uppercase tracking-wider mt-0.5">{s.label}</p>
-            </div>
-          ))}
+          {(() => {
+            const strip = [
+              { label: 'Total Loads',   value: loads.length,              hexColor: '#06B6D4',
+                pct: 100 },
+              { label: 'Active',        value: activeLoads,                hexColor: '#3B82F6',
+                pct: loads.length > 0 ? (activeLoads / loads.length) * 100 : 0 },
+              { label: 'Offered',       value: counts['offered'] ?? 0,    hexColor: '#8B5CF6',
+                pct: loads.length > 0 ? ((counts['offered'] ?? 0) / loads.length) * 100 : 0 },
+              { label: 'Delivered',     value: counts['delivered'] ?? 0,  hexColor: '#52525b',
+                pct: loads.length > 0 ? ((counts['delivered'] ?? 0) / loads.length) * 100 : 0 },
+              { label: 'Total Revenue', value: fmtRate(totalRevenue) ?? '$0', hexColor: '#10B981',
+                pct: Math.min(100, (totalRevenue / 50000) * 100) },
+            ]
+            const r = 11, size = 28, circ = 2 * Math.PI * r
+            return strip.map(s => (
+              <div key={s.label} className="px-4 py-3 flex items-center gap-2.5">
+                <svg width={size} height={size} className="shrink-0" aria-hidden>
+                  <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="#27272a" strokeWidth={2.5} />
+                  <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={s.hexColor} strokeWidth={2.5}
+                    strokeDasharray={`${Math.min(Math.max(s.pct,0),100)/100*circ} ${circ}`} strokeLinecap="round"
+                    transform={`rotate(-90 ${size/2} ${size/2})`}
+                    style={{ transition: 'stroke-dasharray 0.8s ease' }} />
+                </svg>
+                <div>
+                  <p className="text-[18px] font-bold font-mono leading-none" style={{ color: s.hexColor }}>{s.value}</p>
+                  <p className="text-[9px] text-t-subtle uppercase tracking-wider mt-1">{s.label}</p>
+                </div>
+              </div>
+            ))
+          })()}
         </div>
 
         {/* Table header */}
@@ -246,7 +604,9 @@ export default function LoadsPage() {
               <Package size={32} className="opacity-30" />
               <p className="text-sm">{loads.length === 0 ? 'No loads yet — they will appear here once booked' : 'No loads match this filter'}</p>
             </div>
-          ) : filtered.map(l => (
+          ) : filtered.map(l => {
+            const statusColor = (STATUS_META[l.status] ?? { color: '#71717a' }).color
+            return (
             <button
               key={l.id}
               onClick={() => startTransition(() => setSelected(l))}
@@ -255,13 +615,19 @@ export default function LoadsPage() {
                 selected?.id === l.id && 'bg-raised'
               )}
             >
-              <span className="text-[12px] font-mono font-semibold text-cyan">{l.load_number ?? l.id.slice(0, 8)}</span>
+              {/* Load # with colored left accent */}
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-1.5 h-5 rounded-full shrink-0" style={{ background: statusColor }} />
+                <span className="text-[12px] font-mono font-semibold text-cyan truncate">{l.load_number ?? l.id.slice(0, 8)}</span>
+              </div>
+              {/* Pickup with orange origin dot */}
               <div className="flex items-center gap-1.5 min-w-0">
-                <MapPin size={10} className="text-t-subtle shrink-0" />
+                <div className="w-2 h-2 rounded-full shrink-0" style={{ background: '#F59E0B' }} />
                 <span className="text-[12px] text-t-muted truncate">{l.pickup_location ?? '—'}</span>
               </div>
+              {/* Delivery with green dest dot */}
               <div className="flex items-center gap-1.5 min-w-0">
-                <MapPin size={10} className="text-t-subtle shrink-0" />
+                <div className="w-2 h-2 rounded-full shrink-0" style={{ background: '#10B981' }} />
                 <span className="text-[12px] text-t-muted truncate">{l.delivery_location ?? '—'}</span>
               </div>
               <div className="flex items-center gap-1.5 min-w-0">
@@ -274,7 +640,7 @@ export default function LoadsPage() {
               <StatusBadge status={l.status} />
               <ChevronRight size={14} className="text-t-subtle" />
             </button>
-          ))}
+          )})}
         </div>
 
         {/* Footer */}
@@ -299,6 +665,17 @@ export default function LoadsPage() {
       >
         {selected && <LoadPanel load={selected} />}
       </SlideOut>
+
+      {showAddLoad && (
+        <AddLoadModal
+          onClose={() => setShowAddLoad(false)}
+          onCreated={(newLoad) => {
+            setLoads(prev => [newLoad, ...prev])
+            setShowAddLoad(false)
+            setSelected(newLoad)
+          }}
+        />
+      )}
     </>
   )
 }

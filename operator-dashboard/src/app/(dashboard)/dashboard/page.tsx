@@ -2,13 +2,38 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, Bot, Mail, TrendingUp, Truck } from 'lucide-react'
+import { AlertTriangle, Bot, Mail, TrendingUp, Truck, Activity } from 'lucide-react'
 import { api, type Thread, type Approval, type ApiDriver } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
-import { DriverDetailPanel, apiToMapDriver, type MapDriver } from '@/components/DriverDetailPanel'
+import { DriverDetailPanel, apiToMapDriver, mkInitials, type MapDriver } from '@/components/DriverDetailPanel'
 
-// ---------- Stat card ----------
+// ---------- Mini SVG ring for stat pods ----------
+function StatRing({ pct, color, size = 44 }: { pct: number; color: string; size?: number }) {
+  const r = (size - 6) / 2
+  const circ = 2 * Math.PI * r
+  const dash = Math.min(Math.max(pct, 0), 100) / 100 * circ
+  return (
+    <svg width={size} height={size} className="shrink-0" aria-hidden>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={3} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={3}
+        strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        style={{ transition: 'stroke-dasharray 0.8s ease' }} />
+    </svg>
+  )
+}
+
+// ---------- Mini sparkbar for AI activity ----------
+function MiniSparkBar({ pct, color }: { pct: number; color: string }) {
+  return (
+    <div className="h-1.5 bg-raised rounded-full overflow-hidden">
+      <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: color }} />
+    </div>
+  )
+}
+
+// ---------- Stat card (kept for potential future use) ----------
 function Stat({ label, value, sub, color = 'text-t-primary' }: {
   label: string; value: string | number; sub?: string; color?: string
 }) {
@@ -89,6 +114,14 @@ function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: Ap
     const L = (window as any).L
     if (!L || !mapRef.current) return
 
+    // Inject keyframe once for GPS pulse ring (Tailwind animate-ping doesn't reach Leaflet divIcon HTML)
+    if (!document.getElementById('olink-ping-style')) {
+      const s = document.createElement('style')
+      s.id = 'olink-ping-style'
+      s.textContent = '@keyframes olinkPing{75%,100%{transform:scale(2.2);opacity:0}}'
+      document.head.appendChild(s)
+    }
+
     markersRef.current.forEach(m => m.remove())
     markersRef.current = []
 
@@ -119,12 +152,16 @@ function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: Ap
     drivers.forEach(d => {
       if (d.lat == null || d.lng == null) return
       const color = driverColor(d)
-      const initials = d.full_name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
+      const initials = mkInitials(d.full_name)
+      const isPingRecent = d.last_ping && (Date.now() - new Date(d.last_ping).getTime()) < 15 * 60 * 1000
+      const pulseRing = isPingRecent
+        ? `<span style="position:absolute;inset:0;border-radius:50%;background:${color};opacity:0.35;animation:olinkPing 1.5s cubic-bezier(0,0,0.2,1) infinite;"></span>`
+        : ''
       const icon = L.divIcon({
         className: '',
-        html: `<div style="background:${color};width:30px;height:30px;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;box-shadow:0 2px 6px rgba(0,0,0,0.4);">${initials}</div>`,
-        iconSize: [30, 30],
-        iconAnchor: [15, 15],
+        html: `<div style="position:relative;width:42px;height:42px;display:flex;align-items:center;justify-content:center;">${pulseRing}<div style="position:relative;background:${color};width:38px;height:38px;border-radius:50%;border:2.5px solid white;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:white;box-shadow:0 3px 12px rgba(0,0,0,0.55);font-family:-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-0.5px;">${initials}</div></div>`,
+        iconSize: [42, 42],
+        iconAnchor: [21, 21],
       })
       const marker = L.marker([d.lat, d.lng], { icon })
         .addTo(mapRef.current)
@@ -210,21 +247,32 @@ export default function DashboardPage() {
         <LiveMap drivers={drivers} onSelect={d => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))} />
 
         {/* Stats bar — bottom — z-[1001] sits above Leaflet's max z-index (1000) */}
-        <div className="absolute bottom-0 left-0 right-0 z-[1001] bg-surface/90 backdrop-blur border-t border-border">
+        <div className="absolute bottom-0 left-0 right-0 z-[1001] bg-surface/95 backdrop-blur border-t border-border">
           <div className="grid grid-cols-6 divide-x divide-border">
-            {[
-              { label: 'Threads',     value: threads.length,  color: 'text-t-primary' },
-              { label: 'Pending',     value: pending,         color: 'text-critical' },
-              { label: 'Auto-Replied',value: autoReplied,     color: 'text-ai' },
-              { label: 'Approvals',   value: approvals.length,color: 'text-idle' },
-              { label: 'Drivers',     value: drivers.length,                                          color: 'text-t-primary' },
-              { label: 'Active Loads',value: drivers.filter(d => d.status === 'on_load').length,    color: 'text-on-load' },
-            ].map(s => (
-              <div key={s.label} className="px-4 py-2.5 text-center">
-                <p className={cn('text-lg font-bold font-mono', s.color)}>{s.value}</p>
-                <p className="text-[10px] text-t-subtle uppercase tracking-wider">{s.label}</p>
-              </div>
-            ))}
+            {(() => {
+              const activeLoads = drivers.filter(d => d.status === 'on_load').length
+              const stats = [
+                { label: 'Threads',      value: threads.length,    hexColor: '#06B6D4', pct: 100 },
+                { label: 'Pending',      value: pending,            hexColor: '#EF4444',
+                  pct: threads.length > 0 ? (pending / threads.length) * 100 : 0 },
+                { label: 'Auto-Replied', value: autoReplied,        hexColor: '#8B5CF6',
+                  pct: threads.length > 0 ? (autoReplied / threads.length) * 100 : 0 },
+                { label: 'Approvals',    value: approvals.length,   hexColor: '#F59E0B',
+                  pct: Math.min(100, approvals.length * 20) },
+                { label: 'Drivers',      value: drivers.length,     hexColor: '#06B6D4', pct: 100 },
+                { label: 'Active Loads', value: activeLoads,        hexColor: '#3B82F6',
+                  pct: drivers.length > 0 ? (activeLoads / drivers.length) * 100 : 0 },
+              ]
+              return stats.map(s => (
+                <div key={s.label} className="px-3 py-2 flex items-center gap-2.5">
+                  <StatRing pct={s.pct} color={s.hexColor} size={40} />
+                  <div>
+                    <p className="text-[16px] font-bold font-mono leading-none" style={{ color: s.hexColor }}>{s.value}</p>
+                    <p className="text-[9px] text-t-subtle uppercase tracking-wider mt-0.5">{s.label}</p>
+                  </div>
+                </div>
+              ))
+            })()}
           </div>
         </div>
       </div>
@@ -258,26 +306,39 @@ export default function DashboardPage() {
             <Bot size={13} className="text-ai" />
             AI Activity
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {[
-              { label: 'Emails classified', value: threads.length, color: 'bg-cyan' },
-              { label: 'Auto-replied',       value: autoReplied,   color: 'bg-ai' },
-              { label: 'Queued for review',  value: pending,       color: 'bg-idle' },
-            ].map(r => (
-              <div key={r.label}>
-                <div className="flex justify-between text-[11px] mb-1">
-                  <span className="text-t-subtle">{r.label}</span>
-                  <span className="text-t-muted font-mono">{r.value}</span>
+              { label: 'Emails classified', value: threads.length, color: '#06B6D4', bg: 'bg-cyan' },
+              { label: 'Auto-replied',       value: autoReplied,   color: '#8B5CF6', bg: 'bg-ai'   },
+              { label: 'Queued for review',  value: pending,       color: '#F59E0B', bg: 'bg-idle'  },
+            ].map(r => {
+              const pct = threads.length > 0 ? Math.round((r.value / threads.length) * 100) : 0
+              return (
+                <div key={r.label}>
+                  <div className="flex justify-between text-[11px] mb-1">
+                    <span className="text-t-subtle">{r.label}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-t-muted font-mono">{r.value}</span>
+                      <span className="text-[9px] font-bold rounded px-1 py-0.5" style={{ color: r.color, background: `${r.color}18` }}>
+                        {pct}%
+                      </span>
+                    </div>
+                  </div>
+                  <MiniSparkBar pct={pct} color={r.color} />
                 </div>
-                <div className="h-1 bg-raised rounded-full overflow-hidden">
-                  <div
-                    className={cn('h-full rounded-full transition-all', r.color)}
-                    style={{ width: threads.length > 0 ? `${Math.round((r.value / threads.length) * 100)}%` : '0%' }}
-                  />
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
+
+          {/* AI throughput mini-indicator */}
+          {threads.length > 0 && (
+            <div className="mt-3 pt-3 border-t border-border/50 flex items-center gap-2">
+              <Activity size={10} className="text-ai" />
+              <span className="text-[10px] text-t-subtle">
+                {Math.round((autoReplied / threads.length) * 100)}% auto-resolved this session
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Live fleet */}
@@ -286,7 +347,7 @@ export default function DashboardPage() {
             <Truck size={13} className="text-cyan" />
             Live Fleet
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {drivers.length === 0 ? (
               <p className="text-[11px] text-t-subtle px-2">No drivers loaded</p>
             ) : drivers.map(d => {
@@ -294,30 +355,33 @@ export default function DashboardPage() {
               const loadStatusLabel: Record<string, string> = { at_pickup: 'At Pickup', at_delivery: 'At Delivery', loaded: 'In Transit', empty: 'Available' }
               const color = (d.load_status && loadStatusColor[d.load_status]) ? loadStatusColor[d.load_status] : d.status === 'on_load' ? '#3B82F6' : d.status === 'available' ? '#10B981' : '#71717a'
               const label = (d.load_status && loadStatusLabel[d.load_status]) ? loadStatusLabel[d.load_status] : d.status.replace('_', ' ')
-              const initials = d.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-              function fmtPing(iso: string | null) {
-                if (!iso) return '—'
-                const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
-                if (diff < 1) return 'just now'
-                if (diff < 60) return `${diff}m ago`
-                return `${Math.floor(diff / 60)}h ago`
-              }
+              const initials = mkInitials(d.full_name)
+              const pingMins = d.last_ping ? Math.floor((Date.now() - new Date(d.last_ping).getTime()) / 60000) : null
+              const pingColor = pingMins === null ? '#52525b' : pingMins < 5 ? '#10B981' : pingMins < 30 ? '#F59E0B' : '#EF4444'
+              const pingPct = pingMins === null ? 0 : Math.max(5, 100 - Math.min(100, pingMins * 3))
+              const pingLabel = pingMins === null ? '—' : pingMins < 1 ? 'now' : pingMins < 60 ? `${pingMins}m` : `${Math.floor(pingMins / 60)}h`
               return (
-                <div key={d.id} onClick={() => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))} className="flex items-center gap-3 px-2 py-2 rounded hover:bg-raised cursor-pointer transition-colors">
-                  <div
-                    className="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-bold shrink-0"
-                    style={{ borderColor: color, color, background: '#09090b' }}
-                  >
+                <div key={d.id}
+                  onClick={() => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))}
+                  className="flex items-center gap-2.5 px-2 py-2 rounded hover:bg-raised cursor-pointer transition-colors group">
+                  {/* Avatar */}
+                  <div className="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-bold shrink-0"
+                    style={{ borderColor: color, color, background: '#09090b' }}>
                     {initials}
                   </div>
-                  <div className="min-w-0">
+                  {/* Name + ping bar */}
+                  <div className="flex-1 min-w-0">
                     <p className="text-[12px] font-medium text-t-primary truncate">{d.full_name}</p>
-                    <p className="text-[10px] text-t-subtle">Last ping: {fmtPing(d.last_ping)}</p>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <div className="relative w-8 h-1 bg-raised rounded-full overflow-hidden">
+                        <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pingPct}%`, background: pingColor }} />
+                      </div>
+                      <span className="text-[9px] font-mono" style={{ color: pingColor }}>{pingLabel}</span>
+                    </div>
                   </div>
-                  <span
-                    className="ml-auto text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0"
-                    style={{ color, background: `${color}18` }}
-                  >
+                  {/* Status chip */}
+                  <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0"
+                    style={{ color, background: `${color}18` }}>
                     {label}
                   </span>
                 </div>
@@ -335,7 +399,26 @@ export default function DashboardPage() {
       subtitle={selected ? (selected.rawLoadStatus ?? selected.loadStatus).replace('_', ' ') : ''}
       width="w-[400px]"
     >
-      {selected && <DriverDetailPanel driver={selected} />}
+      {selected && (
+        <DriverDetailPanel
+          driver={selected}
+          onRefresh={() => {
+            api.drivers()
+              .then(driverData => {
+                setDrivers(driverData)
+                api.trucks()
+                  .then(truckData => {
+                    const truckByDriver = new Map(truckData.filter(t => t.current_driver_id).map(t => [t.current_driver_id!, t]))
+                    const enhanced = driverData.map(d => apiToMapDriver(d, truckByDriver.get(d.id) ?? null))
+                    setDriverMap(enhanced)
+                    setSelected(prev => prev ? (enhanced.find(d => d.id === prev.id) ?? prev) : null)
+                  })
+                  .catch(() => {})
+              })
+              .catch(() => {})
+          }}
+        />
+      )}
     </SlideOut>
     </>
   )

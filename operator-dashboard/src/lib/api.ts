@@ -61,6 +61,20 @@ export const api = {
 
   inviteDriver: (id: string) => req(`/operator/drivers/${id}/invite`, { method: 'POST', body: '{}' }),
 
+  // Load Search (AI Load Finder)
+  searchLoads: (body: { query?: string; origin_city?: string; origin_state?: string; destination_city?: string; destination_state?: string; equipment_type?: string; min_rpm?: number }) =>
+    req<LoadSearchResponse>('/operator/loads/search', { method: 'POST', body: JSON.stringify(body) }),
+  searchResults: (status?: string) =>
+    req<LoadSearchResult[]>(`/operator/loads/search/results${status ? `?status=${status}` : ''}`),
+  searchBid: (cache_id: string, bid_rate?: number, send_immediately?: boolean) =>
+    req<{ bid_id: string; draft: string; sent: boolean; broker_email: string }>(
+      '/operator/loads/search/bid',
+      { method: 'POST', body: JSON.stringify({ cache_id, bid_rate, send_immediately }) }
+    ),
+  searchProfiles: () => req<SearchProfile[]>('/operator/loads/search/profiles'),
+  createSearchProfile: (body: { name: string; origin_city?: string; origin_state?: string; equipment_types?: string[]; min_rpm?: number; is_default?: boolean }) =>
+    req<{ id: string }>('/operator/loads/search/profiles', { method: 'POST', body: JSON.stringify(body) }),
+
   fuelCardCharges: (driverId: string, periodStart?: string, periodEnd?: string) => {
     const p = new URLSearchParams()
     if (periodStart) p.set('period_start', periodStart)
@@ -239,6 +253,58 @@ export interface Approval {
     available_drivers?: { id: string; name: string; phone: string }[]
   } | null
   created_at: string | null
+}
+
+// ── Load Search (AI Load Finder) ──
+
+export interface LoadSearchResult {
+  cache_id: string
+  source: string
+  external_load_id: string
+  origin: string
+  destination: string
+  pickup_date: string | null
+  delivery_date: string | null
+  rate: number | null
+  rate_per_mile: number | null
+  miles: number | null
+  weight_lbs: number | null
+  equipment_type: string | null
+  commodity: string | null
+  broker_name: string | null
+  broker_email: string | null
+  broker_phone: string | null
+  broker_mc: string | null
+  special_instructions: string | null
+  deadhead_miles: number | null
+  ai_score: number
+  ai_verdict: string  // 'recommended' | 'premium' | 'below_market' | 'skip'
+  market_rate_avg: number | null
+  driver_count: number
+  status: string
+}
+
+export interface LoadSearchResponse {
+  query: string | null
+  parsed_params: { origin?: string; destination?: string; equipment?: string; min_rpm?: number }
+  total: number
+  sources: string[]
+  results: LoadSearchResult[]
+}
+
+export interface SearchProfile {
+  id: string
+  name: string
+  origin_city: string | null
+  origin_state: string | null
+  origin_radius_miles: number
+  destination_city: string | null
+  destination_state: string | null
+  equipment_types: string[]
+  min_rate: number | null
+  min_rpm: number | null
+  max_deadhead_miles: number
+  is_default: boolean
 }
 
 export interface ApiSettlement {

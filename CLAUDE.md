@@ -141,11 +141,58 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 
 1. **Accept drivers** — then SMS driver.olinkgo.us invites
 2. **Ezlogz X-Client-Key** — waiting on Ezlogz support response
+3. **123Loadboard API key** — email sent to partner-integrations@123loadboard.com (2026-06-21)
+4. **Apple Developer Account** ($99/year) — needed for App Store submission
+5. **Google Play Developer Account** ($25 one-time) — needed for Play Store submission
 
-### Next code targets
+### Product Development Roadmap (active)
 
-- ~~Deploy to Cloud Run~~ — DONE rev 00078-gbr (2026-06-20)
-- Ezlogz ELD live GPS sync (blocked on X-Client-Key)
+#### Phase A — AI Load Finder (waiting on API key)
+- **Status:** Code complete, waiting on 123Loadboard API credentials
+- Migration 0010 (3 tables), LoadSearchAgent, LoadBoard123Client, 5 API routes, Find Loads dashboard page
+- Once API key arrives: set `LB123_API_KEY` in Secret Manager, run migration, deploy
+
+#### Phase B — Native Mobile Apps (IN PROGRESS)
+Two separate Expo React Native apps — Uber-quality, not a web port:
+
+**Olink Driver** (for drivers on the road)
+- 4 tabs: Home/Map | Loads | Pay | Account
+- Map IS the home screen — active load route overlay, swipe-to-update status
+- Background GPS, push notifications, haptic feedback
+- Fuel log with camera receipt capture
+- Settlement history + PDF download
+- English + Spanish
+
+**Olink Dispatch** (for operators/dispatchers)
+- 4 tabs: Command | Find Loads | Fleet | Activity
+- Command = mission control: fleet map + "needs attention" action queue + live feed
+- Find Loads = AI Hub: NL search, ranked results, one-tap bid + email
+- Fleet = drivers + trucks + map (segment control)
+- Activity = inbox + approvals + loads (segment control) + settings
+- Gesture-first: swipe-to-approve, swipe-to-call, long-press-to-bid
+
+**Tech:** Expo SDK 53, Expo Router, React Native Reanimated, Zustand, React Query, react-native-maps
+**Bundle ID:** `us.olinkgo.dispatch` / `us.olinkgo.driver`
+**Timeline:** 6 weeks (foundation → driver → operator → polish → submit)
+
+Build order:
+1. Week 1: Expo monorepo + design system + auth + API client
+2. Week 2: Olink Driver — map home, load status pipeline, GPS, push
+3. Week 3: Olink Driver — fuel, pay, profile, polish
+4. Week 4: Olink Dispatch — command, find loads, fleet
+5. Week 5: Olink Dispatch — activity, settings, polish
+6. Week 6: Store assets, privacy policy, EAS builds, submission
+
+#### Phase C — Pricing & GTM
+- Pricing adjustment: $99/mo flat for 1-5 trucks (Starter tier)
+- Landing page pricing section
+- Register flow tier selection
+- Freemium tier (inbox monitoring free, AI drafts paid)
+
+#### Phase D — ELD + Integrations
+- Motive + Samsara ELD integration (covers 70%+ of small carriers)
+- QuickBooks sync for settlements
+- DAT load board API (apply with traction from 123Loadboard)
 - Rate negotiation refinement with real lane data
 
 ## What to ask before starting work

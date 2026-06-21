@@ -2,20 +2,10 @@ import React from 'react'
 import {
   Pressable,
   Text,
-  StyleSheet,
   ActivityIndicator,
   type ViewStyle,
-  type TextStyle,
 } from 'react-native'
-import * as Haptics from 'expo-haptics'
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-} from 'react-native-reanimated'
-import { palette, typography, radius, layout, spacing, shadows } from './theme'
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
+import { palette, radius, layout, spacing, shadows } from './theme'
 
 type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive'
 type Size = 'sm' | 'md' | 'lg'
@@ -30,7 +20,6 @@ interface ButtonProps {
   loading?: boolean
   disabled?: boolean
   fullWidth?: boolean
-  haptic?: boolean
   style?: ViewStyle
 }
 
@@ -58,45 +47,31 @@ export function Button({
   loading = false,
   disabled = false,
   fullWidth = false,
-  haptic = true,
   style,
 }: ButtonProps) {
-  const scale = useSharedValue(1)
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }))
-
   const v = VARIANT_STYLES[variant]
   const s = SIZE_STYLES[size]
 
-  function handlePress() {
-    if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    onPress()
-  }
-
   return (
-    <AnimatedPressable
-      onPress={handlePress}
+    <Pressable
+      onPress={onPress}
       disabled={disabled || loading}
-      onPressIn={() => { scale.value = withSpring(0.97, { damping: 15, stiffness: 300 }) }}
-      onPressOut={() => { scale.value = withSpring(1, { damping: 15, stiffness: 300 }) }}
-      style={[
+      style={({ pressed }) => [
         {
           height: s.height,
           paddingHorizontal: s.px,
           backgroundColor: v.bg,
           borderRadius: radius.md,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
+          flexDirection: 'row' as const,
+          alignItems: 'center' as const,
+          justifyContent: 'center' as const,
           gap: spacing.sm,
-          opacity: disabled ? 0.4 : 1,
+          opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
           ...(v.border ? { borderWidth: 1.5, borderColor: v.border } : {}),
-          ...(fullWidth ? { width: '100%' } : { alignSelf: 'flex-start' as const }),
+          ...(fullWidth ? { width: '100%' as any } : { alignSelf: 'flex-start' as const }),
           ...shadows.sm,
+          transform: [{ scale: pressed ? 0.97 : 1 }],
         },
-        animatedStyle,
         style,
       ]}
     >
@@ -111,6 +86,6 @@ export function Button({
           {iconRight}
         </>
       )}
-    </AnimatedPressable>
+    </Pressable>
   )
 }

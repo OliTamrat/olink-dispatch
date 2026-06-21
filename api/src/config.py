@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     # Ezlogz ELD credentials
     ezlogz_app_key: str = ""     # Per-fleet External Fleet Key (Ezlogz Dashboard → Fleet Settings)
     ezlogz_client_key: str = ""  # Integration partner key — request from Ezlogz support
+
+    # ------------------------------------------------------------------ #
+    # Load Board APIs                                                       #
+    # ------------------------------------------------------------------ #
+    lb123_api_key: str = ""       # 123Loadboard API key (free, no integration fees)
     jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
     jwt_access_token_expire_hours: int = 24
 
