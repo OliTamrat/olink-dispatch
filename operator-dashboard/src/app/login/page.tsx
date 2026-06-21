@@ -112,13 +112,22 @@ export default function LoginPage() {
       </div>
 
       {/* ── Right: Form panel ── */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12" style={{ background: '#f3f4f6' }}>
+      <div className="flex-1 flex items-center justify-center px-6 py-12 relative overflow-hidden" style={{ background: '#0a0908' }}>
+        {/* Mobile video background (visible below lg) */}
+        <video
+          autoPlay muted loop playsInline
+          className="absolute inset-0 w-full h-full object-cover lg:hidden"
+          style={{ opacity: 0.3 }}
+        >
+          <source src="/hero-web.mp4" type="video/mp4" />
+        </video>
+        <div className="absolute inset-0 lg:hidden" style={{ background: 'rgba(10,9,8,0.5)' }} />
         <div
-          className="w-full max-w-sm rounded-2xl p-8"
+          className="w-full max-w-sm rounded-2xl p-8 relative z-10"
           style={{
             background: 'rgba(255,255,255,0.97)',
             backdropFilter: 'blur(20px)',
-            boxShadow: '0 32px 80px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.04)',
+            boxShadow: '0 32px 80px rgba(0,0,0,0.15), 0 0 0 1px rgba(0,0,0,0.04)',
           }}
         >
           {/* Logo */}
