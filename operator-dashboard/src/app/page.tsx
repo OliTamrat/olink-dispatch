@@ -118,29 +118,24 @@ export default function LandingPage() {
           loop
           playsInline
           className="absolute inset-0 w-full h-full object-cover"
-          style={{ zIndex: 0, opacity: 0.6 }}
+          style={{ zIndex: 0 }}
         >
-          {/*
-            Drop a truck/highway video at:
-              operator-dashboard/public/hero-truck.mp4
-            Free source: pexels.com → search "semi truck highway" → Download
-          */}
-          <source src="/hero-truck.mp4" type="video/mp4" />
+          <source src="/hero-trimmed.mp4" type="video/mp4" />
         </video>
 
-        {/* ── Gradient overlays (z-1) — on top of video, below text ── */}
+        {/* ── Gradient overlays (z-1) — light scrim for text readability ── */}
         <div
           className="absolute inset-0"
           style={{
             zIndex: 1,
-            background: 'linear-gradient(to right, rgba(10,9,8,0.96) 0%, rgba(10,9,8,0.80) 35%, rgba(10,9,8,0.40) 65%, rgba(10,9,8,0.10) 100%)',
+            background: 'linear-gradient(to right, rgba(10,9,8,0.70) 0%, rgba(10,9,8,0.45) 35%, rgba(10,9,8,0.15) 65%, rgba(10,9,8,0.05) 100%)',
           }}
         />
         <div
           className="absolute inset-0"
           style={{
             zIndex: 1,
-            background: 'linear-gradient(to top, #0a0908 0%, transparent 28%)',
+            background: 'linear-gradient(to top, rgba(10,9,8,0.8) 0%, transparent 20%)',
           }}
         />
 
