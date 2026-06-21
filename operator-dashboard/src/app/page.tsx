@@ -171,18 +171,18 @@ export default function LandingPage() {
 
           {/* App store badges */}
           <div className="flex items-center gap-3 mt-8">
-            <a href="#" className="flex items-center gap-2 px-4 py-2.5 rounded-lg transition-opacity hover:opacity-80" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)' }}>
-              <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+            <a href="#" className="flex items-center gap-2.5 px-5 py-3 rounded-xl transition-all hover:scale-105 hover:shadow-lg" style={{ background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)', border: '1px solid rgba(255,255,255,0.12)' }}>
+              <svg viewBox="0 0 24 24" className="w-6 h-6" style={{ fill: '#A2AAAD' }}><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
               <div>
-                <div className="text-[8px] text-white/50 leading-none">Download on the</div>
-                <div className="text-[13px] text-white font-semibold leading-tight">App Store</div>
+                <div className="text-[9px] text-white/50 leading-none">Download on the</div>
+                <div className="text-[14px] text-white font-semibold leading-tight">App Store</div>
               </div>
             </a>
-            <a href="#" className="flex items-center gap-2 px-4 py-2.5 rounded-lg transition-opacity hover:opacity-80" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)' }}>
-              <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white"><path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 01-.61-.92V2.734a1 1 0 01.609-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.199l2.807 1.626a1 1 0 010 1.732l-2.807 1.627L15.206 12l2.492-2.492zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z"/></svg>
+            <a href="#" className="flex items-center gap-2.5 px-5 py-3 rounded-xl transition-all hover:scale-105 hover:shadow-lg" style={{ background: 'linear-gradient(135deg, #01875f 0%, #00a86b 100%)', border: '1px solid rgba(255,255,255,0.12)' }}>
+              <svg viewBox="0 0 512 512" className="w-6 h-6"><path fill="#FFD400" d="M270.7 7.3L402 139c6 6 2 16-6 16H256V7.3z"/><path fill="#00F076" d="M142 139L270.7 7.3V155H116c-8 0-12-10-6-16z"/><path fill="#00D3FF" d="M142 373l128.7 131.7V373H116c-8 0-12 10-6 16z"/><path fill="#FF3E30" d="M270.7 504.7L402 373c6-6 2-16-6-16H270.7v147.7z"/><path fill="#FFD400" d="M270.7 155H396c8 0 12 10 6 16L270.7 302V155z"/><path fill="#00F076" d="M116 155h154.7v147L139 171c-6-6-2-16 6-16z"/><path fill="#00D3FF" d="M270.7 302v147H116c-8 0-12-10-6-16l160.7-131z"/><path fill="#FF3E30" d="M270.7 302l131-131c6-6 16-2 16 6v125H270.7z"/></svg>
               <div>
-                <div className="text-[8px] text-white/50 leading-none">Get it on</div>
-                <div className="text-[13px] text-white font-semibold leading-tight">Google Play</div>
+                <div className="text-[9px] text-white/70 leading-none">Get it on</div>
+                <div className="text-[14px] text-white font-semibold leading-tight">Google Play</div>
               </div>
             </a>
           </div>
