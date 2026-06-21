@@ -241,7 +241,7 @@ export default function LoginPage() {
                 </div>
               </a>
               <a href="#" className="flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all hover:scale-105" style={{ background: 'linear-gradient(135deg, #01875f 0%, #00a86b 100%)' }}>
-                <svg viewBox="0 0 512 512" className="w-5 h-5"><path fill="#FFD400" d="M270.7 7.3L402 139c6 6 2 16-6 16H256V7.3z"/><path fill="#00F076" d="M142 139L270.7 7.3V155H116c-8 0-12-10-6-16z"/><path fill="#00D3FF" d="M142 373l128.7 131.7V373H116c-8 0-12 10-6 16z"/><path fill="#FF3E30" d="M270.7 504.7L402 373c6-6 2-16-6-16H270.7v147.7z"/><path fill="#FFD400" d="M270.7 155H396c8 0 12 10 6 16L270.7 302V155z"/><path fill="#00F076" d="M116 155h154.7v147L139 171c-6-6-2-16 6-16z"/><path fill="#00D3FF" d="M270.7 302v147H116c-8 0-12-10-6-16l160.7-131z"/><path fill="#FF3E30" d="M270.7 302l131-131c6-6 16-2 16 6v125H270.7z"/></svg>
+                <svg viewBox="0 0 24 24" className="w-5 h-5"><path fill="#EA4335" d="M3.61 1.81L13.79 12 3.61 22.19a1 1 0 01-.61-.92V2.73a1 1 0 01.61-.92z"/><path fill="#FBBC04" d="M17.5 8.5L14.5 10.8 13.79 12l.71 1.2 2.99 2.3 3.51-2.03a1 1 0 000-1.73L17.5 8.5z"/><path fill="#4285F4" d="M3.61 22.19L14.5 13.2l3 2.3-11.77 6.81a1 1 0 01-.12-.12z"/><path fill="#34A853" d="M14.5 10.8L3.61 1.81a.87.87 0 01.12-.12L15.5 8.5l-1 2.3z"/></svg>
                 <div>
                   <div className="text-[8px] text-white/70 leading-none">Get it on</div>
                   <div className="text-[12px] text-white font-semibold leading-tight">Google Play</div>
