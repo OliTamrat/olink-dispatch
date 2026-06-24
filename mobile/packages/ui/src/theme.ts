@@ -36,7 +36,26 @@ export const palette = {
   transparent:'transparent',
 } as const
 
-export const light = {
+export interface ThemeColors {
+  bg: string
+  surface: string
+  card: string
+  cardElevated: string
+  border: string
+  borderLight: string
+  separator: string
+  textPrimary: string
+  textSecondary: string
+  textTertiary: string
+  textInverse: string
+  tabBar: string
+  tabBarBorder: string
+  tabActive: string
+  tabInactive: string
+  statusBar: 'dark-content' | 'light-content'
+}
+
+export const light: ThemeColors = {
   bg:            '#FFFFFF',
   surface:       '#F9FAFB',
   card:          '#FFFFFF',
@@ -55,10 +74,10 @@ export const light = {
   tabActive:     '#7c3aed',
   tabInactive:   '#9CA3AF',
 
-  statusBar:     'dark-content' as const,
-} as const
+  statusBar:     'dark-content',
+}
 
-export const dark = {
+export const dark: ThemeColors = {
   bg:            '#09090B',
   surface:       '#18181B',
   card:          '#1E1E22',
@@ -77,10 +96,8 @@ export const dark = {
   tabActive:     '#a78bfa',
   tabInactive:   '#52525B',
 
-  statusBar:     'light-content' as const,
-} as const
-
-export type ThemeColors = typeof light
+  statusBar:     'light-content',
+}
 
 // ── Typography ──────────────────────────────────────────────────────────────
 

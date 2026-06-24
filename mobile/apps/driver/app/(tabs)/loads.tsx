@@ -28,7 +28,7 @@ interface Load {
 }
 
 function LoadPipeline({ status }: { status: string }) {
-  const idx = STATUS_ORDER.indexOf(status)
+  const idx = (STATUS_ORDER as readonly string[]).indexOf(status)
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: spacing.sm }}>
       {STATUS_ORDER.map((s, i) => (
