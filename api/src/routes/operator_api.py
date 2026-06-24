@@ -1722,3 +1722,84 @@ async def delete_load_document(
     await db.delete(doc)
     await db.commit()
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Activity feed — Command screen "Recent Activity" (read side of audit_log)
+# ---------------------------------------------------------------------------
+
+# Maps a raw audit action to operator-facing copy + a client icon/colour hint.
+# Unknown actions fall back to a humanised version of the action string, so a
+# newly-logged action surfaces immediately rather than being silently dropped.
+_ACTIVITY_LABELS: dict[str, str] = {
+    "approval_approved": "Approved an AI draft reply",
+    "approval_rejected": "Rejected an AI draft reply",
+    "counter_offer_drafted": "Drafted a counter-offer",
+    "load_offer_queued": "AI queued a load offer for review",
+    "rate_con_queued": "AI queued a rate confirmation",
+    "manual_load_created": "Created a load",
+    "simulate_email": "Simulated a broker email",
+    "sms_location_update": "Driver sent a location update",
+}
+
+_ACTIVITY_KIND: dict[str, str] = {
+    "approval_approved": "approval",
+    "approval_rejected": "approval",
+    "counter_offer_drafted": "rate",
+    "load_offer_queued": "ai",
+    "rate_con_queued": "ai",
+    "manual_load_created": "load",
+    "simulate_email": "email",
+    "sms_location_update": "driver",
+}
+
+
+def _render_activity(log: AuditLog) -> dict[str, Any]:
+    """Shape one audit_log row into a feed item. Pure — unit-tested offline."""
+    action = log.action or ""
+    meta = log.log_metadata or {}
+    label = _ACTIVITY_LABELS.get(action) or (
+        action.replace("_", " ").capitalize() if action else "Activity"
+    )
+
+    detail: str | None = None
+    if action == "counter_offer_drafted" and meta.get("counter_rate") is not None:
+        try:
+            detail = f"Countered at ${int(meta['counter_rate']):,}"
+        except (TypeError, ValueError):
+            detail = None
+    elif action.startswith("approval_") and meta.get("intent"):
+        detail = str(meta["intent"]).replace("_", " ")
+
+    return {
+        "id": log.id,
+        "action": action,
+        "kind": _ACTIVITY_KIND.get(action, "event"),
+        "label": label,
+        "detail": detail,
+        "actor": log.actor,
+        "entity_type": log.entity_type,
+        "entity_id": log.entity_id,
+        "created_at": log.created_at.isoformat() if log.created_at else None,
+    }
+
+
+@router.get("/activity")
+async def list_activity(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+    limit: int = Query(25, ge=1, le=100),
+) -> list[dict[str, Any]]:
+    """Recent carrier activity from the audit log — powers the Command feed.
+
+    Carrier-scoped (multi-tenancy rule). Most-recent first.
+    """
+    _, carrier_uuid = current
+
+    result = await db.execute(
+        select(AuditLog)
+        .where(AuditLog.carrier_id == carrier_uuid)
+        .order_by(AuditLog.created_at.desc())
+        .limit(limit)
+    )
+    return [_render_activity(log) for log in result.scalars().all()]

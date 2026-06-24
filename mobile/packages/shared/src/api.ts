@@ -148,6 +148,24 @@ export async function getCarrier() {
   return data
 }
 
+/** One item in the Command "Recent Activity" feed (from the audit log). */
+export interface ActivityItem {
+  id: number
+  action: string
+  kind: string          // approval | rate | ai | load | email | driver | event
+  label: string
+  detail: string | null
+  actor: string | null
+  entity_type: string | null
+  entity_id: string | null
+  created_at: string | null
+}
+
+export async function getActivity(limit = 25): Promise<ActivityItem[]> {
+  const { data } = await getClient().get<ActivityItem[]>('/operator/activity', { params: { limit } })
+  return data
+}
+
 // ── Driver Endpoints ────────────────────────────────────────────────────────
 
 /** Backend exposes a single active load at GET /driver/load → { load }. */

@@ -13,11 +13,35 @@ import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import {
   Bell, CheckSquare, Mail, Truck,
-  AlertTriangle, Zap,
+  AlertTriangle, Zap, DollarSign, MapPin, Activity,
 } from 'lucide-react-native'
 import { Card, Badge, CountBadge, StatusPill, palette, spacing, typography, radius, light, dark } from '@olink/ui'
-import { api, useAuthStore } from '@olink/shared'
+import { api, useAuthStore, type ActivityItem } from '@olink/shared'
 import { FleetMap } from '../../components/FleetMap'
+
+/** Maps an activity `kind` to its feed icon + accent colour. */
+const ACTIVITY_VISUAL: Record<string, { icon: typeof Zap; color: string }> = {
+  approval: { icon: CheckSquare, color: palette.success },
+  rate: { icon: DollarSign, color: palette.warning },
+  ai: { icon: Zap, color: palette.brand },
+  load: { icon: Truck, color: palette.cyan },
+  email: { icon: Mail, color: palette.info },
+  driver: { icon: MapPin, color: palette.info },
+  event: { icon: Activity, color: palette.brand },
+}
+
+function relTime(iso: string | null): string {
+  if (!iso) return ''
+  const diffMs = Date.now() - new Date(iso).getTime()
+  if (Number.isNaN(diffMs)) return ''
+  const m = Math.floor(diffMs / 60000)
+  if (m < 1) return 'now'
+  if (m < 60) return `${m}m ago`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ago`
+  const d = Math.floor(h / 24)
+  return `${d}d ago`
+}
 
 export default function CommandScreen() {
   const insets = useSafeAreaInsets()
@@ -29,15 +53,18 @@ export default function CommandScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [approvals, setApprovals] = useState<any[]>([])
   const [drivers, setDrivers] = useState<any[]>([])
+  const [activity, setActivity] = useState<ActivityItem[]>([])
 
   async function fetchData() {
     try {
-      const [appData, driverData] = await Promise.all([
+      const [appData, driverData, activityData] = await Promise.all([
         api.getApprovals().catch(() => []),
         api.getDrivers().catch(() => []),
+        api.getActivity(12).catch(() => []),
       ])
       setApprovals(Array.isArray(appData) ? appData : [])
       setDrivers(Array.isArray(driverData) ? driverData : [])
+      setActivity(Array.isArray(activityData) ? activityData : [])
     } catch {}
   }
 
@@ -78,10 +105,13 @@ export default function CommandScreen() {
                 {carrierName || 'Dispatch'}
               </Text>
             </View>
-            <Pressable style={{
-              width: 40, height: 40, borderRadius: 20,
-              backgroundColor: t.card, alignItems: 'center', justifyContent: 'center',
-            }}>
+            <Pressable
+              onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/activity') }}
+              style={{
+                width: 40, height: 40, borderRadius: 20,
+                backgroundColor: t.card, alignItems: 'center', justifyContent: 'center',
+              }}
+            >
               <Bell size={18} color={t.textSecondary} />
               {pendingApprovals.length > 0 && (
                 <CountBadge count={pendingApprovals.length} style={{ position: 'absolute', top: -4, right: -4 }} />
@@ -134,7 +164,7 @@ export default function CommandScreen() {
           ) : (
             <View style={{ gap: spacing.sm }}>
               {pendingApprovals.slice(0, 5).map((item: any) => (
-                <Card key={item.id} bg={t.card} variant="outlined" borderColor={t.border} onPress={() => {}}>
+                <Card key={item.id} bg={t.card} variant="outlined" borderColor={t.border} onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/activity') }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
                     <View style={{
                       width: 36, height: 36, borderRadius: radius.sm,
@@ -159,28 +189,44 @@ export default function CommandScreen() {
           )}
         </View>
 
-        {/* Activity Feed */}
+        {/* Activity Feed — live, from the audit log */}
         <View style={{ paddingHorizontal: spacing.lg }}>
           <Text style={{ ...typography.headline, color: t.textPrimary, marginBottom: spacing.md }}>
             Recent Activity
           </Text>
-          <View style={{ gap: spacing.xs }}>
-            {[
-              { icon: Zap, text: 'AI pipeline processed 3 emails', time: '2m ago', color: palette.brand },
-              { icon: Truck, text: `${drivers.length} drivers in fleet`, time: 'Now', color: palette.cyan },
-              { icon: Mail, text: `${approvals.length} total approval items`, time: 'Today', color: palette.info },
-            ].map((item, i) => (
-              <View key={i} style={{
-                flexDirection: 'row', alignItems: 'center', gap: spacing.md,
-                paddingVertical: spacing.md,
-                borderBottomWidth: 0.5, borderBottomColor: t.border,
-              }}>
-                <item.icon size={14} color={item.color} />
-                <Text style={{ ...typography.subhead, color: t.textPrimary, flex: 1 }}>{item.text}</Text>
-                <Text style={{ ...typography.caption1, color: t.textTertiary }}>{item.time}</Text>
-              </View>
-            ))}
-          </View>
+          {activity.length === 0 ? (
+            <View style={{ alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.sm }}>
+              <Activity size={22} color={t.textTertiary} />
+              <Text style={{ ...typography.subhead, color: t.textTertiary }}>No activity yet</Text>
+            </View>
+          ) : (
+            <View style={{ gap: spacing.xs }}>
+              {activity.map((item) => {
+                const v = ACTIVITY_VISUAL[item.kind] ?? ACTIVITY_VISUAL.event
+                const Icon = v.icon
+                return (
+                  <View key={item.id} style={{
+                    flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+                    paddingVertical: spacing.md,
+                    borderBottomWidth: 0.5, borderBottomColor: t.border,
+                  }}>
+                    <Icon size={14} color={v.color} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ ...typography.subhead, color: t.textPrimary }} numberOfLines={1}>
+                        {item.label}
+                      </Text>
+                      {item.detail && (
+                        <Text style={{ ...typography.caption1, color: t.textTertiary }} numberOfLines={1}>
+                          {item.detail}
+                        </Text>
+                      )}
+                    </View>
+                    <Text style={{ ...typography.caption1, color: t.textTertiary }}>{relTime(item.created_at)}</Text>
+                  </View>
+                )
+              })}
+            </View>
+          )}
         </View>
       </ScrollView>
     </View>
