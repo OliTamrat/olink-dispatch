@@ -44,14 +44,14 @@ export async function login(email: string, password: string) {
 }
 
 export async function requestOtp(phone: string) {
-  const { data } = await getClient().post<{ status: string }>('/driver/request-otp', { phone })
+  const { data } = await getClient().post<{ sent: boolean }>('/driver/auth/send-code', { phone })
   return data
 }
 
 export async function verifyOtp(phone: string, code: string) {
   const { data } = await getClient().post<{
-    access_token: string; driver_id: string
-  }>('/driver/verify-otp', { phone, code })
+    access_token: string; driver_id: string; full_name: string; preferred_language: string
+  }>('/driver/auth/verify', { phone, code })
   await SecureStore.setItemAsync('olink_token', data.access_token)
   await SecureStore.setItemAsync('olink_role', 'driver')
   return data
@@ -150,29 +150,57 @@ export async function getCarrier() {
 
 // ── Driver Endpoints ────────────────────────────────────────────────────────
 
+/** Backend exposes a single active load at GET /driver/load → { load }. */
+export async function getCurrentLoad() {
+  const { data } = await getClient().get<{ load: any | null }>('/driver/load')
+  return data.load
+}
+
+/**
+ * The Loads screen renders a list; the backend currently tracks one active
+ * load per driver. Normalize to an array so the UI works unchanged, and so a
+ * future GET /driver/loads (history) can drop in without screen changes.
+ */
 export async function getDriverLoads() {
-  const { data } = await getClient().get('/driver/loads')
+  const load = await getCurrentLoad()
+  return load ? [load] : []
+}
+
+/**
+ * Translate a PWA-style status tap into a canonical load status.
+ * driverStatus: 'empty' | 'loaded' | 'at_pickup' | 'at_delivery'
+ */
+export async function updateLoadStatus(driverStatus: string) {
+  const { data } = await getClient().post('/driver/load/status', { driver_status: driverStatus })
   return data
 }
 
-export async function updateLoadStatus(loadId: string, status: string) {
-  const { data } = await getClient().patch(`/driver/loads/${loadId}/status`, { status })
+/** Update the driver's duty status: 'available' | 'on_load' | 'off_duty'. */
+export async function updateDriverStatus(status: string) {
+  const { data } = await getClient().post('/driver/status', { status })
   return data
 }
 
-export async function reportLocation(lat: number, lng: number, accuracy?: number) {
+export async function reportLocation(
+  lat: number,
+  lng: number,
+  opts: { heading?: number; speed_mph?: number; load_status?: string } = {},
+) {
   const { data } = await getClient().post('/driver/location', {
-    latitude: lat, longitude: lng, accuracy, source: 'gps',
+    lat, lng,
+    heading: opts.heading,
+    speed_mph: opts.speed_mph,
+    load_status: opts.load_status,
   })
   return data
 }
 
 export async function getDriverProfile() {
-  const { data } = await getClient().get('/driver/profile')
+  const { data } = await getClient().get('/driver/me')
   return data
 }
 
 export async function getSettlements() {
-  const { data } = await getClient().get('/operator/settlements')
+  const { data } = await getClient().get('/driver/settlements')
   return data
 }

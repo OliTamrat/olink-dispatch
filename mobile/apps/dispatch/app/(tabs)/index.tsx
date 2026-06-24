@@ -12,11 +12,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import {
-  Radar, MapPin, Bell, CheckSquare, Mail, Truck, ChevronRight,
+  Bell, CheckSquare, Mail, Truck,
   AlertTriangle, Zap,
 } from 'lucide-react-native'
 import { Card, Badge, CountBadge, StatusPill, palette, spacing, typography, radius, light, dark } from '@olink/ui'
 import { api, useAuthStore } from '@olink/shared'
+import { FleetMap } from '../../components/FleetMap'
 
 export default function CommandScreen() {
   const insets = useSafeAreaInsets()
@@ -108,20 +109,10 @@ export default function CommandScreen() {
           ))}
         </View>
 
-        {/* Fleet Map Placeholder */}
-        <Pressable style={{
-          marginHorizontal: spacing.lg, marginBottom: spacing.lg,
-          height: 180, borderRadius: radius.lg,
-          backgroundColor: scheme === 'dark' ? '#1a1a2e' : '#e8f4f8',
-          alignItems: 'center', justifyContent: 'center',
-          borderWidth: 0.5, borderColor: t.border,
-          overflow: 'hidden',
-        }}>
-          <MapPin size={32} color={t.textTertiary} />
-          <Text style={{ ...typography.footnote, color: t.textTertiary, marginTop: spacing.sm }}>
-            Fleet Map — {drivers.length} drivers
-          </Text>
-        </Pressable>
+        {/* Live Fleet Map */}
+        <View style={{ marginHorizontal: spacing.lg, marginBottom: spacing.lg, borderWidth: 0.5, borderColor: t.border, borderRadius: radius.lg, overflow: 'hidden' }}>
+          <FleetMap drivers={drivers} height={180} borderRadius={radius.lg} />
+        </View>
 
         {/* Needs Attention */}
         <View style={{ paddingHorizontal: spacing.lg, marginBottom: spacing.lg }}>

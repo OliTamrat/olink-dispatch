@@ -9,14 +9,29 @@
     "newArchEnabled": false,
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "us.olinkgo.driver"
+      "bundleIdentifier": "us.olinkgo.driver",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Olink Driver shares your location with dispatch while you're on a load."
+      }
     },
     "android": {
-      "package": "us.olinkgo.driver"
+      "package": "us.olinkgo.driver",
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
+      "config": {
+        "googleMaps": {
+          "apiKey": "REPLACE_WITH_GOOGLE_MAPS_ANDROID_KEY"
+        }
+      }
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Olink Driver shares your location with dispatch while you're on a load."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

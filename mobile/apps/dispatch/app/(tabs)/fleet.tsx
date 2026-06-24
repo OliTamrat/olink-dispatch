@@ -7,11 +7,11 @@ import { View, Text, ScrollView, Pressable, RefreshControl, useColorScheme, Link
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import {
-  Users, Truck, Map, Phone, MessageSquare, MapPin, Signal,
-  ChevronRight, Zap, Plus,
+  Users, Truck, Map, Phone, MessageSquare, Signal,
 } from 'lucide-react-native'
 import { Card, Badge, StatusPill, palette, spacing, typography, radius, light, dark } from '@olink/ui'
 import { api } from '@olink/shared'
+import { FleetMap } from '../../components/FleetMap'
 
 interface Driver {
   id: string
@@ -236,18 +236,10 @@ export default function FleetScreen() {
         {segment === 'map' && (
           <View style={{
             marginHorizontal: spacing.lg, marginTop: spacing.md,
-            height: 400, borderRadius: radius.lg,
-            backgroundColor: scheme === 'dark' ? '#1a1a2e' : '#e8f4f8',
-            alignItems: 'center', justifyContent: 'center',
-            borderWidth: 0.5, borderColor: t.border,
+            borderRadius: radius.lg, borderWidth: 0.5, borderColor: t.border,
+            overflow: 'hidden',
           }}>
-            <MapPin size={32} color={t.textTertiary} />
-            <Text style={{ ...typography.footnote, color: t.textTertiary, marginTop: spacing.sm }}>
-              Fleet Map — {drivers.length} drivers
-            </Text>
-            <Text style={{ ...typography.caption1, color: t.textTertiary, marginTop: 2 }}>
-              react-native-maps will render here
-            </Text>
+            <FleetMap drivers={drivers} height={400} borderRadius={radius.lg} />
           </View>
         )}
       </ScrollView>
