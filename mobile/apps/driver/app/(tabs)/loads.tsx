@@ -7,11 +7,12 @@ import { View, Text, ScrollView, Pressable, RefreshControl, useColorScheme } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import {
-  Package, MapPin, Clock, ChevronRight, Truck, CheckCircle2,
+  Package, MapPin, ChevronRight, Truck, CheckCircle2,
   ArrowRight, Calendar,
 } from 'lucide-react-native'
-import { Card, Badge, StatusPill, Button, palette, spacing, typography, radius, light, dark } from '@olink/ui'
+import { Card, StatusPill, Button, palette, spacing, typography, radius, light, dark } from '@olink/ui'
 import { api } from '@olink/shared'
+import { STATUS_ORDER, nextDriverAction, type DriverAction } from '../../lib/loadStatus'
 
 interface Load {
   id: string
@@ -25,8 +26,6 @@ interface Load {
   miles: number | null
   commodity: string | null
 }
-
-const STATUS_ORDER = ['assigned', 'en_route', 'at_pickup', 'loaded', 'in_transit', 'at_delivery', 'delivered']
 
 function LoadPipeline({ status }: { status: string }) {
   const idx = STATUS_ORDER.indexOf(status)
@@ -50,8 +49,15 @@ function LoadPipeline({ status }: { status: string }) {
   )
 }
 
-function LoadCard({ load, onPress, colors }: { load: Load; onPress: () => void; colors: typeof light }) {
+function LoadCard({ load, onPress, colors, onAdvance, advancing }: {
+  load: Load
+  onPress: () => void
+  colors: typeof light
+  onAdvance: (action: DriverAction) => void
+  advancing: boolean
+}) {
   const isActive = !['delivered', 'cancelled'].includes(load.status)
+  const action = nextDriverAction(load.status)
 
   return (
     <Card bg={colors.card} variant="outlined" borderColor={colors.border} onPress={onPress}>
@@ -114,6 +120,19 @@ function LoadCard({ load, onPress, colors }: { load: Load; onPress: () => void; 
 
         {/* Pipeline for active loads */}
         {isActive && <LoadPipeline status={load.status} />}
+
+        {/* Status advance action */}
+        {isActive && action && (
+          <Button
+            label={action.label}
+            onPress={() => onAdvance(action)}
+            loading={advancing}
+            size="md"
+            fullWidth
+            iconRight={<ChevronRight size={16} color={palette.white} />}
+            style={{ marginTop: spacing.sm }}
+          />
+        )}
       </View>
     </Card>
   )
@@ -127,6 +146,7 @@ export default function LoadsScreen() {
   const [loads, setLoads] = useState<Load[]>([])
   const [refreshing, setRefreshing] = useState(false)
   const [tab, setTab] = useState<'active' | 'history'>('active')
+  const [advancingId, setAdvancingId] = useState<string | null>(null)
 
   const fetchLoads = useCallback(async () => {
     try {
@@ -136,6 +156,25 @@ export default function LoadsScreen() {
   }, [])
 
   useEffect(() => { fetchLoads() }, [fetchLoads])
+
+  async function handleAdvance(load: Load, action: DriverAction) {
+    setAdvancingId(load.id)
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    // Optimistically reflect the new stage; revert from server truth on error.
+    if (action.resultingStatus) {
+      const next = action.resultingStatus
+      setLoads(prev => prev.map(l => (l.id === load.id ? { ...l, status: next } : l)))
+    }
+    try {
+      await api.updateLoadStatus(action.driverStatus)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+    } finally {
+      await fetchLoads()
+      setAdvancingId(null)
+    }
+  }
 
   async function onRefresh() {
     setRefreshing(true)
@@ -197,7 +236,14 @@ export default function LoadsScreen() {
           </View>
         ) : (
           displayed.map(load => (
-            <LoadCard key={load.id} load={load} colors={t} onPress={() => {}} />
+            <LoadCard
+              key={load.id}
+              load={load}
+              colors={t}
+              onPress={() => {}}
+              onAdvance={(action) => handleAdvance(load, action)}
+              advancing={advancingId === load.id}
+            />
           ))
         )}
       </ScrollView>

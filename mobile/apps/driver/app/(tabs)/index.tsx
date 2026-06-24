@@ -14,9 +14,11 @@ import { View, Text, useColorScheme } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps'
 import * as Location from 'expo-location'
-import { Navigation, Truck, Package, ChevronUp, MapPin } from 'lucide-react-native'
-import { Card, Badge, palette, spacing, typography, radius, light, dark } from '@olink/ui'
+import * as Haptics from 'expo-haptics'
+import { Navigation, Truck, Package, ChevronUp, ChevronRight, MapPin } from 'lucide-react-native'
+import { Card, Badge, Button, palette, spacing, typography, radius, light, dark } from '@olink/ui'
 import { api } from '@olink/shared'
+import { nextDriverAction } from '../../lib/loadStatus'
 
 interface ActiveLoad {
   id: string
@@ -37,7 +39,25 @@ export default function DriverHomeScreen() {
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null)
   const [gpsActive, setGpsActive] = useState(false)
   const [load, setLoad] = useState<ActiveLoad | null>(null)
+  const [advancing, setAdvancing] = useState(false)
   const watchRef = useRef<Location.LocationSubscription | null>(null)
+
+  async function advanceLoad() {
+    const action = load ? nextDriverAction(load.status) : null
+    if (!action) return
+    setAdvancing(true)
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    try {
+      await api.updateLoadStatus(action.driverStatus)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      const fresh = await api.getCurrentLoad()
+      setLoad(fresh ?? null)
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+    } finally {
+      setAdvancing(false)
+    }
+  }
 
   // Current active load
   useEffect(() => {
@@ -91,6 +111,7 @@ export default function DriverHomeScreen() {
 
   const onLoad = !!load
   const statusLabel = onLoad ? load!.status.replace(/_/g, ' ') : 'Available'
+  const action = load ? nextDriverAction(load.status) : null
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -169,6 +190,18 @@ export default function DriverHomeScreen() {
             </View>
             <ChevronUp size={18} color={t.textTertiary} />
           </View>
+
+          {/* One-tap status advance */}
+          {onLoad && action && (
+            <Button
+              label={action.label}
+              onPress={advanceLoad}
+              loading={advancing}
+              size="md"
+              fullWidth
+              iconRight={<ChevronRight size={16} color={palette.white} />}
+            />
+          )}
 
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             {[
