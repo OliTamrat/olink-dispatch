@@ -1,11 +1,19 @@
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.routes import auth_api, driver_api, gmail_oauth, gmail_watch, operator_api, webhooks_gmail, webhooks_twilio
+from src.routes import (
+    auth_api,
+    driver_api,
+    gmail_oauth,
+    gmail_watch,
+    operator_api,
+    webhooks_gmail,
+    webhooks_twilio,
+)
 
 # Phase A "Find Loads" — optional until load_search_api.py is committed.
 # main referenced this module before it landed in git, which crashed startup;
