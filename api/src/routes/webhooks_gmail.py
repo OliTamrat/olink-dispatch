@@ -44,6 +44,7 @@ from src.db.models import ApprovalQueue, AuditLog, Carrier, EmailMessage, EmailT
 from src.db.session import get_db
 from src.integrations.email.base import EmailThread as ProviderThread
 from src.integrations.email.factory import get_email_provider
+from src.integrations.push import notify_devices
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -328,6 +329,21 @@ async def _handle_approval_queue(
     log.info("queued_for_approval", thread_id=str(thread_row.id), intent=intent)
 
     await _notify_operator(carrier, intent, subject, thread_row.broker_email or "")
+
+    # Push to the carrier's operator devices. prune=False keeps this read-only
+    # inside the webhook transaction (see Pub/Sub retry-storm gotcha).
+    try:
+        await notify_devices(
+            db,
+            carrier.id,
+            title="New approval needed",
+            body=f"{intent.replace('_', ' ').title()}: {subject[:60]}",
+            operator=True,
+            data={"type": "approval", "url": "/approvals"},
+            prune=False,
+        )
+    except Exception as e:  # noqa: BLE001 — push must never break the webhook
+        log.warning("operator_push_failed", error=str(e))
 
     await _write_audit(
         db, carrier, "queued_for_approval",

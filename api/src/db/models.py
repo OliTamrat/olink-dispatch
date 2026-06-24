@@ -868,6 +868,43 @@ class NotificationLog(Base):
     delivered_at: Mapped[datetime | None] = mapped_column()
 
 
+class DeviceToken(Base):
+    """Expo push token registered by a native app install.
+
+    One row per device token. Either user_id (operator/dispatcher app) or
+    driver_id (driver app) is set, depending on which app registered it.
+    Scoped by carrier_id like every tenant-owned table.
+    """
+
+    __tablename__ = "device_tokens"
+    __table_args__ = (
+        CheckConstraint("role IN ('operator','driver')", name="ck_device_token_role"),
+        CheckConstraint(
+            "platform IN ('ios','android','web')", name="ck_device_token_platform"
+        ),
+        Index("idx_device_token_carrier", "carrier_id"),
+        Index("idx_device_token_driver", "driver_id"),
+        Index("idx_device_token_user", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    driver_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("drivers.id", ondelete="CASCADE")
+    )
+    token: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    platform: Mapped[str | None] = mapped_column(Text)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+    last_used_at: Mapped[datetime | None] = mapped_column()
+
+
 # =========================================================================== #
 # Webhooks                                                                     #
 # =========================================================================== #

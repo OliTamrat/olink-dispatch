@@ -204,3 +204,15 @@ export async function getSettlements() {
   const { data } = await getClient().get('/driver/settlements')
   return data
 }
+
+// ── Push tokens ───────────────────────────────────────────────────────────────
+
+export async function registerDriverPushToken(token: string, platform: string) {
+  const { data } = await getClient().post('/driver/push-token', { token, platform })
+  return data
+}
+
+export async function registerOperatorPushToken(token: string, platform: string) {
+  const { data } = await getClient().post('/operator/push-token', { token, platform })
+  return data
+}

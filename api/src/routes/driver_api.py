@@ -27,7 +27,7 @@ from twilio.rest import Client as TwilioClient
 from src.auth.driver_deps import CurrentDriver
 from src.auth.jwt import create_access_token
 from src.config import settings
-from src.db.models import Driver, DriverCurrentLocation, DriverLocation, DriverSettlement, FuelTransaction, Load, Truck
+from src.db.models import DeviceToken, Driver, DriverCurrentLocation, DriverLocation, DriverSettlement, FuelTransaction, Load, Truck
 from src.db.session import get_db
 
 log = structlog.get_logger()
@@ -64,6 +64,15 @@ class LocationUpdate(BaseModel):
 
 class StatusUpdate(BaseModel):
     status: str  # available | on_load | off_duty
+
+
+class PushTokenRequest(BaseModel):
+    token: str  # Expo push token, e.g. ExponentPushToken[xxxx]
+    platform: str | None = None  # ios | android | web
+
+
+def _coerce_platform(platform: str | None) -> str | None:
+    return platform if platform in ("ios", "android", "web") else None
 
 
 # ---------------------------------------------------------------------------
@@ -173,6 +182,39 @@ async def get_me(current: CurrentDriver, db: AsyncSession = Depends(get_db)) -> 
         "cdl_state": driver.cdl_state,
         "cdl_expiry": driver.cdl_expiry.isoformat() if driver.cdl_expiry else None,
     }
+
+
+@router.post("/push-token")
+async def register_push_token(
+    body: PushTokenRequest,
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, bool]:
+    """Register (or re-register) this device's Expo push token for the driver.
+
+    Tokens are unique; if the token already exists it's reassigned to this
+    driver (e.g. a shared device, or a token that moved carriers).
+    """
+    driver, carrier_id = current
+    result = await db.execute(select(DeviceToken).where(DeviceToken.token == body.token))
+    existing = result.scalar_one_or_none()
+    if existing:
+        existing.carrier_id = carrier_id
+        existing.driver_id = driver.id
+        existing.user_id = None
+        existing.role = "driver"
+        existing.platform = _coerce_platform(body.platform)
+    else:
+        db.add(DeviceToken(
+            carrier_id=carrier_id,
+            driver_id=driver.id,
+            role="driver",
+            token=body.token,
+            platform=_coerce_platform(body.platform),
+        ))
+    await db.commit()
+    log.info("driver_push_token_registered", driver_id=str(driver.id))
+    return {"registered": True}
 
 
 @router.get("/settlements")

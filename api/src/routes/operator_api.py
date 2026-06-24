@@ -34,9 +34,10 @@ from src.agents.load_agent import _draft_load_reply
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import CurrentUser
 from src.config import settings
-from src.db.models import ApprovalQueue, AuditLog, Carrier, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, FuelTransaction, Load, LoadDocument, Truck
+from src.db.models import ApprovalQueue, AuditLog, Carrier, DeviceToken, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, FuelTransaction, Load, LoadDocument, Truck
 from src.db.session import get_db
 from src.integrations.email.factory import get_email_provider
+from src.integrations.push import notify_devices
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -190,6 +191,42 @@ async def get_thread_detail(
 # ---------------------------------------------------------------------------
 # Drivers — list
 # ---------------------------------------------------------------------------
+
+
+class PushTokenBody(BaseModel):
+    token: str  # Expo push token, e.g. ExponentPushToken[xxxx]
+    platform: str | None = None  # ios | android | web
+
+
+@router.post("/push-token")
+async def register_operator_push_token(
+    body: PushTokenBody,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, bool]:
+    """Register (or re-register) this device's Expo push token for the operator."""
+    user, carrier_uuid = current
+    platform = body.platform if body.platform in ("ios", "android", "web") else None
+
+    result = await db.execute(select(DeviceToken).where(DeviceToken.token == body.token))
+    existing = result.scalar_one_or_none()
+    if existing:
+        existing.carrier_id = carrier_uuid
+        existing.user_id = user.id
+        existing.driver_id = None
+        existing.role = "operator"
+        existing.platform = platform
+    else:
+        db.add(DeviceToken(
+            carrier_id=carrier_uuid,
+            user_id=user.id,
+            role="operator",
+            token=body.token,
+            platform=platform,
+        ))
+    await db.commit()
+    log.info("operator_push_token_registered", user_id=str(user.id))
+    return {"registered": True}
 
 
 @router.get("/drivers")
@@ -1494,6 +1531,22 @@ async def assign_load(
         driver_name = None
 
     await db.commit()
+
+    # Notify the newly-assigned driver on their device.
+    if body.driver_id:
+        try:
+            await notify_devices(
+                db,
+                carrier_id,
+                title="New load assigned",
+                body=f"{load.pickup_location or 'Pickup'} → {load.delivery_location or 'Delivery'}",
+                driver_id=uuid.UUID(body.driver_id),
+                data={"type": "load_assigned", "load_id": load_id},
+            )
+            await db.commit()
+        except Exception as e:  # noqa: BLE001 — push must never break assignment
+            log.warning("driver_assign_push_failed", error=str(e))
+
     return {"ok": True, "load_id": load_id, "driver_id": body.driver_id, "driver_name": driver_name, "status": load.status}
 
 

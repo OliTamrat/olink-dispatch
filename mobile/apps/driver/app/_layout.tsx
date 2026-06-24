@@ -4,7 +4,8 @@ import { Stack, useRouter, useSegments } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { api, useAuthStore, useUIStore } from '@olink/shared'
+import * as Notifications from 'expo-notifications'
+import { api, registerForPush, useAuthStore, useUIStore } from '@olink/shared'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 2, staleTime: 30_000 } },
@@ -48,6 +49,20 @@ export default function RootLayout() {
       router.replace('/(tabs)')
     }
   }, [isAuthenticated, segments, ready, router])
+
+  // Register for push once authenticated (fresh login or persisted session).
+  useEffect(() => {
+    if (isAuthenticated) registerForPush('driver').catch(() => {})
+  }, [isAuthenticated])
+
+  // Tap a notification → jump to the relevant screen.
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data as { type?: string }
+      if (data?.type === 'load_assigned') router.push('/(tabs)/loads')
+    })
+    return () => sub.remove()
+  }, [router])
 
   if (!ready) return null
 

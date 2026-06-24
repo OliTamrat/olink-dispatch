@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     resend_api_key: str = ""  # Resend API key — resend.com
     resend_from_email: str = "dispatch@olinkgo.us"  # verified sender domain in Resend
 
+    # Expo push notifications — optional access token for enhanced security.
+    # Basic sends to the Expo push service work without it.
+    expo_access_token: str = ""
+
     # ------------------------------------------------------------------ #
     # Ezlogz ELD                                                           #
     # ------------------------------------------------------------------ #
