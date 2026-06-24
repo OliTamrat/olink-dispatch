@@ -32,6 +32,13 @@
         {
           "locationWhenInUsePermission": "Olink Driver shares your location with dispatch while you're on a load."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Olink Driver uses the camera to photograph fuel receipts for your records.",
+          "photosPermission": "Olink Driver accesses your photos so you can attach a fuel receipt."
+        }
       ]
     ],
     "experiments": {

@@ -5,8 +5,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { View, Text, ScrollView, Pressable, RefreshControl, useColorScheme } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useRouter } from 'expo-router'
 import {
-  DollarSign, TrendingUp, FileText, ChevronRight, Calendar,
+  DollarSign, TrendingUp, FileText, ChevronRight, Calendar, Fuel,
 } from 'lucide-react-native'
 import { Card, palette, spacing, typography, radius, light, dark } from '@olink/ui'
 import { api } from '@olink/shared'
@@ -30,6 +31,7 @@ export default function PayScreen() {
   const insets = useSafeAreaInsets()
   const scheme = useColorScheme()
   const t = scheme === 'dark' ? dark : light
+  const router = useRouter()
 
   const [settlements, setSettlements] = useState<Settlement[]>([])
   const [refreshing, setRefreshing] = useState(false)
@@ -96,6 +98,31 @@ export default function PayScreen() {
               </Text>
             </View>
           </View>
+        </View>
+
+        {/* Fuel Log entry point */}
+        <View style={{ paddingHorizontal: spacing.lg, marginBottom: spacing.xl }}>
+          <Pressable
+            onPress={() => router.push('/fuel')}
+            style={{
+              flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+              backgroundColor: t.card, borderRadius: radius.md, padding: spacing.lg,
+              borderWidth: 0.5, borderColor: t.border,
+            }}
+          >
+            <View style={{
+              width: 40, height: 40, borderRadius: radius.sm,
+              backgroundColor: `${palette.brand}12`,
+              alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Fuel size={18} color={palette.brand} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ ...typography.subhead, fontWeight: '600', color: t.textPrimary }}>Fuel Log</Text>
+              <Text style={{ ...typography.caption1, color: t.textTertiary }}>Record fill-ups & receipts</Text>
+            </View>
+            <ChevronRight size={16} color={t.textTertiary} />
+          </Pressable>
         </View>
 
         {/* Current period */}

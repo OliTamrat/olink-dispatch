@@ -205,6 +205,40 @@ export async function getSettlements() {
   return data
 }
 
+// ── Fuel entries ──────────────────────────────────────────────────────────────
+
+/** A persisted fuel fill-up (GET /driver/fuel-entries response shape). */
+export interface FuelEntry {
+  id: string
+  date: string | null
+  gallons: number
+  price_per_gallon: number
+  amount: number
+  station: string | null
+  odometer_miles: number | null
+  fleet_card: boolean
+}
+
+/** Payload for POST /driver/fuel-entries. `amount` is derived server-side. */
+export interface FuelEntryInput {
+  date: string                 // YYYY-MM-DD
+  gallons: number
+  price_per_gallon: number
+  odometer_miles?: number | null
+  station?: string | null
+  fleet_card?: boolean
+}
+
+export async function getFuelEntries(limit = 50): Promise<FuelEntry[]> {
+  const { data } = await getClient().get<FuelEntry[]>('/driver/fuel-entries', { params: { limit } })
+  return data
+}
+
+export async function createFuelEntry(entry: FuelEntryInput) {
+  const { data } = await getClient().post<{ ok: boolean; id: string }>('/driver/fuel-entries', entry)
+  return data
+}
+
 // ── Push tokens ───────────────────────────────────────────────────────────────
 
 export async function registerDriverPushToken(token: string, platform: string) {
