@@ -12,7 +12,7 @@ import {
   Check, X, Edit3, Truck, Clock, MapPin, ArrowRight,
   LogOut, Bell, User, Globe,
 } from 'lucide-react-native'
-import { Card, Badge, CountBadge, StatusPill, Button, palette, spacing, typography, radius, light, dark } from '@olink/ui'
+import { Card, Badge, CountBadge, StatusPill, Button, SwipeableRow, palette, spacing, typography, radius, light, dark } from '@olink/ui'
 import { api, useAuthStore } from '@olink/shared'
 
 type Segment = 'inbox' | 'approvals' | 'loads'
@@ -48,6 +48,22 @@ function ApprovalCard({ item, colors, onApprove, onReject }: {
   onApprove: () => void; onReject: () => void
 }) {
   return (
+    <SwipeableRow
+      borderRadius={radius.lg}
+      backgroundColor={colors.bg}
+      left={{
+        icon: <Check size={20} color="#fff" />,
+        label: 'Approve',
+        color: palette.success,
+        onTrigger: onApprove,
+      }}
+      right={{
+        icon: <X size={20} color="#fff" />,
+        label: 'Reject',
+        color: palette.error,
+        onTrigger: onReject,
+      }}
+    >
     <Card bg={colors.card} variant="outlined" borderColor={colors.border} padding={16}>
       <View style={{ gap: spacing.sm }}>
         {/* Header */}
@@ -107,8 +123,14 @@ function ApprovalCard({ item, colors, onApprove, onReject }: {
             <Text style={{ ...typography.subhead, fontWeight: '600', color: '#fff' }}>Approve</Text>
           </Pressable>
         </View>
+
+        {/* Gesture hint */}
+        <Text style={{ ...typography.caption2, color: colors.textTertiary, textAlign: 'center' }}>
+          Swipe right to approve · left to reject
+        </Text>
       </View>
     </Card>
+    </SwipeableRow>
   )
 }
 

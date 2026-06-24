@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics'
 import {
   Users, Truck, Map, Phone, MessageSquare, Signal,
 } from 'lucide-react-native'
-import { Card, Badge, StatusPill, palette, spacing, typography, radius, light, dark } from '@olink/ui'
+import { Card, Badge, StatusPill, SwipeableRow, palette, spacing, typography, radius, light, dark } from '@olink/ui'
 import { api } from '@olink/shared'
 import { FleetMap } from '../../components/FleetMap'
 
@@ -38,10 +38,29 @@ function DriverRow({ driver, colors }: { driver: Driver; colors: typeof light })
   const initials = driver.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
   const statusColor = driver.status === 'available' ? palette.success : driver.status === 'on_load' ? palette.info : '#52525b'
 
+  const callDriver = () => Linking.openURL(`tel:${driver.phone}`)
+  const textDriver = () => Linking.openURL(`sms:${driver.phone}`)
+
   return (
+    <SwipeableRow
+      backgroundColor={colors.bg}
+      left={{
+        icon: <Phone size={20} color="#fff" />,
+        label: 'Call',
+        color: palette.success,
+        onTrigger: callDriver,
+      }}
+      right={{
+        icon: <MessageSquare size={20} color="#fff" />,
+        label: 'Text',
+        color: palette.info,
+        onTrigger: textDriver,
+      }}
+    >
     <View style={{
       flexDirection: 'row', alignItems: 'center', gap: spacing.md,
       paddingVertical: spacing.md, paddingHorizontal: spacing.lg,
+      backgroundColor: colors.bg,
       borderBottomWidth: 0.5, borderBottomColor: colors.border,
     }}>
       {/* Avatar */}
@@ -72,7 +91,7 @@ function DriverRow({ driver, colors }: { driver: Driver; colors: typeof light })
 
       {/* Quick actions */}
       <Pressable
-        onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL(`tel:${driver.phone}`) }}
+        onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); callDriver() }}
         style={{
           width: 36, height: 36, borderRadius: 18,
           backgroundColor: `${palette.success}12`,
@@ -82,7 +101,7 @@ function DriverRow({ driver, colors }: { driver: Driver; colors: typeof light })
         <Phone size={15} color={palette.success} />
       </Pressable>
       <Pressable
-        onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL(`sms:${driver.phone}`) }}
+        onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); textDriver() }}
         style={{
           width: 36, height: 36, borderRadius: 18,
           backgroundColor: `${palette.info}12`,
@@ -92,6 +111,7 @@ function DriverRow({ driver, colors }: { driver: Driver; colors: typeof light })
         <MessageSquare size={15} color={palette.info} />
       </Pressable>
     </View>
+    </SwipeableRow>
   )
 }
 
