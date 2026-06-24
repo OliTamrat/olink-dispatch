@@ -5,7 +5,15 @@ import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.routes import auth_api, driver_api, gmail_oauth, gmail_watch, load_search_api, operator_api, webhooks_gmail, webhooks_twilio
+from src.routes import auth_api, driver_api, gmail_oauth, gmail_watch, operator_api, webhooks_gmail, webhooks_twilio
+
+# Phase A "Find Loads" — optional until load_search_api.py is committed.
+# main referenced this module before it landed in git, which crashed startup;
+# guard it so the API boots and wires Find Loads automatically once present.
+try:
+    from src.routes import load_search_api
+except ImportError:
+    load_search_api = None
 
 log = structlog.get_logger()
 
@@ -44,7 +52,10 @@ app.include_router(gmail_oauth.router, prefix="/gmail", tags=["gmail-oauth"])
 app.include_router(gmail_watch.router, prefix="/gmail", tags=["gmail-watch"])
 app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
 app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
-app.include_router(load_search_api.router, prefix="/operator", tags=["load-search"])
+if load_search_api is not None:
+    app.include_router(load_search_api.router, prefix="/operator", tags=["load-search"])
+else:
+    log.warning("load_search_api_unavailable", reason="module not committed; Find Loads disabled")
 
 
 @app.get("/", tags=["health"], include_in_schema=False)
