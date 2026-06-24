@@ -3,14 +3,17 @@
  */
 
 import { useEffect, useState, useCallback } from 'react'
-import { View, Text, ScrollView, Pressable, RefreshControl, useColorScheme, Alert } from 'react-native'
+import {
+  View, Text, ScrollView, Pressable, RefreshControl, useColorScheme, Alert,
+  TextInput, Modal, KeyboardAvoidingView, Platform,
+} from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import {
   Mail, CheckSquare, Package, Settings, ChevronRight, Bot,
   Check, X, Edit3, Truck, Clock, MapPin, ArrowRight,
-  LogOut, Bell, User, Globe,
+  LogOut, Bell, User, Globe, Send, Sparkles,
 } from 'lucide-react-native'
 import { Card, Badge, CountBadge, StatusPill, Button, SwipeableRow, palette, spacing, typography, radius, light, dark } from '@olink/ui'
 import { api, useAuthStore } from '@olink/shared'
@@ -43,9 +46,9 @@ interface Load {
   rate: number | null
 }
 
-function ApprovalCard({ item, colors, onApprove, onReject }: {
+function ApprovalCard({ item, colors, onApprove, onReject, onEdit }: {
   item: Approval; colors: typeof light
-  onApprove: () => void; onReject: () => void
+  onApprove: () => void; onReject: () => void; onEdit: () => void
 }) {
   return (
     <SwipeableRow
@@ -86,16 +89,23 @@ function ApprovalCard({ item, colors, onApprove, onReject }: {
           <StatusPill status="pending" />
         </View>
 
-        {/* Draft preview */}
+        {/* Draft preview — tap to edit before sending */}
         {item.draft_reply && (
-          <View style={{
-            backgroundColor: colors.surface, borderRadius: radius.sm,
-            padding: spacing.md,
-          }}>
+          <Pressable
+            onPress={() => { Haptics.selectionAsync(); onEdit() }}
+            style={{
+              backgroundColor: colors.surface, borderRadius: radius.sm,
+              padding: spacing.md, gap: 6,
+            }}
+          >
             <Text style={{ ...typography.caption1, color: colors.textSecondary, lineHeight: 18 }} numberOfLines={4}>
               {item.draft_reply}
             </Text>
-          </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Edit3 size={11} color={palette.brand} />
+              <Text style={{ ...typography.caption2, color: palette.brand, fontWeight: '600' }}>Tap to edit before sending</Text>
+            </View>
+          </Pressable>
         )}
 
         {/* Actions */}
@@ -103,13 +113,24 @@ function ApprovalCard({ item, colors, onApprove, onReject }: {
           <Pressable
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onReject() }}
             style={{
-              flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-              gap: 4, paddingVertical: 10, borderRadius: radius.sm,
+              flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+              gap: 4, paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.sm,
               borderWidth: 1, borderColor: colors.border,
             }}
           >
             <X size={14} color={palette.error} />
             <Text style={{ ...typography.subhead, fontWeight: '600', color: palette.error }}>Reject</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => { Haptics.selectionAsync(); onEdit() }}
+            style={{
+              flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+              gap: 4, paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.sm,
+              borderWidth: 1, borderColor: palette.brand,
+            }}
+          >
+            <Edit3 size={14} color={palette.brand} />
+            <Text style={{ ...typography.subhead, fontWeight: '600', color: palette.brand }}>Edit</Text>
           </Pressable>
           <Pressable
             onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onApprove() }}
@@ -147,6 +168,7 @@ export default function ActivityScreen() {
   const [loads, setLoads] = useState<Load[]>([])
   const [refreshing, setRefreshing] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [editing, setEditing] = useState<Approval | null>(null)
 
   const fetchData = useCallback(async () => {
     const [inb, app, ld] = await Promise.all([
@@ -183,6 +205,12 @@ export default function ActivityScreen() {
     } catch (e: any) {
       Alert.alert('Error', e?.message || 'Failed to reject')
     }
+  }
+
+  async function handleEditSend(id: string, editedReply: string) {
+    await api.editApproval(id, editedReply)
+    setApprovals(prev => prev.filter(a => a.id !== id))
+    setEditing(null)
   }
 
   async function handleLogout() {
@@ -338,6 +366,7 @@ export default function ActivityScreen() {
                 colors={t}
                 onApprove={() => handleApprove(item.id)}
                 onReject={() => handleReject(item.id)}
+                onEdit={() => setEditing(item)}
               />
             ))
           )
@@ -383,6 +412,123 @@ export default function ActivityScreen() {
           )
         )}
       </ScrollView>
+
+      {/* Edit-draft composer */}
+      <EditDraftModal
+        item={editing}
+        colors={t}
+        onClose={() => setEditing(null)}
+        onSend={handleEditSend}
+      />
     </View>
+  )
+}
+
+// ── Edit-draft modal ──────────────────────────────────────────────────────────
+
+function EditDraftModal({ item, colors, onClose, onSend }: {
+  item: Approval | null
+  colors: typeof light
+  onClose: () => void
+  onSend: (id: string, editedReply: string) => Promise<void>
+}) {
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+
+  // Reload the draft each time a new item is opened.
+  useEffect(() => {
+    setText(item?.draft_reply || '')
+    setSending(false)
+  }, [item?.id, item?.draft_reply])
+
+  const dirty = !!item && text.trim() !== (item.draft_reply || '').trim()
+
+  async function send() {
+    if (!item || !text.trim() || sending) return
+    setSending(true)
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      await onSend(item.id, text.trim())
+    } catch (e: any) {
+      setSending(false)
+      Alert.alert('Could not send', e?.response?.data?.detail || e?.message || 'Please try again.')
+    }
+  }
+
+  return (
+    <Modal visible={!!item} animationType="slide" transparent onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}
+      >
+        <View style={{
+          backgroundColor: colors.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
+          paddingBottom: 32, maxHeight: '92%',
+        }}>
+          {/* Header */}
+          <View style={{
+            flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+            paddingHorizontal: spacing.lg, paddingVertical: spacing.lg,
+            borderBottomWidth: 0.5, borderBottomColor: colors.border,
+          }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ ...typography.headline, color: colors.textPrimary }} numberOfLines={1}>
+                {item?.subject || 'Edit reply'}
+              </Text>
+              <Text style={{ ...typography.caption1, color: colors.textTertiary }} numberOfLines={1}>
+                To {item?.broker_email || 'broker'}
+              </Text>
+            </View>
+            <Pressable onPress={onClose} hitSlop={8}>
+              <X size={22} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
+            {/* AI context hint */}
+            <View style={{
+              flexDirection: 'row', alignItems: 'center', gap: 6,
+              backgroundColor: `${palette.brand}10`, borderRadius: radius.sm,
+              paddingHorizontal: spacing.md, paddingVertical: 8,
+            }}>
+              <Sparkles size={13} color={palette.brand} />
+              <Text style={{ ...typography.caption1, color: palette.brand, flex: 1 }}>
+                AI drafted this. Tweak for lane, market rate, or timing before it sends.
+              </Text>
+            </View>
+
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              multiline
+              textAlignVertical="top"
+              placeholder="Reply to the broker…"
+              placeholderTextColor={colors.textTertiary}
+              style={{
+                minHeight: 220,
+                backgroundColor: colors.surface, borderRadius: radius.md,
+                padding: spacing.md, ...typography.body, color: colors.textPrimary,
+                borderWidth: 0.5, borderColor: colors.border, lineHeight: 22,
+              }}
+            />
+
+            <Pressable
+              onPress={send}
+              disabled={!text.trim() || sending}
+              style={{
+                flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+                paddingVertical: 16, borderRadius: radius.md,
+                backgroundColor: text.trim() && !sending ? palette.success : colors.border,
+              }}
+            >
+              <Send size={16} color="#fff" />
+              <Text style={{ ...typography.headline, color: '#fff' }}>
+                {sending ? 'Sending…' : dirty ? 'Send edited reply' : 'Send reply'}
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
   )
 }

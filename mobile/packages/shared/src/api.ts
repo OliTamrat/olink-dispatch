@@ -101,6 +101,15 @@ export async function rejectItem(id: string) {
   return data
 }
 
+/** Send an operator-edited version of the AI draft (persists what was sent). */
+export async function editApproval(id: string, editedReply: string, operatorId = 'operator') {
+  const { data } = await getClient().post(`/operator/approvals/${id}/edit`, {
+    edited_reply: editedReply,
+    operator_id: operatorId,
+  })
+  return data
+}
+
 export async function counterOffer(id: string, rate: number) {
   const { data } = await getClient().post(`/operator/approvals/${id}/counter`, { counter_rate: rate })
   return data
