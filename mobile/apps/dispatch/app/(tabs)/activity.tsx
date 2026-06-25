@@ -5,7 +5,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
   View, Text, ScrollView, Pressable, RefreshControl, useColorScheme, Alert,
-  TextInput, Modal, KeyboardAvoidingView, Platform,
+  TextInput, Modal, KeyboardAvoidingView, Platform, Linking,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
@@ -14,6 +14,7 @@ import {
   Mail, CheckSquare, Package, Settings, ChevronRight, Bot,
   Check, X, Edit3, Truck, Clock, MapPin, ArrowRight,
   LogOut, Bell, User, Globe, Send, Sparkles, TrendingDown, TrendingUp, DollarSign, RefreshCw,
+  Phone, Users, AlertTriangle,
 } from 'lucide-react-native'
 import { Card, Badge, CountBadge, StatusPill, Button, SwipeableRow, palette, spacing, typography, radius, light, dark } from '@olink/ui'
 import { api, useAuthStore, type Approval, type ApprovalLaneHistory } from '@olink/shared'
@@ -105,6 +106,66 @@ function RateVerdict({ offered, lane, colors }: {
   )
 }
 
+/** Driver coverage for this load — drivers free of scheduling conflicts in the
+ *  pickup/delivery window. Turns "is the rate good?" into "...and can I cover it?" */
+function Coverage({ item, colors }: { item: Approval; colors: typeof light }) {
+  const drivers = item.context?.available_drivers
+  if (!drivers) return null  // not a load offer / availability not computed
+
+  if (drivers.length === 0) {
+    return (
+      <View style={{
+        flexDirection: 'row', alignItems: 'center', gap: 6,
+        backgroundColor: `${palette.warning}12`, borderRadius: radius.sm, padding: spacing.md,
+      }}>
+        <AlertTriangle size={13} color={palette.warning} />
+        <Text style={{ ...typography.caption1, color: palette.warning, flex: 1 }}>
+          No drivers free for this window — coverage risk before you commit
+        </Text>
+      </View>
+    )
+  }
+
+  return (
+    <View style={{ backgroundColor: colors.surface, borderRadius: radius.sm, padding: spacing.md, gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+        <Users size={12} color={palette.success} />
+        <Text style={{ ...typography.caption2, color: colors.textTertiary, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' }}>
+          Coverage · {drivers.length} free for this window
+        </Text>
+      </View>
+      {drivers.slice(0, 4).map((d) => {
+        const initials = d.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
+        return (
+          <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <View style={{
+              width: 28, height: 28, borderRadius: 14,
+              backgroundColor: `${palette.success}15`,
+              alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: palette.success }}>{initials}</Text>
+            </View>
+            <Text style={{ ...typography.subhead, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>{d.name}</Text>
+            {!!d.phone && (
+              <Pressable
+                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL(`tel:${d.phone}`) }}
+                hitSlop={8}
+                style={{
+                  width: 30, height: 30, borderRadius: 15,
+                  backgroundColor: `${palette.success}12`,
+                  alignItems: 'center', justifyContent: 'center',
+                }}
+              >
+                <Phone size={13} color={palette.success} />
+              </Pressable>
+            )}
+          </View>
+        )
+      })}
+    </View>
+  )
+}
+
 /** Lane + key load facts in a compact strip. */
 function LoadDetails({ item, colors }: { item: Approval; colors: typeof light }) {
   const d = item.context?.load_data
@@ -182,7 +243,7 @@ function ApprovalCard({ item, colors, onApprove, onReject, onEdit }: {
           <StatusPill status="pending" />
         </View>
 
-        {/* Load details + rate intelligence (load offers only) */}
+        {/* Load details + rate intelligence + coverage (load offers only) */}
         <LoadDetails item={item} colors={colors} />
         {item.context?.load_data && (
           <RateVerdict
@@ -191,6 +252,7 @@ function ApprovalCard({ item, colors, onApprove, onReject, onEdit }: {
             colors={colors}
           />
         )}
+        <Coverage item={item} colors={colors} />
 
         {/* Draft preview — tap to edit before sending */}
         {item.draft_reply && (
@@ -631,6 +693,7 @@ function EditDraftModal({ item, colors, onClose, onSend }: {
                   lane={lane}
                   colors={colors}
                 />
+                <Coverage item={item} colors={colors} />
                 <View style={{
                   backgroundColor: colors.surface, borderRadius: radius.md,
                   padding: spacing.md, gap: spacing.sm,
