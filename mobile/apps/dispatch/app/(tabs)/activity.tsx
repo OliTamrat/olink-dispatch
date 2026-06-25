@@ -17,7 +17,7 @@ import {
   Phone, Users, AlertTriangle,
 } from 'lucide-react-native'
 import { Card, Badge, CountBadge, StatusPill, Button, SwipeableRow, palette, spacing, typography, radius, light, dark } from '@olink/ui'
-import { api, useAuthStore, type Approval, type ApprovalLaneHistory } from '@olink/shared'
+import { api, useAuthStore, useLivePoll, type Approval, type ApprovalLaneHistory } from '@olink/shared'
 
 type Segment = 'inbox' | 'approvals' | 'loads'
 
@@ -346,7 +346,8 @@ export default function ActivityScreen() {
     setLoads(Array.isArray(ld) ? ld : [])
   }, [])
 
-  useEffect(() => { fetchData() }, [fetchData])
+  // Live approval queue — reflects actions taken on web/other devices.
+  useLivePoll(fetchData, 8000)
 
   async function onRefresh() {
     setRefreshing(true)

@@ -16,7 +16,7 @@ import {
   AlertTriangle, Zap, DollarSign, MapPin, Activity,
 } from 'lucide-react-native'
 import { Card, Badge, CountBadge, StatusPill, palette, spacing, typography, radius, light, dark } from '@olink/ui'
-import { api, useAuthStore, type ActivityItem } from '@olink/shared'
+import { api, useAuthStore, useLivePoll, type ActivityItem } from '@olink/shared'
 import { FleetMap } from '../../components/FleetMap'
 
 /** Maps an activity `kind` to its feed icon + accent colour. */
@@ -68,7 +68,8 @@ export default function CommandScreen() {
     } catch {}
   }
 
-  useEffect(() => { fetchData() }, [])
+  // Keep mission control live — auto-refresh, paused while backgrounded.
+  useLivePoll(fetchData, 8000)
 
   async function onRefresh() {
     setRefreshing(true)
