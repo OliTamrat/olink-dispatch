@@ -288,7 +288,7 @@ export async function getSettlements() {
 
 /** A persisted fuel fill-up (GET /driver/fuel-entries response shape). */
 export interface FuelEntry {
-  id: string
+  id: number
   date: string | null
   gallons: number
   price_per_gallon: number
@@ -296,6 +296,7 @@ export interface FuelEntry {
   station: string | null
   odometer_miles: number | null
   fleet_card: boolean
+  receipt_url: string | null
 }
 
 /** Payload for POST /driver/fuel-entries. `amount` is derived server-side. */
@@ -314,7 +315,26 @@ export async function getFuelEntries(limit = 50): Promise<FuelEntry[]> {
 }
 
 export async function createFuelEntry(entry: FuelEntryInput) {
-  const { data } = await getClient().post<{ ok: boolean; id: string }>('/driver/fuel-entries', entry)
+  const { data } = await getClient().post<{ ok: boolean; id: number }>('/driver/fuel-entries', entry)
+  return data
+}
+
+/** Upload a receipt photo for a fuel entry (multipart). Returns its signed URL. */
+export async function uploadFuelReceipt(entryId: number, uri: string): Promise<{ ok: boolean; receipt_url: string }> {
+  const name = uri.split('/').pop() || 'receipt.jpg'
+  const ext = name.split('.').pop()?.toLowerCase()
+  const type = ext === 'png' ? 'image/png'
+    : ext === 'webp' ? 'image/webp'
+    : ext === 'heic' ? 'image/heic'
+    : 'image/jpeg'
+  const form = new FormData()
+  // React Native FormData file shape — not a browser File, hence the cast.
+  form.append('file', { uri, name, type } as unknown as Blob)
+  const { data } = await getClient().post<{ ok: boolean; receipt_url: string }>(
+    `/driver/fuel-entries/${entryId}/receipt`,
+    form,
+    { headers: { 'Content-Type': 'multipart/form-data' } },
+  )
   return data
 }
 

@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,6 +29,7 @@ from src.auth.jwt import create_access_token
 from src.config import settings
 from src.db.models import DeviceToken, Driver, DriverCurrentLocation, DriverLocation, DriverSettlement, FuelTransaction, Load, Truck
 from src.db.session import get_db
+from src.integrations import storage
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -412,8 +413,9 @@ async def list_fuel_entries(
         .limit(limit)
     )
     entries = result.scalars().all()
-    return [
-        {
+    out: list[dict[str, Any]] = []
+    for e in entries:
+        out.append({
             "id": e.id,
             "date": e.transacted_at.date().isoformat() if e.transacted_at else None,
             "gallons": float(e.gallons or 0),
@@ -422,9 +424,49 @@ async def list_fuel_entries(
             "station": e.location_name,
             "odometer_miles": float(e.odometer_miles) if e.odometer_miles is not None else None,
             "fleet_card": e.fleet_card,
-        }
-        for e in entries
-    ]
+            "receipt_url": await storage.signed_url(e.receipt_path) if e.receipt_path else None,
+        })
+    return out
+
+
+@router.post("/fuel-entries/{entry_id}/receipt")
+async def upload_fuel_receipt(
+    entry_id: int,
+    file: UploadFile,
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Attach a receipt photo to a fuel entry. Stored privately; returns a signed URL."""
+    driver, carrier_id = current
+
+    result = await db.execute(
+        select(FuelTransaction).where(
+            FuelTransaction.id == entry_id,
+            FuelTransaction.driver_id == driver.id,  # carrier-scoped via driver ownership
+        )
+    )
+    txn = result.scalar_one_or_none()
+    if not txn:
+        raise HTTPException(status_code=404, detail="Fuel entry not found")
+
+    content_type = file.content_type or "application/octet-stream"
+    if content_type not in storage.IMAGE_CONTENT_TYPES:
+        raise HTTPException(status_code=415, detail="Receipt must be a JPG, PNG, WebP, or HEIC image.")
+
+    data = await file.read()
+    if len(data) > storage.MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail="Receipt exceeds 20 MB limit.")
+
+    ext = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic"}.get(content_type, "jpg")
+    path = f"{carrier_id}/fuel/{entry_id}.{ext}"
+
+    if not await storage.upload_object(path, data, content_type):
+        raise HTTPException(status_code=502, detail="Failed to store receipt")
+
+    txn.receipt_path = path
+    await db.commit()
+    log.info("fuel_receipt_uploaded", entry_id=entry_id, driver_id=str(driver.id))
+    return {"ok": True, "receipt_url": await storage.signed_url(path)}
 
 
 class LoadStatusUpdate(BaseModel):

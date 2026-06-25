@@ -72,8 +72,8 @@ export default function FuelScreen() {
   const [entries, setEntries] = useState<FuelEntry[]>([])
   const [refreshing, setRefreshing] = useState(false)
   const [showForm, setShowForm] = useState(false)
-  // Receipt photos captured this session, keyed by entry id (not server-persisted).
-  const [receipts, setReceipts] = useState<Record<string, string>>({})
+  // Locally-captured receipts for instant display before the server round-trips.
+  const [receipts, setReceipts] = useState<Record<number, string>>({})
 
   const fetchData = useCallback(async () => {
     try {
@@ -99,7 +99,7 @@ export default function FuelScreen() {
     return { gallons, spent, avgPrice, mpg: estimateMpg(entries) }
   }, [entries])
 
-  function handleSaved(id: string, receiptUri: string | null) {
+  function handleSaved(id: number, receiptUri: string | null) {
     if (receiptUri) setReceipts((prev) => ({ ...prev, [id]: receiptUri }))
     setShowForm(false)
     fetchData()
@@ -180,9 +180,9 @@ export default function FuelScreen() {
                 backgroundColor: t.card, borderRadius: radius.md, padding: spacing.lg,
                 borderWidth: 0.5, borderColor: t.border,
               }}>
-                {receipts[e.id] ? (
+                {(e.receipt_url || receipts[e.id]) ? (
                   <Image
-                    source={{ uri: receipts[e.id] }}
+                    source={{ uri: e.receipt_url || receipts[e.id] }}
                     style={{ width: 44, height: 44, borderRadius: radius.sm }}
                   />
                 ) : (
@@ -240,7 +240,7 @@ function AddFuelModal({ visible, colors, onClose, onSaved }: {
   visible: boolean
   colors: typeof light
   onClose: () => void
-  onSaved: (id: string, receiptUri: string | null) => void
+  onSaved: (id: number, receiptUri: string | null) => void
 }) {
   const [date, setDate] = useState(todayISO())
   const [gallons, setGallons] = useState('')
@@ -296,6 +296,15 @@ function AddFuelModal({ visible, colors, onClose, onSaved }: {
         station: station.trim() || null,
         fleet_card: fleetCard,
       })
+      // Upload the receipt photo if one was captured. Best-effort — the entry
+      // is already saved, so a failed upload shouldn't block or lose the entry.
+      if (receiptUri) {
+        try {
+          await api.uploadFuelReceipt(res.id, receiptUri)
+        } catch {
+          Alert.alert('Receipt not uploaded', 'Your fuel entry was saved, but the receipt photo failed to upload.')
+        }
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       const savedReceipt = receiptUri
       reset()

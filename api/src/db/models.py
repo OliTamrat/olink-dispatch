@@ -532,6 +532,7 @@ class FuelTransaction(Base):
     lng: Mapped[float | None] = mapped_column(Double)
     odometer_miles: Mapped[Decimal | None] = mapped_column(Numeric(8, 1))
     fleet_card: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    receipt_path: Mapped[str | None] = mapped_column(Text)
     transacted_at: Mapped[datetime | None] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
