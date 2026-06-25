@@ -32,14 +32,25 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-haptics",
       [
         "expo-notifications",
-        { "icon": "./assets/notification-icon.png", "color": "#7c3aed" }
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#7c3aed"
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "db36fddc-fae1-4833-bedc-3352abab768c"
+      }
+    },
+    "owner": "olink"
   }
 }
