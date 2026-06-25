@@ -171,7 +171,8 @@ Two separate Expo React Native apps — Uber-quality, not a web port:
 - Activity = inbox + approvals + loads (segment control) + settings
 - Gesture-first: swipe-to-approve, swipe-to-call, long-press-to-bid
 
-**Tech:** Expo SDK 53, Expo Router, React Native Reanimated, Zustand, React Query, react-native-maps
+**Tech:** Expo **SDK 56**, Expo Router, React Native Reanimated, Zustand, React Query, react-native-maps
+**⚠️ SDK PIN — DO NOT DOWNGRADE:** Mobile apps build successfully on **Expo SDK 56** (`expo ~56.x`, `react 19.x`, `react-native 0.85.x`). NEVER downgrade the SDK (e.g. to 53) — that breaks the builds. The original scaffold was pinned to `~53.0.0`; the SDK 56 upgrade (commit `b4b6991`) is the source of truth. Use `npx expo install` for any new native dep so versions stay aligned to SDK 56.
 **Bundle ID:** `us.olinkgo.dispatch` / `us.olinkgo.driver`
 **Timeline:** 6 weeks (foundation → driver → operator → polish → submit)
 
