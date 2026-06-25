@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
 import { Fuel, Plus, CreditCard, DollarSign, Gauge, X, ChevronRight, Droplets, Edit3, Camera } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { getFuelEntries, createFuelEntry, type FuelEntry } from '@/lib/api'
+import { getFuelEntries, createFuelEntry, uploadFuelReceipt, type FuelEntry } from '@/lib/api'
 
 export default function FuelScreen() {
   const { t } = useTranslation()
@@ -29,13 +29,17 @@ export default function FuelScreen() {
     setSubmitting(true)
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     try {
-      await createFuelEntry({
+      const entry = await createFuelEntry({
         date: new Date().toISOString().split('T')[0],
         gallons, price_per_gallon: price,
         odometer_miles: form.odometer ? parseFloat(form.odometer) : undefined,
         station: form.station || undefined,
         fleet_card: form.fleetCard,
       })
+      // Upload receipt photo if captured
+      if (form.receiptUri && entry?.id) {
+        try { await uploadFuelReceipt(entry.id, form.receiptUri) } catch { /* receipt upload is best-effort */ }
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       setShowAdd(false)
       setForm({ gallons: '', price: '', station: '', odometer: '', fleetCard: false, receiptUri: '' })

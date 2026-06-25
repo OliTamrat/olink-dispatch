@@ -1,9 +1,12 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { Platform, View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import * as Notifications from 'expo-notifications';
+import * as Device from 'expo-device';
 import { AuthProvider, useAuth } from '../src/services/AuthContext';
+import { registerPushToken } from '../src/services/operator';
 import { colors } from '../src/constants/theme';
 
 function RootNavigator() {
@@ -26,6 +29,19 @@ function RootNavigator() {
       router.replace('/(auth)');
     } else if (isLoggedIn && inAuth) {
       router.replace('/(tabs)/command');
+    }
+
+    // Register push token when logged in
+    if (isLoggedIn && Device.isDevice) {
+      (async () => {
+        try {
+          const { status } = await Notifications.requestPermissionsAsync();
+          if (status !== 'granted') return;
+          const token = (await Notifications.getExpoPushTokenAsync()).data;
+          const deviceId = `${Platform.OS}-${Device.modelName || 'unknown'}`;
+          await registerPushToken(token, deviceId);
+        } catch {}
+      })();
     }
   }, [isReady, isLoggedIn, fontsLoaded, segments]);
 

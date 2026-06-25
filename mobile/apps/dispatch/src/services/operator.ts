@@ -60,6 +60,27 @@ export const rejectItem = (id: string) =>
 export const counterOffer = (id: string, rate: number) =>
   api.post(`/operator/approvals/${id}/counter`, { counter_rate: rate, operator_id: 'operator' }).then((r) => r.data);
 
+export const editDraft = (id: string, editedReply: string) =>
+  api.post(`/operator/approvals/${id}/edit`, { edited_reply: editedReply, operator_id: 'operator' }).then((r) => r.data);
+
+// Activity feed
+export interface ActivityItem {
+  id: number;
+  actor: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export const getActivity = (limit = 20) =>
+  api.get<ActivityItem[]>('/operator/activity', { params: { limit } }).then((r) => r.data);
+
+// Push token registration
+export const registerPushToken = (token: string, deviceId: string) =>
+  api.post('/devices/push-token', { expo_push_token: token, device_id: deviceId }).then((r) => r.data);
+
 // Inbox
 export const getInbox = () => api.get<InboxThread[]>('/operator/inbox').then((r) => r.data);
 

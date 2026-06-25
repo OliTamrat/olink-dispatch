@@ -118,6 +118,15 @@ export const getFuelEntries = async (): Promise<FuelEntry[]> => { try { const d 
 export const createFuelEntry = async (entry: { date: string; gallons: number; price_per_gallon: number; odometer_miles?: number; station?: string; fleet_card?: boolean }) =>
   (await getClient().post('/driver/fuel-entries', entry)).data
 
+/** POST /driver/fuel-entries/:id/receipt — upload receipt photo */
+export const uploadFuelReceipt = async (entryId: number, uri: string): Promise<{ receipt_url: string }> => {
+  const formData = new FormData()
+  formData.append('file', { uri, name: `receipt_${entryId}.jpg`, type: 'image/jpeg' } as unknown as Blob)
+  return (await getClient().post(`/driver/fuel-entries/${entryId}/receipt`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })).data
+}
+
 // ── Navigation helpers ──
 
 export function navigateTo(address: string) {

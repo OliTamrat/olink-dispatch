@@ -1,15 +1,17 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, Alert, Dimensions, Linking, AppState } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable, Alert, Dimensions, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import MapView, { Marker } from 'react-native-maps';
-import { Package, Users, DollarSign, Mail, Bell, Zap, ChevronRight, TruckIcon, FileText, Plus, Navigation, Phone, X, ChevronUp, ChevronDown } from 'lucide-react-native';
+import { Package, Users, DollarSign, Mail, Bell, Zap, ChevronRight, TruckIcon, FileText, Plus, Navigation, Phone, X, ChevronUp, ChevronDown, Check } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import KPICard from '../../src/components/KPICard';
 import ApprovalCard from '../../src/components/ApprovalCard';
 import { KPISkeletonRow, ListSkeleton, MapSkeleton } from '../../src/components/LoadingSkeleton';
 import ErrorRetry from '../../src/components/ErrorRetry';
-import { getStats, getApprovals, getInbox, getDrivers, approveItem, rejectItem } from '../../src/services/operator';
+import { getStats, getApprovals, getInbox, getDrivers, approveItem, rejectItem, getActivity } from '../../src/services/operator';
+import { SwipeableRow } from '../../src/components/SwipeableRow';
+import useLivePoll from '../../src/hooks/useLivePoll';
 import { getMe } from '../../src/services/auth';
 import type { Stats, ApprovalItem, InboxThread, Driver } from '../../src/types';
 
@@ -29,8 +31,6 @@ export default function CommandScreen() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const appState = useRef(AppState.currentState);
-
   const fetchData = useCallback(async () => {
     try {
       const [s, a, i, d, me] = await Promise.all([getStats(), getApprovals(), getInbox(), getDrivers(), getMe()]);
@@ -43,14 +43,8 @@ export default function CommandScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchData();
-    const interval = setInterval(() => {
-      if (appState.current === 'active') fetchData();
-    }, 15000);
-    const sub = AppState.addEventListener('change', (state) => { appState.current = state; });
-    return () => { clearInterval(interval); sub.remove(); };
-  }, [fetchData]);
+  // Battery-aware live polling — 8s when active, paused when backgrounded
+  useLivePoll(fetchData, 8000);
 
   const handleApprove = async (id: string) => {
     if (actionLoading) return;
@@ -208,7 +202,25 @@ export default function CommandScreen() {
             {approvals.length === 0 ? (
               <View style={s.emptyCard}><Zap size={24} color="#27272A" /><Text style={s.emptyTitle}>All clear</Text><Text style={s.emptyText}>No pending approvals</Text></View>
             ) : approvals.slice(0, 3).map((item) => (
-              <ApprovalCard key={item.id} item={item} onApprove={() => handleApprove(item.id)} onReject={() => handleReject(item.id)} onPress={() => router.push(`/thread/${item.thread_id}`)} />
+              <SwipeableRow
+                key={item.id}
+                borderRadius={16}
+                backgroundColor="#1E1E22"
+                left={{
+                  icon: <Check size={20} color="#fff" />,
+                  label: 'Approve',
+                  color: '#10B981',
+                  onTrigger: () => handleApprove(item.id),
+                }}
+                right={{
+                  icon: <X size={20} color="#fff" />,
+                  label: 'Reject',
+                  color: '#EF4444',
+                  onTrigger: () => handleReject(item.id),
+                }}
+              >
+                <ApprovalCard item={item} onApprove={() => handleApprove(item.id)} onReject={() => handleReject(item.id)} onPress={() => router.push(`/thread/${item.thread_id}`)} />
+              </SwipeableRow>
             ))}
           </View>
 
