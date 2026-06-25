@@ -51,6 +51,7 @@ export const api = {
   threadDetail: (id: string) => req<ThreadDetail>(`/operator/inbox/${id}`),
   approvals:    () => req<Approval[]>('/operator/approvals'),
   drivers:      () => req<ApiDriver[]>('/operator/drivers'),
+  activity:     (limit = 20) => req<ActivityItem[]>(`/operator/activity?limit=${limit}`),
 
   approve: (id: string) => req(`/operator/approvals/${id}/approve`, { method: 'POST', body: '{}' }),
   reject:  (id: string) => req(`/operator/approvals/${id}/reject`,  { method: 'POST', body: '{}' }),
@@ -359,6 +360,19 @@ export interface ApiStats {
   drivers:   { total: number; available: number; on_load: number; with_gps: number }
   trucks:    { total: number }
   loads:     { active: number; delivered: number; revenue: number }
+}
+
+/** One item in the operator activity feed (GET /operator/activity). */
+export interface ActivityItem {
+  id: number
+  action: string
+  kind: string          // approval | rate | ai | load | email | driver | event
+  label: string
+  detail: string | null
+  actor: string | null
+  entity_type: string | null
+  entity_id: string | null
+  created_at: string | null
 }
 
 export interface SettlementIn {

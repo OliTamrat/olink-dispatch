@@ -2,11 +2,34 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, Bot, Mail, TrendingUp, Truck, Activity } from 'lucide-react'
-import { api, type Thread, type Approval, type ApiDriver } from '@/lib/api'
+import { AlertTriangle, Bot, Mail, TrendingUp, Truck, Activity, CheckSquare, Zap, DollarSign, MapPin } from 'lucide-react'
+import { api, type Thread, type Approval, type ApiDriver, type ActivityItem } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import { DriverDetailPanel, apiToMapDriver, mkInitials, type MapDriver } from '@/components/DriverDetailPanel'
+
+// Maps an activity `kind` to its feed icon + accent colour (parity with mobile Command).
+const ACTIVITY_VISUAL: Record<string, { Icon: typeof Zap; color: string }> = {
+  approval: { Icon: CheckSquare, color: '#10B981' },
+  rate:     { Icon: DollarSign,  color: '#F59E0B' },
+  ai:       { Icon: Zap,         color: '#8B5CF6' },
+  load:     { Icon: Truck,       color: '#06B6D4' },
+  email:    { Icon: Mail,        color: '#3B82F6' },
+  driver:   { Icon: MapPin,      color: '#3B82F6' },
+  event:    { Icon: Activity,    color: '#8B5CF6' },
+}
+
+function relTime(iso: string | null): string {
+  if (!iso) return ''
+  const diffMs = Date.now() - new Date(iso).getTime()
+  if (Number.isNaN(diffMs)) return ''
+  const m = Math.floor(diffMs / 60000)
+  if (m < 1) return 'now'
+  if (m < 60) return `${m}m`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h`
+  return `${Math.floor(h / 24)}d`
+}
 
 // ---------- Mini SVG ring for stat pods ----------
 function StatRing({ pct, color, size = 44 }: { pct: number; color: string; size?: number }) {
@@ -204,10 +227,16 @@ export default function DashboardPage() {
   const [drivers,   setDrivers]   = useState<ApiDriver[]>([])
   const [selected,  setSelected]  = useState<MapDriver | null>(null)
   const [driverMap, setDriverMap] = useState<MapDriver[]>([])
+  const [activity,  setActivity]  = useState<ActivityItem[]>([])
 
   useEffect(() => {
-    api.inbox().then(setThreads).catch(() => {})
-    api.approvals().then(setApprovals).catch(() => {})
+    function fetchLive() {
+      api.inbox().then(setThreads).catch(() => {})
+      api.approvals().then(setApprovals).catch(() => {})
+      api.activity(20).then(setActivity).catch(() => {})
+    }
+    fetchLive()
+    const liveInterval = setInterval(fetchLive, 15_000)
 
     function fetchDrivers() {
       api.drivers()
@@ -233,7 +262,7 @@ export default function DashboardPage() {
 
     fetchDrivers()
     const interval = setInterval(fetchDrivers, 15_000)
-    return () => clearInterval(interval)
+    return () => { clearInterval(interval); clearInterval(liveInterval) }
   }, [])
 
   const autoReplied = threads.filter(t => t.status === 'auto_replied').length
@@ -337,6 +366,33 @@ export default function DashboardPage() {
               <span className="text-[10px] text-t-subtle">
                 {Math.round((autoReplied / threads.length) * 100)}% auto-resolved this session
               </span>
+            </div>
+          )}
+        </div>
+
+        {/* Recent Activity — live, from the audit log (parity with mobile Command) */}
+        <div className="p-4 border-b border-border">
+          <h3 className="text-[13px] font-semibold text-t-primary flex items-center gap-2 mb-3">
+            <Activity size={13} className="text-ai" />
+            Recent Activity
+          </h3>
+          {activity.length === 0 ? (
+            <p className="text-[11px] text-t-subtle px-1">No activity yet</p>
+          ) : (
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {activity.map(item => {
+                const v = ACTIVITY_VISUAL[item.kind] ?? ACTIVITY_VISUAL.event
+                return (
+                  <div key={item.id} className="flex items-center gap-2.5">
+                    <v.Icon size={13} className="shrink-0" style={{ color: v.color }} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12px] text-t-primary truncate">{item.label}</p>
+                      {item.detail && <p className="text-[10px] text-t-subtle truncate">{item.detail}</p>}
+                    </div>
+                    <span className="text-[10px] text-t-subtle font-mono shrink-0">{relTime(item.created_at)}</span>
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>
