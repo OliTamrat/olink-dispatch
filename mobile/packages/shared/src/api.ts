@@ -81,13 +81,60 @@ export async function isAuthenticated(): Promise<boolean> {
 
 // ── Operator Endpoints ──────────────────────────────────────────────────────
 
+/** Extracted load fields the LoadAgent parsed from a broker email. */
+export interface ApprovalLoadData {
+  origin_city?: string
+  destination_city?: string
+  pickup_date?: string
+  delivery_date?: string
+  rate_usd?: number
+  rate_per_mile?: number
+  miles?: number
+  commodity?: string
+  trailer_type?: string
+  weight_lbs?: number
+  load_number?: string
+  special_instructions?: string
+}
+
+/** Carrier's historical rates on this lane — the rate-analysis benchmark. */
+export interface ApprovalLaneHistory {
+  load_count: number
+  avg_rate?: number
+  min_rate?: number
+  max_rate?: number
+}
+
+export interface ApprovalContext {
+  intent?: string
+  body_preview?: string
+  load_data?: ApprovalLoadData
+  lane_history?: ApprovalLaneHistory
+  counter_rate?: number
+  available_drivers?: { id: string; name: string; phone: string }[]
+}
+
+/** A pending approval-queue item (GET /operator/approvals). */
+export interface Approval {
+  id: string
+  thread_id?: string
+  broker_email: string | null
+  subject: string | null
+  intent: string | null
+  draft_reply: string | null
+  action_summary: string | null
+  context: ApprovalContext | null
+  status?: string
+  created_at: string | null
+}
+
 export async function getDashboardStats() {
   const { data } = await getClient().get('/operator/dashboard/stats')
   return data
 }
 
 export async function getApprovals() {
-  const { data } = await getClient().get('/operator/approvals')
+  const { data } = await getClient().get<Approval[]>('/operator/approvals')
   return data
 }
 
@@ -110,8 +157,13 @@ export async function editApproval(id: string, editedReply: string, operatorId =
   return data
 }
 
-export async function counterOffer(id: string, rate: number) {
-  const { data } = await getClient().post(`/operator/approvals/${id}/counter`, { counter_rate: rate })
+/** Ask the AI to re-draft as a polite counter-offer at `rate`. Returns the new
+ *  draft — not yet sent; send it via editApproval (which persists what goes out). */
+export async function counterOffer(id: string, rate: number): Promise<{ draft_reply: string; approval_id: string }> {
+  const { data } = await getClient().post<{ draft_reply: string; approval_id: string }>(
+    `/operator/approvals/${id}/counter`,
+    { counter_rate: rate },
+  )
   return data
 }
 

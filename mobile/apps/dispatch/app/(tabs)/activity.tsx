@@ -13,10 +13,10 @@ import * as Haptics from 'expo-haptics'
 import {
   Mail, CheckSquare, Package, Settings, ChevronRight, Bot,
   Check, X, Edit3, Truck, Clock, MapPin, ArrowRight,
-  LogOut, Bell, User, Globe, Send, Sparkles,
+  LogOut, Bell, User, Globe, Send, Sparkles, TrendingDown, TrendingUp, DollarSign, RefreshCw,
 } from 'lucide-react-native'
 import { Card, Badge, CountBadge, StatusPill, Button, SwipeableRow, palette, spacing, typography, radius, light, dark } from '@olink/ui'
-import { api, useAuthStore } from '@olink/shared'
+import { api, useAuthStore, type Approval, type ApprovalLaneHistory } from '@olink/shared'
 
 type Segment = 'inbox' | 'approvals' | 'loads'
 
@@ -28,15 +28,6 @@ interface EmailThread {
   last_message_at: string | null
 }
 
-interface Approval {
-  id: string
-  subject: string | null
-  broker_email: string | null
-  draft_reply: string | null
-  status: string
-  created_at: string | null
-}
-
 interface Load {
   id: string
   load_number: string | null
@@ -44,6 +35,108 @@ interface Load {
   pickup_location: string | null
   delivery_location: string | null
   rate: number | null
+}
+
+function money(n: number) {
+  return `$${Math.round(n).toLocaleString()}`
+}
+
+/** Compact rate verdict: offered vs lane average, with a counter recommendation. */
+function RateVerdict({ offered, lane, colors }: {
+  offered?: number; lane?: ApprovalLaneHistory; colors: typeof light
+}) {
+  const avg = lane?.avg_rate
+  if (!offered && !avg) return null
+
+  if (!avg || !lane || lane.load_count === 0) {
+    return (
+      <View style={{
+        backgroundColor: colors.surface, borderRadius: radius.sm, padding: spacing.md,
+        flexDirection: 'row', alignItems: 'center', gap: 6,
+      }}>
+        <DollarSign size={13} color={colors.textTertiary} />
+        <Text style={{ ...typography.caption1, color: colors.textTertiary, flex: 1 }}>
+          {offered ? `Offered ${money(offered)} · ` : ''}No prior loads on this lane — no benchmark
+        </Text>
+      </View>
+    )
+  }
+
+  const pct = offered ? Math.round(((offered - avg) / avg) * 100) : 0
+  const below = offered ? offered < avg : false
+  const counterRec = below && pct < -10
+  const tone = counterRec ? palette.error : below ? palette.warning : palette.success
+  const Icon = below ? TrendingDown : TrendingUp
+
+  return (
+    <View style={{
+      backgroundColor: colors.surface, borderRadius: radius.sm, padding: spacing.md, gap: 6,
+    }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <Text style={{ ...typography.caption2, color: colors.textTertiary, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' }}>
+          Rate Analysis
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        {offered != null && (
+          <View>
+            <Text style={{ ...typography.caption2, color: colors.textTertiary }}>Offered</Text>
+            <Text style={{ ...typography.headline, color: colors.textPrimary }}>{money(offered)}</Text>
+          </View>
+        )}
+        <View>
+          <Text style={{ ...typography.caption2, color: colors.textTertiary }}>Lane avg ({lane.load_count})</Text>
+          <Text style={{ ...typography.headline, color: colors.textSecondary }}>{money(avg)}</Text>
+        </View>
+        {offered != null && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto' }}>
+            <Icon size={14} color={tone} />
+            <Text style={{ ...typography.subhead, fontWeight: '700', color: tone }}>
+              {pct > 0 ? '+' : ''}{pct}%
+            </Text>
+          </View>
+        )}
+      </View>
+      <Text style={{ ...typography.caption1, color: counterRec ? palette.error : colors.textTertiary }}>
+        {counterRec ? 'Well below lane average — counter recommended' : below ? 'Slightly below lane average' : 'At or above lane average'}
+        {lane.min_rate && lane.max_rate ? ` · range ${money(lane.min_rate)}–${money(lane.max_rate)}` : ''}
+      </Text>
+    </View>
+  )
+}
+
+/** Lane + key load facts in a compact strip. */
+function LoadDetails({ item, colors }: { item: Approval; colors: typeof light }) {
+  const d = item.context?.load_data
+  if (!d) return null
+  const lane = [d.origin_city, d.destination_city].filter(Boolean)
+  const facts = [
+    d.miles ? `${d.miles.toLocaleString()} mi` : null,
+    d.rate_per_mile ? `$${d.rate_per_mile.toFixed(2)}/mi` : null,
+    d.commodity || null,
+    d.trailer_type ? d.trailer_type.replace(/_/g, ' ') : null,
+    d.weight_lbs ? `${d.weight_lbs.toLocaleString()} lbs` : null,
+  ].filter(Boolean) as string[]
+
+  if (lane.length === 0 && facts.length === 0) return null
+
+  return (
+    <View style={{ gap: 4 }}>
+      {lane.length > 0 && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <MapPin size={12} color={palette.brand} />
+          <Text style={{ ...typography.subhead, fontWeight: '600', color: colors.textPrimary }} numberOfLines={1}>
+            {lane[0]}{lane[1] ? ` → ${lane[1]}` : ''}
+          </Text>
+        </View>
+      )}
+      {facts.length > 0 && (
+        <Text style={{ ...typography.caption1, color: colors.textTertiary }} numberOfLines={1}>
+          {facts.join('  ·  ')}
+        </Text>
+      )}
+    </View>
+  )
 }
 
 function ApprovalCard({ item, colors, onApprove, onReject, onEdit }: {
@@ -88,6 +181,16 @@ function ApprovalCard({ item, colors, onApprove, onReject, onEdit }: {
           </View>
           <StatusPill status="pending" />
         </View>
+
+        {/* Load details + rate intelligence (load offers only) */}
+        <LoadDetails item={item} colors={colors} />
+        {item.context?.load_data && (
+          <RateVerdict
+            offered={item.context.load_data.rate_usd}
+            lane={item.context.lane_history}
+            colors={colors}
+          />
+        )}
 
         {/* Draft preview — tap to edit before sending */}
         {item.draft_reply && (
@@ -434,14 +537,37 @@ function EditDraftModal({ item, colors, onClose, onSend }: {
 }) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  const [counterInput, setCounterInput] = useState('')
+  const [countering, setCountering] = useState(false)
 
   // Reload the draft each time a new item is opened.
   useEffect(() => {
     setText(item?.draft_reply || '')
+    setCounterInput(item?.context?.counter_rate ? String(item.context.counter_rate) : '')
     setSending(false)
-  }, [item?.id, item?.draft_reply])
+    setCountering(false)
+  }, [item?.id, item?.draft_reply, item?.context?.counter_rate])
 
   const dirty = !!item && text.trim() !== (item.draft_reply || '').trim()
+  const isLoadOffer = !!item?.context?.load_data
+  const lane = item?.context?.lane_history
+
+  async function generateCounter() {
+    if (!item || countering) return
+    const rate = parseInt(counterInput, 10)
+    if (!rate || rate <= 0) { Alert.alert('Enter a valid rate', 'Counter rate must be a positive number.'); return }
+    setCountering(true)
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+      const { draft_reply } = await api.counterOffer(item.id, rate)
+      setText(draft_reply)  // AI re-drafted at the counter rate — operator can still edit before sending
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    } catch (e: any) {
+      Alert.alert('Could not draft counter', e?.response?.data?.detail || e?.message || 'Please try again.')
+    } finally {
+      setCountering(false)
+    }
+  }
 
   async function send() {
     if (!item || !text.trim() || sending) return
@@ -496,6 +622,63 @@ function EditDraftModal({ item, colors, onClose, onSend }: {
                 AI drafted this. Tweak for lane, market rate, or timing before it sends.
               </Text>
             </View>
+
+            {/* Rate analysis + counter-offer (load offers only) */}
+            {isLoadOffer && item && (
+              <>
+                <RateVerdict
+                  offered={item.context?.load_data?.rate_usd}
+                  lane={lane}
+                  colors={colors}
+                />
+                <View style={{
+                  backgroundColor: colors.surface, borderRadius: radius.md,
+                  padding: spacing.md, gap: spacing.sm,
+                  borderWidth: 0.5, borderColor: colors.border,
+                }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <DollarSign size={13} color={palette.warning} />
+                    <Text style={{ ...typography.caption1, color: colors.textSecondary, fontWeight: '700' }}>
+                      Counter-offer
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <View style={{
+                      flex: 1, flexDirection: 'row', alignItems: 'center',
+                      backgroundColor: colors.bg, borderRadius: radius.sm,
+                      borderWidth: 0.5, borderColor: colors.border, paddingHorizontal: spacing.md,
+                    }}>
+                      <Text style={{ ...typography.body, color: colors.textTertiary }}>$</Text>
+                      <TextInput
+                        value={counterInput}
+                        onChangeText={setCounterInput}
+                        keyboardType="number-pad"
+                        placeholder={lane?.avg_rate ? String(lane.avg_rate) : 'your rate'}
+                        placeholderTextColor={colors.textTertiary}
+                        style={{ flex: 1, paddingVertical: 10, ...typography.body, color: colors.textPrimary }}
+                      />
+                    </View>
+                    <Pressable
+                      onPress={generateCounter}
+                      disabled={countering || !counterInput.trim()}
+                      style={{
+                        flexDirection: 'row', alignItems: 'center', gap: 5,
+                        paddingHorizontal: spacing.md, borderRadius: radius.sm,
+                        backgroundColor: countering || !counterInput.trim() ? colors.border : palette.brand,
+                      }}
+                    >
+                      <RefreshCw size={13} color="#fff" />
+                      <Text style={{ ...typography.subhead, fontWeight: '600', color: '#fff' }}>
+                        {countering ? 'Drafting…' : 'Counter'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                  <Text style={{ ...typography.caption2, color: colors.textTertiary }}>
+                    AI re-drafts a polite counter at your rate. You can still edit before sending.
+                  </Text>
+                </View>
+              </>
+            )}
 
             <TextInput
               value={text}
