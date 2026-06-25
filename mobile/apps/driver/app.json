@@ -11,7 +11,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "us.olinkgo.driver",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Olink Driver shares your location with dispatch while you're on a load."
+        "NSLocationWhenInUseUsageDescription": "Olink Driver shares your location with dispatch while you're on a load.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {

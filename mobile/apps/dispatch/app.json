@@ -15,7 +15,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "us.olinkgo.dispatch"
+      "bundleIdentifier": "us.olinkgo.dispatch",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "us.olinkgo.dispatch",

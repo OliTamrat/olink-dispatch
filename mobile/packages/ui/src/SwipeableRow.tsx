@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   panel: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: ACTION_WIDTH,
     justifyContent: 'center',
   },
