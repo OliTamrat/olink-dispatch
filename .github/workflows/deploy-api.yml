@@ -1,0 +1,80 @@
+name: Deploy API
+
+# Migrates the prod DB, then builds + deploys the FastAPI service to Cloud Run.
+# ORDER MATTERS: migrate first (new code reads new columns), then deploy.
+#
+# Triggers:
+#   - push to main touching api/**  → auto-deploy
+#   - manual (workflow_dispatch)    → deploy any branch on demand
+#
+# Required repo secrets:
+#   GCP_SA_KEY           — JSON key for a DEPLOYER service account with roles:
+#                          run.admin, iam.serviceAccountUser,
+#                          cloudbuild.builds.editor, storage.admin
+#   DATABASE_DIRECT_URL  — Supabase DIRECT (port 5432) URL — DDL needs the
+#                          direct connection, NOT the 6543 pooler.
+on:
+  push:
+    branches: [main]
+    paths: ['api/**']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false   # never cancel an in-flight deploy
+
+env:
+  PROJECT_ID: olink-dispatch
+  REGION: us-east1
+  SERVICE: olink-dispatch-api
+  RUNTIME_SA: olink-dispatch-api@olink-dispatch.iam.gserviceaccount.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # --- 1. Migrate prod DB FIRST (additive columns the new code expects) ---
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+      - name: alembic upgrade head
+        working-directory: api
+        env:
+          DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
+          # placeholder so Settings() imports; migrations use DATABASE_DIRECT_URL
+          DATABASE_URL: ${{ secrets.DATABASE_DIRECT_URL }}
+        run: |
+          if [ -z "$DATABASE_DIRECT_URL" ]; then
+            echo "::error::DATABASE_DIRECT_URL secret is not set — cannot migrate."
+            exit 1
+          fi
+          uv sync --frozen
+          uv run alembic upgrade head
+          uv run alembic current
+
+      # --- 2. Auth to Google Cloud ---
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      # --- 3. Build the image (Dockerfile lives in api/) ---
+      - name: Cloud Build
+        run: |
+          gcloud builds submit api \
+            --tag gcr.io/$PROJECT_ID/$SERVICE:${{ github.sha }} \
+            --project $PROJECT_ID
+
+      # --- 4. Deploy to Cloud Run (port 8000; keep the runtime service account) ---
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy $SERVICE \
+            --image gcr.io/$PROJECT_ID/$SERVICE:${{ github.sha }} \
+            --region $REGION \
+            --port 8000 \
+            --min-instances 1 \
+            --service-account $RUNTIME_SA \
+            --project $PROJECT_ID \
+            --quiet
