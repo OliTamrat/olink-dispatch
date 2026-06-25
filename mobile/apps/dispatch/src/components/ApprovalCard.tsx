@@ -1,0 +1,156 @@
+import React from 'react';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { Check, X, MessageSquare, Clock } from 'lucide-react-native';
+import * as Haptics from 'expo-haptics';
+import type { ApprovalItem } from '../types';
+
+interface ApprovalCardProps {
+  item: ApprovalItem;
+  onApprove: () => void;
+  onReject: () => void;
+  onPress?: () => void;
+}
+
+function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardProps) {
+  const timeAgo = (iso: string) => {
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h`;
+    return `${Math.floor(hrs / 24)}d`;
+  };
+
+  const intentColor: Record<string, string> = {
+    load_offer: '#7c3aed',
+    rate_confirmation: '#10B981',
+    info_request: '#3B82F6',
+    check_call: '#F59E0B',
+    document_request: '#F59E0B',
+  };
+  const color = intentColor[item.intent] || '#7c3aed';
+
+  return (
+    <Pressable
+      style={({ pressed }) => [s.card, pressed && onPress && { opacity: 0.9 }]}
+      onPress={onPress}
+    >
+      {/* Header */}
+      <View style={s.header}>
+        <View style={[s.intentBadge, { backgroundColor: `${color}20` }]}>
+          <View style={[s.intentDot, { backgroundColor: color }]} />
+          <Text style={[s.intentText, { color }]}>
+            {item.intent?.replace(/_/g, ' ') || 'review'}
+          </Text>
+        </View>
+        <View style={s.timeWrap}>
+          <Clock size={10} color="#52525B" />
+          <Text style={s.time}>{timeAgo(item.created_at)}</Text>
+        </View>
+      </View>
+
+      {/* Content */}
+      <Text style={s.subject} numberOfLines={1}>{item.subject}</Text>
+      <Text style={s.broker}>{item.broker_email}</Text>
+
+      {item.action_summary ? (
+        <Text style={s.summary} numberOfLines={2}>{item.action_summary}</Text>
+      ) : null}
+
+      {/* Draft preview */}
+      {item.draft_reply ? (
+        <View style={s.draftWrap}>
+          <MessageSquare size={12} color="#52525B" />
+          <Text style={s.draftText} numberOfLines={2}>{item.draft_reply}</Text>
+        </View>
+      ) : null}
+
+      {/* Actions */}
+      <View style={s.actions}>
+        <Pressable
+          style={({ pressed }) => [s.rejectBtn, pressed && { opacity: 0.7 }]}
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onReject(); }}
+        >
+          <X size={15} color="#EF4444" />
+          <Text style={s.rejectText}>Reject</Text>
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [s.approveBtn, pressed && { opacity: 0.85 }]}
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); onApprove(); }}
+        >
+          <Check size={15} color="#fff" />
+          <Text style={s.approveText}>Approve & Send</Text>
+        </Pressable>
+      </View>
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  card: {
+    backgroundColor: '#1E1E22',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 0.5,
+    borderColor: '#27272A',
+    marginBottom: 12,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  intentBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  intentDot: { width: 6, height: 6, borderRadius: 3 },
+  intentText: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  timeWrap: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  time: { fontSize: 11, color: '#52525B', fontWeight: '600' },
+  subject: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', marginBottom: 2, letterSpacing: -0.2 },
+  broker: { fontSize: 13, color: '#A1A1AA', marginBottom: 8 },
+  summary: { fontSize: 13, color: '#71717A', marginBottom: 8, lineHeight: 18 },
+  draftWrap: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: '#09090B',
+    padding: 10,
+    borderRadius: 10,
+    marginBottom: 12,
+  },
+  draftText: { fontSize: 12, color: '#52525B', flex: 1, lineHeight: 17 },
+  actions: { flexDirection: 'row', gap: 8 },
+  rejectBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 0.5,
+    borderColor: '#27272A',
+    backgroundColor: '#18181B',
+  },
+  rejectText: { fontSize: 14, fontWeight: '700', color: '#EF4444' },
+  approveBtn: {
+    flex: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#7c3aed',
+  },
+  approveText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+});
+
+export default React.memo(ApprovalCardInner);

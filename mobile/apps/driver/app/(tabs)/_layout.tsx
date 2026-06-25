@@ -1,60 +1,33 @@
 import { Tabs } from 'expo-router'
-import { useColorScheme } from 'react-native'
-import { Map, Package, DollarSign, User } from 'lucide-react-native'
-import { light, dark, palette } from '@olink/ui'
+import { useColorScheme } from '@/components/useColorScheme'
+import { MapPin, Package, Fuel, DollarSign, User } from 'lucide-react-native'
 
 export default function TabLayout() {
-  const scheme = useColorScheme()
-  const t = scheme === 'dark' ? dark : light
+  const colorScheme = useColorScheme()
+  const isDark = colorScheme === 'dark'
 
   return (
     <Tabs
       screenOptions={{
+        tabBarActiveTintColor: isDark ? '#a78bfa' : '#7c3aed',
+        tabBarInactiveTintColor: isDark ? '#52525b' : '#9CA3AF',
         headerShown: false,
-        tabBarActiveTintColor: t.tabActive,
-        tabBarInactiveTintColor: t.tabInactive,
         tabBarStyle: {
-          backgroundColor: t.tabBar,
-          borderTopColor: t.tabBarBorder,
+          backgroundColor: isDark ? '#09090B' : '#FFFFFF',
+          borderTopColor: isDark ? '#27272A' : '#E5E7EB',
           borderTopWidth: 0.5,
           height: 85,
           paddingTop: 8,
           paddingBottom: 28,
         },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '500',
-        },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color, size }) => <Map size={size} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="loads"
-        options={{
-          title: 'Loads',
-          tabBarIcon: ({ color, size }) => <Package size={size} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="pay"
-        options={{
-          title: 'Pay',
-          tabBarIcon: ({ color, size }) => <DollarSign size={size} color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="account"
-        options={{
-          title: 'Account',
-          tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
-        }}
-      />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ color }) => <MapPin size={22} color={color} /> }} />
+      <Tabs.Screen name="loads" options={{ title: 'Loads', tabBarIcon: ({ color }) => <Package size={22} color={color} /> }} />
+      <Tabs.Screen name="fuel" options={{ title: 'Fuel', tabBarIcon: ({ color }) => <Fuel size={22} color={color} /> }} />
+      <Tabs.Screen name="pay" options={{ title: 'Pay', tabBarIcon: ({ color }) => <DollarSign size={22} color={color} /> }} />
+      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: ({ color }) => <User size={22} color={color} /> }} />
     </Tabs>
   )
 }

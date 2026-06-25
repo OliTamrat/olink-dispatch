@@ -1,59 +1,36 @@
 /**
- * Load status pipeline — driver-facing.
- *
- * The backend tracks canonical Load.status values. A driver can only advance a
- * load through the stages they physically reach; each tap is sent to
- * POST /driver/load/status as a `driver_status` and mapped server-side:
- *
- *   driver_status  →  canonical Load.status
- *   at_pickup      →  at_pickup
- *   loaded         →  picked_up
- *   at_delivery    →  at_delivery
- *   empty          →  (no-op — operator marks the load delivered)
- *
- * in_transit is reached via GPS/operator, not a driver tap, so it has no
- * button — from picked_up or in_transit the next driver action is at_delivery.
+ * Load status constants — single source of truth.
+ * Maps backend load statuses to UI labels, colors, and driver actions.
  */
 
-/** Canonical active stages, in order — used to render the progress pipeline. */
-export const STATUS_ORDER = [
-  'dispatched',
-  'at_pickup',
-  'picked_up',
-  'in_transit',
-  'at_delivery',
-  'delivered',
-] as const
+export const PIPELINE = ['dispatched', 'at_pickup', 'picked_up', 'in_transit', 'at_delivery', 'delivered'] as const
+export type LoadStatus = typeof PIPELINE[number]
 
-export interface DriverAction {
-  /** Button label shown to the driver. */
-  label: string
-  /** Value posted to /driver/load/status. */
-  driverStatus: 'at_pickup' | 'loaded' | 'at_delivery' | 'empty'
-  /**
-   * Canonical status to optimistically reflect in the UI, or null when the tap
-   * doesn't move Load.status (e.g. "empty" — the operator closes the load).
-   */
-  resultingStatus: string | null
+export const STATUS_META: Record<string, { label: string; color: string; description: string }> = {
+  dispatched:  { label: 'Dispatched',   color: '#7c3aed', description: 'Load assigned — head to pickup' },
+  at_pickup:   { label: 'At Pickup',    color: '#F59E0B', description: 'You are at the pickup location' },
+  picked_up:   { label: 'Picked Up',    color: '#3B82F6', description: 'Cargo loaded — begin delivery' },
+  in_transit:  { label: 'In Transit',   color: '#3B82F6', description: 'Driving to delivery location' },
+  at_delivery: { label: 'At Delivery',  color: '#10B981', description: 'You are at the delivery location' },
+  delivered:   { label: 'Delivered',    color: '#10B981', description: 'Load delivered successfully' },
 }
 
 /**
- * The next action a driver can take given the load's current canonical status,
- * or null when there's nothing for the driver to do (pre-dispatch or terminal).
+ * Maps current load status → button label + driver_status value for the API.
+ * The API expects: "at_pickup" | "loaded" | "at_delivery" | "empty"
  */
-export function nextDriverAction(status: string): DriverAction | null {
-  switch (status) {
-    case 'dispatched':
-    case 'booked':
-      return { label: 'Arrived at Pickup', driverStatus: 'at_pickup', resultingStatus: 'at_pickup' }
-    case 'at_pickup':
-      return { label: 'Picked Up / Loaded', driverStatus: 'loaded', resultingStatus: 'picked_up' }
-    case 'picked_up':
-    case 'in_transit':
-      return { label: 'Arrived at Delivery', driverStatus: 'at_delivery', resultingStatus: 'at_delivery' }
-    case 'at_delivery':
-      return { label: 'Mark Unloaded (Empty)', driverStatus: 'empty', resultingStatus: null }
-    default:
-      return null
-  }
+export const STATUS_ACTION: Record<string, { label: string; driverStatus: string; color: string }> = {
+  dispatched:  { label: 'Arrived at Pickup',   driverStatus: 'at_pickup',    color: '#7c3aed' },
+  at_pickup:   { label: 'Loaded — Start Trip', driverStatus: 'loaded',       color: '#F59E0B' },
+  picked_up:   { label: 'Arrived at Delivery', driverStatus: 'at_delivery',  color: '#3B82F6' },
+  in_transit:  { label: 'Arrived at Delivery', driverStatus: 'at_delivery',  color: '#3B82F6' },
+  at_delivery: { label: 'Complete Delivery',   driverStatus: 'empty',        color: '#10B981' },
+}
+
+export function isActiveStatus(status: string): boolean {
+  return !['delivered', 'cancelled'].includes(status)
+}
+
+export function getPipelineIndex(status: string): number {
+  return PIPELINE.indexOf(status as LoadStatus)
 }

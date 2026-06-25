@@ -1,0 +1,137 @@
+/**
+ * Olink Driver API client — all endpoints verified against driver_api.py.
+ */
+
+import axios, { type AxiosInstance } from 'axios'
+import * as SecureStore from 'expo-secure-store'
+import { Linking, Platform } from 'react-native'
+
+const API_URL = 'https://olink-dispatch-api-77787515848.us-east1.run.app'
+
+let _client: AxiosInstance | null = null
+
+function getClient(): AxiosInstance {
+  if (_client) return _client
+  _client = axios.create({ baseURL: API_URL, timeout: 15000, headers: { 'Content-Type': 'application/json' } })
+  _client.interceptors.request.use(async (config) => {
+    try { const t = await SecureStore.getItemAsync('olink_token'); if (t) config.headers.Authorization = `Bearer ${t}` } catch {}
+    return config
+  })
+  return _client
+}
+
+function normalizePhone(phone: string): string {
+  const d = phone.replace(/\D/g, '')
+  if (d.length === 10) return `+1${d}`
+  if (d.length === 11 && d.startsWith('1')) return `+${d}`
+  return phone.startsWith('+') ? phone : `+${d}`
+}
+
+// ── Auth ──
+
+export const requestOtp = async (phone: string) => (await getClient().post('/driver/auth/send-code', { phone: normalizePhone(phone) })).data
+export const verifyOtp = async (phone: string, code: string) => {
+  const { data } = await getClient().post<{ access_token: string; driver_id: string }>('/driver/auth/verify', { phone: normalizePhone(phone), code })
+  await SecureStore.setItemAsync('olink_token', data.access_token)
+  await SecureStore.setItemAsync('olink_role', 'driver')
+  await SecureStore.setItemAsync('olink_driver_id', data.driver_id)
+  return data
+}
+export const isAuthenticated = async () => { try { return !!(await SecureStore.getItemAsync('olink_token')) } catch { return false } }
+export const logout = async () => {
+  try { await getClient().post('/driver/auth/logout') } catch {}
+  try { await SecureStore.deleteItemAsync('olink_token'); await SecureStore.deleteItemAsync('olink_role'); await SecureStore.deleteItemAsync('olink_driver_id') } catch {}
+  _client = null
+}
+
+// ── Types ──
+
+export interface DriverLoad {
+  id: string; load_number: string | null; status: string
+  pickup_location: string | null; delivery_location: string | null
+  pickup_time: string | null; delivery_time: string | null
+  commodity: string | null; weight_lbs: number | null
+  rate: number | null; miles: number | null
+  driver_instructions: string | null
+  broker_name: string | null; broker_email: string | null; broker_phone: string | null
+}
+
+export interface DriverProfile {
+  id: string; full_name: string; phone: string; email: string | null
+  cdl_number: string | null; cdl_state: string | null; cdl_expiry: string | null
+  status: string; preferred_language: string; truck_unit: string | null
+}
+
+export interface Settlement {
+  id: string; period_start: string; period_end: string
+  gross_pay: number; net_pay: number; status: string
+  loads: any[]; deductions: any[]
+}
+
+export interface FuelEntry {
+  id: number; date: string | null; gallons: number; amount: number
+  price_per_gallon: number; odometer_miles: number | null
+  station: string | null; fleet_card: boolean
+}
+
+// ── Driver Load ──
+
+/** GET /driver/load */
+export const getCurrentLoad = async (): Promise<DriverLoad | null> => { try { return (await getClient().get('/driver/load')).data?.load || null } catch { return null } }
+
+/** POST /driver/load/status */
+export const updateLoadStatus = async (driverStatus: string) => (await getClient().post('/driver/load/status', { driver_status: driverStatus })).data
+
+/** GET /driver/loads/history — completed/delivered loads */
+export const getLoadHistory = async (): Promise<DriverLoad[]> => { try { const d = (await getClient().get('/driver/loads/history')).data; return Array.isArray(d) ? d : [] } catch { return [] } }
+
+/** GET /driver/loads/:id — specific load by ID (active or delivered) */
+export const getLoadById = async (id: string): Promise<DriverLoad | null> => { try { return (await getClient().get(`/driver/loads/${id}`)).data?.load || null } catch { return null } }
+
+// ── Push Token ──
+
+/** POST /driver/push-token — register Expo push notification token */
+export const registerPushToken = async (token: string) => { try { await getClient().post('/driver/push-token', { token }) } catch {} }
+
+// ── Location ──
+
+/** POST /driver/location — API expects { lat, lng, heading, speed_mph, load_status } */
+export const reportLocation = async (lat: number, lng: number, heading?: number, speedMph?: number, loadStatus?: string) =>
+  (await getClient().post('/driver/location', { lat, lng, heading: heading ?? null, speed_mph: speedMph ?? null, load_status: loadStatus ?? null })).data
+
+// ── Profile ──
+
+/** GET /driver/me */
+export const getDriverProfile = async (): Promise<DriverProfile | null> => { try { return (await getClient().get('/driver/me')).data } catch { return null } }
+
+// ── Settlements ──
+
+/** GET /driver/settlements */
+export const getSettlements = async (): Promise<Settlement[]> => { try { return (await getClient().get('/driver/settlements')).data || [] } catch { return [] } }
+
+// ── Fuel Entries ──
+
+/** GET /driver/fuel-entries — returns plain array */
+export const getFuelEntries = async (): Promise<FuelEntry[]> => { try { const d = (await getClient().get('/driver/fuel-entries')).data; return Array.isArray(d) ? d : [] } catch { return [] } }
+
+/** POST /driver/fuel-entries */
+export const createFuelEntry = async (entry: { date: string; gallons: number; price_per_gallon: number; odometer_miles?: number; station?: string; fleet_card?: boolean }) =>
+  (await getClient().post('/driver/fuel-entries', entry)).data
+
+// ── Navigation helpers ──
+
+export function navigateTo(address: string) {
+  const encoded = encodeURIComponent(address)
+  const url = Platform.select({
+    ios: `maps://app?daddr=${encoded}&dirflg=d`,
+    android: `google.navigation:q=${encoded}&mode=d`,
+    default: `https://www.google.com/maps/dir/?api=1&destination=${encoded}&travelmode=driving`,
+  })
+  Linking.openURL(url!)
+}
+
+export function callNumber(phone: string) { Linking.openURL(`tel:${phone.replace(/\s/g, '')}`) }
+export function sendEmail(email: string, subject?: string) {
+  const url = subject ? `mailto:${email}?subject=${encodeURIComponent(subject)}` : `mailto:${email}`
+  Linking.openURL(url)
+}

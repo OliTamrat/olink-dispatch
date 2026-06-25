@@ -1,73 +1,75 @@
-import { useEffect, useState } from 'react'
-import { useColorScheme } from 'react-native'
-import { Stack, useRouter, useSegments } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import * as Notifications from 'expo-notifications'
-import { api, registerForPush, useAuthStore, useUIStore } from '@olink/shared'
+import React, { useEffect } from 'react';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useFonts, Inter_400Regular, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { AuthProvider, useAuth } from '../src/services/AuthContext';
+import { colors } from '../src/constants/theme';
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 2, staleTime: 30_000 } },
-})
+function RootNavigator() {
+  const { isReady, isLoggedIn } = useAuth();
+  const router = useRouter();
+  const segments = useSegments();
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme()
-  const setDark = useUIStore((s) => s.setDark)
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const setAuth = useAuthStore((s) => s.setAuth)
-  const [ready, setReady] = useState(false)
-  const router = useRouter()
-  const segments = useSegments()
-
-  useEffect(() => { setDark(colorScheme === 'dark') }, [colorScheme, setDark])
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
 
   useEffect(() => {
-    async function checkAuth() {
-      const authenticated = await api.isAuthenticated()
-      if (authenticated) {
-        const role = await api.getStoredRole()
-        if (role && role !== 'driver') {
-          setAuth({ role })
-        }
-      }
-      setReady(true)
+    if (!isReady || !fontsLoaded) return;
+
+    const inAuth = segments[0] === '(auth)';
+
+    if (!isLoggedIn && !inAuth) {
+      router.replace('/(auth)');
+    } else if (isLoggedIn && inAuth) {
+      router.replace('/(tabs)/command');
     }
-    checkAuth()
-  }, [setAuth])
+  }, [isReady, isLoggedIn, fontsLoaded, segments]);
 
-  useEffect(() => {
-    if (!ready) return
-    const inAuth = segments[0] === '(auth)'
-    if (!isAuthenticated && !inAuth) {
-      router.replace('/(auth)/login')
-    } else if (isAuthenticated && inAuth) {
-      router.replace('/(tabs)')
-    }
-  }, [isAuthenticated, segments, ready, router])
-
-  // Register for push once authenticated (fresh login or persisted session).
-  useEffect(() => {
-    if (isAuthenticated) registerForPush('operator').catch(() => {})
-  }, [isAuthenticated])
-
-  // Tap a notification → jump to the relevant screen.
-  useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as { type?: string }
-      if (data?.type === 'approval') router.push('/(tabs)/activity')
-    })
-    return () => sub.remove()
-  }, [router])
-
-  if (!ready) return null
+  if (!isReady || !fontsLoaded) {
+    return (
+      <View style={styles.loader}>
+        <ActivityIndicator size="large" color={colors.brand} />
+      </View>
+    );
+  }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
-        <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
-      </QueryClientProvider>
-    </GestureHandlerRootView>
-  )
+    <>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+          animation: 'fade',
+        }}
+      >
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="load/[id]" options={{ presentation: 'card', animation: 'slide_from_right' }} />
+        <Stack.Screen name="driver/[id]" options={{ presentation: 'card', animation: 'slide_from_right' }} />
+        <Stack.Screen name="thread/[id]" options={{ presentation: 'card', animation: 'slide_from_right' }} />
+      </Stack>
+    </>
+  );
 }
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <RootNavigator />
+    </AuthProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  loader: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.bg,
+  },
+});

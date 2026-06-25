@@ -1,0 +1,136 @@
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  carrier_id: string;
+  user_id: string;
+  role: string;
+}
+
+export interface UserProfile {
+  user_id: string;
+  email: string;
+  full_name: string;
+  carrier_id: string;
+  carrier_name: string | null;
+  last_login_at: string | null;
+}
+
+export interface CarrierProfile {
+  id: string;
+  name: string;
+  mc_number: string | null;
+  dot_number: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  email_address: string | null;
+  address: string | null;
+  email_provider: string | null;
+  gmail_connected: boolean;
+  subscription_tier: string | null;
+}
+
+export interface Stats {
+  threads: { total: number; auto_replied: number; pending: number };
+  approvals: { pending: number };
+  drivers: { total: number; available: number; on_load: number; with_gps: number };
+  trucks: { total: number };
+  loads: { active: number; delivered: number; revenue: number };
+}
+
+export interface Load {
+  id: string;
+  load_number: string | null;
+  status: string;
+  broker_name: string | null;
+  broker_email: string | null;
+  pickup_location: string;
+  pickup_time: string | null;
+  delivery_location: string;
+  delivery_time: string | null;
+  rate: number | null;
+  commodity: string | null;
+  weight_lbs: number | null;
+  driver_name: string | null;
+  driver_id: string | null;
+  driver_instructions: string | null;
+  special_requirements: string | null;
+  created_at: string;
+}
+
+export interface Driver {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  email: string | null;
+  status: string | null;
+  eld_provider: string | null;
+  eld_driver_id: string | null;
+  preferred_language: string | null;
+  cdl_number: string | null;
+  cdl_state: string | null;
+  cdl_expiry: string | null;
+  lat: number | null;
+  lng: number | null;
+  load_status: string | null;
+  last_ping: string | null;
+}
+
+export interface Truck {
+  id: string;
+  unit_number: string | null;
+  year: number | null;
+  make: string | null;
+  model: string | null;
+  vin: string | null;
+  plate: string | null;
+  plate_state: string | null;
+  trailer_tag: string | null;
+  trailer_type: string | null;
+  gross_weight_lbs: number | null;
+  eld_provider: string | null;
+  current_driver_name: string | null;
+  current_driver_id: string | null;
+}
+
+export interface ApprovalItem {
+  id: string;
+  thread_id: string;
+  broker_email: string;
+  subject: string;
+  intent: string;
+  draft_reply: string;
+  action_summary: string | null;
+  context: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface InboxThread {
+  id: string;
+  broker_email: string;
+  subject: string;
+  status: string;
+  intent: string;
+  confidence: number | null;
+  created_at: string | null;
+}
+
+export interface Settlement {
+  id: string;
+  carrier_id: string;
+  driver_id: string | null;
+  driver_name: string;
+  driver_phone: string | null;
+  truck_unit: string | null;
+  carrier_name: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  loads: unknown[];
+  deductions: unknown[];
+  gross_pay: number;
+  net_pay: number;
+  status: string;
+  notes: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}

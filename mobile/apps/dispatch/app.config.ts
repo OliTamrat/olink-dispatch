@@ -1,0 +1,59 @@
+import { ExpoConfig, ConfigContext } from 'expo/config';
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: 'Olink Dispatch',
+  slug: 'olink-dispatch',
+  version: '1.0.0',
+  orientation: 'portrait',
+  icon: './assets/icon.png',
+  userInterfaceStyle: 'dark',
+  scheme: 'olink-dispatch',
+  ios: {
+    supportsTablet: true,
+    bundleIdentifier: 'us.olinkgo.dispatch',
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+    },
+    entitlements: {
+      'aps-environment': 'production',
+    },
+  },
+  android: {
+    adaptiveIcon: {
+      backgroundColor: '#09090B',
+      foregroundImage: './assets/android-icon-foreground.png',
+      backgroundImage: './assets/android-icon-background.png',
+      monochromeImage: './assets/android-icon-monochrome.png',
+    },
+    package: 'us.olinkgo.dispatch',
+  },
+  web: {
+    favicon: './assets/favicon.png',
+    bundler: 'metro',
+  },
+  plugins: [
+    'expo-router',
+    'expo-status-bar',
+    'expo-secure-store',
+    'expo-font',
+    'expo-sharing',
+    [
+      'expo-notifications',
+      {
+        icon: './assets/icon.png',
+        color: '#7c3aed',
+      },
+    ],
+  ],
+  extra: {
+    router: {},
+    eas: {
+      projectId: 'db36fddc-fae1-4833-bedc-3352abab768c',
+    },
+    // Runtime config — read via Constants.expoConfig.extra
+    API_BASE_URL: process.env.API_BASE_URL || 'https://olink-dispatch-api-77787515848.us-east1.run.app',
+    TRIMBLE_API_KEY: process.env.TRIMBLE_API_KEY || '',
+  },
+  owner: 'olink',
+});

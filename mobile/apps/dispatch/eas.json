@@ -15,11 +15,5 @@
       "ios": { "autoIncrement": true },
       "android": { "autoIncrement": true, "buildType": "app-bundle" }
     }
-  },
-  "submit": {
-    "production": {
-      "ios": { "appleId": "olitamrat@gmail.com" },
-      "android": { "serviceAccountKeyPath": "./google-play-key.json" }
-    }
   }
 }

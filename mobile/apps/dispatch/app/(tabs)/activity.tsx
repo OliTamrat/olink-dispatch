@@ -1,781 +1,805 @@
-/**
- * Activity Tab — Inbox / Approvals / Loads via segment control + Settings.
- */
+import React, { useEffect, useState, useCallback } from 'react';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Alert, TextInput, Modal, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import { Mail, CheckCircle, DollarSign, Settings, LogOut, ChevronRight, Clock, Edit3, Send, X, Plus, User, Calendar, FileText, TruckIcon, Printer, Share2, Download, Pencil } from 'lucide-react-native';
+import ApprovalCard from '../../src/components/ApprovalCard';
+import StatusBadge from '../../src/components/StatusBadge';
+import { ListSkeleton } from '../../src/components/LoadingSkeleton';
+import ErrorRetry from '../../src/components/ErrorRetry';
+import { getInbox, getApprovals, getSettlements, getCarrier, getDrivers, approveItem, rejectItem, counterOffer, suggestSettlement, createSettlement, updateCarrier } from '../../src/services/operator';
+import { getMe } from '../../src/services/auth';
+import { useAuth } from '../../src/services/AuthContext';
+import type { InboxThread, ApprovalItem, Settlement, CarrierProfile, UserProfile, Driver } from '../../src/types';
 
-import { useEffect, useState, useCallback } from 'react'
-import {
-  View, Text, ScrollView, Pressable, RefreshControl, useColorScheme, Alert,
-  TextInput, Modal, KeyboardAvoidingView, Platform, Linking,
-} from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useRouter } from 'expo-router'
-import * as Haptics from 'expo-haptics'
-import {
-  Mail, CheckSquare, Package, Settings, ChevronRight, Bot,
-  Check, X, Edit3, Truck, Clock, MapPin, ArrowRight,
-  LogOut, Bell, User, Globe, Send, Sparkles, TrendingDown, TrendingUp, DollarSign, RefreshCw,
-  Phone, Users, AlertTriangle,
-} from 'lucide-react-native'
-import { Card, Badge, CountBadge, StatusPill, Button, SwipeableRow, palette, spacing, typography, radius, light, dark } from '@olink/ui'
-import { api, useAuthStore, useLivePoll, type Approval, type ApprovalLaneHistory } from '@olink/shared'
+type Section = 'inbox' | 'approvals' | 'settlements' | 'settings';
 
-type Segment = 'inbox' | 'approvals' | 'loads'
-
-interface EmailThread {
-  id: string
-  subject: string | null
-  broker_email: string | null
-  status: string
-  last_message_at: string | null
-}
-
-interface Load {
-  id: string
-  load_number: string | null
-  status: string
-  pickup_location: string | null
-  delivery_location: string | null
-  rate: number | null
-}
-
-function money(n: number) {
-  return `$${Math.round(n).toLocaleString()}`
-}
-
-/** Compact rate verdict: offered vs lane average, with a counter recommendation. */
-function RateVerdict({ offered, lane, colors }: {
-  offered?: number; lane?: ApprovalLaneHistory; colors: typeof light
-}) {
-  const avg = lane?.avg_rate
-  if (!offered && !avg) return null
-
-  if (!avg || !lane || lane.load_count === 0) {
-    return (
-      <View style={{
-        backgroundColor: colors.surface, borderRadius: radius.sm, padding: spacing.md,
-        flexDirection: 'row', alignItems: 'center', gap: 6,
-      }}>
-        <DollarSign size={13} color={colors.textTertiary} />
-        <Text style={{ ...typography.caption1, color: colors.textTertiary, flex: 1 }}>
-          {offered ? `Offered ${money(offered)} · ` : ''}No prior loads on this lane — no benchmark
-        </Text>
-      </View>
-    )
-  }
-
-  const pct = offered ? Math.round(((offered - avg) / avg) * 100) : 0
-  const below = offered ? offered < avg : false
-  const counterRec = below && pct < -10
-  const tone = counterRec ? palette.error : below ? palette.warning : palette.success
-  const Icon = below ? TrendingDown : TrendingUp
-
-  return (
-    <View style={{
-      backgroundColor: colors.surface, borderRadius: radius.sm, padding: spacing.md, gap: 6,
-    }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Text style={{ ...typography.caption2, color: colors.textTertiary, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' }}>
-          Rate Analysis
-        </Text>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        {offered != null && (
-          <View>
-            <Text style={{ ...typography.caption2, color: colors.textTertiary }}>Offered</Text>
-            <Text style={{ ...typography.headline, color: colors.textPrimary }}>{money(offered)}</Text>
-          </View>
-        )}
-        <View>
-          <Text style={{ ...typography.caption2, color: colors.textTertiary }}>Lane avg ({lane.load_count})</Text>
-          <Text style={{ ...typography.headline, color: colors.textSecondary }}>{money(avg)}</Text>
-        </View>
-        {offered != null && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto' }}>
-            <Icon size={14} color={tone} />
-            <Text style={{ ...typography.subhead, fontWeight: '700', color: tone }}>
-              {pct > 0 ? '+' : ''}{pct}%
-            </Text>
-          </View>
-        )}
-      </View>
-      <Text style={{ ...typography.caption1, color: counterRec ? palette.error : colors.textTertiary }}>
-        {counterRec ? 'Well below lane average — counter recommended' : below ? 'Slightly below lane average' : 'At or above lane average'}
-        {lane.min_rate && lane.max_rate ? ` · range ${money(lane.min_rate)}–${money(lane.max_rate)}` : ''}
-      </Text>
-    </View>
-  )
-}
-
-/** Driver coverage for this load — drivers free of scheduling conflicts in the
- *  pickup/delivery window. Turns "is the rate good?" into "...and can I cover it?" */
-function Coverage({ item, colors }: { item: Approval; colors: typeof light }) {
-  const drivers = item.context?.available_drivers
-  if (!drivers) return null  // not a load offer / availability not computed
-
-  if (drivers.length === 0) {
-    return (
-      <View style={{
-        flexDirection: 'row', alignItems: 'center', gap: 6,
-        backgroundColor: `${palette.warning}12`, borderRadius: radius.sm, padding: spacing.md,
-      }}>
-        <AlertTriangle size={13} color={palette.warning} />
-        <Text style={{ ...typography.caption1, color: palette.warning, flex: 1 }}>
-          No drivers free for this window — coverage risk before you commit
-        </Text>
-      </View>
-    )
-  }
-
-  return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: radius.sm, padding: spacing.md, gap: spacing.sm }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-        <Users size={12} color={palette.success} />
-        <Text style={{ ...typography.caption2, color: colors.textTertiary, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' }}>
-          Coverage · {drivers.length} free for this window
-        </Text>
-      </View>
-      {drivers.slice(0, 4).map((d) => {
-        const initials = d.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-        return (
-          <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <View style={{
-              width: 28, height: 28, borderRadius: 14,
-              backgroundColor: `${palette.success}15`,
-              alignItems: 'center', justifyContent: 'center',
-            }}>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: palette.success }}>{initials}</Text>
-            </View>
-            <Text style={{ ...typography.subhead, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>{d.name}</Text>
-            {!!d.phone && (
-              <Pressable
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL(`tel:${d.phone}`) }}
-                hitSlop={8}
-                style={{
-                  width: 30, height: 30, borderRadius: 15,
-                  backgroundColor: `${palette.success}12`,
-                  alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                <Phone size={13} color={palette.success} />
-              </Pressable>
-            )}
-          </View>
-        )
-      })}
-    </View>
-  )
-}
-
-/** Lane + key load facts in a compact strip. */
-function LoadDetails({ item, colors }: { item: Approval; colors: typeof light }) {
-  const d = item.context?.load_data
-  if (!d) return null
-  const lane = [d.origin_city, d.destination_city].filter(Boolean)
-  const facts = [
-    d.miles ? `${d.miles.toLocaleString()} mi` : null,
-    d.rate_per_mile ? `$${d.rate_per_mile.toFixed(2)}/mi` : null,
-    d.commodity || null,
-    d.trailer_type ? d.trailer_type.replace(/_/g, ' ') : null,
-    d.weight_lbs ? `${d.weight_lbs.toLocaleString()} lbs` : null,
-  ].filter(Boolean) as string[]
-
-  if (lane.length === 0 && facts.length === 0) return null
-
-  return (
-    <View style={{ gap: 4 }}>
-      {lane.length > 0 && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <MapPin size={12} color={palette.brand} />
-          <Text style={{ ...typography.subhead, fontWeight: '600', color: colors.textPrimary }} numberOfLines={1}>
-            {lane[0]}{lane[1] ? ` → ${lane[1]}` : ''}
-          </Text>
-        </View>
-      )}
-      {facts.length > 0 && (
-        <Text style={{ ...typography.caption1, color: colors.textTertiary }} numberOfLines={1}>
-          {facts.join('  ·  ')}
-        </Text>
-      )}
-    </View>
-  )
-}
-
-function ApprovalCard({ item, colors, onApprove, onReject, onEdit }: {
-  item: Approval; colors: typeof light
-  onApprove: () => void; onReject: () => void; onEdit: () => void
-}) {
-  return (
-    <SwipeableRow
-      borderRadius={radius.lg}
-      backgroundColor={colors.bg}
-      left={{
-        icon: <Check size={20} color="#fff" />,
-        label: 'Approve',
-        color: palette.success,
-        onTrigger: onApprove,
-      }}
-      right={{
-        icon: <X size={20} color="#fff" />,
-        label: 'Reject',
-        color: palette.error,
-        onTrigger: onReject,
-      }}
-    >
-    <Card bg={colors.card} variant="outlined" borderColor={colors.border} padding={16}>
-      <View style={{ gap: spacing.sm }}>
-        {/* Header */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <View style={{
-            width: 32, height: 32, borderRadius: radius.sm,
-            backgroundColor: `${palette.brand}15`,
-            alignItems: 'center', justifyContent: 'center',
-          }}>
-            <Bot size={14} color={palette.brand} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ ...typography.subhead, fontWeight: '600', color: colors.textPrimary }} numberOfLines={1}>
-              {item.subject || 'AI Draft Ready'}
-            </Text>
-            <Text style={{ ...typography.caption1, color: colors.textTertiary }} numberOfLines={1}>
-              {item.broker_email || 'Unknown broker'}
-            </Text>
-          </View>
-          <StatusPill status="pending" />
-        </View>
-
-        {/* Load details + rate intelligence + coverage (load offers only) */}
-        <LoadDetails item={item} colors={colors} />
-        {item.context?.load_data && (
-          <RateVerdict
-            offered={item.context.load_data.rate_usd}
-            lane={item.context.lane_history}
-            colors={colors}
-          />
-        )}
-        <Coverage item={item} colors={colors} />
-
-        {/* Draft preview — tap to edit before sending */}
-        {item.draft_reply && (
-          <Pressable
-            onPress={() => { Haptics.selectionAsync(); onEdit() }}
-            style={{
-              backgroundColor: colors.surface, borderRadius: radius.sm,
-              padding: spacing.md, gap: 6,
-            }}
-          >
-            <Text style={{ ...typography.caption1, color: colors.textSecondary, lineHeight: 18 }} numberOfLines={4}>
-              {item.draft_reply}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Edit3 size={11} color={palette.brand} />
-              <Text style={{ ...typography.caption2, color: palette.brand, fontWeight: '600' }}>Tap to edit before sending</Text>
-            </View>
-          </Pressable>
-        )}
-
-        {/* Actions */}
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <Pressable
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onReject() }}
-            style={{
-              flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-              gap: 4, paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.sm,
-              borderWidth: 1, borderColor: colors.border,
-            }}
-          >
-            <X size={14} color={palette.error} />
-            <Text style={{ ...typography.subhead, fontWeight: '600', color: palette.error }}>Reject</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => { Haptics.selectionAsync(); onEdit() }}
-            style={{
-              flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-              gap: 4, paddingVertical: 10, paddingHorizontal: spacing.md, borderRadius: radius.sm,
-              borderWidth: 1, borderColor: palette.brand,
-            }}
-          >
-            <Edit3 size={14} color={palette.brand} />
-            <Text style={{ ...typography.subhead, fontWeight: '600', color: palette.brand }}>Edit</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); onApprove() }}
-            style={{
-              flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-              gap: 4, paddingVertical: 10, borderRadius: radius.sm,
-              backgroundColor: palette.success,
-            }}
-          >
-            <Check size={14} color="#fff" />
-            <Text style={{ ...typography.subhead, fontWeight: '600', color: '#fff' }}>Approve</Text>
-          </Pressable>
-        </View>
-
-        {/* Gesture hint */}
-        <Text style={{ ...typography.caption2, color: colors.textTertiary, textAlign: 'center' }}>
-          Swipe right to approve · left to reject
-        </Text>
-      </View>
-    </Card>
-    </SwipeableRow>
-  )
+function generatePaystubHTML(st: Settlement, carrierName?: string): string {
+  const loads = (st.loads || []) as { route?: string; pickDate?: string; amount?: number }[];
+  const deductions = (st.deductions || []) as { label?: string; amount?: number }[];
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,sans-serif;padding:24px;color:#111}
+.header{border-bottom:3px solid #7c3aed;padding-bottom:16px;margin-bottom:20px}
+.title{font-size:22px;font-weight:800;color:#7c3aed}.company{font-size:14px;color:#666;margin-top:4px}
+.driver{font-size:18px;font-weight:700;margin-top:12px}.period{font-size:13px;color:#888;margin-top:4px}
+.section{font-size:13px;font-weight:700;color:#888;margin:20px 0 8px;text-transform:uppercase;letter-spacing:1px}
+table{width:100%;border-collapse:collapse}td{padding:8px 0;border-bottom:1px solid #eee;font-size:14px}
+.right{text-align:right;font-weight:600}.total-row{border-top:2px solid #333}
+.total-row td{padding:12px 0;font-size:18px;font-weight:800}.net-row{border-top:3px solid #10B981}
+.net-row td{color:#10B981;font-size:22px;font-weight:800;padding:14px 0}
+.footer{margin-top:40px;padding-top:16px;border-top:1px solid #ddd;font-size:11px;color:#aaa;text-align:center}
+.deduct{color:#EF4444}</style></head><body>
+<div class="header"><div class="title">Settlement Statement</div>
+<div class="company">${carrierName || 'Olink Dispatch'}</div>
+<div class="driver">${st.driver_name}</div>
+${st.driver_phone ? `<div class="period">${st.driver_phone}</div>` : ''}
+<div class="period">Period: ${st.period_start || '—'} → ${st.period_end || '—'}</div>
+${st.truck_unit ? `<div class="period">Unit: ${st.truck_unit}</div>` : ''}</div>
+<div class="section">Loads (${loads.length})</div><table>
+${loads.map(l => `<tr><td>${l.route || 'Load'}<br><span style="color:#888;font-size:11px">${l.pickDate || ''}</span></td><td class="right">$${(l.amount || 0).toLocaleString()}</td></tr>`).join('')}
+<tr class="total-row"><td>Gross Pay</td><td class="right">$${st.gross_pay.toLocaleString()}</td></tr></table>
+${deductions.length > 0 ? `<div class="section">Deductions</div><table>
+${deductions.map(d => `<tr><td>${d.label || 'Deduction'}</td><td class="right deduct">-$${(d.amount || 0).toLocaleString()}</td></tr>`).join('')}</table>` : ''}
+<table><tr class="net-row"><td>Net Pay</td><td class="right">$${st.net_pay.toLocaleString()}</td></tr></table>
+${st.notes ? `<div class="section">Notes</div><p style="font-size:13px;color:#666">${st.notes}</p>` : ''}
+<div class="footer">Generated by Olink Dispatch · ${new Date().toLocaleDateString()}</div></body></html>`;
 }
 
 export default function ActivityScreen() {
-  const insets = useSafeAreaInsets()
-  const scheme = useColorScheme()
-  const t = scheme === 'dark' ? dark : light
-  const router = useRouter()
-  const clearAuth = useAuthStore((s) => s.clearAuth)
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const { logout } = useAuth();
+  const [section, setSection] = useState<Section>((params.tab as Section) || 'inbox');
+  const [inbox, setInbox] = useState<InboxThread[]>([]);
+  const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
+  const [settlements, setSettlements] = useState<Settlement[]>([]);
+  const [carrier, setCarrier] = useState<CarrierProfile | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [counterId, setCounterId] = useState<string | null>(null);
+  const [counterRate, setCounterRate] = useState('');
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
 
-  const [segment, setSegment] = useState<Segment>('approvals')
-  const [inbox, setInbox] = useState<EmailThread[]>([])
-  const [approvals, setApprovals] = useState<Approval[]>([])
-  const [loads, setLoads] = useState<Load[]>([])
-  const [refreshing, setRefreshing] = useState(false)
-  const [showSettings, setShowSettings] = useState(false)
-  const [editing, setEditing] = useState<Approval | null>(null)
+  // Payroll create state
+  const [showPayroll, setShowPayroll] = useState(false);
+  const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
+  const [showDriverPicker, setShowDriverPicker] = useState(false);
+  const [periodStart, setPeriodStart] = useState('');
+  const [periodEnd, setPeriodEnd] = useState('');
+  const [suggestion, setSuggestion] = useState<{
+    driver_name: string; loads: { id: string; route: string; pickDate: string; delDate: string; amount: number }[];
+    deductions: { id: string; label: string; amount: number }[]; gross_pay: number; net_pay: number; load_count: number;
+  } | null>(null);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  // Settlement detail
+  const [detailSettlement, setDetailSettlement] = useState<Settlement | null>(null);
+
+  // Carrier edit
+  const [showEditCarrier, setShowEditCarrier] = useState(false);
+  const [editFields, setEditFields] = useState({ name: '', mc_number: '', dot_number: '', contact_email: '', contact_phone: '', email_address: '', address: '' });
+  const [saving, setSaving] = useState(false);
 
   const fetchData = useCallback(async () => {
-    const [inb, app, ld] = await Promise.all([
-      api.getInbox().catch(() => []),
-      api.getApprovals().catch(() => []),
-      api.getLoads().catch(() => []),
-    ])
-    setInbox(Array.isArray(inb) ? inb : [])
-    setApprovals(Array.isArray(app) ? app : [])
-    setLoads(Array.isArray(ld) ? ld : [])
-  }, [])
-
-  // Live approval queue — reflects actions taken on web/other devices.
-  useLivePoll(fetchData, 8000)
-
-  async function onRefresh() {
-    setRefreshing(true)
-    await fetchData()
-    setRefreshing(false)
-  }
-
-  async function handleApprove(id: string) {
     try {
-      await api.approveItem(id)
-      setApprovals(prev => prev.filter(a => a.id !== id))
-    } catch (e: any) {
-      Alert.alert('Error', e?.message || 'Failed to approve')
-    }
-  }
+      const [i, a, s, c, u, d] = await Promise.all([getInbox(), getApprovals(), getSettlements(), getCarrier(), getMe(), getDrivers()]);
+      setInbox(i); setApprovals(a); setSettlements(s); setCarrier(c); setUser(u); setDrivers(d);
+      setFetchError(false);
+    } catch {
+      if (initialLoading) setFetchError(true);
+    } finally { setInitialLoading(false); }
+  }, []);
 
-  async function handleReject(id: string) {
+  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => { if (params.tab && ['inbox', 'approvals', 'settlements', 'settings'].includes(params.tab)) setSection(params.tab as Section); }, [params.tab]);
+  const onRefresh = async () => { setRefreshing(true); await fetchData(); setRefreshing(false); };
+
+  const handleApprove = async (id: string) => {
     try {
-      await api.rejectItem(id)
-      setApprovals(prev => prev.filter(a => a.id !== id))
-    } catch (e: any) {
-      Alert.alert('Error', e?.message || 'Failed to reject')
+      await approveItem(id);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setApprovals((p) => p.filter((a) => a.id !== id));
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to approve. Please try again.';
+      Alert.alert('Approve Failed', msg);
     }
-  }
+  };
+  const handleReject = async (id: string) => {
+    try {
+      await rejectItem(id);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setApprovals((p) => p.filter((a) => a.id !== id));
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to reject. Please try again.';
+      Alert.alert('Reject Failed', msg);
+    }
+  };
+  const handleCounter = async () => {
+    if (!counterId || !counterRate) return;
+    const rate = parseInt(counterRate, 10);
+    if (isNaN(rate) || rate <= 0) { Alert.alert('Invalid Rate', 'Please enter a valid rate amount greater than 0.'); return; }
+    if (rate > 50000) { Alert.alert('Invalid Rate', 'Rate seems too high. Please check the amount.'); return; }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    try { await counterOffer(counterId, rate); Alert.alert('Counter Drafted', `New draft at $${rate.toLocaleString()}`); setCounterId(null); setCounterRate(''); fetchData(); }
+    catch (err: unknown) {
+      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to submit counter offer.';
+      Alert.alert('Error', msg);
+    }
+  };
+  const handleLogout = () => {
+    Alert.alert('Sign Out', 'Are you sure?', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign Out', style: 'destructive', onPress: () => logout() }]);
+  };
 
-  async function handleEditSend(id: string, editedReply: string) {
-    await api.editApproval(id, editedReply)
-    setApprovals(prev => prev.filter(a => a.id !== id))
-    setEditing(null)
-  }
+  // Payroll suggest
+  const handleSuggest = async () => {
+    if (!selectedDriver) { Alert.alert('Error', 'Please select a driver.'); return; }
+    if (!periodStart || !periodEnd) { Alert.alert('Error', 'Please set the pay period dates.'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(periodEnd)) {
+      Alert.alert('Invalid Date', 'Dates must be in YYYY-MM-DD format.'); return;
+    }
+    if (periodStart > periodEnd) { Alert.alert('Invalid Period', 'Start date must be before end date.'); return; }
+    setSuggestLoading(true);
+    try {
+      const data = await suggestSettlement(selectedDriver.id, periodStart, periodEnd);
+      setSuggestion(data);
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to generate settlement. Check the dates and try again.';
+      Alert.alert('Error', msg);
+    }
+    finally { setSuggestLoading(false); }
+  };
 
-  async function handleLogout() {
-    Alert.alert('Sign Out', 'Are you sure?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out', style: 'destructive',
-        onPress: async () => { await api.logout(); clearAuth(); router.replace('/(auth)/login') },
-      },
-    ])
-  }
+  const handleCreateSettlement = async () => {
+    if (!suggestion || !selectedDriver) return;
+    setCreating(true);
+    try {
+      await createSettlement({
+        driver_id: selectedDriver.id, driver_name: suggestion.driver_name,
+        driver_phone: selectedDriver.phone || undefined,
+        carrier_name: carrier?.name || undefined,
+        period_start: periodStart, period_end: periodEnd,
+        loads: suggestion.loads, deductions: suggestion.deductions,
+        gross_pay: suggestion.gross_pay, net_pay: suggestion.net_pay, status: 'draft',
+      });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setShowPayroll(false); setSuggestion(null); setSelectedDriver(null); setPeriodStart(''); setPeriodEnd('');
+      fetchData();
+    } catch { Alert.alert('Error', 'Failed to create'); }
+    finally { setCreating(false); }
+  };
 
-  const pendingApprovals = approvals.filter(a => !a.status || a.status === 'pending')
+  // Default period: last 7 days
+  const setDefaultPeriod = () => {
+    const end = new Date(); const start = new Date(); start.setDate(end.getDate() - 6);
+    setPeriodStart(start.toISOString().slice(0, 10)); setPeriodEnd(end.toISOString().slice(0, 10));
+  };
+
+  const timeAgo = (iso: string | null) => {
+    if (!iso) return '';
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    return hrs < 24 ? `${hrs}h` : `${Math.floor(hrs / 24)}d`;
+  };
+
+  const tabs: { key: Section; label: string; icon: React.ReactNode; badge?: number }[] = [
+    { key: 'inbox', label: 'Inbox', icon: <Mail size={14} color={section === 'inbox' ? '#fff' : '#71717A'} />, badge: inbox.filter((t) => t.status === 'awaiting_approval').length },
+    { key: 'approvals', label: 'Approvals', icon: <CheckCircle size={14} color={section === 'approvals' ? '#fff' : '#71717A'} />, badge: approvals.length },
+    { key: 'settlements', label: 'Payroll', icon: <DollarSign size={14} color={section === 'settlements' ? '#fff' : '#71717A'} /> },
+    { key: 'settings', label: 'Settings', icon: <Settings size={14} color={section === 'settings' ? '#fff' : '#71717A'} /> },
+  ];
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
-      {/* Header */}
-      <View style={{
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-        paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md,
-      }}>
-        <Text style={{ ...typography.largeTitle, color: t.textPrimary }}>Activity</Text>
-        <Pressable
-          onPress={() => setShowSettings(s => !s)}
-          style={{
-            width: 36, height: 36, borderRadius: 18,
-            backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center',
-          }}
-        >
-          <Settings size={18} color={t.textSecondary} />
-        </Pressable>
-      </View>
+    <View style={[s.root, { paddingTop: insets.top }]}>
+      <Text style={s.title}>More</Text>
 
-      {/* Settings panel */}
-      {showSettings && (
-        <View style={{
-          marginHorizontal: spacing.lg, marginBottom: spacing.md,
-          backgroundColor: t.card, borderRadius: radius.lg,
-          borderWidth: 0.5, borderColor: t.border, overflow: 'hidden',
-        }}>
-          {[
-            { icon: User, label: 'Carrier Profile' },
-            { icon: Mail, label: 'Gmail Connection' },
-            { icon: Bell, label: 'Notifications' },
-            { icon: Globe, label: 'Language' },
-          ].map((item, i) => (
-            <Pressable key={item.label} style={{
-              flexDirection: 'row', alignItems: 'center', gap: spacing.md,
-              paddingHorizontal: spacing.lg, paddingVertical: 14,
-              borderTopWidth: i > 0 ? 0.5 : 0, borderTopColor: t.separator,
-            }}>
-              <item.icon size={16} color={t.textSecondary} />
-              <Text style={{ ...typography.body, color: t.textPrimary, flex: 1 }}>{item.label}</Text>
-              <ChevronRight size={14} color={t.textTertiary} />
-            </Pressable>
-          ))}
-          <Pressable onPress={handleLogout} style={{
-            flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-            gap: spacing.sm, paddingVertical: 14,
-            borderTopWidth: 0.5, borderTopColor: t.separator,
-          }}>
-            <LogOut size={14} color={palette.error} />
-            <Text style={{ ...typography.body, color: palette.error, fontWeight: '600' }}>Sign Out</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {/* Segment control */}
-      <View style={{
-        flexDirection: 'row', marginHorizontal: spacing.lg, marginBottom: spacing.md,
-        backgroundColor: t.surface, borderRadius: radius.md, padding: 3,
-      }}>
-        {([
-          { key: 'inbox' as Segment, label: 'Inbox', count: inbox.length },
-          { key: 'approvals' as Segment, label: 'Approvals', count: pendingApprovals.length },
-          { key: 'loads' as Segment, label: 'Loads', count: loads.length },
-        ]).map(item => (
-          <Pressable
-            key={item.key}
-            onPress={() => { setSegment(item.key); Haptics.selectionAsync() }}
-            style={{
-              flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: radius.sm,
-              backgroundColor: segment === item.key ? t.card : 'transparent',
-              ...(segment === item.key ? { shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 } : {}),
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text style={{
-                ...typography.subhead, fontWeight: segment === item.key ? '600' : '400',
-                color: segment === item.key ? t.textPrimary : t.textTertiary,
-              }}>
-                {item.label}
-              </Text>
-              {item.count > 0 && segment !== item.key && (
-                <View style={{
-                  minWidth: 16, height: 16, borderRadius: 8,
-                  backgroundColor: item.key === 'approvals' ? palette.brand : t.textTertiary,
-                  alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
-                }}>
-                  <Text style={{ fontSize: 10, fontWeight: '700', color: '#fff' }}>{item.count}</Text>
-                </View>
-              )}
-            </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabScroll} contentContainerStyle={s.tabContent}>
+        {tabs.map((t) => (
+          <Pressable key={t.key} style={[s.tab, section === t.key && s.tabActive]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSection(t.key); }}>
+            {t.icon}<Text style={[s.tabText, section === t.key && s.tabTextActive]}>{t.label}</Text>
+            {t.badge && t.badge > 0 ? <View style={s.tabBadge}><Text style={s.tabBadgeText}>{t.badge}</Text></View> : null}
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
 
-      {/* Content */}
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 100, gap: spacing.sm }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.brand} />}
-      >
-        {/* Inbox */}
-        {segment === 'inbox' && (
+      <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c3aed" />} showsVerticalScrollIndicator={false}>
+
+        {initialLoading ? (
+          <ListSkeleton count={4} />
+        ) : fetchError ? (
+          <ErrorRetry message="Could not load data." onRetry={fetchData} />
+        ) : (
+        <>
+
+        {/* ═══ INBOX ═══ */}
+        {section === 'inbox' && (
           inbox.length === 0 ? (
-            <View style={{ alignItems: 'center', paddingTop: 80, gap: spacing.md }}>
-              <Mail size={40} color={t.textTertiary} />
-              <Text style={{ ...typography.headline, color: t.textSecondary }}>No email threads</Text>
-            </View>
-          ) : (
-            inbox.map(thread => (
-              <Pressable key={thread.id} style={{
-                flexDirection: 'row', alignItems: 'center', gap: spacing.md,
-                backgroundColor: t.card, borderRadius: radius.md, padding: spacing.lg,
-                borderWidth: 0.5, borderColor: t.border,
-              }}>
-                <Mail size={16} color={palette.info} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ ...typography.subhead, fontWeight: '600', color: t.textPrimary }} numberOfLines={1}>
-                    {thread.subject || '(no subject)'}
-                  </Text>
-                  <Text style={{ ...typography.caption1, color: t.textTertiary }}>{thread.broker_email}</Text>
+            <View style={s.empty}><Mail size={32} color="#27272A" /><Text style={s.emptyTitle}>No email threads</Text><Text style={s.emptyText}>Broker emails will appear here</Text></View>
+          ) : inbox.map((t) => (
+            <Pressable key={t.id} style={({ pressed }) => [s.threadCard, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
+              onPress={() => router.push(`/thread/${t.id}`)}>
+              <View style={s.threadHeader}>
+                <StatusBadge status={t.status} />
+                <View style={s.timeWrap}><Clock size={10} color="#52525B" /><Text style={s.timeText}>{timeAgo(t.created_at)}</Text></View>
+              </View>
+              <Text style={s.threadSubject} numberOfLines={1}>{t.subject}</Text>
+              <Text style={s.threadBroker}>{t.broker_email}</Text>
+              <View style={s.threadFooter}>
+                <View style={s.threadMeta}>
+                  {t.intent && <View style={s.intentChip}><Text style={s.intentChipText}>{t.intent.replace(/_/g, ' ')}</Text></View>}
+                  {t.confidence != null && <Text style={s.confText}>{Math.round(t.confidence * 100)}%</Text>}
                 </View>
-                <StatusPill status={thread.status} />
-              </Pressable>
-            ))
-          )
+                <ChevronRight size={18} color="#52525B" />
+              </View>
+            </Pressable>
+          ))
         )}
 
-        {/* Approvals */}
-        {segment === 'approvals' && (
-          pendingApprovals.length === 0 ? (
-            <View style={{ alignItems: 'center', paddingTop: 80, gap: spacing.md }}>
-              <Check size={40} color={palette.success} />
-              <Text style={{ ...typography.headline, color: t.textSecondary }}>All clear</Text>
-              <Text style={{ ...typography.footnote, color: t.textTertiary }}>No pending approvals</Text>
+        {/* ═══ APPROVALS ═══ */}
+        {section === 'approvals' && (
+          approvals.length === 0 ? (
+            <View style={s.empty}><CheckCircle size={32} color="#27272A" /><Text style={s.emptyTitle}>All clear</Text><Text style={s.emptyText}>No pending approvals</Text></View>
+          ) : approvals.map((item) => (
+            <View key={item.id}>
+              <ApprovalCard item={item} onApprove={() => handleApprove(item.id)} onReject={() => handleReject(item.id)} onPress={() => router.push(`/thread/${item.thread_id}`)} />
+              {item.intent === 'load_offer' && (
+                counterId === item.id ? (
+                  <View style={s.counterWrap}>
+                    <View style={s.counterRow}>
+                      <DollarSign size={14} color="#F59E0B" />
+                      <TextInput style={s.counterInput} placeholder="Enter rate" placeholderTextColor="#52525B" keyboardType="numeric" value={counterRate} onChangeText={setCounterRate} autoFocus />
+                      <Pressable style={s.counterSend} onPress={handleCounter}><Send size={14} color="#fff" /></Pressable>
+                      <Pressable onPress={() => setCounterId(null)} hitSlop={8}><X size={18} color="#71717A" /></Pressable>
+                    </View>
+                  </View>
+                ) : (
+                  <Pressable style={s.counterBtn} onPress={() => { setCounterId(item.id); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
+                    <Edit3 size={13} color="#F59E0B" /><Text style={s.counterBtnText}>Counter Offer</Text>
+                  </Pressable>
+                )
+              )}
             </View>
-          ) : (
-            pendingApprovals.map(item => (
-              <ApprovalCard
-                key={item.id}
-                item={item}
-                colors={t}
-                onApprove={() => handleApprove(item.id)}
-                onReject={() => handleReject(item.id)}
-                onEdit={() => setEditing(item)}
-              />
-            ))
-          )
+          ))
         )}
 
-        {/* Loads */}
-        {segment === 'loads' && (
-          loads.length === 0 ? (
-            <View style={{ alignItems: 'center', paddingTop: 80, gap: spacing.md }}>
-              <Truck size={40} color={t.textTertiary} />
-              <Text style={{ ...typography.headline, color: t.textSecondary }}>No loads</Text>
-            </View>
-          ) : (
-            loads.map(load => (
-              <Pressable key={load.id} style={{
-                flexDirection: 'row', alignItems: 'center', gap: spacing.md,
-                backgroundColor: t.card, borderRadius: radius.md, padding: spacing.lg,
-                borderWidth: 0.5, borderColor: t.border,
-              }}>
-                <Truck size={16} color={palette.cyan} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ ...typography.subhead, fontWeight: '600', color: t.textPrimary }}>
-                    {load.load_number || load.id.slice(0, 8)}
+        {/* ═══ PAYROLL ═══ */}
+        {section === 'settlements' && (
+          <>
+            {/* Create Payroll Button */}
+            <Pressable style={({ pressed }) => [s.createPayrollBtn, pressed && { opacity: 0.85 }]}
+              onPress={() => { setShowPayroll(true); setDefaultPeriod(); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
+              <Plus size={18} color="#fff" /><Text style={s.createPayrollText}>Generate Payroll</Text>
+            </Pressable>
+
+            {/* Summary Stats */}
+            {settlements.length > 0 && (
+              <View style={s.payrollStats}>
+                <View style={s.payrollStat}>
+                  <Text style={s.payrollStatValue}>{settlements.length}</Text>
+                  <Text style={s.payrollStatLabel}>Settlements</Text>
+                </View>
+                <View style={s.payrollStatDivider} />
+                <View style={s.payrollStat}>
+                  <Text style={[s.payrollStatValue, { color: '#10B981' }]}>
+                    ${settlements.reduce((sum, st) => sum + st.net_pay, 0).toLocaleString()}
                   </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-                    <Text style={{ ...typography.caption1, color: t.textTertiary }} numberOfLines={1}>
-                      {load.pickup_location || '—'}
-                    </Text>
-                    <ArrowRight size={8} color={t.textTertiary} />
-                    <Text style={{ ...typography.caption1, color: t.textTertiary }} numberOfLines={1}>
-                      {load.delivery_location || '—'}
-                    </Text>
+                  <Text style={s.payrollStatLabel}>Total Net</Text>
+                </View>
+                <View style={s.payrollStatDivider} />
+                <View style={s.payrollStat}>
+                  <Text style={s.payrollStatValue}>
+                    ${settlements.reduce((sum, st) => sum + st.gross_pay, 0).toLocaleString()}
+                  </Text>
+                  <Text style={s.payrollStatLabel}>Total Gross</Text>
+                </View>
+              </View>
+            )}
+
+            {/* Settlement List */}
+            {settlements.length === 0 ? (
+              <View style={s.empty}><DollarSign size={32} color="#27272A" /><Text style={s.emptyTitle}>No settlements</Text><Text style={s.emptyText}>Generate your first payroll above</Text></View>
+            ) : settlements.map((st) => (
+              <Pressable key={st.id} style={({ pressed }) => [s.settlementCard, pressed && { opacity: 0.85, transform: [{ scale: 0.98 }] }]}
+                onPress={() => setDetailSettlement(st)}>
+                <View style={s.settlementHeader}>
+                  <View style={s.settlementDriverWrap}>
+                    <View style={s.settlementAvatar}>
+                      <Text style={s.settlementInitials}>{st.driver_name.split(' ').map(w => w[0]).join('').slice(0, 2)}</Text>
+                    </View>
+                    <View>
+                      <Text style={s.settlementName}>{st.driver_name}</Text>
+                      <Text style={s.settlementPeriod}>{st.period_start} → {st.period_end}</Text>
+                    </View>
+                  </View>
+                  <StatusBadge status={st.status} />
+                </View>
+                <View style={s.settlementAmounts}>
+                  <View style={s.settlementAmtBox}>
+                    <Text style={s.amtLabel}>Gross Pay</Text>
+                    <Text style={s.amtValue}>${st.gross_pay.toLocaleString()}</Text>
+                  </View>
+                  <View style={s.settlementAmtBox}>
+                    <Text style={s.amtLabel}>Net Pay</Text>
+                    <Text style={[s.amtValue, { color: '#10B981' }]}>${st.net_pay.toLocaleString()}</Text>
                   </View>
                 </View>
-                {load.rate && (
-                  <Text style={{ ...typography.subhead, fontWeight: '700', color: palette.success }}>
-                    ${load.rate.toLocaleString()}
-                  </Text>
-                )}
-                <StatusPill status={load.status} />
+                <View style={s.settlementFooter}>
+                  <Text style={s.settlementFooterText}>Tap to view paystub</Text>
+                  <ChevronRight size={16} color="#52525B" />
+                </View>
               </Pressable>
-            ))
-          )
+            ))}
+          </>
+        )}
+
+        {/* ═══ SETTINGS ═══ */}
+        {section === 'settings' && (
+          <>
+            {carrier && (
+              <View style={s.settingsCard}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <Text style={s.cardTitle}>Company Profile</Text>
+                  <Pressable style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(124,58,237,0.12)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 }, pressed && { opacity: 0.7 }]}
+                    onPress={() => {
+                      setEditFields({
+                        name: carrier.name || '', mc_number: carrier.mc_number || '', dot_number: carrier.dot_number || '',
+                        contact_email: carrier.contact_email || '', contact_phone: carrier.contact_phone || '',
+                        email_address: carrier.email_address || '', address: carrier.address || '',
+                      });
+                      setShowEditCarrier(true);
+                    }}>
+                    <Pencil size={12} color="#a78bfa" /><Text style={{ fontSize: 13, fontWeight: '700', color: '#a78bfa' }}>Edit</Text>
+                  </Pressable>
+                </View>
+                {[
+                  { l: 'Name', v: carrier.name }, { l: 'MC#', v: carrier.mc_number || '—' }, { l: 'DOT#', v: carrier.dot_number || '—' },
+                  { l: 'Dispatch Email', v: carrier.email_address || '—' }, { l: 'Contact', v: carrier.contact_email || '—' },
+                  { l: 'Phone', v: carrier.contact_phone || '—' }, { l: 'Address', v: carrier.address || '—' },
+                  { l: 'Gmail', v: carrier.gmail_connected ? 'Connected' : 'Not Connected', color: carrier.gmail_connected ? '#10B981' : '#EF4444' },
+                  { l: 'Tier', v: carrier.subscription_tier || 'trial' },
+                ].map((r) => (
+                  <View key={r.l} style={s.settingsRow}><Text style={s.settingsLabel}>{r.l}</Text><Text style={[s.settingsValue, r.color ? { color: r.color } : undefined]}>{r.v}</Text></View>
+                ))}
+              </View>
+            )}
+            {user && (
+              <View style={s.settingsCard}>
+                <Text style={s.cardTitle}>Account</Text>
+                <View style={s.settingsRow}><Text style={s.settingsLabel}>Name</Text><Text style={s.settingsValue}>{user.full_name}</Text></View>
+                <View style={s.settingsRow}><Text style={s.settingsLabel}>Email</Text><Text style={s.settingsValue}>{user.email}</Text></View>
+                <View style={s.settingsRow}><Text style={s.settingsLabel}>Last Login</Text><Text style={s.settingsValue}>{user.last_login_at ? new Date(user.last_login_at).toLocaleDateString() : '—'}</Text></View>
+              </View>
+            )}
+            <Pressable style={({ pressed }) => [s.logoutBtn, pressed && { opacity: 0.8 }]} onPress={handleLogout}>
+              <LogOut size={16} color="#EF4444" /><Text style={s.logoutText}>Sign Out</Text>
+            </Pressable>
+          </>
+        )}
+
+        </>
         )}
       </ScrollView>
 
-      {/* Edit-draft composer */}
-      <EditDraftModal
-        item={editing}
-        colors={t}
-        onClose={() => setEditing(null)}
-        onSend={handleEditSend}
-      />
-    </View>
-  )
-}
-
-// ── Edit-draft modal ──────────────────────────────────────────────────────────
-
-function EditDraftModal({ item, colors, onClose, onSend }: {
-  item: Approval | null
-  colors: typeof light
-  onClose: () => void
-  onSend: (id: string, editedReply: string) => Promise<void>
-}) {
-  const [text, setText] = useState('')
-  const [sending, setSending] = useState(false)
-  const [counterInput, setCounterInput] = useState('')
-  const [countering, setCountering] = useState(false)
-
-  // Reload the draft each time a new item is opened.
-  useEffect(() => {
-    setText(item?.draft_reply || '')
-    setCounterInput(item?.context?.counter_rate ? String(item.context.counter_rate) : '')
-    setSending(false)
-    setCountering(false)
-  }, [item?.id, item?.draft_reply, item?.context?.counter_rate])
-
-  const dirty = !!item && text.trim() !== (item.draft_reply || '').trim()
-  const isLoadOffer = !!item?.context?.load_data
-  const lane = item?.context?.lane_history
-
-  async function generateCounter() {
-    if (!item || countering) return
-    const rate = parseInt(counterInput, 10)
-    if (!rate || rate <= 0) { Alert.alert('Enter a valid rate', 'Counter rate must be a positive number.'); return }
-    setCountering(true)
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-      const { draft_reply } = await api.counterOffer(item.id, rate)
-      setText(draft_reply)  // AI re-drafted at the counter rate — operator can still edit before sending
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    } catch (e: any) {
-      Alert.alert('Could not draft counter', e?.response?.data?.detail || e?.message || 'Please try again.')
-    } finally {
-      setCountering(false)
-    }
-  }
-
-  async function send() {
-    if (!item || !text.trim() || sending) return
-    setSending(true)
-    try {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      await onSend(item.id, text.trim())
-    } catch (e: any) {
-      setSending(false)
-      Alert.alert('Could not send', e?.response?.data?.detail || e?.message || 'Please try again.')
-    }
-  }
-
-  return (
-    <Modal visible={!!item} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }}
-      >
-        <View style={{
-          backgroundColor: colors.bg, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
-          paddingBottom: 32, maxHeight: '92%',
-        }}>
-          {/* Header */}
-          <View style={{
-            flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-            paddingHorizontal: spacing.lg, paddingVertical: spacing.lg,
-            borderBottomWidth: 0.5, borderBottomColor: colors.border,
-          }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ ...typography.headline, color: colors.textPrimary }} numberOfLines={1}>
-                {item?.subject || 'Edit reply'}
-              </Text>
-              <Text style={{ ...typography.caption1, color: colors.textTertiary }} numberOfLines={1}>
-                To {item?.broker_email || 'broker'}
-              </Text>
+      {/* ═══ GENERATE PAYROLL MODAL ═══ */}
+      <Modal visible={showPayroll} animationType="slide" transparent>
+        <View style={s.modalOverlay}>
+          <View style={s.modalContent}>
+            <View style={s.modalHeader}>
+              <Text style={s.modalTitle}>Generate Payroll</Text>
+              <Pressable onPress={() => { setShowPayroll(false); setSuggestion(null); }} hitSlop={12}><X size={22} color="#FAFAFA" /></Pressable>
             </View>
-            <Pressable onPress={onClose} hitSlop={8}>
-              <X size={22} color={colors.textSecondary} />
-            </Pressable>
-          </View>
+            <ScrollView style={s.modalScroll} showsVerticalScrollIndicator={false}>
+              {/* Driver Picker */}
+              <Text style={s.inputLabel}>Driver</Text>
+              <Pressable style={s.pickerBtn} onPress={() => setShowDriverPicker(true)}>
+                {selectedDriver ? (
+                  <View style={s.pickerRow}><User size={14} color="#a78bfa" /><Text style={s.pickerText}>{selectedDriver.full_name}</Text></View>
+                ) : (
+                  <Text style={s.pickerPlaceholder}>Select a driver</Text>
+                )}
+                <ChevronRight size={16} color="#52525B" />
+              </Pressable>
 
-          <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} keyboardShouldPersistTaps="handled">
-            {/* AI context hint */}
-            <View style={{
-              flexDirection: 'row', alignItems: 'center', gap: 6,
-              backgroundColor: `${palette.brand}10`, borderRadius: radius.sm,
-              paddingHorizontal: spacing.md, paddingVertical: 8,
-            }}>
-              <Sparkles size={13} color={palette.brand} />
-              <Text style={{ ...typography.caption1, color: palette.brand, flex: 1 }}>
-                AI drafted this. Tweak for lane, market rate, or timing before it sends.
-              </Text>
-            </View>
+              {showDriverPicker && (
+                <View style={s.driverPickerList}>
+                  {drivers.map((d) => (
+                    <Pressable key={d.id} style={({ pressed }) => [s.driverPickerItem, pressed && { opacity: 0.7 }]}
+                      onPress={() => { setSelectedDriver(d); setShowDriverPicker(false); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
+                      <User size={14} color="#a78bfa" /><Text style={s.driverPickerName}>{d.full_name}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
 
-            {/* Rate analysis + counter-offer (load offers only) */}
-            {isLoadOffer && item && (
-              <>
-                <RateVerdict
-                  offered={item.context?.load_data?.rate_usd}
-                  lane={lane}
-                  colors={colors}
-                />
-                <Coverage item={item} colors={colors} />
-                <View style={{
-                  backgroundColor: colors.surface, borderRadius: radius.md,
-                  padding: spacing.md, gap: spacing.sm,
-                  borderWidth: 0.5, borderColor: colors.border,
-                }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    <DollarSign size={13} color={palette.warning} />
-                    <Text style={{ ...typography.caption1, color: colors.textSecondary, fontWeight: '700' }}>
-                      Counter-offer
-                    </Text>
+              {/* Period */}
+              <Text style={s.inputLabel}>Period Start (YYYY-MM-DD)</Text>
+              <TextInput style={s.inputField} placeholder="2026-06-16" placeholderTextColor="#52525B" value={periodStart} onChangeText={setPeriodStart} />
+              <Text style={s.inputLabel}>Period End (YYYY-MM-DD)</Text>
+              <TextInput style={s.inputField} placeholder="2026-06-22" placeholderTextColor="#52525B" value={periodEnd} onChangeText={setPeriodEnd} />
+
+              {/* Quick period buttons */}
+              <View style={s.quickPeriodRow}>
+                {[{ l: 'This Week', d: 6 }, { l: 'Last Week', d: 13 }, { l: 'Bi-Weekly', d: 13 }].map((p) => (
+                  <Pressable key={p.l} style={s.quickPeriod} onPress={() => {
+                    const end = p.l === 'Last Week' ? new Date(Date.now() - 7 * 86400000) : new Date();
+                    const start = new Date(end.getTime() - p.d * 86400000);
+                    setPeriodStart(start.toISOString().slice(0, 10)); setPeriodEnd(end.toISOString().slice(0, 10));
+                  }}>
+                    <Text style={s.quickPeriodText}>{p.l}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {/* Generate button */}
+              <Pressable style={({ pressed }) => [s.suggestBtn, (pressed || suggestLoading) && { opacity: 0.7 }]} onPress={handleSuggest} disabled={suggestLoading}>
+                <FileText size={16} color="#fff" /><Text style={s.suggestBtnText}>{suggestLoading ? 'Generating...' : 'Auto-Generate from Loads'}</Text>
+              </Pressable>
+
+              {/* Suggestion Result — Paystub Preview */}
+              {suggestion && (
+                <View style={s.paystub}>
+                  <View style={s.paystubHeader}>
+                    <Text style={s.paystubTitle}>Settlement Statement</Text>
+                    <Text style={s.paystubDriver}>{suggestion.driver_name}</Text>
+                    <Text style={s.paystubPeriod}>{periodStart} → {periodEnd}</Text>
                   </View>
-                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                    <View style={{
-                      flex: 1, flexDirection: 'row', alignItems: 'center',
-                      backgroundColor: colors.bg, borderRadius: radius.sm,
-                      borderWidth: 0.5, borderColor: colors.border, paddingHorizontal: spacing.md,
-                    }}>
-                      <Text style={{ ...typography.body, color: colors.textTertiary }}>$</Text>
-                      <TextInput
-                        value={counterInput}
-                        onChangeText={setCounterInput}
-                        keyboardType="number-pad"
-                        placeholder={lane?.avg_rate ? String(lane.avg_rate) : 'your rate'}
-                        placeholderTextColor={colors.textTertiary}
-                        style={{ flex: 1, paddingVertical: 10, ...typography.body, color: colors.textPrimary }}
-                      />
+
+                  {/* Loads */}
+                  <Text style={s.paystubSection}>Loads ({suggestion.load_count})</Text>
+                  {suggestion.loads.map((l) => (
+                    <View key={l.id} style={s.paystubRow}>
+                      <Text style={s.paystubRoute} numberOfLines={1}>{l.route}</Text>
+                      <Text style={s.paystubAmt}>${l.amount.toLocaleString()}</Text>
                     </View>
-                    <Pressable
-                      onPress={generateCounter}
-                      disabled={countering || !counterInput.trim()}
-                      style={{
-                        flexDirection: 'row', alignItems: 'center', gap: 5,
-                        paddingHorizontal: spacing.md, borderRadius: radius.sm,
-                        backgroundColor: countering || !counterInput.trim() ? colors.border : palette.brand,
-                      }}
-                    >
-                      <RefreshCw size={13} color="#fff" />
-                      <Text style={{ ...typography.subhead, fontWeight: '600', color: '#fff' }}>
-                        {countering ? 'Drafting…' : 'Counter'}
-                      </Text>
+                  ))}
+                  <View style={s.paystubTotal}>
+                    <Text style={s.paystubTotalLabel}>Gross Pay</Text>
+                    <Text style={s.paystubTotalValue}>${suggestion.gross_pay.toLocaleString()}</Text>
+                  </View>
+
+                  {/* Deductions */}
+                  <Text style={s.paystubSection}>Deductions</Text>
+                  {suggestion.deductions.map((d) => (
+                    <View key={d.id} style={s.paystubRow}>
+                      <Text style={s.paystubRoute}>{d.label}</Text>
+                      <Text style={[s.paystubAmt, { color: '#EF4444' }]}>-${d.amount.toLocaleString()}</Text>
+                    </View>
+                  ))}
+
+                  {/* Net */}
+                  <View style={[s.paystubTotal, { borderTopWidth: 2, borderTopColor: '#10B981' }]}>
+                    <Text style={[s.paystubTotalLabel, { color: '#10B981' }]}>Net Pay</Text>
+                    <Text style={[s.paystubTotalValue, { color: '#10B981', fontSize: 28 }]}>${suggestion.net_pay.toLocaleString()}</Text>
+                  </View>
+
+                  {/* Actions — Save as Draft, Finalize & Send */}
+                  <View style={s.paystubActions}>
+                    <Pressable style={({ pressed }) => [s.draftBtn, (pressed || creating) && { opacity: 0.7 }]}
+                      onPress={handleCreateSettlement} disabled={creating}>
+                      <FileText size={16} color="#a78bfa" />
+                      <Text style={s.draftBtnText}>{creating ? 'Saving...' : 'Save Draft'}</Text>
+                    </Pressable>
+                    <Pressable style={({ pressed }) => [s.createBtn, (pressed || creating) && { opacity: 0.7 }]}
+                      onPress={async () => {
+                        if (!suggestion || !selectedDriver) return;
+                        setCreating(true);
+                        try {
+                          await createSettlement({
+                            driver_id: selectedDriver.id, driver_name: suggestion.driver_name,
+                            driver_phone: selectedDriver.phone || undefined, carrier_name: carrier?.name || undefined,
+                            period_start: periodStart, period_end: periodEnd,
+                            loads: suggestion.loads, deductions: suggestion.deductions,
+                            gross_pay: suggestion.gross_pay, net_pay: suggestion.net_pay, status: 'finalized',
+                          });
+                          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                          Alert.alert('Settlement Finalized', `Pay statement for ${suggestion.driver_name} has been finalized.`);
+                          setShowPayroll(false); setSuggestion(null); setSelectedDriver(null); setPeriodStart(''); setPeriodEnd('');
+                          fetchData();
+                        } catch { Alert.alert('Error', 'Failed to finalize'); }
+                        finally { setCreating(false); }
+                      }} disabled={creating}>
+                      <Send size={16} color="#fff" />
+                      <Text style={s.createBtnText}>{creating ? 'Sending...' : 'Finalize & Send'}</Text>
                     </Pressable>
                   </View>
-                  <Text style={{ ...typography.caption2, color: colors.textTertiary }}>
-                    AI re-drafts a polite counter at your rate. You can still edit before sending.
-                  </Text>
                 </View>
-              </>
-            )}
-
-            <TextInput
-              value={text}
-              onChangeText={setText}
-              multiline
-              textAlignVertical="top"
-              placeholder="Reply to the broker…"
-              placeholderTextColor={colors.textTertiary}
-              style={{
-                minHeight: 220,
-                backgroundColor: colors.surface, borderRadius: radius.md,
-                padding: spacing.md, ...typography.body, color: colors.textPrimary,
-                borderWidth: 0.5, borderColor: colors.border, lineHeight: 22,
-              }}
-            />
-
-            <Pressable
-              onPress={send}
-              disabled={!text.trim() || sending}
-              style={{
-                flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-                paddingVertical: 16, borderRadius: radius.md,
-                backgroundColor: text.trim() && !sending ? palette.success : colors.border,
-              }}
-            >
-              <Send size={16} color="#fff" />
-              <Text style={{ ...typography.headline, color: '#fff' }}>
-                {sending ? 'Sending…' : dirty ? 'Send edited reply' : 'Send reply'}
-              </Text>
-            </Pressable>
-          </ScrollView>
+              )}
+            </ScrollView>
+          </View>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  )
+      </Modal>
+
+      {/* ═══ SETTLEMENT DETAIL MODAL ═══ */}
+      <Modal visible={!!detailSettlement} animationType="slide" transparent>
+        <View style={s.modalOverlay}>
+          <View style={s.modalContent}>
+            <View style={s.modalHeader}>
+              <Text style={s.modalTitle}>Paystub</Text>
+              <Pressable onPress={() => setDetailSettlement(null)} hitSlop={12}><X size={22} color="#FAFAFA" /></Pressable>
+            </View>
+            {detailSettlement && (
+              <ScrollView style={s.modalScroll} showsVerticalScrollIndicator={false}>
+                <View style={s.paystub}>
+                  <View style={s.paystubHeader}>
+                    <Text style={s.paystubTitle}>Settlement Statement</Text>
+                    <View style={s.paystubDriverRow}>
+                      <View style={s.paystubAvatar}><Text style={s.paystubAvatarText}>{detailSettlement.driver_name.split(' ').map(w => w[0]).join('').slice(0, 2)}</Text></View>
+                      <View>
+                        <Text style={s.paystubDriver}>{detailSettlement.driver_name}</Text>
+                        {detailSettlement.driver_phone && <Text style={s.paystubPhone}>{detailSettlement.driver_phone}</Text>}
+                      </View>
+                    </View>
+                    <Text style={s.paystubPeriod}>{detailSettlement.period_start} → {detailSettlement.period_end}</Text>
+                    {detailSettlement.carrier_name && <Text style={s.paystubCarrier}>{detailSettlement.carrier_name}</Text>}
+                    {detailSettlement.truck_unit && <View style={s.truckChip}><TruckIcon size={10} color="#a78bfa" /><Text style={s.truckChipText}>Unit {detailSettlement.truck_unit}</Text></View>}
+                    <StatusBadge status={detailSettlement.status} />
+                  </View>
+
+                  {/* Loads */}
+                  {detailSettlement.loads && Array.isArray(detailSettlement.loads) && detailSettlement.loads.length > 0 && (
+                    <>
+                      <Text style={s.paystubSection}>Loads ({detailSettlement.loads.length})</Text>
+                      {(detailSettlement.loads as { route?: string; amount?: number; pickDate?: string }[]).map((l, i) => (
+                        <View key={i} style={s.paystubRow}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={s.paystubRoute} numberOfLines={1}>{l.route || 'Load'}</Text>
+                            {l.pickDate && <Text style={s.paystubDate}>{l.pickDate}</Text>}
+                          </View>
+                          <Text style={s.paystubAmt}>${(l.amount || 0).toLocaleString()}</Text>
+                        </View>
+                      ))}
+                    </>
+                  )}
+
+                  <View style={s.paystubTotal}>
+                    <Text style={s.paystubTotalLabel}>Gross Pay</Text>
+                    <Text style={s.paystubTotalValue}>${detailSettlement.gross_pay.toLocaleString()}</Text>
+                  </View>
+
+                  {/* Deductions */}
+                  {detailSettlement.deductions && Array.isArray(detailSettlement.deductions) && detailSettlement.deductions.length > 0 && (
+                    <>
+                      <Text style={s.paystubSection}>Deductions</Text>
+                      {(detailSettlement.deductions as { label?: string; amount?: number }[]).map((d, i) => (
+                        <View key={i} style={s.paystubRow}>
+                          <Text style={s.paystubRoute}>{d.label || 'Deduction'}</Text>
+                          <Text style={[s.paystubAmt, { color: '#EF4444' }]}>-${(d.amount || 0).toLocaleString()}</Text>
+                        </View>
+                      ))}
+                    </>
+                  )}
+
+                  <View style={[s.paystubTotal, { borderTopWidth: 2, borderTopColor: '#10B981' }]}>
+                    <Text style={[s.paystubTotalLabel, { color: '#10B981' }]}>Net Pay</Text>
+                    <Text style={[s.paystubTotalValue, { color: '#10B981', fontSize: 28 }]}>${detailSettlement.net_pay.toLocaleString()}</Text>
+                  </View>
+
+                  {detailSettlement.notes && (
+                    <View style={s.notesCard}><Text style={s.notesLabel}>Notes</Text><Text style={s.notesText}>{detailSettlement.notes}</Text></View>
+                  )}
+
+                  {/* PDF / Print / Share actions */}
+                  <View style={s.pdfActions}>
+                    <Pressable style={({ pressed }) => [s.pdfBtn, pressed && { opacity: 0.7 }]}
+                      onPress={async () => {
+                        const html = generatePaystubHTML(detailSettlement, carrier?.name);
+                        const { uri } = await Print.printToFileAsync({ html, base64: false });
+                        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: `${detailSettlement.driver_name} Settlement` });
+                      }}>
+                      <Download size={16} color="#a78bfa" /><Text style={s.pdfBtnText}>Save PDF</Text>
+                    </Pressable>
+                    <Pressable style={({ pressed }) => [s.pdfBtn, pressed && { opacity: 0.7 }]}
+                      onPress={async () => {
+                        const html = generatePaystubHTML(detailSettlement, carrier?.name);
+                        await Print.printAsync({ html });
+                      }}>
+                      <Printer size={16} color="#3B82F6" /><Text style={s.pdfBtnText}>Print</Text>
+                    </Pressable>
+                    <Pressable style={({ pressed }) => [s.pdfBtn, pressed && { opacity: 0.7 }]}
+                      onPress={async () => {
+                        const html = generatePaystubHTML(detailSettlement, carrier?.name);
+                        const { uri } = await Print.printToFileAsync({ html, base64: false });
+                        await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+                      }}>
+                      <Share2 size={16} color="#10B981" /><Text style={s.pdfBtnText}>Share</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
+
+      {/* ═══ EDIT CARRIER MODAL ═══ */}
+      <Modal visible={showEditCarrier} animationType="slide" transparent>
+        <View style={s.modalOverlay}>
+          <View style={s.modalContent}>
+            <View style={s.modalHeader}>
+              <Text style={s.modalTitle}>Edit Company</Text>
+              <Pressable onPress={() => setShowEditCarrier(false)} hitSlop={12}><X size={22} color="#FAFAFA" /></Pressable>
+            </View>
+            <ScrollView style={s.modalScroll} showsVerticalScrollIndicator={false}>
+              {[
+                { label: 'Company Name', key: 'name' as const },
+                { label: 'MC Number', key: 'mc_number' as const },
+                { label: 'DOT Number', key: 'dot_number' as const },
+                { label: 'Contact Email', key: 'contact_email' as const, keyboard: 'email-address' as const },
+                { label: 'Contact Phone', key: 'contact_phone' as const, keyboard: 'phone-pad' as const },
+                { label: 'Dispatch Email', key: 'email_address' as const, keyboard: 'email-address' as const },
+                { label: 'Address', key: 'address' as const },
+              ].map((f) => (
+                <View key={f.key}>
+                  <Text style={s.inputLabel}>{f.label}</Text>
+                  <TextInput
+                    style={s.inputField}
+                    value={editFields[f.key]}
+                    onChangeText={(v) => setEditFields({ ...editFields, [f.key]: v })}
+                    placeholderTextColor="#52525B"
+                    keyboardType={f.keyboard}
+                  />
+                </View>
+              ))}
+            </ScrollView>
+            <Pressable
+              style={({ pressed }) => [s.createBtn, (pressed || saving) && { opacity: 0.7 }]}
+              disabled={saving}
+              onPress={async () => {
+                setSaving(true);
+                try {
+                  const updates: Record<string, string> = {};
+                  for (const [k, v] of Object.entries(editFields)) {
+                    if (v.trim()) updates[k] = v.trim();
+                  }
+                  await updateCarrier(updates);
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  setShowEditCarrier(false);
+                  fetchData();
+                } catch (err: unknown) {
+                  const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to update.';
+                  Alert.alert('Error', msg);
+                } finally { setSaving(false); }
+              }}>
+              <Text style={s.createBtnText}>{saving ? 'Saving...' : 'Save Changes'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
 }
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#09090B' },
+  title: { fontSize: 28, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5, paddingHorizontal: 20, marginTop: 8, marginBottom: 16 },
+  tabScroll: { flexGrow: 0, marginBottom: 14, minHeight: 52 },
+  tabContent: { paddingHorizontal: 20, paddingRight: 40, gap: 8, alignItems: 'center' },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, backgroundColor: '#1E1E22', borderWidth: 0.5, borderColor: '#27272A' },
+  tabActive: { backgroundColor: '#7c3aed', borderColor: '#7c3aed' },
+  tabText: { fontSize: 13, fontWeight: '700', color: '#71717A' },
+  tabTextActive: { color: '#fff' },
+  tabBadge: { backgroundColor: '#EF4444', borderRadius: 8, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  tabBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  content: { paddingHorizontal: 20, paddingBottom: 40 },
+  empty: { alignItems: 'center', paddingVertical: 60, gap: 8 },
+  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
+  emptyText: { fontSize: 14, color: '#52525B' },
+
+  // Inbox
+  threadCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 10 },
+  threadHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  timeWrap: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  timeText: { fontSize: 11, color: '#52525B', fontWeight: '600' },
+  threadSubject: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', marginBottom: 3, letterSpacing: -0.2 },
+  threadBroker: { fontSize: 14, color: '#71717A', marginBottom: 10 },
+  threadFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  threadMeta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  intentChip: { backgroundColor: 'rgba(124,58,237,0.12)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  intentChipText: { fontSize: 11, fontWeight: '700', color: '#a78bfa', textTransform: 'capitalize' },
+  confText: { fontSize: 11, color: '#52525B', fontWeight: '600' },
+
+  // Counter
+  counterBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, marginBottom: 12, marginTop: -4 },
+  counterBtnText: { fontSize: 14, fontWeight: '700', color: '#F59E0B' },
+  counterWrap: { marginBottom: 12, marginTop: -4 },
+  counterRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#1E1E22', borderRadius: 12, paddingHorizontal: 12, borderWidth: 0.5, borderColor: '#27272A' },
+  counterInput: { flex: 1, paddingVertical: 14, fontSize: 16, color: '#FAFAFA', fontWeight: '700' },
+  counterSend: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center' },
+
+  // Payroll
+  createPayrollBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#7c3aed', borderRadius: 14, height: 52, marginBottom: 16 },
+  createPayrollText: { fontSize: 16, fontWeight: '800', color: '#fff' },
+  payrollStats: { flexDirection: 'row', backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 16 },
+  payrollStat: { flex: 1, alignItems: 'center' },
+  payrollStatValue: { fontSize: 20, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5 },
+  payrollStatLabel: { fontSize: 11, color: '#71717A', fontWeight: '600', marginTop: 2 },
+  payrollStatDivider: { width: 1, backgroundColor: '#27272A' },
+
+  // Settlement cards
+  settlementCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 12 },
+  settlementHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
+  settlementDriverWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  settlementAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
+  settlementInitials: { fontSize: 14, fontWeight: '800', color: '#a78bfa' },
+  settlementName: { fontSize: 16, fontWeight: '800', color: '#FAFAFA' },
+  settlementPeriod: { fontSize: 12, color: '#52525B', marginTop: 2 },
+  settlementAmounts: { flexDirection: 'row', gap: 12, marginBottom: 12 },
+  settlementAmtBox: { flex: 1, backgroundColor: '#09090B', borderRadius: 12, padding: 12 },
+  amtLabel: { fontSize: 11, color: '#52525B', fontWeight: '600' },
+  amtValue: { fontSize: 22, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5, marginTop: 2 },
+  settlementFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 0.5, borderTopColor: '#27272A', paddingTop: 10 },
+  settlementFooterText: { fontSize: 13, color: '#71717A', fontWeight: '600' },
+
+  // Settings
+  settingsCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 12 },
+  cardTitle: { fontSize: 16, fontWeight: '800', color: '#FAFAFA', marginBottom: 12 },
+  settingsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
+  settingsLabel: { fontSize: 14, color: '#71717A' },
+  settingsValue: { fontSize: 14, fontWeight: '600', color: '#E4E4E7', maxWidth: '55%', textAlign: 'right' },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, backgroundColor: '#1E1E22', borderRadius: 14, borderWidth: 0.5, borderColor: '#27272A', marginTop: 8 },
+  logoutText: { fontSize: 15, fontWeight: '700', color: '#EF4444' },
+
+  // Modals
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'flex-end' },
+  modalContent: { backgroundColor: '#18181B', borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '92%', paddingBottom: 40 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
+  modalTitle: { fontSize: 22, fontWeight: '800', color: '#FAFAFA' },
+  modalScroll: { padding: 20 },
+
+  // Payroll form
+  inputLabel: { fontSize: 12, fontWeight: '700', color: '#71717A', marginBottom: 6, marginTop: 16, letterSpacing: 0.3 },
+  inputField: { backgroundColor: '#1E1E22', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14, fontSize: 15, color: '#FAFAFA', borderWidth: 0.5, borderColor: '#27272A' },
+  pickerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#1E1E22', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14, borderWidth: 0.5, borderColor: '#27272A' },
+  pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pickerText: { fontSize: 15, fontWeight: '600', color: '#FAFAFA' },
+  pickerPlaceholder: { fontSize: 15, color: '#52525B' },
+  driverPickerList: { backgroundColor: '#1E1E22', borderRadius: 12, marginTop: 6, borderWidth: 0.5, borderColor: '#27272A', overflow: 'hidden' },
+  driverPickerItem: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
+  driverPickerName: { fontSize: 15, fontWeight: '600', color: '#FAFAFA' },
+  quickPeriodRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  quickPeriod: { flex: 1, backgroundColor: '#1E1E22', borderRadius: 10, paddingVertical: 10, alignItems: 'center', borderWidth: 0.5, borderColor: '#27272A' },
+  quickPeriodText: { fontSize: 12, fontWeight: '700', color: '#a78bfa' },
+  suggestBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#7c3aed', borderRadius: 14, height: 52, marginTop: 20 },
+  suggestBtnText: { fontSize: 16, fontWeight: '800', color: '#fff' },
+
+  // Paystub
+  paystub: { marginTop: 20 },
+  paystubHeader: { borderBottomWidth: 2, borderBottomColor: '#7c3aed', paddingBottom: 16, marginBottom: 16, gap: 4 },
+  paystubTitle: { fontSize: 20, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3 },
+  paystubDriverRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
+  paystubAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
+  paystubAvatarText: { fontSize: 13, fontWeight: '800', color: '#a78bfa' },
+  paystubDriver: { fontSize: 16, fontWeight: '700', color: '#FAFAFA' },
+  paystubPhone: { fontSize: 12, color: '#52525B' },
+  paystubPeriod: { fontSize: 13, color: '#71717A' },
+  paystubCarrier: { fontSize: 13, color: '#52525B' },
+  truckChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(124,58,237,0.1)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: 'flex-start' },
+  truckChipText: { fontSize: 11, fontWeight: '600', color: '#a78bfa' },
+  paystubSection: { fontSize: 14, fontWeight: '800', color: '#A1A1AA', marginBottom: 8, marginTop: 16, letterSpacing: 0.3 },
+  paystubRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
+  paystubRoute: { fontSize: 14, color: '#E4E4E7', flex: 1 },
+  paystubDate: { fontSize: 11, color: '#52525B', marginTop: 2 },
+  paystubAmt: { fontSize: 15, fontWeight: '700', color: '#FAFAFA' },
+  paystubTotal: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderTopWidth: 0.5, borderTopColor: '#27272A', marginTop: 4 },
+  paystubTotalLabel: { fontSize: 15, fontWeight: '700', color: '#FAFAFA' },
+  paystubTotalValue: { fontSize: 22, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5 },
+  paystubActions: { gap: 10, marginTop: 20 },
+  draftBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#1E1E22', borderRadius: 14, height: 50, borderWidth: 0.5, borderColor: '#27272A' },
+  draftBtnText: { fontSize: 15, fontWeight: '700', color: '#a78bfa' },
+  createBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#10B981', borderRadius: 14, height: 52 },
+  createBtnText: { fontSize: 16, fontWeight: '800', color: '#fff' },
+  notesCard: { backgroundColor: '#1E1E22', borderRadius: 12, padding: 14, marginTop: 16, borderWidth: 0.5, borderColor: '#27272A' },
+  notesLabel: { fontSize: 12, fontWeight: '700', color: '#F59E0B', marginBottom: 4 },
+  notesText: { fontSize: 14, color: '#A1A1AA', lineHeight: 20 },
+  pdfActions: { flexDirection: 'row', gap: 8, marginTop: 20 },
+  pdfBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 48, backgroundColor: '#1E1E22', borderRadius: 12, borderWidth: 0.5, borderColor: '#27272A' },
+  pdfBtnText: { fontSize: 13, fontWeight: '700', color: '#E4E4E7' },
+});

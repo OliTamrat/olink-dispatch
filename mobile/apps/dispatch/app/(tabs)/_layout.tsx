@@ -1,37 +1,34 @@
-import { Tabs } from 'expo-router'
-import { useColorScheme } from 'react-native'
-import { Radar, Search, Truck, Activity } from 'lucide-react-native'
-import { light, dark } from '@olink/ui'
+import React from 'react';
+import { Tabs } from 'expo-router';
+import { LayoutDashboard, Search, Package, Users, MoreHorizontal } from 'lucide-react-native';
+import { colors } from '../../src/constants/theme';
 
-export default function TabLayout() {
-  const scheme = useColorScheme()
-  const t = scheme === 'dark' ? dark : light
-
+export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: t.tabActive,
-        tabBarInactiveTintColor: t.tabInactive,
         tabBarStyle: {
-          backgroundColor: t.tabBar,
-          borderTopColor: t.tabBarBorder,
-          borderTopWidth: 0.5,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
           height: 85,
+          paddingBottom: 30,
           paddingTop: 8,
-          paddingBottom: 28,
         },
+        tabBarActiveTintColor: colors.brand,
+        tabBarInactiveTintColor: colors.textTertiary,
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '500',
+          fontWeight: '600',
         },
       }}
     >
       <Tabs.Screen
-        name="index"
+        name="command"
         options={{
-          title: 'Command',
-          tabBarIcon: ({ color, size }) => <Radar size={size} color={color} />,
+          title: 'Dashboard',
+          tabBarIcon: ({ color, size }) => <LayoutDashboard size={size} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -42,19 +39,26 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="loads"
+        options={{
+          title: 'Loads',
+          tabBarIcon: ({ color, size }) => <Package size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="fleet"
         options={{
           title: 'Fleet',
-          tabBarIcon: ({ color, size }) => <Truck size={size} color={color} />,
+          tabBarIcon: ({ color, size }) => <Users size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="activity"
         options={{
-          title: 'Activity',
-          tabBarIcon: ({ color, size }) => <Activity size={size} color={color} />,
+          title: 'More',
+          tabBarIcon: ({ color, size }) => <MoreHorizontal size={size} color={color} />,
         }}
       />
     </Tabs>
-  )
+  );
 }

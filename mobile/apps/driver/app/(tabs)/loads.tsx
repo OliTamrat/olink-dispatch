@@ -1,252 +1,144 @@
-/**
- * Driver Loads Screen — Active + History with status pipeline.
- */
-
 import { useEffect, useState, useCallback } from 'react'
-import { View, Text, ScrollView, Pressable, RefreshControl, useColorScheme } from 'react-native'
+import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import {
-  Package, MapPin, ChevronRight, Truck, CheckCircle2,
-  ArrowRight, Calendar,
-} from 'lucide-react-native'
-import { Card, StatusPill, Button, palette, spacing, typography, radius, light, dark } from '@olink/ui'
-import { api } from '@olink/shared'
-import { STATUS_ORDER, nextDriverAction, type DriverAction } from '../../lib/loadStatus'
-
-interface Load {
-  id: string
-  load_number: string | null
-  status: string
-  pickup_location: string | null
-  delivery_location: string | null
-  pickup_time: string | null
-  delivery_time: string | null
-  rate: number | null
-  miles: number | null
-  commodity: string | null
-}
-
-function LoadPipeline({ status }: { status: string }) {
-  const idx = (STATUS_ORDER as readonly string[]).indexOf(status)
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: spacing.sm }}>
-      {STATUS_ORDER.map((s, i) => (
-        <View key={s} style={{ flexDirection: 'row', alignItems: 'center', flex: i < STATUS_ORDER.length - 1 ? 1 : 0 }}>
-          <View style={{
-            width: i === idx ? 10 : 6,
-            height: i === idx ? 10 : 6,
-            borderRadius: 5,
-            backgroundColor: i <= idx ? palette.brand : '#27272a',
-            ...(i === idx ? { shadowColor: palette.brand, shadowRadius: 4, shadowOpacity: 0.5, elevation: 3 } : {}),
-          }} />
-          {i < STATUS_ORDER.length - 1 && (
-            <View style={{ flex: 1, height: 2, backgroundColor: i < idx ? palette.brand : '#27272a', marginHorizontal: 1, borderRadius: 1 }} />
-          )}
-        </View>
-      ))}
-    </View>
-  )
-}
-
-function LoadCard({ load, onPress, colors, onAdvance, advancing }: {
-  load: Load
-  onPress: () => void
-  colors: typeof light
-  onAdvance: (action: DriverAction) => void
-  advancing: boolean
-}) {
-  const isActive = !['delivered', 'cancelled'].includes(load.status)
-  const action = nextDriverAction(load.status)
-
-  return (
-    <Card bg={colors.card} variant="outlined" borderColor={colors.border} onPress={onPress}>
-      <View style={{ gap: spacing.sm }}>
-        {/* Header */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <View style={{
-              width: 36, height: 36, borderRadius: radius.sm,
-              backgroundColor: isActive ? `${palette.brand}15` : `${palette.success}15`,
-              alignItems: 'center', justifyContent: 'center',
-            }}>
-              {isActive ? <Truck size={16} color={palette.brand} /> : <CheckCircle2 size={16} color={palette.success} />}
-            </View>
-            <View>
-              <Text style={{ ...typography.subhead, fontWeight: '600', color: colors.textPrimary }}>
-                {load.load_number || `Load ${load.id.slice(0, 8)}`}
-              </Text>
-              {load.commodity && (
-                <Text style={{ ...typography.caption1, color: colors.textTertiary }}>{load.commodity}</Text>
-              )}
-            </View>
-          </View>
-          <StatusPill status={load.status} />
-        </View>
-
-        {/* Route */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <MapPin size={12} color={palette.success} />
-          <Text style={{ ...typography.footnote, color: colors.textSecondary, flex: 1 }} numberOfLines={1}>
-            {load.pickup_location || '—'}
-          </Text>
-          <ArrowRight size={12} color={colors.textTertiary} />
-          <Text style={{ ...typography.footnote, color: colors.textSecondary, flex: 1 }} numberOfLines={1}>
-            {load.delivery_location || '—'}
-          </Text>
-        </View>
-
-        {/* Stats row */}
-        <View style={{ flexDirection: 'row', gap: spacing.lg }}>
-          {load.rate && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text style={{ ...typography.caption1, color: colors.textTertiary }}>Rate</Text>
-              <Text style={{ ...typography.footnote, fontWeight: '700', color: palette.success }}>${load.rate.toLocaleString()}</Text>
-            </View>
-          )}
-          {load.miles && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text style={{ ...typography.caption1, color: colors.textTertiary }}>Miles</Text>
-              <Text style={{ ...typography.footnote, fontWeight: '600', color: colors.textPrimary }}>{load.miles}</Text>
-            </View>
-          )}
-          {load.pickup_time && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Calendar size={10} color={colors.textTertiary} />
-              <Text style={{ ...typography.caption1, color: colors.textTertiary }}>{new Date(load.pickup_time).toLocaleDateString()}</Text>
-            </View>
-          )}
-        </View>
-
-        {/* Pipeline for active loads */}
-        {isActive && <LoadPipeline status={load.status} />}
-
-        {/* Status advance action */}
-        {isActive && action && (
-          <Button
-            label={action.label}
-            onPress={() => onAdvance(action)}
-            loading={advancing}
-            size="md"
-            fullWidth
-            iconRight={<ChevronRight size={16} color={palette.white} />}
-            style={{ marginTop: spacing.sm }}
-          />
-        )}
-      </View>
-    </Card>
-  )
-}
+import { Package, MapPin, ArrowRight, Calendar, DollarSign, Truck, CheckCircle, ChevronRight, Weight } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
+import { getCurrentLoad, getLoadHistory, type DriverLoad } from '@/lib/api'
+import { PIPELINE, STATUS_META, getPipelineIndex, isActiveStatus } from '@/lib/loadStatus'
 
 export default function LoadsScreen() {
+  const { t } = useTranslation()
   const insets = useSafeAreaInsets()
-  const scheme = useColorScheme()
-  const t = scheme === 'dark' ? dark : light
-
-  const [loads, setLoads] = useState<Load[]>([])
-  const [refreshing, setRefreshing] = useState(false)
+  const router = useRouter()
+  const [active, setActive] = useState<DriverLoad[]>([])
+  const [history, setHistory] = useState<DriverLoad[]>([])
   const [tab, setTab] = useState<'active' | 'history'>('active')
-  const [advancingId, setAdvancingId] = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
 
-  const fetchLoads = useCallback(async () => {
+  const fetch = useCallback(async () => {
     try {
-      const data = await api.getDriverLoads()
-      setLoads(Array.isArray(data) ? data : [])
+      const [load, hist] = await Promise.all([getCurrentLoad(), getLoadHistory()])
+      setActive(load ? [load] : [])
+      setHistory(hist)
     } catch {}
   }, [])
 
-  useEffect(() => { fetchLoads() }, [fetchLoads])
+  useEffect(() => { fetch() }, [fetch])
+  async function onRefresh() { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetch(); setRefreshing(false) }
 
-  async function handleAdvance(load: Load, action: DriverAction) {
-    setAdvancingId(load.id)
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-    // Optimistically reflect the new stage; revert from server truth on error.
-    if (action.resultingStatus) {
-      const next = action.resultingStatus
-      setLoads(prev => prev.map(l => (l.id === load.id ? { ...l, status: next } : l)))
-    }
-    try {
-      await api.updateLoadStatus(action.driverStatus)
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    } catch {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-    } finally {
-      await fetchLoads()
-      setAdvancingId(null)
-    }
-  }
-
-  async function onRefresh() {
-    setRefreshing(true)
-    await fetchLoads()
-    setRefreshing(false)
-  }
-
-  const active = loads.filter(l => !['delivered', 'cancelled'].includes(l.status))
-  const history = loads.filter(l => ['delivered', 'cancelled'].includes(l.status))
   const displayed = tab === 'active' ? active : history
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
-      {/* Header */}
-      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md }}>
-        <Text style={{ ...typography.largeTitle, color: t.textPrimary }}>Loads</Text>
-      </View>
+    <View style={[s.root, { paddingTop: insets.top }]}>
+      <Text style={s.title}>{t('loads.title')}</Text>
 
-      {/* Tabs */}
-      <View style={{
-        flexDirection: 'row', marginHorizontal: spacing.lg, marginBottom: spacing.md,
-        backgroundColor: t.surface, borderRadius: radius.md, padding: 3,
-      }}>
-        {(['active', 'history'] as const).map(key => (
-          <Pressable
-            key={key}
-            onPress={() => setTab(key)}
-            style={{
-              flex: 1, paddingVertical: 8, borderRadius: radius.sm,
-              backgroundColor: tab === key ? t.card : 'transparent',
-              alignItems: 'center',
-              ...(tab === key ? { shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 } : {}),
-            }}
-          >
-            <Text style={{
-              ...typography.subhead, fontWeight: tab === key ? '600' : '400',
-              color: tab === key ? t.textPrimary : t.textTertiary,
-            }}>
-              {key === 'active' ? `Active (${active.length})` : `History (${history.length})`}
+      <View style={s.segment}>
+        {(['active', 'history'] as const).map(k => (
+          <Pressable key={k} onPress={() => { setTab(k); Haptics.selectionAsync() }}
+            style={[s.segBtn, tab === k && s.segActive]}>
+            <Text style={[s.segText, tab === k && s.segTextActive]}>
+              {k === 'active' ? `Active (${active.length})` : `History (${history.length})`}
             </Text>
           </Pressable>
         ))}
       </View>
 
-      {/* List */}
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 100, gap: spacing.sm }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.brand} />}
-      >
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 100, gap: 12 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c3aed" />}>
         {displayed.length === 0 ? (
-          <View style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 80, gap: spacing.md }}>
-            <Package size={40} color={t.textTertiary} />
-            <Text style={{ ...typography.headline, color: t.textSecondary }}>
-              {tab === 'active' ? 'No active loads' : 'No completed loads'}
-            </Text>
-            <Text style={{ ...typography.footnote, color: t.textTertiary, textAlign: 'center' }}>
-              {tab === 'active' ? 'Your dispatcher will assign loads to you' : 'Completed loads will appear here'}
-            </Text>
+          <View style={s.empty}>
+            <Package size={44} color="#71717A" strokeWidth={1.5} />
+            <Text style={s.emptyTitle}>{tab === 'active' ? t('loads.noActive') : t('loads.noCompleted')}</Text>
+            <Text style={s.emptySub}>{tab === 'active' ? t('loads.dispatcherAssign') : t('loads.completedAppear')}</Text>
           </View>
-        ) : (
-          displayed.map(load => (
-            <LoadCard
-              key={load.id}
-              load={load}
-              colors={t}
-              onPress={() => {}}
-              onAdvance={(action) => handleAdvance(load, action)}
-              advancing={advancingId === load.id}
-            />
-          ))
-        )}
+        ) : displayed.map(load => {
+          const isActive = isActiveStatus(load.status)
+          const meta = STATUS_META[load.status] || { label: load.status, color: '#A1A1AA' }
+          const pIdx = getPipelineIndex(load.status)
+
+          return (
+            <Pressable key={load.id} onPress={() => router.push(`/load/${load.id}`)}
+              style={({ pressed }) => [s.card, { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+
+              {/* Header */}
+              <View style={s.cardHeader}>
+                <View style={[s.iconBadge, { backgroundColor: `${meta.color}15` }]}>
+                  {isActive ? <Truck size={18} color={meta.color} /> : <CheckCircle size={18} color="#10B981" />}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.loadNum}>{load.load_number || `Load ${load.id.slice(0, 8)}`}</Text>
+                  <View style={[s.statusPill, { backgroundColor: `${meta.color}15` }]}>
+                    <View style={[s.statusDot, { backgroundColor: meta.color }]} />
+                    <Text style={[s.statusText, { color: meta.color }]}>{meta.label}</Text>
+                  </View>
+                </View>
+                {load.rate && <Text style={s.cardRate}>${load.rate.toLocaleString()}</Text>}
+                <ChevronRight size={18} color="#71717A" />
+              </View>
+
+              {/* Route */}
+              <View style={s.routeRow}>
+                <MapPin size={12} color="#10B981" />
+                <Text style={s.routeText} numberOfLines={1}>{load.pickup_location || 'Pickup'}</Text>
+                <ArrowRight size={10} color="#71717A" />
+                <Text style={s.routeText} numberOfLines={1}>{load.delivery_location || 'Delivery'}</Text>
+              </View>
+
+              {/* Chips */}
+              <View style={s.chipRow}>
+                {load.miles && <View style={s.chip}><ArrowRight size={9} color="#71717A" /><Text style={s.chipText}>{load.miles} mi</Text></View>}
+                {load.commodity && <View style={s.chip}><Package size={9} color="#71717A" /><Text style={s.chipText}>{load.commodity}</Text></View>}
+                {load.weight_lbs && <View style={s.chip}><Weight size={9} color="#71717A" /><Text style={s.chipText}>{load.weight_lbs.toLocaleString()} lbs</Text></View>}
+                {load.pickup_time && <View style={s.chip}><Calendar size={9} color="#71717A" /><Text style={s.chipText}>{new Date(load.pickup_time).toLocaleDateString()}</Text></View>}
+              </View>
+
+              {/* Pipeline */}
+              {isActive && (
+                <View style={s.pipeline}>
+                  {PIPELINE.map((st, i) => (
+                    <View key={st} style={{ flexDirection: 'row', alignItems: 'center', flex: i < PIPELINE.length - 1 ? 1 : 0 }}>
+                      <View style={{
+                        width: i === pIdx ? 10 : 5, height: i === pIdx ? 10 : 5, borderRadius: 5,
+                        backgroundColor: i <= pIdx ? '#7c3aed' : '#27272A',
+                      }} />
+                      {i < PIPELINE.length - 1 && <View style={{ flex: 1, height: 2, backgroundColor: i < pIdx ? '#7c3aed' : '#27272A', marginHorizontal: 1, borderRadius: 1 }} />}
+                    </View>
+                  ))}
+                </View>
+              )}
+            </Pressable>
+          )
+        })}
       </ScrollView>
     </View>
   )
 }
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#09090B' },
+  title: { fontSize: 34, fontWeight: '800', color: '#FAFAFA', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, letterSpacing: -0.5 },
+  segment: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 14, backgroundColor: '#18181B', borderRadius: 12, padding: 3 },
+  segBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
+  segActive: { backgroundColor: '#27272A' },
+  segText: { fontSize: 15, fontWeight: '500', color: '#A1A1AA' },
+  segTextActive: { color: '#FAFAFA', fontWeight: '600' },
+  empty: { alignItems: 'center', justifyContent: 'center', paddingTop: 100, gap: 14 },
+  emptyTitle: { fontSize: 18, fontWeight: '600', color: '#71717A' },
+  emptySub: { fontSize: 14, color: '#71717A' },
+  card: { backgroundColor: '#1E1E22', borderRadius: 18, padding: 16, gap: 12, borderWidth: 0.5, borderColor: '#27272A' },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  iconBadge: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  loadNum: { fontSize: 16, fontWeight: '700', color: '#FAFAFA' },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, marginTop: 4, alignSelf: 'flex-start' },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  statusText: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  cardRate: { fontSize: 18, fontWeight: '800', color: '#10B981', marginRight: 4 },
+  routeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  routeText: { fontSize: 13, color: '#A1A1AA', flex: 1 },
+  chipRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#27272A', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  chipText: { fontSize: 11, color: '#71717A' },
+  pipeline: { flexDirection: 'row', alignItems: 'center', paddingTop: 4 },
+})

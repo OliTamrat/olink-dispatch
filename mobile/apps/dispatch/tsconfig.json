@@ -1,10 +1,6 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true,
-    "paths": {
-      "@olink/ui": ["../../packages/ui/src"],
-      "@olink/shared": ["../../packages/shared/src"]
-    }
+    "strict": true
   }
 }

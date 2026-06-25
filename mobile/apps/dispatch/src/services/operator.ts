@@ -1,0 +1,196 @@
+import api from './api';
+import type {
+  Stats,
+  Load,
+  Driver,
+  Truck,
+  ApprovalItem,
+  InboxThread,
+  Settlement,
+  CarrierProfile,
+} from '../types';
+
+// Dashboard
+export const getStats = () => api.get<Stats>('/operator/stats').then((r) => r.data);
+
+// Loads
+export const getLoads = (status?: string) =>
+  api.get<Load[]>('/operator/loads', { params: status ? { status } : undefined }).then((r) => r.data);
+
+export const getLoad = (id: string) =>
+  api.get<Load>(`/operator/loads/${id}`).then((r) => r.data);
+
+export const createLoad = (body: {
+  pickup_location: string;
+  delivery_location: string;
+  rate?: number;
+  commodity?: string;
+  broker_name?: string;
+  broker_email?: string;
+  driver_id?: string;
+  load_number?: string;
+  pickup_time?: string;
+  delivery_time?: string;
+  weight_lbs?: number;
+  driver_instructions?: string;
+  special_requirements?: string;
+}) => api.post<Load>('/operator/loads', body).then((r) => r.data);
+
+export const assignLoad = (loadId: string, driverId: string | null) =>
+  api.patch(`/operator/loads/${loadId}/assign`, { driver_id: driverId }).then((r) => r.data);
+
+// Drivers
+export const getDrivers = () => api.get<Driver[]>('/operator/drivers').then((r) => r.data);
+
+export const inviteDriver = (driverId: string) =>
+  api.post(`/operator/drivers/${driverId}/invite`).then((r) => r.data);
+
+// Trucks
+export const getTrucks = () => api.get<Truck[]>('/operator/trucks').then((r) => r.data);
+
+// Approvals
+export const getApprovals = () => api.get<ApprovalItem[]>('/operator/approvals').then((r) => r.data);
+
+export const approveItem = (id: string) =>
+  api.post(`/operator/approvals/${id}/approve`, { operator_id: 'operator' }).then((r) => r.data);
+
+export const rejectItem = (id: string) =>
+  api.post(`/operator/approvals/${id}/reject`, { operator_id: 'operator' }).then((r) => r.data);
+
+export const counterOffer = (id: string, rate: number) =>
+  api.post(`/operator/approvals/${id}/counter`, { counter_rate: rate, operator_id: 'operator' }).then((r) => r.data);
+
+// Inbox
+export const getInbox = () => api.get<InboxThread[]>('/operator/inbox').then((r) => r.data);
+
+export const getThreadDetail = (threadId: string) =>
+  api.get<{
+    id: string;
+    broker_email: string;
+    subject: string;
+    intent: string;
+    status: string;
+    confidence: number | null;
+    created_at: string | null;
+    messages: { id: string; direction: string; from_addr: string; body_text: string; sent_at: string | null }[];
+    draft_reply: string | null;
+    action_summary: string | null;
+  }>(`/operator/inbox/${threadId}`).then((r) => r.data);
+
+// Settlements
+export const getSettlements = () => api.get<Settlement[]>('/operator/settlements').then((r) => r.data);
+
+// AI Load Search
+export interface LoadSearchResult {
+  cache_id: string;
+  source: string;
+  external_load_id: string | null;
+  origin: string;
+  destination: string;
+  pickup_date: string | null;
+  delivery_date: string | null;
+  rate: number | null;
+  rate_per_mile: number | null;
+  miles: number | null;
+  weight_lbs: number | null;
+  equipment_type: string | null;
+  commodity: string | null;
+  broker_name: string | null;
+  broker_email: string | null;
+  broker_phone: string | null;
+  broker_mc: string | null;
+  special_instructions: string | null;
+  deadhead_miles: number | null;
+  ai_score: number | null;
+  ai_verdict: string | null;
+  market_rate_avg: number | null;
+  driver_count: number | null;
+  status: string;
+}
+
+export interface AISearchResponse {
+  query: string | null;
+  parsed_params: { origin: string | null; destination: string | null; equipment: string | null; min_rpm: number | null };
+  total: number;
+  sources: string[];
+  results: LoadSearchResult[];
+}
+
+// Note: load_search_api.py has prefix="/operator/loads/search" AND main.py adds prefix="/operator"
+// So actual path is /operator/operator/loads/search
+export const aiSearchLoads = (body: {
+  query?: string;
+  origin_city?: string;
+  origin_state?: string;
+  origin_radius?: number;
+  destination_city?: string;
+  destination_state?: string;
+  destination_radius?: number;
+  equipment_type?: string;
+  pickup_date_start?: string;
+  pickup_date_end?: string;
+  min_rate?: number;
+  min_rpm?: number;
+  max_deadhead_miles?: number;
+  max_results?: number;
+}) => api.post<AISearchResponse>('/operator/operator/loads/search', body).then((r) => r.data);
+
+export const getCachedResults = (status?: string) =>
+  api.get<LoadSearchResult[]>('/operator/operator/loads/search/results', { params: status ? { status } : undefined }).then((r) => r.data);
+
+export const bidOnLoad = (cacheId: string, bidRate?: number, sendImmediately?: boolean) =>
+  api.post('/operator/operator/loads/search/bid', {
+    cache_id: cacheId,
+    bid_rate: bidRate || null,
+    send_immediately: sendImmediately || false,
+  }).then((r) => r.data);
+
+// Carrier
+export const getCarrier = () => api.get<CarrierProfile>('/operator/carrier').then((r) => r.data);
+
+export const updateCarrier = (body: {
+  name?: string; mc_number?: string; dot_number?: string;
+  contact_email?: string; contact_phone?: string; email_address?: string; address?: string;
+}) => api.put('/operator/carrier', body).then((r) => r.data);
+
+// Load documents
+export const getLoadDocuments = (loadId: string) =>
+  api.get<{ id: string; file_name: string; content_type: string; file_size_bytes: number; created_at: string; url: string }[]>(
+    `/operator/loads/${loadId}/documents`
+  ).then((r) => r.data);
+
+export const uploadLoadDocument = async (loadId: string, uri: string, fileName: string, mimeType: string) => {
+  const formData = new FormData();
+  formData.append('file', { uri, name: fileName, type: mimeType } as unknown as Blob);
+  return api.post(`/operator/loads/${loadId}/documents`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }).then((r) => r.data);
+};
+
+export const deleteLoadDocument = (loadId: string, docId: string) =>
+  api.delete(`/operator/loads/${loadId}/documents/${docId}`).then((r) => r.data);
+
+// Settlement suggest (auto-build from loads)
+export const suggestSettlement = (driverId: string, periodStart: string, periodEnd: string) =>
+  api.get('/operator/settlements/suggest', { params: { driver_id: driverId, period_start: periodStart, period_end: periodEnd } }).then((r) => r.data);
+
+// Create settlement
+export const createSettlement = (body: {
+  driver_id?: string;
+  driver_name: string;
+  driver_phone?: string;
+  truck_unit?: string;
+  carrier_name?: string;
+  period_start: string;
+  period_end: string;
+  loads: unknown[];
+  deductions: unknown[];
+  gross_pay: number;
+  net_pay: number;
+  status?: string;
+  notes?: string;
+}) => api.post('/operator/settlements', body).then((r) => r.data);
+
+// Get single settlement
+export const getSettlement = (id: string) =>
+  api.get<Settlement>(`/operator/settlements/${id}`).then((r) => r.data);

@@ -1,77 +1,94 @@
+import { useFonts } from 'expo-font'
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router'
+import * as SplashScreen from 'expo-splash-screen'
 import { useEffect, useState } from 'react'
-import { useColorScheme } from 'react-native'
-import { Stack, useRouter, useSegments } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import * as Notifications from 'expo-notifications'
-import { api, registerForPush, useAuthStore, useUIStore } from '@olink/shared'
+import * as SecureStore from 'expo-secure-store'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import 'react-native-reanimated'
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 2, staleTime: 30_000 } },
-})
+import { useColorScheme } from '@/components/useColorScheme'
+import { registerForPushNotifications, setupNotificationListeners } from '@/lib/notifications'
+import { registerPushToken } from '@/lib/api'
+import { initSentry } from '@/lib/sentry'
+import '@/lib/i18n'
+
+initSentry()
+
+export { ErrorBoundary } from 'expo-router'
+
+export const unstable_settings = {
+  initialRouteName: '(auth)',
+}
+
+SplashScreen.preventAutoHideAsync()
 
 export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+  })
+
+  useEffect(() => {
+    if (error) throw error
+  }, [error])
+
+  useEffect(() => {
+    if (loaded) {
+      SplashScreen.hideAsync()
+    }
+  }, [loaded])
+
+  if (!loaded) {
+    return null
+  }
+
+  return <RootLayoutNav />
+}
+
+function RootLayoutNav() {
   const colorScheme = useColorScheme()
-  const setDark = useUIStore((s) => s.setDark)
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const setAuth = useAuthStore((s) => s.setAuth)
-  const [ready, setReady] = useState(false)
   const router = useRouter()
   const segments = useSegments()
+  const [checked, setChecked] = useState(false)
 
-  // Sync system theme
-  useEffect(() => {
-    setDark(colorScheme === 'dark')
-  }, [colorScheme, setDark])
-
-  // Check stored auth on mount
   useEffect(() => {
     async function checkAuth() {
-      const authenticated = await api.isAuthenticated()
-      if (authenticated) {
-        const role = await api.getStoredRole()
-        setAuth({ role: role || 'driver' })
-      }
-      setReady(true)
+      try {
+        const token = await SecureStore.getItemAsync('olink_token')
+        const inAuthGroup = segments[0] === '(auth)'
+        if (token && inAuthGroup) {
+          router.replace('/(tabs)')
+          // Register push token after login
+          const pushToken = await registerForPushNotifications()
+          if (pushToken) await registerPushToken(pushToken)
+        } else if (!token && !inAuthGroup) {
+          // Check if onboarding has been completed
+          const onboarded = await AsyncStorage.getItem('olink_onboarding_complete')
+          if (!onboarded) {
+            router.replace('/(auth)/onboarding')
+          } else {
+            router.replace('/(auth)')
+          }
+        }
+      } catch {}
+      setChecked(true)
     }
     checkAuth()
-  }, [setAuth])
+  }, [segments])
 
-  // Auth gate: redirect based on auth state
+  // Set up notification tap listener
   useEffect(() => {
-    if (!ready) return
-    const inAuth = segments[0] === '(auth)'
-
-    if (!isAuthenticated && !inAuth) {
-      router.replace('/(auth)/login')
-    } else if (isAuthenticated && inAuth) {
-      router.replace('/(tabs)')
-    }
-  }, [isAuthenticated, segments, ready, router])
-
-  // Register for push once authenticated (fresh login or persisted session).
-  useEffect(() => {
-    if (isAuthenticated) registerForPush('driver').catch(() => {})
-  }, [isAuthenticated])
-
-  // Tap a notification → jump to the relevant screen.
-  useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as { type?: string }
-      if (data?.type === 'load_assigned') router.push('/(tabs)/loads')
-    })
-    return () => sub.remove()
-  }, [router])
-
-  if (!ready) return null
+    const cleanup = setupNotificationListeners()
+    return cleanup
+  }, [])
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
-        <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
-      </QueryClientProvider>
-    </GestureHandlerRootView>
+    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="load/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="account" options={{ animation: 'slide_from_right' }} />
+      </Stack>
+    </ThemeProvider>
   )
 }

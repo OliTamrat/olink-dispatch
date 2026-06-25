@@ -1,118 +1,278 @@
-import { View, Text, Pressable, useColorScheme, Alert } from 'react-native'
+import { useEffect, useState } from 'react'
+import { View, Text, StyleSheet, Pressable, Alert, ScrollView, RefreshControl, Linking, Image } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
+import * as Haptics from 'expo-haptics'
+import * as ImagePicker from 'expo-image-picker'
 import {
-  User, Phone, Truck, Globe, Bell, Shield, HelpCircle, LogOut, ChevronRight,
+  User, Truck, Phone, Globe, Bell, Shield, HelpCircle, LogOut,
+  ChevronRight, Mail, IdCard, Settings, FileText, Camera,
 } from 'lucide-react-native'
-import { typography, spacing, radius, light, dark, palette } from '@olink/ui'
-import { api, useAuthStore } from '@olink/shared'
-
-const MENU = [
-  { icon: User,       label: 'Profile',              section: 'account' },
-  { icon: Truck,      label: 'Truck Assignment',     section: 'account' },
-  { icon: Phone,      label: 'Contact Info',         section: 'account' },
-  { icon: Globe,      label: 'Language',             section: 'preferences', value: 'English' },
-  { icon: Bell,       label: 'Notifications',        section: 'preferences' },
-  { icon: Shield,     label: 'GPS Privacy',          section: 'preferences' },
-  { icon: HelpCircle, label: 'Help & Support',       section: 'support' },
-]
+import { useTranslation } from 'react-i18next'
+import { getDriverProfile, logout, type DriverProfile } from '@/lib/api'
+import { saveProfilePhoto, loadProfilePhoto } from '@/lib/photo'
 
 export default function AccountScreen() {
+  const { t } = useTranslation()
   const insets = useSafeAreaInsets()
-  const scheme = useColorScheme()
-  const t = scheme === 'dark' ? dark : light
   const router = useRouter()
-  const clearAuth = useAuthStore((s) => s.clearAuth)
+  const [profile, setProfile] = useState<DriverProfile | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [photoUri, setPhotoUri] = useState<string | null>(null)
 
-  async function handleLogout() {
+  async function fetchProfile() {
+    const p = await getDriverProfile()
+    if (p) setProfile(p)
+  }
+
+  useEffect(() => {
+    fetchProfile()
+    loadProfilePhoto().then(uri => { if (uri) setPhotoUri(uri) })
+  }, [])
+
+  async function onRefresh() {
+    setRefreshing(true)
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    await fetchProfile()
+    setRefreshing(false)
+  }
+
+  async function pickPhoto() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Please allow photo access to set your profile picture.')
+      return
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    })
+    if (!result.canceled && result.assets[0]) {
+      const permanentUri = await saveProfilePhoto(result.assets[0].uri)
+      setPhotoUri(permanentUri)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    }
+  }
+
+  function handleLogout() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
       { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out',
-        style: 'destructive',
-        onPress: async () => {
-          await api.logout()
-          clearAuth()
-          router.replace('/(auth)/login')
-        },
-      },
+      { text: 'Sign Out', style: 'destructive', onPress: async () => {
+        await logout()
+        router.replace('/(auth)')
+      }},
     ])
   }
 
-  let lastSection = ''
+  const name = profile?.full_name || 'Driver'
+  const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
+  const statusLabel = profile?.status === 'available' ? 'Available' : profile?.status === 'on_load' ? 'On Load' : 'Off Duty'
+  const statusColor = profile?.status === 'available' ? '#10B981' : profile?.status === 'on_load' ? '#3B82F6' : '#71717A'
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.surface, paddingTop: insets.top }}>
-      <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.lg }}>
-        <Text style={{ ...typography.largeTitle, color: t.textPrimary }}>Account</Text>
-      </View>
+    <View style={[s.root, { paddingTop: insets.top }]}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 100 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c3aed" />}>
 
-      {/* Avatar card */}
-      <View style={{
-        marginHorizontal: spacing.lg, marginBottom: spacing.lg,
-        backgroundColor: t.card, borderRadius: radius.lg,
-        padding: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.md,
-      }}>
-        <View style={{
-          width: 56, height: 56, borderRadius: 28,
-          backgroundColor: `${palette.brand}15`,
-          alignItems: 'center', justifyContent: 'center',
-        }}>
-          <Text style={{ fontSize: 22, fontWeight: '700', color: palette.brand }}>OD</Text>
-        </View>
-        <View>
-          <Text style={{ ...typography.headline, color: t.textPrimary }}>Olink Driver</Text>
-          <Text style={{ ...typography.footnote, color: t.textSecondary }}>+1 (202) 555-0100</Text>
-        </View>
-      </View>
-
-      {/* Menu items */}
-      <View style={{ marginHorizontal: spacing.lg }}>
-        {MENU.map((item, i) => {
-          const showHeader = item.section !== lastSection
-          lastSection = item.section
-          return (
-            <View key={item.label}>
-              {showHeader && i > 0 && <View style={{ height: spacing.lg }} />}
-              <Pressable
-                style={{
-                  flexDirection: 'row', alignItems: 'center', gap: spacing.md,
-                  backgroundColor: t.card, paddingHorizontal: spacing.lg, paddingVertical: 14,
-                  borderTopWidth: i > 0 && !showHeader ? 0.5 : 0,
-                  borderTopColor: t.separator,
-                  ...(showHeader ? { borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md } : {}),
-                  ...(i === MENU.length - 1 || MENU[i + 1]?.section !== item.section
-                    ? { borderBottomLeftRadius: radius.md, borderBottomRightRadius: radius.md }
-                    : {}),
-                }}
-              >
-                <item.icon size={18} color={t.textSecondary} />
-                <Text style={{ ...typography.body, color: t.textPrimary, flex: 1 }}>{item.label}</Text>
-                {item.value && <Text style={{ ...typography.subhead, color: t.textTertiary }}>{item.value}</Text>}
-                <ChevronRight size={16} color={t.textTertiary} />
-              </Pressable>
+        {/* Profile header — Uber style with photo */}
+        <Pressable
+          style={s.profileCard}
+          onPress={() => { Haptics.selectionAsync(); router.push('/account/profile') }}
+        >
+          <View style={s.avatarWrap}>
+            {photoUri ? (
+              <Image source={{ uri: photoUri }} style={s.avatarImage} />
+            ) : (
+              <View style={s.avatar}>
+                <Text style={s.avatarText}>{initials}</Text>
+              </View>
+            )}
+            {/* Status ring around photo */}
+            <View style={[s.avatarRing, { borderColor: statusColor }]} />
+            {/* Camera button overlay */}
+            <Pressable onPress={pickPhoto} style={s.cameraBtn} hitSlop={8}>
+              <Camera size={12} color="#fff" />
+            </Pressable>
+            {/* Status badge below photo */}
+            <View style={[s.statusBadge, { backgroundColor: statusColor }]}>
+              <Text style={s.statusBadgeText}>{statusLabel}</Text>
             </View>
-          )
-        })}
-      </View>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.name}>{name}</Text>
+            {profile?.phone && <Text style={s.phone}>{profile.phone}</Text>}
+          </View>
+          <ChevronRight size={20} color="#71717A" />
+        </Pressable>
 
-      {/* Sign out */}
-      <Pressable
-        onPress={handleLogout}
-        style={{
-          flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-          gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.xxl,
-          backgroundColor: t.card, borderRadius: radius.md,
-          paddingVertical: 14,
-        }}
-      >
-        <LogOut size={16} color={palette.error} />
-        <Text style={{ ...typography.body, color: palette.error, fontWeight: '600' }}>Sign Out</Text>
-      </Pressable>
+        {/* Quick action buttons — 3 in a row like Uber */}
+        <View style={s.quickActions}>
+          {[
+            { icon: HelpCircle, label: t('common.help'), color: '#A1A1AA', route: '/account/help' },
+            { icon: Shield, label: t('account.safety'), color: '#A1A1AA', route: '/account/safety' },
+            { icon: Settings, label: t('account.settings'), color: '#A1A1AA', route: '/account/settings' },
+          ].map(item => (
+            <Pressable key={item.label} style={s.quickBtn}
+              onPress={() => { Haptics.selectionAsync(); if (item.route) router.push(item.route as any) }}>
+              <View style={s.quickIcon}>
+                <item.icon size={24} color={item.color} />
+              </View>
+              <Text style={s.quickLabel}>{item.label}</Text>
+            </Pressable>
+          ))}
+        </View>
 
-      <Text style={{ ...typography.caption1, color: t.textTertiary, textAlign: 'center', marginTop: spacing.lg }}>
-        Olink Driver v1.0.0
-      </Text>
+        {/* Manage section */}
+        <View style={s.section}>
+          <Text style={s.sectionHeader}>{t('account.manage')}</Text>
+          <View style={s.menuCard}>
+            <MenuItem
+              icon={Truck} label={t('account.vehicles')}
+              subtitle={profile?.truck_unit ? `Unit ${profile.truck_unit}` : 'No truck assigned'}
+              onPress={() => { Haptics.selectionAsync(); router.push('/account/truck') }}
+            />
+            <MenuItem
+              icon={IdCard} label={t('account.documents')}
+              subtitle={profile?.cdl_number ? `CDL: ${profile.cdl_number}` : 'CDL information'}
+              onPress={() => { Haptics.selectionAsync(); router.push('/account/cdl') }}
+            />
+            <MenuItem
+              icon={Shield} label={t('account.insurance')}
+              subtitle="View insurance details"
+              onPress={() => { Haptics.selectionAsync(); router.push('/account/insurance') }}
+              isLast
+            />
+          </View>
+        </View>
+
+        {/* Preferences section */}
+        <View style={s.section}>
+          <Text style={s.sectionHeader}>{t('account.preferences')}</Text>
+          <View style={s.menuCard}>
+            <MenuItem
+              icon={Globe} label={t('account.language')}
+              subtitle={profile?.preferred_language === 'es' ? 'Spanish' : 'English'}
+              onPress={() => { Haptics.selectionAsync(); router.push('/account/language') }}
+            />
+            <MenuItem icon={Bell} label={t('account.notifications')} subtitle="Push notification settings"
+              onPress={() => { Haptics.selectionAsync(); router.push('/account/notifications') }} />
+            <MenuItem icon={Shield} label={t('account.gpsPrivacy')} subtitle="Location sharing"
+              onPress={() => { Haptics.selectionAsync(); router.push('/account/gps') }} isLast />
+          </View>
+        </View>
+
+        {/* Support */}
+        <View style={s.section}>
+          <Text style={s.sectionHeader}>{t('account.support')}</Text>
+          <View style={s.menuCard}>
+            <MenuItem icon={HelpCircle} label={t('account.helpSupport')} subtitle="FAQs and contact"
+              onPress={() => { Haptics.selectionAsync(); router.push('/account/help') }} />
+            <MenuItem
+              icon={Mail} label={t('account.contactDispatch')} subtitle="Reach your dispatcher"
+              onPress={() => Linking.openURL('tel:+12025551234')}
+              isLast
+            />
+          </View>
+        </View>
+
+        {/* Legal */}
+        <View style={s.section}>
+          <View style={s.menuCard}>
+            <MenuItem icon={FileText} label={t('account.termsOfService')}
+              onPress={() => { Haptics.selectionAsync(); router.push({ pathname: '/account/legal', params: { type: 'terms' } }) }} />
+            <MenuItem icon={Shield} label={t('account.privacyPolicy')}
+              onPress={() => { Haptics.selectionAsync(); router.push({ pathname: '/account/legal', params: { type: 'privacy' } }) }}
+              isLast />
+          </View>
+        </View>
+
+        {/* Sign out */}
+        <Pressable onPress={handleLogout} style={s.signOut}>
+          <LogOut size={16} color="#EF4444" />
+          <Text style={s.signOutText}>{t('common.signOut')}</Text>
+        </Pressable>
+
+        <Text style={s.version}>Olink Driver v1.0.0{'\n'}olinkgo.us</Text>
+      </ScrollView>
     </View>
   )
 }
+
+function MenuItem({ icon: Icon, label, subtitle, value, onPress, isLast }: {
+  icon: any; label: string; subtitle?: string; value?: string; onPress?: () => void; isLast?: boolean
+}) {
+  return (
+    <Pressable onPress={onPress} style={[s.menuItem, !isLast && s.menuBorder]}>
+      <View style={s.menuIconWrap}>
+        <Icon size={20} color="#A1A1AA" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.menuLabel}>{label}</Text>
+        {subtitle && <Text style={s.menuSub}>{subtitle}</Text>}
+      </View>
+      {value && <Text style={s.menuValue}>{value}</Text>}
+      <ChevronRight size={16} color="#71717A" />
+    </Pressable>
+  )
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#09090B' },
+
+  // Profile card — matches Uber
+  profileCard: {
+    marginHorizontal: 16, marginTop: 16, marginBottom: 16, backgroundColor: '#1E1E22', borderRadius: 16,
+    padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16,
+    borderWidth: 0.5, borderColor: '#27272A',
+  },
+  avatarWrap: { position: 'relative', width: 76, height: 76 },
+  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(124,58,237,0.15)', alignItems: 'center', justifyContent: 'center' },
+  avatarImage: { width: 72, height: 72, borderRadius: 36 },
+  avatarRing: { position: 'absolute', top: -2, left: -2, width: 76, height: 76, borderRadius: 38, borderWidth: 2.5, borderColor: '#10B981' },
+  avatarText: { fontSize: 28, fontWeight: '800', color: '#7c3aed' },
+  cameraBtn: {
+    position: 'absolute', bottom: 0, right: -2, width: 26, height: 26, borderRadius: 13,
+    backgroundColor: '#7c3aed', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: '#1E1E22',
+  },
+  statusBadge: {
+    position: 'absolute', bottom: -4, left: '50%', marginLeft: -28,
+    paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10,
+    borderWidth: 2, borderColor: '#1E1E22',
+  },
+  statusBadgeText: { fontSize: 9, fontWeight: '700', color: '#fff', letterSpacing: 0.3 },
+  name: { fontSize: 24, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3 },
+  phone: { fontSize: 14, color: '#A1A1AA', marginTop: 2 },
+
+  // Quick actions — matches Uber's 3-button row
+  quickActions: { flexDirection: 'row', paddingHorizontal: 16, gap: 10, marginBottom: 24 },
+  quickBtn: { flex: 1, alignItems: 'center', gap: 8, backgroundColor: '#1E1E22', borderRadius: 14, paddingVertical: 16, borderWidth: 0.5, borderColor: '#27272A' },
+  quickIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#27272A', alignItems: 'center', justifyContent: 'center' },
+  quickLabel: { fontSize: 13, fontWeight: '600', color: '#FAFAFA' },
+
+  // Sections
+  section: { paddingHorizontal: 16, marginBottom: 20 },
+  sectionHeader: { fontSize: 20, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3, marginBottom: 12 },
+
+  // Menu
+  menuCard: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A' },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 16 },
+  menuBorder: { borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
+  menuIconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#27272A', alignItems: 'center', justifyContent: 'center' },
+  menuLabel: { fontSize: 16, color: '#FAFAFA', fontWeight: '600' },
+  menuSub: { fontSize: 13, color: '#A1A1AA', marginTop: 1 },
+  menuValue: { fontSize: 14, color: '#A1A1AA', fontWeight: '600' },
+
+  // Sign out
+  signOut: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    marginHorizontal: 16, marginTop: 8, backgroundColor: '#1E1E22', borderRadius: 14, paddingVertical: 16,
+    borderWidth: 0.5, borderColor: '#27272A',
+  },
+  signOutText: { fontSize: 16, color: '#EF4444', fontWeight: '700' },
+  version: { fontSize: 12, color: '#71717A', textAlign: 'center', marginTop: 20, lineHeight: 18 },
+})
