@@ -144,7 +144,7 @@ async def twilio_sms(
     db_load_status: str | None = load_status if load_status in _VALID_LOAD_STATUSES else None
     recorded_at = datetime.now(UTC).replace(tzinfo=None)  # DB col is TIMESTAMP WITHOUT TIME ZONE
 
-    # 4. Append row to location history
+    # 4. Append row to location history (always — for audit trail)
     db.add(
         DriverLocation(
             driver_id=driver.id,
@@ -156,31 +156,64 @@ async def twilio_sms(
         )
     )
 
-    # 5. Upsert driver_current_location (single row per driver, used by fleet map)
-    await db.execute(
-        pg_insert(DriverCurrentLocation)
-        .values(
-            driver_id=driver.id,
-            carrier_id=driver.carrier_id,
-            lat=lat,
-            lng=lng,
-            load_status=db_load_status,
-            source="sms",
-            recorded_at=recorded_at,
-        )
-        .on_conflict_do_update(
-            index_elements=["driver_id"],
-            set_={
-                "carrier_id": driver.carrier_id,
-                "lat": lat,
-                "lng": lng,
-                "load_status": db_load_status,
-                "source": "sms",
-                "recorded_at": recorded_at,
-                "updated_at": func.now(),
-            },
+    # 5. Upsert driver_current_location — but ONLY if the Driver app hasn't
+    #    reported a more recent GPS ping.  Device GPS (source='pwa') is always
+    #    more accurate than city names parsed from SMS text, so SMS should
+    #    never overwrite a recent device ping.
+    existing = await db.execute(
+        select(DriverCurrentLocation).where(
+            DriverCurrentLocation.driver_id == driver.id
         )
     )
+    current_loc = existing.scalar_one_or_none()
+
+    # Allow SMS to update current location only when:
+    #   a) No existing location at all, OR
+    #   b) Last update was also from SMS, OR
+    #   c) Last device GPS ping is older than 2 hours (driver app likely closed)
+    _TWO_HOURS_SEC = 7200
+    should_update_current = True
+    if current_loc and current_loc.source == "pwa":
+        age_sec = (recorded_at - current_loc.recorded_at).total_seconds()
+        if age_sec < _TWO_HOURS_SEC:
+            should_update_current = False
+            log.info(
+                "sms_location_skipped_fresh_gps",
+                driver_id=str(driver.id),
+                pwa_age_sec=int(age_sec),
+                sms_city=location_text,
+            )
+
+    if should_update_current:
+        await db.execute(
+            pg_insert(DriverCurrentLocation)
+            .values(
+                driver_id=driver.id,
+                carrier_id=driver.carrier_id,
+                lat=lat,
+                lng=lng,
+                load_status=db_load_status,
+                source="sms",
+                recorded_at=recorded_at,
+            )
+            .on_conflict_do_update(
+                index_elements=["driver_id"],
+                set_={
+                    "carrier_id": driver.carrier_id,
+                    "lat": lat,
+                    "lng": lng,
+                    "load_status": db_load_status,
+                    "source": "sms",
+                    "recorded_at": recorded_at,
+                    "updated_at": func.now(),
+                },
+            )
+        )
+    elif db_load_status and current_loc:
+        # Even if we skip the SMS location, still update the load_status
+        # since the driver is reporting their status via text
+        current_loc.load_status = db_load_status
+        current_loc.updated_at = func.now()
 
     # 6. Sync drivers.status from load_status so fleet map color updates
     _DRIVER_STATUS_MAP = {

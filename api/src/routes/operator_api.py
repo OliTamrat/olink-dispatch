@@ -261,7 +261,8 @@ async def list_drivers(
             "lat": loc.lat if loc else None,
             "lng": loc.lng if loc else None,
             "load_status": loc.load_status if loc else None,
-            "last_ping": loc.updated_at.isoformat() if loc else None,
+            "last_ping": loc.recorded_at.isoformat() if loc else None,
+            "gps_source": loc.source if loc else None,
         }
         for d, loc in rows
     ]
