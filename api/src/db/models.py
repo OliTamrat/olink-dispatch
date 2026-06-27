@@ -1121,4 +1121,70 @@ class LoadBid(Base):
     broker_response: Mapped[str | None] = mapped_column(Text)
     response_rate: Mapped[Decimal | None] = mapped_column(Numeric)
     responded_at: Mapped[datetime | None] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())  # load_bids
+
+
+# =========================================================================== #
+# IFTA (International Fuel Tax Agreement)                                       #
+# =========================================================================== #
+
+
+class IftaTaxRate(Base):
+    """Diesel tax rates per state per quarter — published at iftach.org."""
+
+    __tablename__ = "ifta_tax_rates"
+    __table_args__ = (
+        UniqueConstraint("quarter", "state", name="uq_ifta_rate_quarter_state"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    quarter: Mapped[str] = mapped_column(Text, nullable=False)  # e.g. "2026-Q2"
+    state: Mapped[str] = mapped_column(Text, nullable=False)    # e.g. "MD"
+    diesel_rate: Mapped[Decimal] = mapped_column(Numeric(8, 4), nullable=False)
+    surcharge: Mapped[Decimal] = mapped_column(Numeric(8, 4), server_default="0")
+
+
+class DriverStateMileage(Base):
+    """Accumulated miles per driver per state per quarter, derived from GPS breadcrumbs."""
+
+    __tablename__ = "driver_state_mileage"
+    __table_args__ = (
+        UniqueConstraint("carrier_id", "driver_id", "quarter", "state", name="uq_state_mileage"),
+        Index("idx_state_mileage_carrier_quarter", "carrier_id", "quarter"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    driver_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("drivers.id", ondelete="CASCADE"), nullable=False
+    )
+    truck_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("trucks.id"))
+    quarter: Mapped[str] = mapped_column(Text, nullable=False)
+    state: Mapped[str] = mapped_column(Text, nullable=False)
+    miles: Mapped[Decimal] = mapped_column(Numeric(10, 2), server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class IftaReturn(Base):
+    """Quarterly IFTA return with per-state line items."""
+
+    __tablename__ = "ifta_returns"
+    __table_args__ = (
+        UniqueConstraint("carrier_id", "quarter", name="uq_ifta_return_carrier_quarter"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    quarter: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, server_default="'draft'")  # draft, filed, amended
+    total_miles: Mapped[Decimal] = mapped_column(Numeric(10, 2), server_default="0")
+    total_gallons: Mapped[Decimal] = mapped_column(Numeric(10, 3), server_default="0")
+    fleet_mpg: Mapped[Decimal] = mapped_column(Numeric(6, 2), server_default="0")
+    net_tax_due: Mapped[Decimal] = mapped_column(Numeric(10, 2), server_default="0")
+    line_items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    filed_at: Mapped[datetime | None] = mapped_column()

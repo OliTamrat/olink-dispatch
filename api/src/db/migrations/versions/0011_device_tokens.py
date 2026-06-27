@@ -4,11 +4,8 @@ Stores one Expo push token per native-app install. Either user_id (operator
 app) or driver_id (driver app) is populated. Scoped by carrier_id.
 
 Revision ID: 0011_device_tokens
-Revises: 0009_fuel_entries_driver_fields
+Revises: 0010_load_finder_tables
 Create Date: 2026-06-24
-
-Note: migration 0010 is reserved for the Phase A Load Finder (not yet
-committed). If that lands first, rebase this revision's down_revision onto it.
 """
 
 import sqlalchemy as sa
@@ -16,7 +13,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "0011_device_tokens"
-down_revision = "0009_fuel_entries_driver_fields"
+down_revision = "0010_load_finder_tables"
 branch_labels = None
 depends_on = None
 
