@@ -258,6 +258,7 @@ async def list_drivers(
             "cdl_number": d.cdl_number,
             "cdl_state": d.cdl_state,
             "cdl_expiry": d.cdl_expiry.isoformat() if d.cdl_expiry else None,
+            "commission_rate": float(d.commission_rate) if d.commission_rate else None,
             "lat": loc.lat if loc else None,
             "lng": loc.lng if loc else None,
             "load_status": loc.load_status if loc else None,

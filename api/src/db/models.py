@@ -193,6 +193,7 @@ class Driver(Base):
     eld_provider: Mapped[str | None] = mapped_column(Text)
     eld_driver_id: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="available")
+    commission_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))  # e.g. 7.00 = 7%
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     carrier: Mapped["Carrier"] = relationship(back_populates="drivers")
