@@ -342,7 +342,7 @@ _DRIVER_TO_LOAD_STATUS: dict[str, str] = {
     "at_pickup":   "at_pickup",
     "loaded":      "picked_up",
     "at_delivery": "at_delivery",
-    # "empty" intentionally omitted — operator marks delivered, driver just goes available
+    "empty":       "delivered",
 }
 
 

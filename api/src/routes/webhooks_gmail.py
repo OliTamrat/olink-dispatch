@@ -1,12 +1,14 @@
 """Gmail Pub/Sub push webhook — full dispatch pipeline.
 
 Flow:
-  1. Pub/Sub push → decode notification → fetch thread from Gmail API → upsert DB
-  2. ClassifierAgent → intent + confidence + auto_reply flag
-  3a. Auto-reply intents (info_request, check_call, document_request):
-       InfoAgent gathers data → ReplyComposerAgent drafts reply → send via Gmail
-  3b. All other intents (load_offer, rate_confirmation, other):
-       Save draft to approval_queue → notify operator by email
+  1. Pub/Sub push -> decode notification -> fetch thread from Gmail API -> upsert DB
+  2. ClassifierAgent -> intent + confidence + auto_reply flag
+  3. Sender verification: check broker domain, SPF/DKIM/DMARC, verification status
+  4a. Auto-reply intents (info_request, check_call, document_request):
+       Only if sender is verified + no sensitive fields requested.
+       InfoAgent gathers data -> ReplyComposerAgent drafts reply -> send via Gmail
+  4b. All other intents, or unverified/blocked/spoofed senders:
+       Save draft to approval_queue -> notify operator by email
 
 Pub/Sub push format:
     {"message": {"data": "<base64-JSON>", "messageId": "...", "publishTime": "..."},
@@ -33,18 +35,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.classifier import classify_email
 from src.agents.info_agent import (
+    GatherResult,
     gather_check_call_data,
     gather_document_request_data,
     gather_info_request_data,
 )
 from src.agents.load_agent import handle_load_offer, handle_rate_con
-from src.agents.reply_composer import compose_reply
+from src.agents.reply_composer import compose_reply, compose_reply_with_validation
 from src.config import settings
-from src.db.models import ApprovalQueue, AuditLog, Carrier, EmailMessage, EmailThread
+from src.db.models import AgentAction, ApprovalQueue, AuditLog, Carrier, EmailMessage, EmailThread
 from src.db.session import get_db
 from src.integrations.email.base import EmailThread as ProviderThread
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
+from src.services.broker_verify import (
+    BrokerVerification,
+    should_allow_auto_reply,
+    verify_sender,
+)
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -139,7 +147,9 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
             provider_thread = provider.get_thread(thread_id)
             thread_row, is_new = await _upsert_thread(db, carrier, provider_thread)
             if is_new and thread_row is not None:
-                await _run_pipeline(db, carrier, provider, thread_row)
+                # Pass the first inbound message's headers for sender verification
+                first_inbound_headers = _get_first_inbound_headers(provider_thread)
+                await _run_pipeline(db, carrier, provider, thread_row, first_inbound_headers)
                 processed += 1
             await db.commit()
         except Exception as e:
@@ -157,6 +167,17 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
     return {"status": "ok", "processed": processed}
 
 
+def _get_first_inbound_headers(provider_thread: ProviderThread) -> dict[str, str]:
+    """Extract headers from the first inbound message in a thread."""
+    for msg in provider_thread.messages:
+        if msg.direction == "inbound" and msg.headers:
+            return msg.headers
+    # Fallback: return headers from first message regardless of direction
+    if provider_thread.messages and provider_thread.messages[0].headers:
+        return provider_thread.messages[0].headers
+    return {}
+
+
 # ---------------------------------------------------------------------------
 # Pipeline
 # ---------------------------------------------------------------------------
@@ -167,8 +188,9 @@ async def _run_pipeline(
     carrier: Carrier,
     provider: object,
     thread_row: EmailThread,
+    gmail_headers: dict[str, str] | None = None,
 ) -> None:
-    """Run ClassifierAgent → InfoAgent/ApprovalQueue → ReplyComposer for one thread."""
+    """Run ClassifierAgent -> SenderVerification -> InfoAgent/ApprovalQueue -> ReplyComposer for one thread."""
     first_msg = await db.execute(
         select(EmailMessage)
         .where(EmailMessage.thread_id == thread_row.id)
@@ -186,6 +208,7 @@ async def _run_pipeline(
         body = re.sub(r"<[^>]+>", " ", html.unescape(msg.body_html))
         body = re.sub(r"\s+", " ", body).strip()
     carrier_id = str(carrier.id)
+    from_addr = msg.from_addr or ""
 
     # Step 1 — Classify
     classification = await classify_email(subject=subject, body=body)
@@ -195,7 +218,6 @@ async def _run_pipeline(
     # to the dispatch inbox, the "from" is the carrier, not the broker.
     # Auto-replying would send a response back to the dispatcher, not the broker.
     if classification.auto_reply and carrier.email_address:
-        from_addr = msg.from_addr or ""
         if carrier.email_address.lower() in from_addr.lower():
             log.info(
                 "auto_reply_suppressed_internal_forward",
@@ -225,11 +247,139 @@ async def _run_pipeline(
         },
     )
 
-    # Step 2 — Route
-    if classification.auto_reply:
-        await _handle_auto_reply(db, provider, carrier, carrier_id, thread_row, classification.intent, subject, body)
+    # Step 2 — Sender verification (Phase 1 trust hardening)
+    verification = await verify_sender(
+        db=db,
+        carrier_id=carrier_id,
+        from_email=from_addr,
+        gmail_headers=gmail_headers or {},
+    )
+
+    log.info(
+        "pipeline_sender_verified",
+        thread_id=str(thread_row.id),
+        verification_status=verification.status,
+        domain=verification.domain,
+        is_new_sender=verification.is_new_sender,
+        spf=verification.spf_pass,
+        dkim=verification.dkim_pass,
+        dmarc=verification.dmarc_pass,
+    )
+
+    await _write_audit(
+        db, carrier, "sender_verification",
+        extra={
+            "thread_id": str(thread_row.id),
+            "verification_status": verification.status,
+            "domain": verification.domain,
+            "is_new_sender": verification.is_new_sender,
+            "spf_pass": verification.spf_pass,
+            "dkim_pass": verification.dkim_pass,
+            "dmarc_pass": verification.dmarc_pass,
+            "broker_id": str(verification.broker_id) if verification.broker_id else None,
+        },
+    )
+
+    # Step 3 — Confidence threshold gate (Phase 2 trust hardening)
+    confidence_threshold = getattr(carrier, "agent_confidence_threshold", 0.85)
+    confidence_too_low = classification.confidence < confidence_threshold
+
+    if confidence_too_low and classification.auto_reply:
+        log.info(
+            "auto_reply_blocked_low_confidence",
+            thread_id=str(thread_row.id),
+            confidence=classification.confidence,
+            threshold=confidence_threshold,
+        )
+        await _handle_approval_queue(
+            db, carrier, carrier_id, thread_row,
+            classification.intent, subject, body,
+            verification_note=(
+                f"Low confidence ({classification.confidence:.2f} < "
+                f"threshold {confidence_threshold:.2f}) — escalated for review"
+            ),
+        )
+        # Log agent action: escalated due to low confidence
+        await _log_agent_action(
+            db, carrier, thread_row, msg,
+            intent=classification.intent,
+            confidence=classification.confidence,
+            action="escalated",
+            verification_status=verification.status,
+            outbound_body=None,
+            fields_sent=None,
+        )
+        return
+
+    # Step 4 — Route decision: gate auto-reply based on verification
+    if classification.auto_reply and should_allow_auto_reply(verification, carrier):
+        # Determine broker tier for field filtering
+        broker_tier = "verified" if verification.status == "verified" else "unverified"
+        await _handle_auto_reply(
+            db, provider, carrier, carrier_id, thread_row,
+            classification.intent, subject, body,
+            broker_tier=broker_tier,
+            verification=verification,
+            msg=msg,
+        )
+    elif classification.auto_reply and not should_allow_auto_reply(verification, carrier):
+        # Classifier wanted auto-reply but verification blocks it
+        override_reason = _get_verification_override_reason(verification)
+        log.info(
+            "auto_reply_blocked_by_verification",
+            thread_id=str(thread_row.id),
+            verification_status=verification.status,
+            reason=override_reason,
+        )
+        await _handle_approval_queue(
+            db, carrier, carrier_id, thread_row,
+            classification.intent, subject, body,
+            verification_note=override_reason,
+        )
+        # Log agent action: escalated due to verification failure
+        await _log_agent_action(
+            db, carrier, thread_row, msg,
+            intent=classification.intent,
+            confidence=classification.confidence,
+            action="escalated",
+            verification_status=verification.status,
+            outbound_body=None,
+            fields_sent=None,
+        )
     else:
-        await _handle_approval_queue(db, carrier, carrier_id, thread_row, classification.intent, subject, body)
+        await _handle_approval_queue(
+            db, carrier, carrier_id, thread_row,
+            classification.intent, subject, body,
+        )
+        # Log agent action: drafted for approval
+        await _log_agent_action(
+            db, carrier, thread_row, msg,
+            intent=classification.intent,
+            confidence=classification.confidence,
+            action="drafted",
+            verification_status=verification.status,
+            outbound_body=None,
+            fields_sent=None,
+        )
+
+
+def _get_verification_override_reason(verification: BrokerVerification) -> str:
+    """Build a human-readable reason for why auto-reply was blocked."""
+    if verification.status == "spoofed":
+        failures = []
+        if not verification.spf_pass:
+            failures.append("SPF")
+        if not verification.dkim_pass:
+            failures.append("DKIM")
+        if not verification.dmarc_pass:
+            failures.append("DMARC")
+        return f"SPF/DKIM failure — possible spoofing ({', '.join(failures)} failed)"
+    elif verification.status == "blocked":
+        return f"Blocked broker — {verification.reason}"
+    elif verification.is_new_sender:
+        return f"New broker domain ({verification.domain}) — verify before auto-replying"
+    else:
+        return verification.reason
 
 
 async def _handle_auto_reply(
@@ -241,20 +391,96 @@ async def _handle_auto_reply(
     intent: str,
     subject: str,
     body: str = "",
+    broker_tier: str = "unverified",
+    verification: BrokerVerification | None = None,
+    msg: EmailMessage | None = None,
 ) -> None:
-    """Gather data → compose reply → send via email provider → update thread status."""
-    # Gather data
-    if intent == "info_request":
-        data = await gather_info_request_data(db, carrier_id)
-    elif intent == "check_call":
-        data = await gather_check_call_data(db, carrier_id)
-    else:  # document_request
-        data = await gather_document_request_data(db, carrier_id)
+    """Gather data -> compose reply -> validate -> send via email provider -> update thread status.
 
-    # Compose — pass email body so Gemini drafts a contextual reply
-    reply_body = await compose_reply(intent=intent, data=data, thread_subject=subject, email_body=body)
+    If the gather function detects that never_auto fields (W9/EIN/banking) were
+    requested, the email is redirected to the approval queue instead of auto-replying.
+    If post-generation validation fails (hallucinated tokens), routes to approval queue.
+    """
+    import time as _time
+
+    t0 = _time.monotonic()
+
+    # Gather data with sensitivity tiering
+    gather_result: GatherResult
+    if intent == "info_request":
+        gather_result = await gather_info_request_data(
+            db, carrier_id, broker_tier=broker_tier, email_body=body,
+        )
+    elif intent == "check_call":
+        gather_result = await gather_check_call_data(
+            db, carrier_id, broker_tier=broker_tier, email_body=body,
+        )
+    else:  # document_request
+        gather_result = await gather_document_request_data(
+            db, carrier_id, broker_tier=broker_tier, email_body=body,
+        )
+
+    # If sensitive fields were requested, redirect to approval queue
+    if gather_result.force_approval:
+        log.info(
+            "auto_reply_blocked_sensitive_fields",
+            thread_id=str(thread_row.id),
+            reason=gather_result.force_approval_reason,
+        )
+        await _handle_approval_queue(
+            db, carrier, carrier_id, thread_row, intent, subject, body,
+            verification_note=gather_result.force_approval_reason,
+        )
+        # Log agent action: suppressed due to sensitive fields
+        await _log_agent_action(
+            db, carrier, thread_row, msg,
+            intent=intent,
+            confidence=thread_row.classifier_confidence,
+            action="suppressed",
+            verification_status=verification.status if verification else None,
+            outbound_body=None,
+            fields_sent=list(gather_result.data.keys()) if gather_result.data else None,
+            latency_ms=int((_time.monotonic() - t0) * 1000),
+        )
+        return
+
+    data = gather_result.data
+
+    # Compose with validation — pass email body so Gemini drafts a contextual reply
+    compose_result = await compose_reply_with_validation(
+        intent=intent, data=data, thread_subject=subject, email_body=body,
+    )
+    reply_body = compose_result.reply_text
+    latency_ms = int((_time.monotonic() - t0) * 1000)
+
+    # Post-generation validation: if hallucinated tokens detected, route to approval
+    if compose_result.validation and not compose_result.validation.valid:
+        mismatched = [t["value"] for t in compose_result.validation.mismatched_tokens]
+        mismatch_note = f"Reply validation failed — hallucinated tokens: {', '.join(mismatched)}"
+        log.warning(
+            "auto_reply_blocked_validation",
+            thread_id=str(thread_row.id),
+            mismatched_tokens=mismatched,
+        )
+        await _handle_approval_queue(
+            db, carrier, carrier_id, thread_row, intent, subject, body,
+            verification_note=mismatch_note,
+        )
+        # Log agent action: escalated due to validation failure
+        await _log_agent_action(
+            db, carrier, thread_row, msg,
+            intent=intent,
+            confidence=thread_row.classifier_confidence,
+            action="escalated",
+            verification_status=verification.status if verification else None,
+            outbound_body=reply_body,
+            fields_sent=list(data.keys()) if data else None,
+            latency_ms=latency_ms,
+        )
+        return
 
     # Send via email provider
+    fields_sent = list(data.keys()) if data else None
     try:
         sent_message_id = provider.send_reply(  # type: ignore[attr-defined]
             thread_id=thread_row.provider_thread_id,
@@ -273,13 +499,37 @@ async def _handle_auto_reply(
             body_text=reply_body,
         ))
         log.info("auto_reply_sent", thread_id=str(thread_row.id), intent=intent)
+
+        # Log agent action: auto_reply sent successfully
+        await _log_agent_action(
+            db, carrier, thread_row, msg,
+            intent=intent,
+            confidence=thread_row.classifier_confidence,
+            action="auto_reply",
+            verification_status=verification.status if verification else None,
+            outbound_body=reply_body,
+            fields_sent=fields_sent,
+            latency_ms=latency_ms,
+        )
     except Exception as e:
         log.error("auto_reply_send_error", error=str(e), thread_id=str(thread_row.id))
         thread_row.status = "escalated"
 
+        # Log agent action: escalated due to send failure
+        await _log_agent_action(
+            db, carrier, thread_row, msg,
+            intent=intent,
+            confidence=thread_row.classifier_confidence,
+            action="escalated",
+            verification_status=verification.status if verification else None,
+            outbound_body=reply_body,
+            fields_sent=fields_sent,
+            latency_ms=latency_ms,
+        )
+
     await _write_audit(
         db, carrier, "auto_reply_sent",
-        extra={"thread_id": str(thread_row.id), "intent": intent},
+        extra={"thread_id": str(thread_row.id), "intent": intent, "broker_tier": broker_tier},
     )
 
 
@@ -291,6 +541,7 @@ async def _handle_approval_queue(
     intent: str,
     subject: str,
     body: str,
+    verification_note: str = "",
 ) -> None:
     """Route to LoadAgent for load_offer/rate_confirmation; generic stub for others."""
     if intent == "load_offer":
@@ -318,11 +569,21 @@ async def _handle_approval_queue(
             thread_subject=subject,
             email_body=body,
         )
+        # Build action summary with verification note if present
+        summary = f"Intent: {intent} — requires your review.\nSubject: {subject}"
+        if verification_note:
+            summary = f"[SECURITY] {verification_note}\n{summary}"
+
         db.add(ApprovalQueue(
             thread_id=thread_row.id,
             draft_reply=draft,
-            action_summary=f"Intent: {intent} — requires your review.\nSubject: {subject}",
-            context_json={"intent": intent, "subject": subject, "body_preview": body[:500]},
+            action_summary=summary,
+            context_json={
+                "intent": intent,
+                "subject": subject,
+                "body_preview": body[:500],
+                "verification_note": verification_note or None,
+            },
         ))
         thread_row.status = "awaiting_approval"
 
@@ -347,7 +608,11 @@ async def _handle_approval_queue(
 
     await _write_audit(
         db, carrier, "queued_for_approval",
-        extra={"thread_id": str(thread_row.id), "intent": intent},
+        extra={
+            "thread_id": str(thread_row.id),
+            "intent": intent,
+            "verification_note": verification_note or None,
+        },
     )
 
 
@@ -506,6 +771,42 @@ async def _write_audit(
         entity_id=str(carrier.id),
         log_metadata=extra or {},
     ))
+
+
+async def _log_agent_action(
+    db: AsyncSession,
+    carrier: Carrier,
+    thread_row: EmailThread,
+    msg: EmailMessage | None,
+    *,
+    intent: str | None,
+    confidence: float | None,
+    action: str,
+    verification_status: str | None = None,
+    outbound_body: str | None = None,
+    fields_sent: list[str] | None = None,
+    latency_ms: int | None = None,
+    model_version: str = "gemini-2.5-flash",
+    prompt_version: str = "v2.0",
+) -> None:
+    """Write one row to agent_actions for every processed email."""
+    try:
+        db.add(AgentAction(
+            carrier_id=carrier.id,
+            email_message_id=msg.id if msg else None,
+            thread_id=thread_row.id,
+            intent=intent,
+            classifier_confidence=confidence,
+            action=action,
+            fields_sent=fields_sent,
+            outbound_body=outbound_body,
+            broker_verification_status=verification_status,
+            model_version=model_version,
+            prompt_version=prompt_version,
+            latency_ms=latency_ms,
+        ))
+    except Exception as e:
+        log.error("agent_action_log_error", error=str(e))
 
 
 def _extract_email(from_header: str) -> str:

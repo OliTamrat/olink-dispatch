@@ -7,14 +7,19 @@ CRITICAL RULES (enforced in system prompt):
    "Truck available — please send rate confirmation for review."
 3. Keep replies concise, professional, English only (broker-facing).
 4. Always sign with the carrier name from tool output.
+
+Phase 2: Post-generation validation catches hallucinated factual tokens.
 """
 
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 from google import genai
 from google.genai import types
 
+from src.agents.reply_templates import get_db_values, render_template
+from src.agents.reply_validator import ValidationResult, validate_reply
 from src.config import settings
 
 logger = logging.getLogger(__name__)
@@ -97,6 +102,15 @@ def _get_client() -> genai.Client:
     return genai.Client(api_key=settings.gemini_api_key)
 
 
+@dataclass
+class ComposeResult:
+    """Result from compose_reply with validation metadata."""
+
+    reply_text: str
+    validation: ValidationResult | None = None
+    template_used: bool = False
+
+
 async def compose_reply(
     intent: str,
     data: dict[str, Any],
@@ -114,10 +128,36 @@ async def compose_reply(
     Returns:
         Plain-text email body ready to send via Gmail API.
     """
+    result = await compose_reply_with_validation(
+        intent=intent, data=data, thread_subject=thread_subject, email_body=email_body,
+    )
+    return result.reply_text
+
+
+async def compose_reply_with_validation(
+    intent: str,
+    data: dict[str, Any],
+    thread_subject: str,
+    email_body: str = "",
+) -> ComposeResult:
+    """Draft a reply and validate it against DB values.
+
+    Returns a ComposeResult with the reply text and validation result.
+    If validation fails, the caller should route to approval queue.
+    """
     intent_instruction = _INTENT_INSTRUCTIONS.get(
         intent,
         "Reply professionally and briefly to the broker's request.",
     )
+
+    # Render the template for factual grounding
+    template_text = render_template(intent, data)
+    template_section = ""
+    if template_text:
+        template_section = (
+            f"\n\nFact block (incorporate these facts VERBATIM — do not change any "
+            f"numbers, names, or URLs):\n{template_text}\n"
+        )
 
     body_section = ""
     if email_body:
@@ -126,7 +166,7 @@ async def compose_reply(
     prompt = f"""Intent: {intent}
 Instruction: {intent_instruction}
 Original subject: {thread_subject}
-{body_section}
+{body_section}{template_section}
 Data from carrier records (use ONLY these values):
 {_format_data(data)}
 
@@ -143,14 +183,25 @@ Read the broker's email above and draft a CONTEXTUAL reply that directly address
     )
     reply_body = response.text.strip()
 
+    # Post-generation validation
+    db_values = get_db_values(intent, data)
+    validation = validate_reply(reply_body, db_values)
+
     logger.info(
         "reply_composed",
         extra={
             "intent": intent,
             "reply_length": len(reply_body),
+            "validation_passed": validation.valid,
+            "mismatched_tokens": len(validation.mismatched_tokens),
         },
     )
-    return reply_body
+
+    return ComposeResult(
+        reply_text=reply_body,
+        validation=validation,
+        template_used=template_text is not None,
+    )
 
 
 def _format_data(data: dict[str, Any], indent: int = 0) -> str:

@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.routes import (
     auth_api,
     driver_api,
+    eld_api,
     gmail_oauth,
     gmail_watch,
     ifta_api,
@@ -62,6 +63,7 @@ app.include_router(gmail_watch.router, prefix="/gmail", tags=["gmail-watch"])
 app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
 app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
 app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
+app.include_router(eld_api.router, prefix="/operator", tags=["eld"])
 if load_search_api is not None:
     app.include_router(load_search_api.router, prefix="/operator", tags=["load-search"])
 else:

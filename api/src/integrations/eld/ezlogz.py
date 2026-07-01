@@ -136,7 +136,7 @@ class EzlogzClient:
     # Vehicles                                                             #
     # ------------------------------------------------------------------ #
 
-    async def get_vehicles(self) -> list[dict[str, Any]]:
+    async def get_vehicles(self, _carrier_id: str = "") -> list[dict[str, Any]]:
         data = await self._get("/vehicles")
         return data if isinstance(data, list) else data.get("data", [])
 
@@ -144,8 +144,43 @@ class EzlogzClient:
         return await self._get(f"/vehicle_location/{vehicle_id}")
 
     async def get_all_vehicle_locations(self) -> list[dict[str, Any]]:
+        """Current GPS for all vehicles — normalized to internal schema."""
         data = await self._get("/vehicle_location")
-        return data if isinstance(data, list) else data.get("data", [])
+        raw_list = data if isinstance(data, list) else data.get("data", [])
+        return [parse_location(r) for r in raw_list]
+
+    async def get_current_location(self, eld_driver_id: str) -> dict[str, Any]:
+        """Current GPS for one driver — EldProvider interface."""
+        raw = await self._get(f"/drivers_location/{eld_driver_id}")
+        return parse_location(raw if isinstance(raw, dict) else {})
+
+    async def get_hos_status(self, eld_driver_id: str) -> dict[str, Any]:
+        """HOS status for one driver — EldProvider interface."""
+        raw = await self._get(f"/hos/{eld_driver_id}")
+        return parse_hos(raw if isinstance(raw, dict) else {})
+
+    async def get_all_hos_clocks(self) -> list[dict[str, Any]]:
+        """HOS for all drivers — fetches per-driver (Ezlogz has no bulk HOS)."""
+        drivers = await self.get_drivers()
+        results = []
+        for d in drivers:
+            did = str(d.get("id") or d.get("driver_id") or "")
+            if not did:
+                continue
+            try:
+                raw = await self._get(f"/hos/{did}")
+                hos = parse_hos(raw if isinstance(raw, dict) else {})
+                hos["eld_driver_id"] = did
+                hos["driver_name"] = d.get("name", "")
+                results.append(hos)
+            except Exception:
+                continue
+        return results
+
+    async def register_webhook(self, event_types: list[str], endpoint_url: str) -> str:
+        """Not supported by Ezlogz API — returns empty string."""
+        log.warning("ezlogz_webhooks_not_supported")
+        return ""
 
 
 # ------------------------------------------------------------------ #

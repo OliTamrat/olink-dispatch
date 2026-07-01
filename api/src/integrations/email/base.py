@@ -24,6 +24,7 @@ class EmailMessage:
     body_html: str
     sent_at: str | None             # ISO-8601 or None
     label_ids: list[str]
+    headers: dict[str, str] | None = None  # lowercased header name -> value (for auth checks)
 
 
 @dataclass

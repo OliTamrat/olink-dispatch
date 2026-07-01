@@ -34,7 +34,7 @@ from src.agents.load_agent import _draft_load_reply
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import CurrentUser
 from src.config import settings
-from src.db.models import ApprovalQueue, AuditLog, Carrier, DeviceToken, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, FuelTransaction, Load, LoadDocument, Truck
+from src.db.models import AgentAction, ApprovalQueue, AuditLog, Carrier, DeviceToken, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, FuelTransaction, Load, LoadDocument, Truck
 from src.db.session import get_db
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
@@ -674,15 +674,15 @@ async def simulate_broker_email(
     if classification.auto_reply:
         # Auto-reply intents: compose and save as outbound message (simulated send)
         if classification.intent == "info_request":
-            data = await gather_info_request_data(db, carrier_id)
+            gather_result = await gather_info_request_data(db, carrier_id)
         elif classification.intent == "check_call":
-            data = await gather_check_call_data(db, carrier_id)
+            gather_result = await gather_check_call_data(db, carrier_id)
         else:  # document_request
-            data = await gather_document_request_data(db, carrier_id)
+            gather_result = await gather_document_request_data(db, carrier_id)
 
         draft = await compose_reply(
             intent=classification.intent,
-            data=data,
+            data=gather_result.data,
             thread_subject=payload.subject,
             email_body=payload.body,
         )
@@ -1805,3 +1805,109 @@ async def list_activity(
         .limit(limit)
     )
     return [_render_activity(log) for log in result.scalars().all()]
+
+
+# ---------------------------------------------------------------------------
+# Agent Actions — Phase 2 audit view
+# ---------------------------------------------------------------------------
+
+
+@router.get("/agent-actions")
+async def list_agent_actions(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+    intent: str | None = Query(None, description="Filter by intent"),
+    action: str | None = Query(None, description="Filter by action type"),
+    start_date: str | None = Query(None, description="Start date (ISO format YYYY-MM-DD)"),
+    end_date: str | None = Query(None, description="End date (ISO format YYYY-MM-DD)"),
+    page: int = Query(1, ge=1, description="Page number"),
+    per_page: int = Query(25, ge=1, le=100, description="Items per page"),
+) -> dict[str, Any]:
+    """Paginated list of agent actions for this carrier.
+
+    Operator-facing audit view. Carrier-scoped via JWT (multi-tenant safe).
+    """
+    from sqlalchemy import func
+
+    _, carrier_uuid = current
+
+    stmt = select(AgentAction).where(AgentAction.carrier_id == carrier_uuid)
+    count_stmt = (
+        select(func.count())
+        .select_from(AgentAction)
+        .where(AgentAction.carrier_id == carrier_uuid)
+    )
+
+    if intent:
+        stmt = stmt.where(AgentAction.intent == intent)
+        count_stmt = count_stmt.where(AgentAction.intent == intent)
+
+    if action:
+        stmt = stmt.where(AgentAction.action == action)
+        count_stmt = count_stmt.where(AgentAction.action == action)
+
+    if start_date:
+        try:
+            from datetime import date as _date
+            sd = datetime.combine(_date.fromisoformat(start_date), datetime.min.time())
+            stmt = stmt.where(AgentAction.created_at >= sd)
+            count_stmt = count_stmt.where(AgentAction.created_at >= sd)
+        except ValueError:
+            pass
+
+    if end_date:
+        try:
+            from datetime import date as _date
+            ed = datetime.combine(
+                _date.fromisoformat(end_date),
+                datetime.max.time().replace(microsecond=0),
+            )
+            stmt = stmt.where(AgentAction.created_at <= ed)
+            count_stmt = count_stmt.where(AgentAction.created_at <= ed)
+        except ValueError:
+            pass
+
+    # Total count
+    total_result = await db.execute(count_stmt)
+    total = total_result.scalar_one()
+
+    # Paginated results
+    offset = (page - 1) * per_page
+    stmt = stmt.order_by(AgentAction.created_at.desc()).offset(offset).limit(per_page)
+    result = await db.execute(stmt)
+    rows = result.scalars().all()
+
+    items = [
+        {
+            "id": row.id,
+            "carrier_id": str(row.carrier_id),
+            "email_message_id": str(row.email_message_id) if row.email_message_id else None,
+            "thread_id": str(row.thread_id) if row.thread_id else None,
+            "intent": row.intent,
+            "classifier_confidence": row.classifier_confidence,
+            "action": row.action,
+            "fields_sent": row.fields_sent,
+            "outbound_body": row.outbound_body,
+            "broker_verification_status": row.broker_verification_status,
+            "model_version": row.model_version,
+            "prompt_version": row.prompt_version,
+            "latency_ms": row.latency_ms,
+            "llm_cost_usd": row.llm_cost_usd,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+        }
+        for row in rows
+    ]
+
+    total_pages = (total + per_page - 1) // per_page if total > 0 else 1
+
+    return {
+        "items": items,
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": total_pages,
+            "has_next": page < total_pages,
+            "has_prev": page > 1,
+        },
+    }

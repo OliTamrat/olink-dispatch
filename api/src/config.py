@@ -62,11 +62,22 @@ class Settings(BaseSettings):
     expo_access_token: str = ""
 
     # ------------------------------------------------------------------ #
-    # Ezlogz ELD                                                           #
+    # ELD Integrations                                                     #
     # ------------------------------------------------------------------ #
-    # Ezlogz ELD credentials
+    # Ezlogz
     ezlogz_app_key: str = ""     # Per-fleet External Fleet Key (Ezlogz Dashboard → Fleet Settings)
     ezlogz_client_key: str = ""  # Integration partner key — request from Ezlogz support
+
+    # Samsara — org-level bearer token (self-service from Samsara dashboard)
+    samsara_api_token: str = ""
+
+    # Motive (KeepTruckin) — carrier-level API key or OAuth access token
+    motive_api_key: str = ""
+
+    # ------------------------------------------------------------------ #
+    # FMCSA SAFER Web API                                                   #
+    # ------------------------------------------------------------------ #
+    fmcsa_api_key: str = ""  # FMCSA SAFER Web API key — https://mobile.fmcsa.dot.gov
 
     # ------------------------------------------------------------------ #
     # Load Board APIs                                                       #

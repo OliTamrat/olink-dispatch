@@ -131,6 +131,7 @@ class GmailProvider(EmailProvider):
             body_html=body_html,
             sent_at=headers.get("date"),
             label_ids=label_ids,
+            headers=headers,
         )
 
     @staticmethod

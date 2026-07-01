@@ -1,6 +1,6 @@
 """SQLAlchemy 2.x ORM models — mirrors migrations 0001 + 0002.
 
-Table inventory (26 total):
+Table inventory (27 total):
   Identity & Access  : users, user_roles
   Tenants            : carriers
   Fleet              : drivers, trucks
@@ -16,7 +16,7 @@ Table inventory (26 total):
   Notifications      : notification_settings, notification_log
   Webhooks           : webhook_subscriptions, webhook_deliveries
   API Access         : api_keys
-  Audit              : audit_log
+  Audit              : audit_log, agent_actions
 """
 
 import uuid
@@ -114,6 +114,10 @@ class Carrier(Base):
             "subscription_tier IN ('starter','growth','enterprise','trial')",
             name="ck_carrier_subscription",
         ),
+        CheckConstraint(
+            "verification_strictness IN ('strict','standard','permissive')",
+            name="ck_carrier_verification_strictness",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -140,6 +144,17 @@ class Carrier(Base):
     fleet_size_estimate: Mapped[int | None] = mapped_column(Integer)
     country: Mapped[str] = mapped_column(Text, server_default="US")
     stripe_customer_id: Mapped[str | None] = mapped_column(Text)
+
+    # ELD provider integration
+    eld_provider_name: Mapped[str | None] = mapped_column(Text)  # 'samsara' | 'motive' | 'ezlogz'
+    eld_credentials: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # {api_key, connected_at}
+
+    # Sender verification strictness (Phase 1 trust hardening)
+    verification_strictness: Mapped[str] = mapped_column(Text, server_default="standard")
+
+    # Confidence gating (Phase 2 trust hardening)
+    agent_confidence_threshold: Mapped[float] = mapped_column(Float, server_default="0.85")
+
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     # Relationships
@@ -254,6 +269,10 @@ class Broker(Base):
     __tablename__ = "brokers"
     __table_args__ = (
         UniqueConstraint("carrier_id", "mc_number", name="uq_broker_carrier_mc"),
+        CheckConstraint(
+            "verification_status IN ('verified','pending','blocked')",
+            name="ck_broker_verification_status",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -271,6 +290,13 @@ class Broker(Base):
     is_blocked: Mapped[bool] = mapped_column(Boolean, server_default="false")
     block_reason: Mapped[str | None] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
+
+    # Sender verification (Phase 1 trust hardening)
+    domains: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    verification_status: Mapped[str] = mapped_column(Text, server_default="pending")
+    verified_at: Mapped[datetime | None] = mapped_column()
+    verified_by: Mapped[str | None] = mapped_column(Text)
+
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     carrier: Mapped["Carrier"] = relationship(back_populates="brokers")
@@ -621,7 +647,7 @@ class EldEvent(Base):
         ),
         CheckConstraint(
             "eld_provider IN ('motive','samsara','keeptruckin','omnitracs',"
-            "'platform_science','other')",
+            "'platform_science','ezlogz','geotab','other')",
             name="ck_eld_provider",
         ),
         Index("idx_eld_driver_time", "driver_id", "event_at"),
@@ -999,6 +1025,43 @@ class AuditLog(Base):
     entity_type: Mapped[str | None] = mapped_column(Text)
     entity_id: Mapped[str | None] = mapped_column(Text)
     log_metadata: Mapped[dict[str, Any] | None] = mapped_column("metadata", JSONB)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class AgentAction(Base):
+    """Phase 2 trust hardening — audit trail for every AI-processed email."""
+
+    __tablename__ = "agent_actions"
+    __table_args__ = (
+        CheckConstraint(
+            "action IN ('auto_reply','drafted','escalated','suppressed')",
+            name="ck_agent_action_type",
+        ),
+        Index("idx_agent_actions_carrier", "carrier_id", "created_at"),
+        Index("idx_agent_actions_thread", "thread_id"),
+        Index("idx_agent_actions_intent", "intent", "action"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    email_message_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("email_messages.id", ondelete="SET NULL")
+    )
+    thread_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("email_threads.id", ondelete="SET NULL")
+    )
+    intent: Mapped[str | None] = mapped_column(Text)
+    classifier_confidence: Mapped[float | None] = mapped_column(Float)
+    action: Mapped[str] = mapped_column(Text, nullable=False)
+    fields_sent: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    outbound_body: Mapped[str | None] = mapped_column(Text)
+    broker_verification_status: Mapped[str | None] = mapped_column(Text)
+    model_version: Mapped[str | None] = mapped_column(Text)
+    prompt_version: Mapped[str | None] = mapped_column(Text)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    llm_cost_usd: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

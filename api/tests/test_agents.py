@@ -125,18 +125,19 @@ def test_auto_reply_intents_set() -> None:
     "name": "Nehim Trucking", "mc_number": "MC123456", "dot_number": "DOT789"
 })
 async def test_gather_info_request_data(mock_packet: MagicMock) -> None:
-    data = await gather_info_request_data(_make_db(), CARRIER_ID)
-    assert data["intent"] == "info_request"
-    assert data["carrier"]["name"] == "Nehim Trucking"
-    assert "available_trucks" in data
+    result = await gather_info_request_data(_make_db(), CARRIER_ID)
+    assert result.data["intent"] == "info_request"
+    assert result.data["carrier"]["name"] == "Nehim Trucking"
+    assert "available_trucks" in result.data
+    assert result.force_approval is False
 
 
 @pytest.mark.asyncio
 @patch("src.agents.info_agent.get_carrier_packet", return_value={"name": "Nehim Trucking"})
 async def test_gather_check_call_data(mock_packet: MagicMock) -> None:
-    data = await gather_check_call_data(_make_db(), CARRIER_ID, load_number="L-001")
-    assert data["intent"] == "check_call"
-    assert "load" in data
+    result = await gather_check_call_data(_make_db(), CARRIER_ID, load_number="L-001")
+    assert result.data["intent"] == "check_call"
+    assert "load" in result.data
 
 
 @pytest.mark.asyncio
@@ -147,10 +148,47 @@ async def test_gather_check_call_data(mock_packet: MagicMock) -> None:
     "w9_url": "https://storage/w9.pdf",
 })
 async def test_gather_document_request_data(mock_packet: MagicMock) -> None:
-    data = await gather_document_request_data(_make_db(), CARRIER_ID)
-    assert data["intent"] == "document_request"
-    assert data["carrier"]["insurance_cert_url"] is not None
-    assert data["carrier"]["w9_url"] is not None
+    result = await gather_document_request_data(_make_db(), CARRIER_ID)
+    assert result.data["intent"] == "document_request"
+    # W9 should be filtered out (never_auto) and insurance only for verified brokers
+    assert "w9_url" not in result.data["carrier"]  # never_auto field excluded
+
+
+@pytest.mark.asyncio
+@patch("src.agents.info_agent.get_carrier_packet", return_value={
+    "name": "Nehim Trucking", "mc_number": "MC123456",
+    "insurance_cert_url": "https://storage/cert.pdf",
+})
+async def test_gather_info_request_sensitive_keyword_forces_approval(mock_packet: MagicMock) -> None:
+    result = await gather_info_request_data(
+        _make_db(), CARRIER_ID, email_body="Please send us your W-9 and insurance cert"
+    )
+    assert result.force_approval is True
+    assert "W9" in result.force_approval_reason or "sensitive" in result.force_approval_reason.lower()
+
+
+@pytest.mark.asyncio
+@patch("src.agents.info_agent.get_carrier_packet", return_value={
+    "name": "Nehim Trucking", "mc_number": "MC123456",
+    "insurance_cert_url": "https://storage/cert.pdf",
+})
+async def test_gather_info_request_verified_tier_includes_insurance(mock_packet: MagicMock) -> None:
+    result = await gather_info_request_data(
+        _make_db(), CARRIER_ID, broker_tier="verified"
+    )
+    assert result.data["carrier"].get("insurance_cert_url") == "https://storage/cert.pdf"
+
+
+@pytest.mark.asyncio
+@patch("src.agents.info_agent.get_carrier_packet", return_value={
+    "name": "Nehim Trucking", "mc_number": "MC123456",
+    "insurance_cert_url": "https://storage/cert.pdf",
+})
+async def test_gather_info_request_unverified_tier_excludes_insurance(mock_packet: MagicMock) -> None:
+    result = await gather_info_request_data(
+        _make_db(), CARRIER_ID, broker_tier="unverified"
+    )
+    assert "insurance_cert_url" not in result.data["carrier"]
 
 
 # ---------------------------------------------------------------------------
