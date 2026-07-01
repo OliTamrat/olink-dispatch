@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth.deps import CurrentUser
 from src.db.models import Carrier, Driver, DriverCurrentLocation, DriverLocation, EldEvent
 from src.db.session import get_db
+from src.services.encryption import encrypt_json
 
 log = structlog.get_logger()
 
@@ -207,13 +208,15 @@ async def connect_eld(
         log.error("eld_connect_failed", provider=body.provider, error=str(e))
         raise HTTPException(status_code=400, detail=f"Connection test failed: {e}")
 
-    # Save credentials to carrier record
+    # Save credentials to carrier record (plaintext + encrypted)
+    creds_data = {"api_key": body.api_key, "connected_at": datetime.now(timezone.utc).isoformat()}
     await db.execute(
         update(Carrier)
         .where(Carrier.id == carrier_id)
         .values(
             eld_provider_name=body.provider,
-            eld_credentials={"api_key": body.api_key, "connected_at": datetime.now(timezone.utc).isoformat()},
+            eld_credentials=creds_data,
+            eld_credentials_encrypted=encrypt_json(creds_data),
         )
     )
     await db.commit()

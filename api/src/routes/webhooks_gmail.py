@@ -30,10 +30,11 @@ from sqlalchemy import text
 import httpx
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.contextvars import bind_contextvars
 
-from src.agents.classifier import classify_email
+from src.agents.classifier import classify_email, get_auto_reply_intents
 from src.agents.info_agent import (
     GatherResult,
     gather_check_call_data,
@@ -43,8 +44,8 @@ from src.agents.info_agent import (
 from src.agents.load_agent import handle_load_offer, handle_rate_con
 from src.agents.reply_composer import compose_reply, compose_reply_with_validation
 from src.config import settings
-from src.db.models import AgentAction, ApprovalQueue, AuditLog, Carrier, EmailMessage, EmailThread
-from src.db.session import get_db
+from src.db.models import AgentAction, ApprovalQueue, AuditLog, Carrier, EmailMessage, EmailThread, FailedEmail
+from src.db.session import get_db, set_tenant_id
 from src.integrations.email.base import EmailThread as ProviderThread
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
@@ -53,6 +54,7 @@ from src.services.broker_verify import (
     should_allow_auto_reply,
     verify_sender,
 )
+from src.services.encryption import encrypt_json
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -87,6 +89,9 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
     if carrier is None:
         log.warning("gmail_push_unknown_carrier", email_address=email_address)
         return {"status": "ignored", "reason": "unknown_carrier"}
+
+    # Phase 7: set RLS tenant context for this non-JWT code path
+    await set_tenant_id(db, carrier.id)
 
     if carrier.email_oauth is None:
         log.error("gmail_push_no_oauth", carrier_id=str(carrier.id))
@@ -129,9 +134,14 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
     # issues with statement_cache_size=0 on Supabase pgBouncer.
     try:
         new_oauth = {**oauth_data, "last_history_id": history_id}
+        encrypted = encrypt_json(new_oauth)
         await db.execute(
-            text("UPDATE carriers SET email_oauth = CAST(:oauth AS jsonb) WHERE id = CAST(:id AS uuid)"),
-            {"oauth": json.dumps(new_oauth), "id": str(carrier.id)},
+            text(
+                "UPDATE carriers SET email_oauth = CAST(:oauth AS jsonb), "
+                "email_oauth_encrypted = :encrypted "
+                "WHERE id = CAST(:id AS uuid)"
+            ),
+            {"oauth": json.dumps(new_oauth), "encrypted": encrypted, "id": str(carrier.id)},
         )
         await db.commit()
     except Exception as e:
@@ -160,6 +170,12 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
                 await db.refresh(carrier)
             except Exception:
                 pass
+            # --- Dead-letter handling (Phase 4) ---
+            await _handle_pipeline_failure(db, carrier, thread_id, e)
+            try:
+                await db.commit()
+            except Exception:
+                await db.rollback()
 
     await _write_audit(db, carrier, history_id, processed)
     await db.commit()
@@ -191,6 +207,15 @@ async def _run_pipeline(
     gmail_headers: dict[str, str] | None = None,
 ) -> None:
     """Run ClassifierAgent -> SenderVerification -> InfoAgent/ApprovalQueue -> ReplyComposer for one thread."""
+    # Phase 8: generate per-email trace_id and bind pipeline context to structlog
+    pipeline_trace_id = str(uuid.uuid4())
+    bind_contextvars(
+        trace_id=pipeline_trace_id,
+        carrier_id=str(carrier.id),
+        thread_id=str(thread_row.id),
+        provider_thread_id=thread_row.provider_thread_id,
+    )
+
     first_msg = await db.execute(
         select(EmailMessage)
         .where(EmailMessage.thread_id == thread_row.id)
@@ -200,6 +225,22 @@ async def _run_pipeline(
     msg = first_msg.scalar_one_or_none()
     if msg is None:
         return
+
+    # Bind message_id to context now that we have it
+    bind_contextvars(message_id=str(msg.id))
+
+    # --- Idempotency guard (Phase 4) ---
+    # If this message has already been fully processed, skip it.
+    if msg.processing_status in ("done", "replied", "queued"):
+        log.info(
+            "pipeline_skipped_already_processed",
+            processing_status=msg.processing_status,
+        )
+        return
+
+    # Increment processing attempt counter
+    msg.processing_attempts = (msg.processing_attempts or 0) + 1
+    await db.flush()
 
     subject = msg.subject or ""
     body = msg.body_text or ""
@@ -212,6 +253,12 @@ async def _run_pipeline(
 
     # Step 1 — Classify
     classification = await classify_email(subject=subject, body=body)
+
+    # Phase 7: re-evaluate auto_reply using per-tenant intent allowlist
+    tenant_intents = get_auto_reply_intents(carrier)
+    tenant_auto_reply = classification.intent in tenant_intents
+    if tenant_auto_reply != classification.auto_reply:
+        classification = classification.model_copy(update={"auto_reply": tenant_auto_reply})
 
     # Never auto-reply to emails forwarded from the carrier's own address.
     # When the dispatcher (e.g. nehmtrucking@gmail.com) forwards a broker email
@@ -228,12 +275,15 @@ async def _run_pipeline(
 
     thread_row.intent = classification.intent
     thread_row.classifier_confidence = classification.confidence
+    # Update processing status after classification (Phase 4 state machine)
+    msg.processing_status = "classified"
     await db.flush()
+
+    # Phase 8: bind intent to structlog context after classification
+    bind_contextvars(intent=classification.intent)
 
     log.info(
         "pipeline_classified",
-        thread_id=str(thread_row.id),
-        intent=classification.intent,
         confidence=classification.confidence,
         auto_reply=classification.auto_reply,
     )
@@ -309,10 +359,43 @@ async def _run_pipeline(
             outbound_body=None,
             fields_sent=None,
         )
+        msg.processing_status = "queued"
         return
 
     # Step 4 — Route decision: gate auto-reply based on verification
     if classification.auto_reply and should_allow_auto_reply(verification, carrier):
+        # --- Thread awareness check (Phase 4) ---
+        # Before auto-replying, check if we already auto-replied with the same
+        # intent in this thread. If so, escalate instead of double-replying.
+        duplicate_reply = await _check_thread_duplicate_reply(
+            db, thread_row.id, classification.intent,
+        )
+        if duplicate_reply:
+            log.info(
+                "auto_reply_blocked_thread_duplicate",
+                thread_id=str(thread_row.id),
+                intent=classification.intent,
+            )
+            await _handle_approval_queue(
+                db, carrier, carrier_id, thread_row,
+                classification.intent, subject, body,
+                verification_note=(
+                    "Repeat request in thread — previous auto-reply already "
+                    f"sent for intent '{classification.intent}'"
+                ),
+            )
+            await _log_agent_action(
+                db, carrier, thread_row, msg,
+                intent=classification.intent,
+                confidence=classification.confidence,
+                action="escalated",
+                verification_status=verification.status,
+                outbound_body=None,
+                fields_sent=None,
+            )
+            msg.processing_status = "queued"
+            return
+
         # Determine broker tier for field filtering
         broker_tier = "verified" if verification.status == "verified" else "unverified"
         await _handle_auto_reply(
@@ -346,6 +429,7 @@ async def _run_pipeline(
             outbound_body=None,
             fields_sent=None,
         )
+        msg.processing_status = "queued"
     else:
         await _handle_approval_queue(
             db, carrier, carrier_id, thread_row,
@@ -361,6 +445,7 @@ async def _run_pipeline(
             outbound_body=None,
             fields_sent=None,
         )
+        msg.processing_status = "queued"
 
 
 def _get_verification_override_reason(verification: BrokerVerification) -> str:
@@ -442,6 +527,9 @@ async def _handle_auto_reply(
             fields_sent=list(gather_result.data.keys()) if gather_result.data else None,
             latency_ms=int((_time.monotonic() - t0) * 1000),
         )
+        # Phase 4: mark as queued (routed to approval)
+        if msg is not None:
+            msg.processing_status = "queued"
         return
 
     data = gather_result.data
@@ -477,6 +565,9 @@ async def _handle_auto_reply(
             fields_sent=list(data.keys()) if data else None,
             latency_ms=latency_ms,
         )
+        # Phase 4: mark as queued (routed to approval)
+        if msg is not None:
+            msg.processing_status = "queued"
         return
 
     # Send via email provider
@@ -511,6 +602,9 @@ async def _handle_auto_reply(
             fields_sent=fields_sent,
             latency_ms=latency_ms,
         )
+        # Phase 4: mark message as replied
+        if msg is not None:
+            msg.processing_status = "replied"
     except Exception as e:
         log.error("auto_reply_send_error", error=str(e), thread_id=str(thread_row.id))
         thread_row.status = "escalated"
@@ -526,6 +620,9 @@ async def _handle_auto_reply(
             fields_sent=fields_sent,
             latency_ms=latency_ms,
         )
+        # Phase 4: mark as queued (escalated to approval)
+        if msg is not None:
+            msg.processing_status = "queued"
 
     await _write_audit(
         db, carrier, "auto_reply_sent",
@@ -735,14 +832,12 @@ async def _upsert_thread(
         thread_row = existing
 
     for msg in provider_thread.messages:
-        msg_result = await db.execute(
-            select(EmailMessage).where(
-                EmailMessage.gmail_message_id == msg.provider_message_id
-            )
-        )
-        if msg_result.scalar_one_or_none() is not None:
-            continue
-        db.add(EmailMessage(
+        # Idempotent insert: ON CONFLICT (gmail_message_id) DO NOTHING
+        # This prevents duplicate messages from Pub/Sub at-least-once delivery.
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+        stmt = pg_insert(EmailMessage.__table__).values(
+            id=uuid.uuid4(),
             thread_id=thread_row.id,
             gmail_message_id=msg.provider_message_id,
             direction=msg.direction,
@@ -751,7 +846,10 @@ async def _upsert_thread(
             subject=msg.subject,
             body_text=msg.body_text,
             body_html=msg.body_html,
-        ))
+            processing_status="received",
+            processing_attempts=0,
+        ).on_conflict_do_nothing(index_elements=["gmail_message_id"])
+        await db.execute(stmt)
 
     await db.flush()
     return thread_row, existing is None
@@ -786,10 +884,18 @@ async def _log_agent_action(
     outbound_body: str | None = None,
     fields_sent: list[str] | None = None,
     latency_ms: int | None = None,
-    model_version: str = "gemini-2.5-flash",
-    prompt_version: str = "v2.0",
+    model_version: str | None = None,
+    prompt_version: str | None = None,
 ) -> None:
     """Write one row to agent_actions for every processed email."""
+    # Phase 8: bind action to structlog context and retrieve trace_id
+    bind_contextvars(action=action)
+    from structlog.contextvars import get_contextvars
+    ctx = get_contextvars()
+    resolved_trace_id = ctx.get("trace_id")
+
+    resolved_model = model_version or settings.classifier_model_version
+    resolved_prompt = prompt_version or settings.classifier_prompt_version
     try:
         db.add(AgentAction(
             carrier_id=carrier.id,
@@ -801,12 +907,117 @@ async def _log_agent_action(
             fields_sent=fields_sent,
             outbound_body=outbound_body,
             broker_verification_status=verification_status,
-            model_version=model_version,
-            prompt_version=prompt_version,
+            model_version=resolved_model,
+            prompt_version=resolved_prompt,
             latency_ms=latency_ms,
+            trace_id=resolved_trace_id,
         ))
     except Exception as e:
         log.error("agent_action_log_error", error=str(e))
+
+
+async def _check_thread_duplicate_reply(
+    db: AsyncSession,
+    thread_id: uuid.UUID,
+    intent: str,
+) -> bool:
+    """Check if an auto_reply action already exists for this intent in the thread.
+
+    Returns True if a duplicate is found (meaning we should NOT auto-reply again).
+    """
+    result = await db.execute(
+        select(func.count(AgentAction.id)).where(
+            AgentAction.thread_id == thread_id,
+            AgentAction.intent == intent,
+            AgentAction.action == "auto_reply",
+        )
+    )
+    count = result.scalar() or 0
+    return count > 0
+
+
+async def _handle_pipeline_failure(
+    db: AsyncSession,
+    carrier: Carrier,
+    provider_thread_id: str,
+    error: Exception,
+) -> None:
+    """Handle a pipeline failure: update processing_attempts and create dead-letter if max exceeded.
+
+    Called AFTER rollback, so we need to re-query the message from a clean session state.
+    """
+    try:
+        # Find the thread and first message by provider_thread_id
+        thread_result = await db.execute(
+            select(EmailThread).where(
+                EmailThread.provider_thread_id == provider_thread_id
+            )
+        )
+        thread_row = thread_result.scalar_one_or_none()
+        if thread_row is None:
+            return
+
+        msg_result = await db.execute(
+            select(EmailMessage)
+            .where(EmailMessage.thread_id == thread_row.id)
+            .order_by(EmailMessage.id)
+            .limit(1)
+        )
+        msg = msg_result.scalar_one_or_none()
+
+        # Classify the error type
+        error_str = str(error)
+        if "classify" in error_str.lower() or "classification" in error_str.lower():
+            error_type = "classification_error"
+        elif "send" in error_str.lower() or "smtp" in error_str.lower():
+            error_type = "send_error"
+        elif "validation" in error_str.lower():
+            error_type = "validation_error"
+        elif "database" in error_str.lower() or "sqlalchemy" in error_str.lower():
+            error_type = "db_error"
+        else:
+            error_type = "pipeline_error"
+
+        attempts = (msg.processing_attempts or 0) if msg else 1
+
+        if attempts >= settings.max_processing_attempts:
+            # Max retries exceeded — dead-letter it
+            if msg is not None:
+                msg.processing_status = "failed"
+                msg.processing_error = error_str[:2000]
+
+            db.add(FailedEmail(
+                carrier_id=carrier.id,
+                thread_id=thread_row.id,
+                message_id=msg.id if msg else None,
+                provider_message_id=msg.gmail_message_id if msg else None,
+                error_message=error_str[:2000],
+                error_type=error_type,
+                attempts=attempts,
+            ))
+
+            log.error(
+                "pipeline_dead_letter",
+                carrier_id=str(carrier.id),
+                thread_id=str(thread_row.id),
+                message_id=str(msg.id) if msg else None,
+                error_type=error_type,
+                attempts=attempts,
+                error=error_str[:500],
+            )
+        else:
+            # Under max retries — just update the error for debugging
+            if msg is not None:
+                msg.processing_error = error_str[:2000]
+            log.warning(
+                "pipeline_retry_available",
+                carrier_id=str(carrier.id),
+                thread_id=str(thread_row.id),
+                attempts=attempts,
+                max_attempts=settings.max_processing_attempts,
+            )
+    except Exception as inner_err:
+        log.error("dead_letter_handler_error", error=str(inner_err))
 
 
 def _extract_email(from_header: str) -> str:

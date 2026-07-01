@@ -33,9 +33,29 @@ Intent = Literal[
     "other",
 ]
 
-AUTO_REPLY_INTENTS: frozenset[str] = frozenset(
+# System-default auto-reply intents. Per-tenant overrides are stored in
+# carriers.auto_reply_intents (TEXT[]).  Use get_auto_reply_intents(carrier)
+# to resolve the effective set at runtime.
+DEFAULT_AUTO_REPLY_INTENTS: frozenset[str] = frozenset(
     {"info_request", "check_call", "document_request"}
 )
+
+# Backward-compatible alias — code that does not have a carrier context
+# can still use this constant.  New code should call get_auto_reply_intents().
+AUTO_REPLY_INTENTS = DEFAULT_AUTO_REPLY_INTENTS
+
+
+def get_auto_reply_intents(carrier: object | None = None) -> frozenset[str]:
+    """Return the effective auto-reply intent set for a carrier.
+
+    If the carrier has a per-tenant override (auto_reply_intents is not None
+    and not empty), use that.  Otherwise fall back to the system default.
+    """
+    if carrier is not None:
+        tenant_intents = getattr(carrier, "auto_reply_intents", None)
+        if tenant_intents:
+            return frozenset(tenant_intents)
+    return DEFAULT_AUTO_REPLY_INTENTS
 
 _SYSTEM_PROMPT = """You are a trucking dispatch classifier. Your job is to read a broker
 email and return a JSON object with exactly these fields:
@@ -89,7 +109,7 @@ async def classify_email(subject: str, body: str) -> ClassificationResult:
 
     client = _get_client()
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model=settings.classifier_model_version,
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=_SYSTEM_PROMPT,

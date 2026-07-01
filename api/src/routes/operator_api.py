@@ -12,7 +12,7 @@ Auth: Bearer JWT — obtain via POST /auth/token.
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import RedirectResponse
 from google_auth_oauthlib.flow import Flow  # type: ignore[import-untyped]
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.classifier import classify_email
@@ -34,10 +34,11 @@ from src.agents.load_agent import _draft_load_reply
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import CurrentUser
 from src.config import settings
-from src.db.models import AgentAction, ApprovalQueue, AuditLog, Carrier, DeviceToken, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, FuelTransaction, Load, LoadDocument, Truck
+from src.db.models import AgentAction, ApprovalQueue, AuditLog, Carrier, DeviceToken, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, FailedEmail, FuelTransaction, Load, LoadDocument, TenantMetricsDaily, Truck
 from src.db.session import get_db
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
+from src.services.metrics import compute_metrics_range, get_metrics_summary
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -1080,8 +1081,14 @@ async def invite_driver(
     current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
-    """Send the driver an SMS with the PWA install link and login instructions."""
+    """Send the driver an SMS with the PWA install link and login instructions.
+
+    The invite SMS itself serves as consent collection — the message includes
+    opt-out instructions and we record consent upon sending. Subsequent SMS
+    will be gated by the consent + rate-limit checks in sms_compliance.
+    """
     from src.integrations.twilio_sms import send_sms
+    from src.services.sms_compliance import record_consent
 
     _, carrier_uuid = current
 
@@ -1096,16 +1103,27 @@ async def invite_driver(
     if not driver.phone:
         raise HTTPException(status_code=400, detail="Driver has no phone number on file")
 
+    # Check if driver has opted out — block invite if so
+    if driver.sms_opted_out:
+        raise HTTPException(
+            status_code=409,
+            detail="Driver has opted out of SMS. They must text START to re-subscribe."
+        )
+
     pwa_url = f"{settings.app_base_url.rstrip('/')}/driver" if "localhost" not in settings.app_base_url else "https://driver-pgw0xeb0a-oli-olis-projects.vercel.app"
-    message = (
+    consent_text = (
         f"Hi {driver.full_name.split()[0]}, you've been invited to Olink Dispatch. "
         f"Install the driver app here: {pwa_url} — "
         f"Log in with this phone number ({driver.phone}) and the code we text you. "
-        f"Questions? Reply STOP to opt out."
+        f"By continuing, you consent to receive dispatch SMS. "
+        f"Reply STOP to opt out, HELP for info."
     )
 
     try:
-        sid = send_sms(to=driver.phone, body=message)
+        sid = send_sms(to=driver.phone, body=consent_text)
+        # Record consent — invite is the consent moment
+        await record_consent(db, driver.id, consent_text)
+        await db.commit()
         log.info("driver_invite_sent", driver_id=driver_id, phone=driver.phone, sid=sid)
         return {"status": "sent", "driver_id": driver_id, "phone": driver.phone}
     except Exception as e:
@@ -1910,4 +1928,190 @@ async def list_agent_actions(
             "has_next": page < total_pages,
             "has_prev": page > 1,
         },
+    }
+
+
+# ---------------------------------------------------------------------------
+# Failed Emails (Phase 4 — Dead-Letter Queue)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/failed-emails")
+async def list_failed_emails(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    resolved: bool | None = Query(None),
+) -> dict[str, Any]:
+    """Paginated list of failed emails for the carrier's dead-letter queue."""
+    _, carrier_uuid = current
+
+    stmt = select(FailedEmail).where(FailedEmail.carrier_id == carrier_uuid)
+    count_stmt = select(func.count(FailedEmail.id)).where(FailedEmail.carrier_id == carrier_uuid)
+
+    if resolved is not None:
+        stmt = stmt.where(FailedEmail.resolved == resolved)
+        count_stmt = count_stmt.where(FailedEmail.resolved == resolved)
+
+    total_result = await db.execute(count_stmt)
+    total = total_result.scalar_one()
+
+    offset = (page - 1) * per_page
+    stmt = stmt.order_by(FailedEmail.created_at.desc()).offset(offset).limit(per_page)
+    result = await db.execute(stmt)
+    rows = result.scalars().all()
+
+    items = [
+        {
+            "id": row.id,
+            "carrier_id": str(row.carrier_id),
+            "thread_id": str(row.thread_id) if row.thread_id else None,
+            "message_id": str(row.message_id) if row.message_id else None,
+            "provider_message_id": row.provider_message_id,
+            "error_message": row.error_message,
+            "error_type": row.error_type,
+            "attempts": row.attempts,
+            "resolved": row.resolved,
+            "resolved_at": row.resolved_at.isoformat() if row.resolved_at else None,
+            "created_at": row.created_at.isoformat() if row.created_at else None,
+        }
+        for row in rows
+    ]
+
+    total_pages = (total + per_page - 1) // per_page if total > 0 else 1
+
+    return {
+        "items": items,
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": total_pages,
+            "has_next": page < total_pages,
+            "has_prev": page > 1,
+        },
+    }
+
+
+@router.post("/failed-emails/{failed_id}/resolve")
+async def resolve_failed_email(
+    failed_id: int,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Mark a failed email as resolved (operator acknowledgment)."""
+    _, carrier_uuid = current
+
+    result = await db.execute(
+        select(FailedEmail).where(
+            FailedEmail.id == failed_id,
+            FailedEmail.carrier_id == carrier_uuid,
+        )
+    )
+    failed = result.scalar_one_or_none()
+    if failed is None:
+        raise HTTPException(status_code=404, detail="Failed email not found")
+
+    if failed.resolved:
+        return {"status": "already_resolved", "id": failed.id}
+
+    failed.resolved = True
+    failed.resolved_at = datetime.now(timezone.utc)
+    await db.commit()
+
+    return {"status": "resolved", "id": failed.id}
+
+
+# ---------------------------------------------------------------------------
+# Metrics — ROI instrumentation (Phase 5)
+# ---------------------------------------------------------------------------
+
+
+class MetricsRefreshBody(BaseModel):
+    start_date: str  # ISO date YYYY-MM-DD
+    end_date: str    # ISO date YYYY-MM-DD
+
+
+@router.get("/metrics/summary")
+async def metrics_summary(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+    start_date: str | None = Query(None, description="Start date (YYYY-MM-DD), default 30 days ago"),
+    end_date: str | None = Query(None, description="End date (YYYY-MM-DD), default today"),
+) -> dict[str, Any]:
+    """Per-tenant, date-ranged ROI metrics summary.
+
+    Aggregates daily rollups from tenant_metrics_daily into totals, averages,
+    and hours-saved estimates. Carrier-scoped via JWT.
+    """
+    from datetime import date as _date
+
+    _, carrier_uuid = current
+
+    today = _date.today()
+    try:
+        sd = _date.fromisoformat(start_date) if start_date else today - timedelta(days=30)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid start_date format (expected YYYY-MM-DD)")
+
+    try:
+        ed = _date.fromisoformat(end_date) if end_date else today
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid end_date format (expected YYYY-MM-DD)")
+
+    if sd > ed:
+        raise HTTPException(status_code=400, detail="start_date must be <= end_date")
+
+    summary = await get_metrics_summary(db, carrier_uuid, sd, ed)
+    return summary
+
+
+@router.post("/metrics/refresh")
+async def metrics_refresh(
+    body: MetricsRefreshBody,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Trigger recomputation of daily metrics for a date range.
+
+    Upserts tenant_metrics_daily rows by querying agent_actions, approval_queue,
+    loads, and notification_log. Carrier-scoped via JWT.
+    """
+    from datetime import date as _date, timedelta as _td
+
+    _, carrier_uuid = current
+
+    try:
+        sd = _date.fromisoformat(body.start_date)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid start_date format")
+
+    try:
+        ed = _date.fromisoformat(body.end_date)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid end_date format")
+
+    if sd > ed:
+        raise HTTPException(status_code=400, detail="start_date must be <= end_date")
+
+    # Cap range to 90 days to prevent abuse
+    if (ed - sd).days > 90:
+        raise HTTPException(status_code=400, detail="Date range cannot exceed 90 days")
+
+    rows = await compute_metrics_range(db, carrier_uuid, sd, ed)
+
+    log.info(
+        "metrics_refreshed",
+        carrier_id=str(carrier_uuid),
+        start=body.start_date,
+        end=body.end_date,
+        days_computed=len(rows),
+    )
+
+    return {
+        "status": "ok",
+        "days_computed": len(rows),
+        "start_date": body.start_date,
+        "end_date": body.end_date,
     }

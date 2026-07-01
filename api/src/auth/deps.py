@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.jwt import decode_access_token
 from src.db.models import User
-from src.db.session import get_db
+from src.db.session import get_db, set_tenant_id
 
 log = structlog.get_logger()
 
@@ -27,6 +27,11 @@ async def get_current_user(
 
     Raises 401 for missing/invalid/expired tokens.
     Raises 403 if the user is inactive.
+
+    Side effect: sets the Postgres session variable `app.current_carrier_id`
+    for Row-Level Security (Phase 7). This ensures that even if application
+    code has a bug and omits a carrier_id filter, RLS blocks cross-tenant
+    data access at the database level.
     """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -43,6 +48,10 @@ async def get_current_user(
         carrier_uuid = uuid.UUID(carrier_id_str)
     except (JWTError, ValueError):
         raise credentials_exception
+
+    # Set RLS tenant context BEFORE any tenant-scoped queries.
+    # SET LOCAL is transaction-scoped — safe with pgBouncer transaction mode.
+    await set_tenant_id(db, carrier_uuid)
 
     result = await db.execute(select(User).where(User.id == user_uuid))
     user = result.scalar_one_or_none()

@@ -90,10 +90,39 @@ async def twilio_sms(
     """Receive inbound SMS from a driver.
 
     Twilio sends form-encoded POST — must use Form() not request.json().
-    Flow: look up driver → parse with Gemini → geocode if needed →
-    append driver_locations + upsert driver_current_location → audit log → reply.
+    Flow: STOP/HELP/START keywords → look up driver → parse with Gemini →
+    geocode if needed → append driver_locations + upsert driver_current_location →
+    audit log → reply.
     """
     log.info("sms_received", from_number=From, message_sid=MessageSid, body=Body)
+
+    # ---- Phase 6: STOP / HELP / START keyword handling (runs FIRST) ----
+    from src.services.sms_compliance import handle_opt_in, handle_opt_out
+
+    body_stripped = Body.strip().upper()
+    if body_stripped == "STOP":
+        await handle_opt_out(db, From)
+        await db.commit()
+        log.info("sms_opt_out_processed", from_number=From)
+        return _twiml_reply(
+            "You have been unsubscribed from Olink Dispatch SMS. "
+            "Text START to re-subscribe."
+        )
+    if body_stripped == "HELP":
+        log.info("sms_help_requested", from_number=From)
+        return _twiml_reply(
+            "Olink Dispatch by Olink Technologies PLC. "
+            "For help, contact your dispatcher or visit https://olinkgo.us. "
+            "Text STOP to unsubscribe."
+        )
+    if body_stripped in ("START", "UNSTOP"):
+        await handle_opt_in(db, From)
+        await db.commit()
+        log.info("sms_opt_in_processed", from_number=From)
+        return _twiml_reply(
+            "You have been re-subscribed to Olink Dispatch SMS notifications."
+        )
+    # ---- End keyword handling ----
 
     # 1. Look up driver by phone number (normalize both sides to last 10 digits)
     last10 = _normalize_phone(From)

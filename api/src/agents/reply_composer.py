@@ -174,7 +174,7 @@ Read the broker's email above and draft a CONTEXTUAL reply that directly address
 
     client = _get_client()
     response = client.models.generate_content(
-        model="gemini-2.5-pro",
+        model=settings.composer_model_version,
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=_SYSTEM_PROMPT,

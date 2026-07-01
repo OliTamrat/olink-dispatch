@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     twilio_phone_number: str = ""
     twilio_messaging_service_sid: str = ""  # A2P campaign messaging service
     twilio_verify_service_sid: str = ""    # Twilio Verify -- driver OTP auth
+    twilio_brand_sid: str = ""             # A2P 10DLC Brand SID from Twilio registration
+    twilio_campaign_sid: str = ""          # A2P 10DLC Campaign SID
 
     # ------------------------------------------------------------------ #
     # App                                                                  #
@@ -85,6 +87,30 @@ class Settings(BaseSettings):
     lb123_api_key: str = ""       # 123Loadboard API key (free, no integration fees)
     jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
     jwt_access_token_expire_hours: int = 24
+
+    # ------------------------------------------------------------------ #
+    # Prompt & model versioning                                            #
+    # ------------------------------------------------------------------ #
+    classifier_model_version: str = "gemini-2.5-flash"
+    composer_model_version: str = "gemini-2.5-pro"
+    classifier_prompt_version: str = "v1.0"
+    composer_prompt_version: str = "v1.0"
+
+    # Phase 4: Pipeline robustness — max retries before dead-letter
+    max_processing_attempts: int = 3
+
+    # Phase 6: SMS rate limiting
+    sms_max_per_driver_per_day: int = 6    # cap outbound SMS per driver per day
+    sms_cooldown_seconds: int = 600        # min seconds between SMS to same driver (10 min)
+
+    # Phase 6: GPS battery posture — intervals returned by /driver/gps-config
+    gps_active_interval_seconds: int = 30   # GPS reporting while load is in_transit + foreground
+    gps_passive_interval_seconds: int = 300 # GPS reporting when no active load (5 min)
+
+    # Phase 7: Token encryption at rest (AES-256-GCM)
+    # Base64-encoded 32-byte key — store in Google Secret Manager for production.
+    # If empty, encryption is a no-op (dev fallback).
+    encryption_key: str = ""
 
     @property
     def async_database_url(self) -> str:

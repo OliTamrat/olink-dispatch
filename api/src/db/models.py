@@ -1,6 +1,6 @@
 """SQLAlchemy 2.x ORM models — mirrors migrations 0001 + 0002.
 
-Table inventory (27 total):
+Table inventory (28 total):
   Identity & Access  : users, user_roles
   Tenants            : carriers
   Fleet              : drivers, trucks
@@ -17,6 +17,8 @@ Table inventory (27 total):
   Webhooks           : webhook_subscriptions, webhook_deliveries
   API Access         : api_keys
   Audit              : audit_log, agent_actions
+  Metrics            : tenant_metrics_daily
+  SMS                : sms_send_log
 """
 
 import uuid
@@ -155,6 +157,18 @@ class Carrier(Base):
     # Confidence gating (Phase 2 trust hardening)
     agent_confidence_threshold: Mapped[float] = mapped_column(Float, server_default="0.85")
 
+    # ROI baselines (Phase 5 — operator-entered estimates)
+    manual_reply_latency_min: Mapped[float | None] = mapped_column(Float)
+    weekly_dispatch_hours: Mapped[float | None] = mapped_column(Float)
+
+    # Phase 7: Encrypted credential columns (AES-256-GCM, base64-encoded)
+    email_oauth_encrypted: Mapped[str | None] = mapped_column(Text)
+    eld_credentials_encrypted: Mapped[str | None] = mapped_column(Text)
+
+    # Phase 7: Per-tenant agent config
+    auto_reply_intents: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
+    sms_max_per_driver_day: Mapped[int] = mapped_column(Integer, server_default="6")
+
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     # Relationships
@@ -209,6 +223,13 @@ class Driver(Base):
     eld_driver_id: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="available")
     commission_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))  # e.g. 7.00 = 7%
+
+    # SMS consent (Phase 6 trust hardening)
+    sms_consent_at: Mapped[datetime | None] = mapped_column()
+    sms_consent_language: Mapped[str | None] = mapped_column(Text)
+    sms_opted_out: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    sms_opted_out_at: Mapped[datetime | None] = mapped_column()
+
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     carrier: Mapped["Carrier"] = relationship(back_populates="drivers")
@@ -802,6 +823,10 @@ class EmailMessage(Base):
         CheckConstraint(
             "direction IN ('inbound','outbound')", name="ck_msg_direction"
         ),
+        CheckConstraint(
+            "processing_status IN ('received','classified','replied','queued','done','failed')",
+            name="ck_msg_processing_status",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -816,6 +841,11 @@ class EmailMessage(Base):
     body_text: Mapped[str | None] = mapped_column(Text)
     body_html: Mapped[str | None] = mapped_column(Text)
     sent_at: Mapped[datetime | None] = mapped_column()
+
+    # Phase 4: Processing state machine for idempotent ingestion
+    processing_status: Mapped[str] = mapped_column(Text, server_default="received")
+    processing_attempts: Mapped[int] = mapped_column(Integer, server_default="0")
+    processing_error: Mapped[str | None] = mapped_column(Text)
 
     thread: Mapped["EmailThread"] = relationship(back_populates="messages")
 
@@ -841,6 +871,33 @@ class ApprovalQueue(Base):
     decision: Mapped[str | None] = mapped_column(Text)
 
     thread: Mapped["EmailThread"] = relationship(back_populates="approvals")
+
+
+class FailedEmail(Base):
+    """Phase 4 trust hardening — dead-letter queue for pipeline failures."""
+
+    __tablename__ = "failed_emails"
+    __table_args__ = (
+        Index("idx_failed_emails_carrier", "carrier_id", "resolved"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    thread_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("email_threads.id", ondelete="SET NULL")
+    )
+    message_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("email_messages.id", ondelete="SET NULL")
+    )
+    provider_message_id: Mapped[str | None] = mapped_column(Text)
+    error_message: Mapped[str | None] = mapped_column(Text)
+    error_type: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, server_default="1")
+    resolved: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    resolved_at: Mapped[datetime | None] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 # =========================================================================== #
@@ -1062,6 +1119,7 @@ class AgentAction(Base):
     prompt_version: Mapped[str | None] = mapped_column(Text)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     llm_cost_usd: Mapped[float | None] = mapped_column(Float)
+    trace_id: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -1252,3 +1310,68 @@ class IftaReturn(Base):
     line_items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     filed_at: Mapped[datetime | None] = mapped_column()
+
+
+# =========================================================================== #
+# Metrics (ROI Instrumentation)                                                #
+# =========================================================================== #
+
+
+class TenantMetricsDaily(Base):
+    """Daily rollup of agent actions for ROI reporting (Phase 5)."""
+
+    __tablename__ = "tenant_metrics_daily"
+    __table_args__ = (
+        UniqueConstraint("carrier_id", "date", name="uq_tenant_metrics_carrier_date"),
+        Index("idx_tenant_metrics_carrier_date", "carrier_id", "date"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    date: Mapped[date] = mapped_column(Date, nullable=False)
+    emails_processed: Mapped[int] = mapped_column(Integer, server_default="0")
+    emails_auto_replied: Mapped[int] = mapped_column(Integer, server_default="0")
+    emails_drafted: Mapped[int] = mapped_column(Integer, server_default="0")
+    emails_escalated: Mapped[int] = mapped_column(Integer, server_default="0")
+    emails_suppressed: Mapped[int] = mapped_column(Integer, server_default="0")
+    auto_reply_rate: Mapped[float | None] = mapped_column(Float)
+    median_reply_latency_ms: Mapped[int | None] = mapped_column(Integer)
+    drafts_approved: Mapped[int] = mapped_column(Integer, server_default="0")
+    drafts_edited: Mapped[int] = mapped_column(Integer, server_default="0")
+    drafts_rejected: Mapped[int] = mapped_column(Integer, server_default="0")
+    loads_booked: Mapped[int] = mapped_column(Integer, server_default="0")
+    total_llm_cost_usd: Mapped[float] = mapped_column(Float, server_default="0")
+    total_sms_count: Mapped[int] = mapped_column(Integer, server_default="0")
+    total_sms_cost_usd: Mapped[float] = mapped_column(Float, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+# =========================================================================== #
+# SMS Send Log (Rate Limiting)                                                 #
+# =========================================================================== #
+
+
+class SmsSendLog(Base):
+    """Lightweight log of outbound SMS to drivers — used for rate limiting.
+
+    Phase 6 trust hardening: tracks daily count and last-sent time per driver.
+    """
+
+    __tablename__ = "sms_send_log"
+    __table_args__ = (
+        Index("idx_sms_send_log_driver_sent", "driver_id", "sent_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    driver_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("drivers.id", ondelete="CASCADE"), nullable=False
+    )
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    message_body: Mapped[str | None] = mapped_column(Text)
+    twilio_sid: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default="sent")
+    sent_at: Mapped[datetime] = mapped_column(server_default=func.now())

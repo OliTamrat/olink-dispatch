@@ -5,8 +5,10 @@ import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from src.middleware.logging import TraceLoggingMiddleware
 from src.routes import (
     auth_api,
+    cron_api,
     driver_api,
     eld_api,
     gmail_oauth,
@@ -55,6 +57,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Phase 8: Per-request trace_id binding + timing (added AFTER CORS so it runs inside)
+app.add_middleware(TraceLoggingMiddleware)
+
 app.include_router(auth_api.router, prefix="/auth", tags=["auth"])
 app.include_router(webhooks_gmail.router, prefix="/webhooks", tags=["webhooks"])
 app.include_router(webhooks_twilio.router, prefix="/webhooks", tags=["webhooks"])
@@ -64,6 +69,7 @@ app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
 app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
 app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
 app.include_router(eld_api.router, prefix="/operator", tags=["eld"])
+app.include_router(cron_api.router, prefix="/cron", tags=["cron"])
 if load_search_api is not None:
     app.include_router(load_search_api.router, prefix="/operator", tags=["load-search"])
 else:

@@ -1,0 +1,56 @@
+name: Eval Suite
+
+on:
+  push:
+    paths:
+      - 'api/src/agents/classifier.py'
+      - 'api/src/agents/reply_composer.py'
+      - 'api/src/agents/reply_templates.py'
+      - 'api/evals/**'
+  pull_request:
+    paths:
+      - 'api/src/agents/**'
+      - 'api/evals/**'
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    env:
+      # Dummy values so src.config.Settings can import (requires database_url)
+      DATABASE_URL: postgresql+asyncpg://x:x@localhost:5432/x
+      SUPABASE_URL: https://example.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: dummy
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - run: uv sync --frozen
+
+      # Always run: validates dataset format without API calls
+      - name: Validate dataset (dry run)
+        run: uv run evals/run.py --dry-run
+
+      # Full eval: only when GEMINI_API_KEY secret is available
+      - name: Run full eval suite
+        if: ${{ secrets.GEMINI_API_KEY != '' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: uv run evals/run.py --output evals/results/
+
+      - name: Upload eval results
+        if: ${{ secrets.GEMINI_API_KEY != '' && always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results-${{ github.sha }}
+          path: api/evals/results/*.json
+          retention-days: 30

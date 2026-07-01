@@ -566,3 +566,52 @@ async def get_current_load(
             "driver_instructions": load.driver_instructions,
         }
     }
+
+
+# ---------------------------------------------------------------------------
+# GPS config — dynamic reporting interval based on load status
+# ---------------------------------------------------------------------------
+
+
+@router.get("/gps-config")
+async def get_gps_config(
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Return GPS reporting intervals based on driver's current load status.
+
+    If the driver has an active in_transit load: return the short (active) interval.
+    Otherwise: return the longer (passive) interval.
+    Off-duty drivers should not report GPS at all (interval = 0 means disabled).
+    """
+    driver, _ = current
+
+    # Check if driver is off duty — no GPS needed
+    if driver.status == "off_duty":
+        return {
+            "interval_seconds": 0,
+            "mode": "off_duty",
+            "reason": "Driver is off duty — GPS reporting disabled",
+        }
+
+    # Check if driver has an active in_transit load
+    result = await db.execute(
+        select(Load.status)
+        .where(Load.assigned_driver_id == driver.id)
+        .where(Load.status == "in_transit")
+        .limit(1)
+    )
+    has_in_transit = result.scalar_one_or_none() is not None
+
+    if has_in_transit:
+        return {
+            "interval_seconds": settings.gps_active_interval_seconds,
+            "mode": "active",
+            "reason": "Active in_transit load — high-frequency GPS",
+        }
+
+    return {
+        "interval_seconds": settings.gps_passive_interval_seconds,
+        "mode": "passive",
+        "reason": "No active in_transit load — low-frequency GPS",
+    }

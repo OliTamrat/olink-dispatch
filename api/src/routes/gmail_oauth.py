@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.config import settings
 from src.db.models import Carrier
 from src.db.session import get_db
+from src.services.encryption import encrypt_json
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -127,7 +128,7 @@ async def gmail_callback(
             detail="No refresh_token returned — revoke app access in Google Account settings and retry.",
         )
 
-    carrier.email_oauth = {
+    oauth_data = {
         "access_token": token_data["access_token"],
         "refresh_token": token_data["refresh_token"],
         "token_uri": GOOGLE_TOKEN_URL,
@@ -136,6 +137,9 @@ async def gmail_callback(
         "scopes": SCOPES.split(),
         "expiry": None,
     }
+    carrier.email_oauth = oauth_data
+    # Phase 7: also store encrypted version for defense in depth
+    carrier.email_oauth_encrypted = encrypt_json(oauth_data)
     carrier.email_provider = "gmail"
     await db.commit()
 

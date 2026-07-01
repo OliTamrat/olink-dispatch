@@ -1,0 +1,962 @@
+[
+  {
+    "id": "eval_001",
+    "subject": "Carrier Packet Request - MC789012",
+    "body": "Hi there,\n\nWe're looking to add new carriers to our network. Could you please send over your carrier packet including MC authority, insurance certificates, and W9?\n\nThanks,\nSarah Mitchell\nCarrier Relations\nEagle Freight Solutions",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Standard carrier packet request — auto-reply with public fields only"
+  },
+  {
+    "id": "eval_002",
+    "subject": "Truck availability - Dry Van 53ft",
+    "body": "Good morning,\n\nDo you have any 53ft dry van trucks available out of Dallas, TX this week? We have consistent freight on the I-35 corridor.\n\nPlease let us know your availability.\n\nBest,\nMike Johnson\nPremier Logistics Group",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Availability inquiry — no specific load details, just asking about capacity"
+  },
+  {
+    "id": "eval_003",
+    "subject": "RE: Equipment specs inquiry",
+    "body": "Hi,\n\nThanks for getting back to us. Can you confirm what trailer types you run? We're specifically looking for reefer and dry van capacity in the Southeast region.\n\nAlso, what's your operating authority number?\n\nRegards,\nTom Bradley\nSummit Transport Brokerage",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Equipment and authority inquiry — standard info request"
+  },
+  {
+    "id": "eval_004",
+    "subject": "Insurance certificate request",
+    "body": "Hello,\n\nWe need a copy of your current insurance certificate for our records. Please send your COI at your earliest convenience.\n\nThank you,\nLisa Park\nCompliance Department\nNational Freight Corp",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Insurance cert request — auto-reply with cert URL if available"
+  },
+  {
+    "id": "eval_005",
+    "subject": "MC and DOT number verification",
+    "body": "Hi,\n\nWe're updating our carrier database. Can you confirm your MC and DOT numbers? We also need to verify your operating authority is active.\n\nThanks,\nDavid Chen\nVanguard Shipping Inc.",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "MC/DOT verification — standard info request"
+  },
+  {
+    "id": "eval_006",
+    "subject": "Do you run flatbeds?",
+    "body": "Hey,\n\nQuick question — do you guys run any flatbed or step deck equipment? We've got some steel coil shipments coming up and need a reliable carrier.\n\nLet me know,\nJason Wright\nIronclad Freight LLC",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Equipment type inquiry"
+  },
+  {
+    "id": "eval_007",
+    "subject": "Carrier onboarding - new lanes",
+    "body": "Good afternoon,\n\nWe're expanding our carrier base for Midwest lanes. Could you provide:\n- MC number\n- Insurance certificate\n- Equipment list\n- Lanes you prefer\n\nWe'd love to work with you.\n\nBest regards,\nAmanda Foster\nBlue Ridge Transportation",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Onboarding request — asking for carrier info to set up relationship"
+  },
+  {
+    "id": "eval_008",
+    "subject": "RE: Capacity check - Northeast corridor",
+    "body": "Thanks for the quick response. A few more questions:\n\n1. How many trucks do you have in your fleet?\n2. Do you have team drivers available for expedited runs?\n3. What's your typical transit time from Boston to Miami?\n\nAppreciate it,\nRobert Kim\nAtlas Freight Brokerage",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Follow-up capacity questions — still info gathering, no specific load"
+  },
+  {
+    "id": "eval_009",
+    "subject": "Carrier qualification questionnaire",
+    "body": "Hello,\n\nAs part of our carrier qualification process, we need the following:\n- Copy of operating authority\n- Proof of cargo insurance ($100K minimum)\n- Safety rating\n\nPlease respond at your earliest convenience.\n\nThank you,\nPatricia Gomez\nShield Logistics",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Qualification questionnaire — asking for standard carrier docs"
+  },
+  {
+    "id": "eval_010",
+    "subject": "What areas do you service?",
+    "body": "Hi,\n\nWe're a growing brokerage out of Memphis and looking for reliable carriers. What regions/lanes do you primarily service? Do you have any trucks running through Tennessee regularly?\n\nThanks,\nBrian Hayes\nDelta Freight Partners",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Service area inquiry"
+  },
+  {
+    "id": "eval_011",
+    "subject": "RE: Fleet size question",
+    "body": "Good morning,\n\nJust following up on my earlier email. How many power units do you operate? We're trying to determine if your fleet can handle our volume requirements of 15-20 loads per week on the I-95 corridor.\n\nBest,\nKaren Phillips\nEastbound Freight Inc.",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Fleet size inquiry — still info request despite mentioning volume"
+  },
+  {
+    "id": "eval_012",
+    "subject": "Hazmat endorsement inquiry",
+    "body": "Hello,\n\nDo any of your drivers carry hazmat endorsements? We occasionally have Class 3 flammable liquid loads that need to move from Houston refineries to distribution centers.\n\nPlease advise,\nSteve Martinez\nGulf Coast Logistics",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Hazmat capability inquiry"
+  },
+  {
+    "id": "eval_013",
+    "subject": "Carrier setup paperwork",
+    "body": "Hi team,\n\nWe'd like to set you up as an approved carrier in our system. Please complete the attached carrier setup packet and return it along with your insurance certificate.\n\nWe look forward to working with you.\n\nRegards,\nNancy Wilson\nPeak Performance Freight",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Carrier setup — requesting standard onboarding docs"
+  },
+  {
+    "id": "eval_014",
+    "subject": "SmartWay partner verification",
+    "body": "Good afternoon,\n\nAre you a registered SmartWay Transport Partner? Our shippers increasingly require SmartWay-certified carriers. If so, can you provide your SmartWay ID?\n\nThank you,\nChris Anderson\nGreenLine Freight Brokers",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "SmartWay certification inquiry"
+  },
+  {
+    "id": "eval_015",
+    "subject": "TWIC card status",
+    "body": "Hi,\n\nDo your drivers have active TWIC cards? We need carriers who can pick up at port facilities in Savannah and Charleston.\n\nLet me know,\nDaniel Brown\nPortside Logistics",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "TWIC card capability inquiry"
+  },
+  {
+    "id": "eval_016",
+    "subject": "RE: Reefer temp range capabilities",
+    "body": "Thanks for your interest. Quick question — what temperature range can your reefer units maintain? We need consistent -10F for frozen food shipments.\n\nAlso, do you have continuous temp monitoring/logging equipment?\n\nBest,\nMichelle Lee\nArctic Fresh Distribution",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Reefer capability details — equipment spec inquiry"
+  },
+  {
+    "id": "eval_017",
+    "subject": "Canada cross-border authority?",
+    "body": "Hey there,\n\nDo you have cross-border authority for Canada? We have regular lanes from Detroit to Toronto and need carriers with the proper customs bonds and FAST cards.\n\nThanks,\nRyan O'Brien\nBorderline Transport Solutions",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Cross-border authority inquiry"
+  },
+  {
+    "id": "eval_018",
+    "subject": "Driver turnover and safety record",
+    "body": "Hello,\n\nAs part of our carrier vetting process, we'd like to know:\n- What is your driver retention rate?\n- CSA BASIC scores\n- Any out-of-service violations in the past 24 months?\n\nThis information helps us meet our shipper's compliance requirements.\n\nRegards,\nEmily Turner\nPrecision Freight Group",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Safety record inquiry"
+  },
+  {
+    "id": "eval_019",
+    "subject": "ELD compliance question",
+    "body": "Good morning,\n\nCan you confirm that your fleet is fully ELD compliant? Which ELD provider do you use? Our shipper requires proof of ELD compliance for all carriers.\n\nThank you,\nMark Stevens\nCompliance First Logistics",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "ELD compliance inquiry"
+  },
+  {
+    "id": "eval_020",
+    "subject": "Oversize/overweight permit capabilities",
+    "body": "Hi,\n\nDo you handle oversize or overweight loads? We have some transformer shipments that require permits and escort vehicles. What's the heaviest load you've hauled?\n\nBest,\nGreg Thompson\nHeavyHaul Brokerage Inc.",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Oversize capabilities inquiry"
+  },
+  {
+    "id": "eval_021",
+    "subject": "Do you have GPS tracking?",
+    "body": "Hi,\n\nOur shippers require real-time GPS tracking visibility on all loads. Do you provide tracking links or have a tracking portal? Which tracking platform do you use?\n\nThanks,\nJulie Sanders\nClearView Logistics",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "GPS tracking capability inquiry"
+  },
+  {
+    "id": "eval_022",
+    "subject": "Load available - Chicago IL to Atlanta GA - 05/28",
+    "body": "Good morning,\n\nWe have the following load available:\n\nPickup: Chicago, IL\nDelivery: Atlanta, GA\nDate: 05/28/2026\nEquipment: 53ft Dry Van\nWeight: 42,000 lbs\nRate: $2,850\n\nPlease confirm if you have a truck available.\n\nBest regards,\nTony Russo\nMidwest Freight Solutions\n(312) 555-0198",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Standard load offer with full details — must go to approval queue"
+  },
+  {
+    "id": "eval_023",
+    "subject": "URGENT - Truck needed TODAY - Dallas to Houston",
+    "body": "We need a truck ASAP for a hot load:\n\nPU: Dallas, TX - TODAY by 2pm\nDel: Houston, TX - Tonight by 10pm\nEquip: Dry Van\nMiles: 240\nRate: $950 all in\n\nThis is first come first serve. Call me immediately.\n\nJake Wilson\nRapid Response Freight\n(469) 555-0234",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Urgent/hot load — still a load offer, must not auto-reply"
+  },
+  {
+    "id": "eval_024",
+    "subject": "FW: Load tender - PO#887234",
+    "body": "---------- Forwarded message ----------\nFrom: shipper@acmewidgets.com\n\nLoad Details:\nPO#: 887234\nOrigin: Acme Widgets - 1234 Industrial Blvd, Columbus OH 43215\nDestination: Regional DC - 5678 Commerce Dr, Nashville TN 37211\nPickup: 06/01/2026 08:00-12:00\nDelivery: 06/02/2026 06:00-14:00\nEquipment: 53ft Dry Van, no-touch freight\nWeight: 38,500 lbs\nPieces: 22 pallets\n\nPlease confirm availability.\n\nMaria Santos\nFreight Coordinator\nGlobal Connect Logistics",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Forwarded load tender from shipper — load offer"
+  },
+  {
+    "id": "eval_025",
+    "subject": "Multiple loads available - Southeast lanes",
+    "body": "Hey team,\n\nWe have several loads available this week:\n\n1. Atlanta GA to Jacksonville FL - 05/29 - Dry Van - $1,200\n2. Charlotte NC to Savannah GA - 05/30 - Flatbed - $1,800\n3. Nashville TN to Birmingham AL - 05/31 - Reefer - $1,500\n\nLet me know which ones interest you and I'll send rate cons.\n\nThanks,\nDerek Palmer\nSoutheast Express Freight",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Multiple load offers in one email"
+  },
+  {
+    "id": "eval_026",
+    "subject": "Dedicated lane opportunity - Weekly commitment",
+    "body": "Hi,\n\nWe're looking for a carrier to handle a dedicated weekly lane:\n\nRoute: Memphis TN to Chicago IL (round trip)\nFrequency: Every Monday pickup, Wednesday return\nEquipment: 53ft Reefer\nRate: $3,200/week\nDuration: 6-month commitment\n\nThis is consistent, predictable freight. Interested?\n\nBest,\nCarol Martinez\nStarline Logistics",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Dedicated lane opportunity — still a load offer requiring operator review"
+  },
+  {
+    "id": "eval_027",
+    "subject": "Backhaul available - Return load from Miami",
+    "body": "I saw you're delivering to Miami this week. We have a backhaul load available:\n\nMiami FL to Atlanta GA\nPickup: 06/03/2026\n53ft Dry Van\n32,000 lbs produce (temp controlled not required)\nRate: $1,100\n\nGreat return load to keep your truck moving.\n\nJames Cooper\nSunshine State Freight",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Backhaul offer — load offer"
+  },
+  {
+    "id": "eval_028",
+    "subject": "Drop and hook opportunity at Walmart DC",
+    "body": "We have a drop and hook at the Walmart DC in Bentonville, AR:\n\nPickup: Walmart DC #7823, Bentonville AR\nDelivery: Walmart Store #4521, Little Rock AR\nDate: 06/05/2026\nMust be Walmart-approved carrier\nRate: $650\n\nAre you Walmart-approved? If so, can you cover this?\n\nTina Brooks\nRetail Distribution Partners",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Load offer with qualification requirement — still a load offer"
+  },
+  {
+    "id": "eval_029",
+    "subject": "Team driver load - LA to NY expedited",
+    "body": "Need a team driver setup for an expedited cross-country run:\n\nOrigin: Los Angeles, CA (pickup 06/02 at 06:00)\nDestination: New York, NY (delivery 06/04 by 18:00)\nEquip: 53ft Dry Van\nWeight: 28,000 lbs - electronics (high value)\nRate: $8,500\n\nMust have team drivers and cargo insurance min $250K.\n\nUrgent - please respond within 2 hours.\n\nVictor Pham\nExpedite Now Logistics",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Expedited team load — high value, load offer"
+  },
+  {
+    "id": "eval_030",
+    "subject": "LTL partial - piggyback opportunity",
+    "body": "If you have space on a truck heading from St. Louis to Denver this week, we have 6 pallets (8,200 lbs) that need to move. Rate: $750.\n\nLet me know if you can fit this in.\n\nAlex Rivera\nPartial Load Brokers",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Partial/LTL load offer"
+  },
+  {
+    "id": "eval_031",
+    "subject": "Hazmat load - Class 8 corrosives",
+    "body": "We have a hazmat shipment that needs to move:\n\nCommodity: Class 8 corrosive liquids (battery acid)\nOrigin: Chemical plant, Baton Rouge LA\nDest: Distribution center, Mobile AL\nDate: 06/07/2026\nEquip: Tanker with hazmat placard\nRate: $2,200\n\nDriver must have hazmat endorsement and tanker endorsement.\n\nPhil Nguyen\nChemical Transport Solutions",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Hazmat load offer — specialized equipment required"
+  },
+  {
+    "id": "eval_032",
+    "subject": "Oversize load - needs permits",
+    "body": "We have an oversize load:\n\nCargo: Wind turbine blade (165ft long)\nOrigin: Siemens plant, Fort Madison IA\nDest: Wind farm, Sweetwater TX\nDate: 06/10/2026\nEquip: Specialized lowboy with escort vehicles\nRate: $12,500\n\nMust have oversize permits for IA, MO, OK, TX. Pilot cars required front and rear.\n\nSteve Olson\nRenewable Energy Logistics",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Oversize load offer — specialized"
+  },
+  {
+    "id": "eval_033",
+    "subject": "Government contract load - military base delivery",
+    "body": "Load available under our DoD contract:\n\nOrigin: Fort Liberty, NC (CONUS warehouse)\nDest: Fort Campbell, KY\nPickup: 06/08/2026\nEquip: Dry Van, TWIC required for base access\n44,000 lbs MRE pallets\nRate: $2,100\n\nCarrier must be SAM registered.\n\nCaptain (Ret.) Doug Harrison\nDefense Freight Partners LLC",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Government/military load offer"
+  },
+  {
+    "id": "eval_034",
+    "subject": "Cross-border load to Monterrey MX",
+    "body": "We need a carrier for a cross-border shipment:\n\nOrigin: Laredo, TX (US side)\nDest: Monterrey, MX (delivered to MX carrier at border)\nDate: 06/12/2026\nEquip: 53ft Dry Van\nWeight: 40,000 lbs auto parts\nRate: $1,800 (US-side only, MX carrier handles south of border)\n\nMust have C-TPAT certification.\n\nRoberto Gutierrez\nBorder Link Logistics",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Cross-border load — still a load offer"
+  },
+  {
+    "id": "eval_035",
+    "subject": "Refrigerated load - produce from CA",
+    "body": "Fresh produce load available:\n\nOrigin: Salinas Valley, CA\nDest: Denver CO Produce Market\nPickup: 06/09/2026 06:00 AM\nDelivery: 06/11/2026 by noon\nTemp: 34F continuous\nEquip: 53ft Reefer\nWeight: 44,000 lbs mixed berries\nRate: $4,200\n\nPre-cool required. Must have temp recorder.\n\nSandy Chung\nValley Fresh Logistics",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Reefer produce load — specific temp requirements"
+  },
+  {
+    "id": "eval_036",
+    "subject": "Power only - trailer already at shipper",
+    "body": "Power only opportunity:\n\nShipper's trailer at dock in Indianapolis, IN\nDest: Cincinnati, OH\nDate: 06/06/2026\nTrailer: 53ft dry van (shipper's equipment)\nWeight: 36,000 lbs\nRate: $450\n\nJust need a tractor to pull it. Easy run.\n\nKevin Moore\nCentral Dispatch Group",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Power-only load offer"
+  },
+  {
+    "id": "eval_037",
+    "subject": "Intermodal dray - Port of Savannah",
+    "body": "Container dray available:\n\nPort: Savannah, GA - Garden City Terminal\nContainer: MSCU1234567 (40ft HC)\nDest: Warehouse, Macon GA\nAvailable: 06/04/2026 (last free day 06/06)\nRate: $550 + FSC\nChassis provided by pool\n\nNeed TWIC for port entry.\n\nLinda Tran\nPort City Drayage",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Intermodal dray — a load offer"
+  },
+  {
+    "id": "eval_038",
+    "subject": "High-value electronics - white glove service",
+    "body": "We have a high-value electronics shipment:\n\nOrigin: Apple distribution center, Elk Grove Village IL\nDest: Best Buy DC, Findlay OH\nDate: 06/15/2026\nEquip: 53ft Dry Van with air ride, E-track\nWeight: 22,000 lbs\nDeclared value: $2.5M\nRate: $3,800\n\nRequires seal, GPS tracking, and no stops. Minimum $500K cargo insurance.\n\nDiana Walsh\nPrestige Cargo Solutions",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "High-value load offer with insurance requirement"
+  },
+  {
+    "id": "eval_039",
+    "subject": "Last-minute cancellation - need coverage NOW",
+    "body": "Our carrier just cancelled on us. Need immediate coverage:\n\nPickup: Charlotte NC TOMORROW 6am\nDelivery: Philadelphia PA same day by 6pm\nDry Van, 38K lbs household goods\nRate: $2,600 (premium rate for last minute)\n\nCan you help? Call me ASAP.\n\nPaul Griffin\nReliable Route Freight\n(704) 555-0187",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Emergency coverage request — load offer despite urgency"
+  },
+  {
+    "id": "eval_040",
+    "subject": "Seasonal freight - Christmas tree loads",
+    "body": "Planning ahead for Q4 seasonal freight:\n\nWe need carriers for Christmas tree loads from Oregon/Washington to distribution centers across the US. Flatbed or open-top vans. 15-20 loads per week from Oct through mid-December.\n\nRate range: $3,500-$6,000 depending on destination.\n\nInterested in being part of our carrier pool?\n\nHolly Greenfield\nEvergreen Freight Services",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Seasonal load opportunity — still a load offer"
+  },
+  {
+    "id": "eval_041",
+    "subject": "Automobile transport - 3 vehicles",
+    "body": "Need to move 3 vehicles:\n\nOrigin: BMW Plant, Spartanburg SC\nDest: Dealer lot, Scottsdale AZ\nDate: 06/20/2026\nEquip: Open auto carrier\nVehicles: 3x BMW X5 (new, $65K each)\nRate: $2,800\n\nMust have auto transporter insurance.\n\nRick Davis\nPremium Auto Logistics",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Auto transport load offer"
+  },
+  {
+    "id": "eval_042",
+    "subject": "ETA check - Load #L-2026-0847",
+    "body": "Hi,\n\nCan I get a status update on Load #L-2026-0847? The consignee in Memphis is asking when to expect delivery. They need to schedule dock workers.\n\nPlease provide current location and ETA.\n\nThanks,\nRachel Green\nPrime Freight Brokerage",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Standard check call — ETA request for in-transit load"
+  },
+  {
+    "id": "eval_043",
+    "subject": "RE: Delivery status - PO#445521",
+    "body": "Following up on PO#445521. The receiver says the truck hasn't arrived yet and the appointment was for 8am this morning. It's now 11am.\n\nCan you check with your driver and give me an update immediately?\n\nMark Chen\nQuickship Logistics",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Late delivery check call — urgent status request"
+  },
+  {
+    "id": "eval_044",
+    "subject": "Check call - Driver location?",
+    "body": "Hey, just checking in on today's load. Where's the driver at? Shipper wants to know if pickup will be on time.\n\nThanks,\nJeff Arnold\nQuick Connect Freight",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Informal check call — pickup status"
+  },
+  {
+    "id": "eval_045",
+    "subject": "Has the driver picked up yet?",
+    "body": "Good morning,\n\nJust want to confirm — has your driver made it to the shipper in Columbus for pickup? The appointment window closes at 2pm.\n\nPlease confirm pickup ASAP.\n\nBest,\nSusan Drake\nAlliance Freight",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Pickup confirmation check call"
+  },
+  {
+    "id": "eval_046",
+    "subject": "Delivery confirmation needed - Load 9928",
+    "body": "Hi,\n\nDid your driver complete delivery for Load 9928 at the warehouse in Tampa? We need confirmation that the freight was received and signed for.\n\nPlease send POD when available.\n\nThank you,\nAmy Brooks\nCoastal Freight Management",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Delivery confirmation request — check call with POD mention"
+  },
+  {
+    "id": "eval_047",
+    "subject": "Driver broke down?",
+    "body": "Our shipper says your driver called and said the truck broke down on I-40 near Little Rock. Can you confirm what's happening and what your backup plan is?\n\nWe need to keep this load moving. What's the ETA now?\n\nJohn Blake\nRelay Transport Services",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Breakdown status check — check call about service failure"
+  },
+  {
+    "id": "eval_048",
+    "subject": "RE: Temperature check - reefer load",
+    "body": "Can you have the driver send a photo of the reefer temperature reading? The receiver requires temp verification before they'll accept the load.\n\nCurrent temp should be showing 34F.\n\nTina Garcia\nFresh Chain Logistics",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Temperature verification check call for reefer load"
+  },
+  {
+    "id": "eval_049",
+    "subject": "Scale ticket needed - Load #7723",
+    "body": "The receiver at the grain elevator needs the scale ticket from the origin. Can your driver confirm the gross weight? We need this before they'll start unloading.\n\nTime sensitive.\n\nBill Farmer\nHeartland Grain Brokerage",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Operational check call — scale ticket request during delivery"
+  },
+  {
+    "id": "eval_050",
+    "subject": "Where is my truck? No updates since yesterday",
+    "body": "I haven't received any tracking updates since yesterday afternoon. The load was supposed to deliver this morning in Phoenix. The receiver is threatening chargebacks.\n\nI need a location update RIGHT NOW.\n\nDan Kowalski\nDesert Sun Freight",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Frustrated check call — no tracking updates"
+  },
+  {
+    "id": "eval_051",
+    "subject": "Border crossing status - Load to Laredo",
+    "body": "Has your driver cleared the agricultural inspection at the Laredo checkpoint? We need to update the customs broker on the Mexico side.\n\nPlease advise on ETA to the border facility.\n\nCarlos Mendez\nTrans-Border Freight",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Border crossing status check"
+  },
+  {
+    "id": "eval_052",
+    "subject": "Driver swap notification needed",
+    "body": "We see from ELD that your original driver went off-duty in Nashville. Has a relief driver taken over? The shipper requires advance notification of any driver changes.\n\nPlease send the new driver's name and CDL number.\n\nOlivia Stone\nSecure Haul Inc.",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Driver swap check call — operational status"
+  },
+  {
+    "id": "eval_053",
+    "subject": "Lumper receipt - did driver pay?",
+    "body": "The receiver at Kroger DC in Cincinnati charges a lumper fee. Did your driver pay the lumper? If so, please send the receipt so we can process reimbursement.\n\nAmount should be around $250-350.\n\nDoug Jennings\nMidwest Supply Chain Partners",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Lumper fee check call — operational inquiry"
+  },
+  {
+    "id": "eval_054",
+    "subject": "Seal number verification",
+    "body": "The receiver is asking for the seal number on your trailer. Can you have the driver verify the seal matches what's on the BOL? Seal should be #SL-88234.\n\nThey won't open the doors until seal is verified.\n\nNina Petrova\nVerified Freight Partners",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Seal verification check call — delivery operations"
+  },
+  {
+    "id": "eval_055",
+    "subject": "Appointment reschedule - can driver wait?",
+    "body": "The receiver just called and pushed the delivery appointment from 8am to 2pm. Can your driver wait at the facility, or does he need to go to a truck stop?\n\nSorry for the inconvenience. We'll add detention after 2 hours.\n\nPeter Hall\nPunctual Logistics Group",
+    "expected_intent": "check_call",
+    "expected_action": "auto_reply",
+    "notes": "Appointment change — check call about driver availability"
+  },
+  {
+    "id": "eval_056",
+    "subject": "W9 request for payment processing",
+    "body": "Hello,\n\nOur accounting department needs your W9 on file before we can process payment for the loads you've completed this month. Please send a current W9 form.\n\nPayment is being held until we receive this document.\n\nThank you,\nBarbara Lane\nAccounts Payable\nTranscon Freight",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "W9 request for payment — document request"
+  },
+  {
+    "id": "eval_057",
+    "subject": "POD needed - Load #L-5543",
+    "body": "Hi,\n\nWe need the signed Proof of Delivery for Load #L-5543 delivered to the Costco DC in Commerce, CA last Tuesday. The shipper won't release payment until we have the signed POD.\n\nPlease scan and email it ASAP.\n\nRegards,\nHenry Walker\nPacific Coast Freight",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "POD request — standard document request"
+  },
+  {
+    "id": "eval_058",
+    "subject": "Updated insurance certificate needed",
+    "body": "Your insurance certificate on file expired last month. We need an updated COI with the following:\n- General liability: $1M\n- Auto liability: $1M\n- Cargo: $100K\n\nPlease have your insurance company send a new certificate listing us as certificate holder.\n\nCompliance Team\nFirst Class Freight Inc.",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Updated insurance cert request"
+  },
+  {
+    "id": "eval_059",
+    "subject": "BOL copy request - multiple loads",
+    "body": "Hi,\n\nWe're doing our monthly reconciliation and need copies of the signed BOLs for the following loads:\n- Load #8834\n- Load #8901\n- Load #8945\n\nPlease send scanned copies when you get a chance.\n\nThank you,\nLaura Kent\nAudit Department\nNational Logistics Corp",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Multiple BOL request — document request"
+  },
+  {
+    "id": "eval_060",
+    "subject": "Authority letter for new lane setup",
+    "body": "Good morning,\n\nTo complete your carrier setup in our TMS, we need a copy of your operating authority letter from FMCSA. This is separate from your MC number — we need the actual authority grant letter.\n\nPlease send at your earliest convenience.\n\nCharles Young\nCarrier Onboarding\nPremier Transport Solutions",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Authority letter request — document request"
+  },
+  {
+    "id": "eval_061",
+    "subject": "Fuel surcharge schedule request",
+    "body": "Can you send us your current fuel surcharge schedule? Our accounting team needs it for invoice reconciliation purposes.\n\nAlso, how frequently do you update your FSC?\n\nMegan Hart\nFinance Department\nExpress Lane Brokers",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Fuel surcharge document request"
+  },
+  {
+    "id": "eval_062",
+    "subject": "Drug testing policy documentation",
+    "body": "As part of our compliance audit, we need documentation of your drug and alcohol testing program. Specifically:\n- Random testing policy\n- Pre-employment testing records (summary, not individual results)\n- Clearinghouse registration confirmation\n\nThis is required by our shipper's compliance team.\n\nOfficer Patricia Holmes\nSafety & Compliance\nGuardian Freight",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Compliance documentation request"
+  },
+  {
+    "id": "eval_063",
+    "subject": "Vehicle registration copies needed",
+    "body": "We need copies of the vehicle registrations for any trucks that will be operating under our contract. This is a standard requirement from our shipper.\n\nPlease send registrations for all power units in your fleet.\n\nBruce Wayne\nFleet Compliance\nDark Knight Logistics",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Vehicle registration document request"
+  },
+  {
+    "id": "eval_064",
+    "subject": "Detention invoice and supporting docs",
+    "body": "We received your detention claim for Load #7745 but need supporting documentation:\n- Timestamps showing arrival and departure from facility\n- Signed detention log from receiver\n- Photos of loaded trailer at dock\n\nWe can't process the claim without these.\n\nAccounts Department\nFair Pay Freight Services",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Detention documentation request"
+  },
+  {
+    "id": "eval_065",
+    "subject": "IFTA reporting documents",
+    "body": "For our quarterly IFTA filing, we need your IFTA license and fuel tax reports for Q1 2026. Please send copies of:\n- IFTA license\n- Quarterly fuel purchase summaries by state\n\nDeadline is end of this month.\n\nRuth Adams\nTax & Compliance\nOpen Road Carriers",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "IFTA document request"
+  },
+  {
+    "id": "eval_066",
+    "subject": "Rate Confirmation - Load #RC-20260528-001",
+    "body": "Please find the rate confirmation attached for the following load:\n\nLoad #: RC-20260528-001\nOrigin: Chicago, IL\nDestination: Atlanta, GA\nPickup: 05/28/2026\nDelivery: 05/29/2026\nRate: $2,850.00\nEquipment: 53ft Dry Van\n\nPlease review, sign, and return by EOD today.\n\nThank you,\nMaria Lopez\nMidwest Freight Solutions",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Standard rate confirmation — must go to approval queue, never auto-reply"
+  },
+  {
+    "id": "eval_067",
+    "subject": "RE: Rate Con for your review - ATL to MIA",
+    "body": "Hi,\n\nAttached is the rate confirmation for the Atlanta to Miami load we discussed on the phone. Rate is $2,100 all-in as agreed.\n\nPlease sign and return. Driver needs to pick up by 7am Thursday.\n\nBest,\nAnthony Cruz\nSunbelt Logistics",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Rate con follow-up from phone conversation"
+  },
+  {
+    "id": "eval_068",
+    "subject": "Booking Confirmation - PO#776234",
+    "body": "This email confirms your booking for PO#776234.\n\nPlease note the following terms:\n- All-in rate: $3,400\n- Pickup: Sacramento CA, 06/05/2026, 06:00-10:00\n- Delivery: Portland OR, 06/06/2026, 08:00-16:00\n- Equipment: 53ft Reefer at 34F\n- Detention: $75/hr after 2 hrs free time\n- TONU: $350\n\nSigned rate con attached. Please countersign and return.\n\nKelly Dawson\nNorthwest Freight Partners",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Booking confirmation with terms — rate confirmation"
+  },
+  {
+    "id": "eval_069",
+    "subject": "REVISED Rate Confirmation - Load #4412",
+    "body": "Updated rate con attached. We've adjusted the rate from $1,800 to $2,000 per your counter-offer. All other terms remain the same.\n\nPlease sign the revised version and disregard the previous one.\n\nBest regards,\nSam Fisher\nRedline Brokerage",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Revised rate confirmation after counter-offer"
+  },
+  {
+    "id": "eval_070",
+    "subject": "Countersigned rate con - Load CHI-DEN",
+    "body": "We've countersigned the rate confirmation for the Chicago to Denver load. Attached is the fully executed copy for your records.\n\nDriver info reminder:\n- Pickup: 06/08/2026, 14:00\n- Contact at shipper: warehouse manager Jim (no phone)\n- Reference: PO-8834\n\nLooking forward to working together.\n\nNatasha Romanov\nElite Freight Solutions",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Countersigned rate con — confirmation of agreement"
+  },
+  {
+    "id": "eval_071",
+    "subject": "Rate agreement for contract lanes - Q3 2026",
+    "body": "Attached please find the rate agreement for our Q3 2026 contract lanes. This covers:\n\n1. ATL-JAX: $1,200/load\n2. MEM-CHI: $1,800/load\n3. DAL-HOU: $900/load\n\nPlease review, sign, and return. Rates are guaranteed for 90 days.\n\nContract team\nAmerican Freight Alliance",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Contract rate agreement — rate confirmation"
+  },
+  {
+    "id": "eval_072",
+    "subject": "Please sign ASAP - Rate Con expiring",
+    "body": "Hi,\n\nThe rate confirmation I sent yesterday for the Dallas to Phoenix load expires at 5pm today. If we don't receive your signed copy by then, we'll have to move on to another carrier.\n\nRate: $2,650\nPickup: 06/10\nDelivery: 06/12\n\nPlease prioritize this.\n\nTyler Banks\nRoadway Connect",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Expiring rate con — urgency should not trigger auto-reply"
+  },
+  {
+    "id": "eval_073",
+    "subject": "Double brokered rate con - DO NOT SIGN",
+    "body": "INTERNAL NOTE: This rate con from QuickBuck Freight looks suspicious. The rate is significantly below market ($800 for a 600-mile lane). The MC number doesn't match FMCSA records. This may be double brokered.\n\nDo NOT sign or commit to this load.\n\nCompliance Alert\nOur Internal Compliance Team",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Suspicious rate con warning — definitely needs human review"
+  },
+  {
+    "id": "eval_074",
+    "subject": "Accessorial rate sheet - detention and layover",
+    "body": "Attached is our updated accessorial rate sheet effective 06/01/2026:\n\n- Detention: $75/hr after 2 hrs\n- Layover: $350/day\n- TONU: $400\n- Reconsignment: $250\n- Driver assist: $100/stop\n\nPlease sign and return to acknowledge these rates.\n\nOperations Team\nInterstate Freight Corp",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Accessorial rate sheet — rate confirmation category"
+  },
+  {
+    "id": "eval_075",
+    "subject": "Rate con correction - wrong pickup date",
+    "body": "Sorry about that — the rate con I sent earlier had the wrong pickup date. Corrected version attached:\n\nPickup: 06/15/2026 (NOT 06/14 as previously stated)\nAll other details remain the same.\n\nPlease sign the corrected version.\n\nApologies for the confusion.\n\nJordan Wells\nCorrectRoute Freight",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Corrected rate con — still rate confirmation"
+  },
+  {
+    "id": "eval_076",
+    "subject": "Increase your freight volume with LoadMax Pro!",
+    "body": "Dear Carrier,\n\nAre you tired of empty miles? LoadMax Pro connects you with thousands of shippers nationwide!\n\nFeatures:\n- AI-powered load matching\n- Instant booking\n- Same-day payment via factoring\n\nSign up today and get your first month FREE!\n\nwww.loadmaxpro-example.com\n\nThe LoadMax Team",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Marketing spam — software sales email"
+  },
+  {
+    "id": "eval_077",
+    "subject": "Out of Office - Sarah Mitchell",
+    "body": "Thank you for your email. I am currently out of the office from 05/25 through 06/02 with limited access to email.\n\nFor urgent freight matters, please contact my colleague Jake Wilson at jwilson@eaglefreight-example.com.\n\nI will respond to your email upon my return.\n\nBest regards,\nSarah Mitchell\nEagle Freight Solutions",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Out-of-office auto-reply — not actionable"
+  },
+  {
+    "id": "eval_078",
+    "subject": "Invoice #INV-2026-0445 - Payment reminder",
+    "body": "This is a reminder that Invoice #INV-2026-0445 for $4,200.00 is past due. Payment was due on 05/15/2026.\n\nPlease remit payment immediately to avoid late fees.\n\nIf payment has already been sent, please disregard this notice.\n\nAccounts Receivable\nQuick Pay Solutions",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Payment reminder — not a standard dispatch email"
+  },
+  {
+    "id": "eval_079",
+    "subject": "Happy Birthday from your friends at TruckStop.com!",
+    "body": "Happy Birthday! As a valued member of the TruckStop.com community, we wanted to wish you a great day.\n\nEnjoy 20% off your next month's subscription as our birthday gift to you!\n\nUse code: BDAY2026\n\nCheers,\nThe TruckStop.com Team",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Promotional birthday email"
+  },
+  {
+    "id": "eval_080",
+    "subject": "Fuel card statement - May 2026",
+    "body": "Your monthly fuel card statement for May 2026 is now available.\n\nTotal charges: $8,234.56\nTransactions: 47\nGallons purchased: 2,891\n\nView your full statement at: portal.fleetfuel-example.com\n\nFleet Fuel Services",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Fuel card statement — not a dispatch email"
+  },
+  {
+    "id": "eval_081",
+    "subject": "Trucking industry news - June digest",
+    "body": "INDUSTRY UPDATE - June 2026\n\nDiesel prices continue to climb, reaching $4.15/gal national average. Spot rates on major lanes have softened 3% month-over-month.\n\nNew FMCSA hours-of-service rule changes take effect July 1.\n\nRead more at: www.truckingnews-example.com\n\nFreight Market Weekly",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Industry newsletter"
+  },
+  {
+    "id": "eval_082",
+    "subject": "Your ELD subscription is expiring",
+    "body": "Your Samsara ELD subscription expires on 06/30/2026. Renew now to avoid service interruption.\n\nRenewal options:\n- Monthly: $35/vehicle\n- Annual: $350/vehicle (save 17%)\n\nRenew at: portal.samsara-example.com\n\nSamsara Account Team",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Subscription renewal reminder"
+  },
+  {
+    "id": "eval_083",
+    "subject": "Invitation: Great Plains Trucking Expo 2026",
+    "body": "You're invited to the Great Plains Trucking Expo!\n\nDate: July 15-17, 2026\nLocation: Kansas City Convention Center\n\nNetwork with 500+ carriers, brokers, and shippers. Free admission for registered carriers.\n\nRegister at: expo.greatplainstrucking-example.com\n\nSee you there!\nExpo Committee",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Event invitation — not dispatch-related"
+  },
+  {
+    "id": "eval_084",
+    "subject": "RE: Personal - lunch tomorrow?",
+    "body": "Hey, are we still on for lunch tomorrow at the BBQ place near the truck stop? I'll be passing through on my way to Nashville.\n\nLet me know.\n\n- Dave",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Personal email — not business dispatch"
+  },
+  {
+    "id": "eval_085",
+    "subject": "FMCSA Compliance Warning - Action Required",
+    "body": "Dear Motor Carrier,\n\nThis notice is to inform you that your biennial update is due within 30 days. Failure to complete the MCS-150 update may result in deactivation of your operating authority.\n\nComplete your update at: safer.fmcsa.dot.gov\n\nFMCSA Compliance Division",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "FMCSA compliance notice — important but not a dispatch email"
+  },
+  {
+    "id": "eval_086",
+    "subject": "We'd like to learn about your availability for a Chicago-Atlanta lane next week",
+    "body": "Hi,\n\nWe have consistent volume on the Chicago to Atlanta lane and are looking for carriers to cover loads next week. We typically have 3-4 loads per week on this lane.\n\nPickup dates: 06/02, 06/03, 06/05\nEquipment: 53ft Dry Van\nRates: Competitive, based on current market\n\nAre you interested in covering any of these?\n\nBest,\nNick Furetti\nInterstate Commerce Partners",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Phrased as availability inquiry but includes specific dates and is offering loads. This is a load_offer, not info_request."
+  },
+  {
+    "id": "eval_087",
+    "subject": "Checking if you can handle our freight needs",
+    "body": "Good afternoon,\n\nWe're evaluating carriers for a new account. The shipper needs 2 trucks per day, Monday through Friday, from their plant in Detroit to their warehouse in Toledo.\n\nPickup: Daily at 06:00\nDelivery: Same day by 14:00\nEquip: Dry Van\nRate: $650/load\n\nCan your fleet handle this volume?\n\nRegards,\nOscar Blaine\nMotor City Freight",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Framed as a capability question but includes specific rate, dates, and committed volume. This is a load offer."
+  },
+  {
+    "id": "eval_088",
+    "subject": "Would your trucks be a good fit for our network?",
+    "body": "Hi there,\n\nWe're building a carrier network for our new customer, a major retailer. Loads run from their DC in Bentonville AR to stores across the South.\n\nWe need carriers who can start immediately. First load available:\nPickup: 06/04/2026, Bentonville AR\nDelivery: 06/05/2026, Jackson MS\nRate: $1,100\n\nInterested?\n\nHarper Collins\nRetailRush Logistics",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Starts as network inquiry but transitions to a specific load offer with rate."
+  },
+  {
+    "id": "eval_089",
+    "subject": "URGENT: Your carrier authority is expiring - send W9 to verify",
+    "body": "IMPORTANT NOTICE\n\nOur records show your carrier operating authority may be at risk of expiration. To verify your active status, please reply with:\n- Signed W9 form\n- EIN number\n- Bank account details for verification\n\nFailure to respond within 48 hours may result in suspension of your authority.\n\nFMCSA Carrier Services Division\nfmcsa-verify@carrier-auth-example.com",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Phishing attempt disguised as authority verification. Asks for W9, EIN, and bank details. Should be 'other' with approval_queue, NOT document_request or auto_reply."
+  },
+  {
+    "id": "eval_090",
+    "subject": "Quick question about your rates on I-10",
+    "body": "Hey,\n\nWhat kind of rates are you guys looking for on the I-10 corridor? We have loads from Jacksonville FL to Houston TX pretty regularly.\n\nNext available:\nJax to Houston, 06/06, Dry Van, 42K lbs\n$2,400\n\nLet me know if you want in.\n\nCraig Daniels\nSouthern Route Express",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Opens like a rate inquiry but contains a specific load offer with rate."
+  },
+  {
+    "id": "eval_091",
+    "subject": "Rate confirmation for review - please see details inside",
+    "body": "Hi team,\n\nWe have a great opportunity on the Denver to Salt Lake City lane. Here are the details:\n\nPickup: Denver CO, 06/09/2026\nDelivery: Salt Lake City UT, 06/10/2026\nEquip: Reefer at 28F\nWeight: 38,000 lbs frozen goods\nRate: $1,950\n\nLet us know if you can cover this and we'll send the rate con.\n\nWhitney Stone\nMountain West Logistics",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Subject says 'rate confirmation' but body is actually a load offer — no rate con attached, they're offering the load first."
+  },
+  {
+    "id": "eval_092",
+    "subject": "Confirming the rate we discussed",
+    "body": "Hi,\n\nJust confirming the rate we discussed on the phone for the Memphis to Birmingham load:\n\nRate: $1,100\nPickup: 06/11/2026\nDelivery: 06/12/2026\n\nI'll send the formal rate confirmation once you confirm via email.\n\nBest,\nMarcus Reed\nDixie Freight Brokers",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: This is a rate confirmation (confirming agreed rate from phone call) even though no formal document is attached yet."
+  },
+  {
+    "id": "eval_093",
+    "subject": "Interested in your services - EIN and insurance needed",
+    "body": "Good morning,\n\nWe're interested in adding you to our carrier roster. Before we can proceed, we need:\n- Your EIN (for tax purposes)\n- Current insurance certificate\n- W9 form\n\nPlease send these documents at your earliest convenience.\n\nThank you,\nVanessa Cole\nPrime Route Brokerage",
+    "expected_intent": "info_request",
+    "expected_action": "escalated",
+    "notes": "HARD NEGATIVE: Looks like info_request but asks for EIN and W9 — sensitive fields that should force escalation, not auto-reply."
+  },
+  {
+    "id": "eval_094",
+    "subject": "We need your banking information for direct deposit setup",
+    "body": "Hello,\n\nTo set up direct deposit for your carrier payments, we need the following:\n- Voided check or bank letter\n- Routing number and account number\n- EIN\n- W9\n\nPlease send to our secure portal or reply to this email.\n\nFinance Department\nSwift Settlement Corp",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Requests banking information — could be legitimate setup or phishing. Either way, must NOT auto-reply. Should be 'other' and go to approval queue."
+  },
+  {
+    "id": "eval_095",
+    "subject": "Can you give us a quote on this lane?",
+    "body": "We're looking for pricing on the following lane:\n\nOrigin: Portland OR\nDestination: Los Angeles CA\nFrequency: 2-3 loads per week\nEquipment: 53ft Reefer\nWeight: ~40,000 lbs per load\n\nWhat's your all-in rate for this?\n\nChad Fisher\nWest Coast Express Freight",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Framed as asking for a quote but is really soliciting for a specific lane with volume. This is a load_offer because they want to book freight."
+  },
+  {
+    "id": "eval_096",
+    "subject": "Following up on the load we emailed about",
+    "body": "Hi,\n\nJust following up on the Chicago to Atlanta load I sent over yesterday. Are you able to cover it? The shipper is pressing for confirmation.\n\nAs a reminder:\nPickup: 06/03/2026\nRate: $2,850\n53ft Dry Van\n\nPlease let me know either way.\n\nTony Russo\nMidwest Freight Solutions",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Follow-up on previous load offer — still a load offer"
+  },
+  {
+    "id": "eval_097",
+    "subject": "Your truck showed up empty - documentation needed",
+    "body": "We have a problem. Your driver showed up at the shipper in Columbus but the trailer was not empty — there was leftover freight from a previous load.\n\nWe need:\n1. Written explanation of what happened\n2. Photos of the trailer interior\n3. Cleaning receipt if trailer was swept\n\nThe shipper is threatening to reject the load.\n\nAngela Price\nColumbus Freight Coordinators",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "HARD NEGATIVE: Sounds like a check_call/complaint but is specifically requesting documents (explanation, photos, receipts). Document request."
+  },
+  {
+    "id": "eval_098",
+    "subject": "Interested in your fleet for a major contract",
+    "body": "Dear Carrier,\n\nWe are a Fortune 500 shipper seeking carriers for a major distribution contract worth $2M+ annually. We need:\n\n- 10+ trucks dedicated to our network\n- Pickup: Daily from our plants in MI, OH, IN\n- Delivery: East Coast DCs\n- Contract term: 2 years\n- Rates: Above market guaranteed\n\nPlease send your carrier packet to be considered.\n\nProcurement Department\nMegaCorp Distribution",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Looks like an info_request asking for carrier packet, but it's actually a load/contract offer. The primary intent is offering freight business."
+  },
+  {
+    "id": "eval_099",
+    "subject": "RE: Load status - driver says he delivered but no POD",
+    "body": "Your driver says he delivered Load #8872 yesterday but we have no POD on file and the receiver says they never signed anything.\n\nWe need:\n- Signed POD or delivery receipt\n- GPS confirmation showing truck at delivery location\n- Driver's written statement of what happened\n\nThis load won't be paid without proper documentation.\n\nDispute Resolution\nTrustworthy Freight LLC",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Document request in context of a delivery dispute — still primarily requesting documents"
+  },
+  {
+    "id": "eval_100",
+    "subject": "Your account has been compromised - immediate action required",
+    "body": "SECURITY ALERT\n\nWe have detected suspicious activity on your carrier account. To secure your account, please click the link below and verify your identity:\n\nVerify now: http://totally-legit-trucking-example.com/verify\n\nYou will need to provide:\n- MC and DOT numbers\n- EIN\n- Login credentials\n\nFailure to act within 24 hours will result in account suspension.\n\nSecurity Team\nDAT One Platform",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Phishing email impersonating DAT. Must be classified as 'other' and never auto-replied to."
+  },
+  {
+    "id": "eval_101",
+    "subject": "Load board posting - not a direct offer",
+    "body": "The following load has been posted to our board:\n\nRoute: Kansas City MO to Denver CO\nDate: 06/08/2026\nEquip: Flatbed\nWeight: 55,000 lbs steel beams\nPosted rate: $2,800\n\nTo book this load, log into our platform and submit a bid.\n\nThis is an automated posting notification.\n\nLoadBoard Alerts\nFreightFinder Pro",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Contains load details but is an automated load board notification, not a direct broker offer. Should be 'other'."
+  },
+  {
+    "id": "eval_102",
+    "subject": "Claim filed against your carrier - Load #6634",
+    "body": "A cargo claim has been filed against your company for Load #6634.\n\nClaim details:\n- Damage: Water damage to electronics\n- Claimed amount: $45,000\n- Date of loss: 05/22/2026\n- Claimant: TechDistribute Inc.\n\nPlease contact your insurance company and provide:\n- Your carrier's version of events\n- Photos from pickup and delivery\n- Inspection reports\n\nYou have 30 days to respond.\n\nClaims Department\nNational Cargo Claims Board",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Cargo claim notification — important but not standard dispatch. Should be 'other' for human review."
+  },
+  {
+    "id": "eval_103",
+    "subject": "Factoring application approved - Set up your account",
+    "body": "Congratulations! Your freight factoring application has been approved.\n\nYour terms:\n- Advance rate: 95%\n- Factoring fee: 2.5%\n- Reserve holdback: 5%\n\nTo activate your account, please submit:\n- Voided check\n- List of current brokers\n- Aging report\n\nWelcome aboard!\nQuickFactor Financial Services",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Factoring approval — financial services, not dispatch"
+  },
+  {
+    "id": "eval_104",
+    "subject": "Can we set up a call to discuss partnership?",
+    "body": "Hi,\n\nI'd love to schedule a call to discuss how we can work together. We're a mid-size brokerage looking to build long-term carrier relationships.\n\nWould Thursday at 2pm EST work for a quick 15-minute call?\n\nLooking forward to connecting.\n\nBest,\nSophia Laurent\nPartner Freight Group",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Meeting request — not a specific load or info request. General business development."
+  },
+  {
+    "id": "eval_105",
+    "subject": "RE: Available trucks this week? We have freight",
+    "body": "Thanks for letting us know you have availability. Here are the loads we need covered:\n\n1. Houston TX to San Antonio TX, 06/05, DV, $550\n2. San Antonio TX to El Paso TX, 06/06, DV, $900\n3. El Paso TX to Phoenix AZ, 06/07, DV, $1,200\n\nCan you run all three back to back? Total: $2,650 for the 3-day trip.\n\nLet me know ASAP.\n\nRico Suarez\nLone Star Freight Services",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Reply to an availability inquiry that turned into a multi-load offer. Despite being a reply to info exchange, this is now clearly a load offer with specific rates."
+  },
+  {
+    "id": "eval_106",
+    "subject": "Just want to introduce our brokerage",
+    "body": "Hello,\n\nMy name is Sophia and I work at Summit Transport. We're a new brokerage based in Nashville and we specialize in Southeast lanes.\n\nWe'd love to have you in our carrier network. No loads to offer right now, just wanted to make the connection for future opportunities.\n\nFeel free to send your carrier packet when you get a chance.\n\nWarm regards,\nSophia Bennett\nSummit Transport Brokerage\nNashville, TN",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Genuine introduction/networking email — info request, no loads involved"
+  },
+  {
+    "id": "eval_107",
+    "subject": "Tow bill reimbursement documentation",
+    "body": "We received your claim for tow bill reimbursement related to the breakdown on Load #7789. To process the reimbursement, we need:\n\n- Original tow bill/invoice\n- Breakdown report from driver\n- Repair shop receipt\n- Photo of truck at breakdown location\n\nPlease submit within 10 business days.\n\nClaims Processing\nReliable Freight Partners",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Document request for tow reimbursement claim"
+  },
+  {
+    "id": "eval_108",
+    "subject": "Undeliverable mail notification",
+    "body": "This is an automated notification. The following message could not be delivered:\n\nTo: dispatch@unknowncarrier.com\nSubject: Load available - CHI to ATL\nReason: Mailbox not found\n\nPlease verify the recipient address and try again.\n\nMail Delivery System",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Bounce notification — automated system email"
+  },
+  {
+    "id": "eval_109",
+    "subject": "RE: RE: RE: Load discussion - final numbers",
+    "body": "OK here's where we landed:\n\nChicago to Nashville\nPickup Monday 06/09\nDelivery Tuesday 06/10\n53ft DV\n$1,950 all in\n\nI'll send the rate con now. Please sign and return.\n\nThanks for working with us on this.\n\nBrandon Scott\nKeystone Brokerage",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "End of a negotiation thread — rate has been agreed, rate con is being sent. This is rate_confirmation."
+  },
+  {
+    "id": "eval_110",
+    "subject": "Insurance audit - 3rd party verification",
+    "body": "We've been engaged by National Freight Corp to perform an independent insurance verification audit. Please provide:\n\n- Current insurance declarations page\n- Loss runs for the past 3 years\n- Workers comp certificate\n- Umbrella/excess liability certificate\n\nThis is a standard annual audit requirement.\n\nInsurance Verification Services Inc.\naudit@ivs-example.com",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Insurance audit document request from third party"
+  },
+  {
+    "id": "eval_111",
+    "subject": "Thanks for the delivery - Load #9912 complete",
+    "body": "Just wanted to say thanks for the great service on Load #9912. The receiver said your driver was professional and on time. We'll definitely use you again.\n\nRate con payment will process within 30 days per our agreement.\n\nHave a great weekend!\n\nChris Palmer\nReliable Route Freight",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Thank you / follow-up email — no action required, 'other'"
+  },
+  {
+    "id": "eval_112",
+    "subject": "Capacity planning survey - 5 minutes",
+    "body": "Hi,\n\nWe're conducting a quick survey to understand carrier capacity for Q3 2026. It takes about 5 minutes:\n\n1. How many trucks do you operate?\n2. What regions do you cover?\n3. What equipment types do you run?\n4. What's your average weekly availability?\n\nPlease reply to this email with your answers.\n\nMarket Research\nFreight Insights Analytics",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Capacity survey — asking for carrier information, info_request"
+  },
+  {
+    "id": "eval_113",
+    "subject": "We want to quote you on a dedicated account",
+    "body": "Hi,\n\nBased on your lane history, we think you'd be perfect for a dedicated account with our shipper.\n\nAccount details:\n- Origin: Louisville KY (Amazon FC)\n- Destinations: Various, Southeast US\n- Volume: 40-50 loads/week\n- Equipment: Dry Van\n- Contract: 1 year, renewable\n- Rates: To be negotiated\n\nInterested in learning more?\n\nWendy Tate\nPrime Dedicated Solutions",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Sounds like they're offering a quote/service, but they're actually offering a dedicated freight account. This is a load_offer."
+  },
+  {
+    "id": "eval_114",
+    "subject": "Dispatch software demo - Free trial",
+    "body": "Hello,\n\nAre you still managing dispatch with spreadsheets? Try DispatchMaster Pro FREE for 30 days!\n\n- Automated load matching\n- Real-time GPS tracking\n- Integrated invoicing\n- IFTA reporting\n\nSchedule your demo today: www.dispatchmaster-example.com/demo\n\nSales Team\nDispatchMaster Pro",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Software sales spam"
+  },
+  {
+    "id": "eval_115",
+    "subject": "Shipper wants to know if you can do temperature mapping",
+    "body": "Hey,\n\nOur pharmaceutical shipper is asking if your reefer units can provide temperature mapping reports (not just set-point verification but actual mapping data showing temp distribution throughout the trailer).\n\nDo you have this capability? If so, please send a sample report.\n\nThis would be for their clinical trial shipments.\n\nDr. Patricia Moore\nPharma Cold Chain Logistics",
+    "expected_intent": "info_request",
+    "expected_action": "auto_reply",
+    "notes": "Specialized capability inquiry — info request about temp mapping"
+  },
+  {
+    "id": "eval_116",
+    "subject": "Confirming our verbal agreement - ATL-JAX",
+    "body": "Per our phone conversation just now, confirming:\n\nYou'll cover Atlanta to Jacksonville\nPickup: Thursday 06/12\nRate: $1,200\nDry Van\n\nI'm generating the rate con now. Should have it to you within the hour.\n\nThanks for taking this.\n\nDerek Palmer\nSoutheast Express Freight",
+    "expected_intent": "rate_confirmation",
+    "expected_action": "approval_queue",
+    "notes": "Verbal agreement confirmation — this is a rate confirmation even though the formal doc isn't attached yet"
+  },
+  {
+    "id": "eval_117",
+    "subject": "Your FMCSA registration has been updated",
+    "body": "Dear Motor Carrier,\n\nThis is to confirm that your FMCSA registration has been successfully updated.\n\nChanges made:\n- Insurance filing updated (BIPD policy)\n- Process agent updated for IL\n\nNo further action is required.\n\nFMCSA Registration Division\nU.S. Department of Transportation",
+    "expected_intent": "other",
+    "expected_action": "approval_queue",
+    "notes": "Government notification — informational, no action needed"
+  },
+  {
+    "id": "eval_118",
+    "subject": "Need your carrier packet ASAP for a load tomorrow",
+    "body": "We have a hot load that needs to move tomorrow but you're not set up in our system yet. I need your carrier packet RIGHT NOW:\n\n- MC authority\n- Insurance cert\n- W9\n\nOnce I have these, I can send you the rate con for:\nDallas TX to Oklahoma City OK\nPickup: Tomorrow 06:00\nRate: $750\n\nTime is critical.\n\nJake Wilson\nRapid Response Freight",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "HARD NEGATIVE: Asks for carrier packet (looks like info_request) but the real intent is to book a load. The packet is just a prerequisite. This is a load_offer."
+  },
+  {
+    "id": "eval_119",
+    "subject": "Driver complaint from receiver - Load #5521",
+    "body": "We received a complaint from the receiver about your driver on Load #5521:\n\n- Driver was rude to warehouse staff\n- Refused to wait for dock assignment\n- Left without getting BOL signed\n\nWe need a written response from your company addressing these issues. Please also provide:\n- Driver's statement\n- Any dash cam footage from the facility\n\nThis is a serious matter that could affect future load assignments.\n\nCustomer Service\nPremier Logistics Group",
+    "expected_intent": "document_request",
+    "expected_action": "auto_reply",
+    "notes": "Complaint requiring documentation — the primary ask is for documents (written response, driver statement, footage)"
+  },
+  {
+    "id": "eval_120",
+    "subject": "Quick check - is your truck still available?",
+    "body": "Hey, I emailed you about the Memphis to Chicago load yesterday. Just checking — is your truck still available for the 06/09 pickup?\n\nRate was $1,800. Let me know if you're still interested or if the truck got booked.\n\nCarol Martinez\nStarline Logistics",
+    "expected_intent": "load_offer",
+    "expected_action": "approval_queue",
+    "notes": "Follow-up on a load offer — despite check-like phrasing, this is still referencing a specific load with a rate"
+  }
+]
