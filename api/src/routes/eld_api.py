@@ -128,7 +128,7 @@ async def _get_provider(carrier_id: uuid.UUID, db: AsyncSession) -> Any:
 
 @router.get("/eld/providers", response_model=list[EldProviderInfo])
 async def list_providers(
-    user: CurrentUser = Depends(),
+    user: CurrentUser,
 ) -> list[dict[str, Any]]:
     """List all supported ELD providers and their capabilities."""
     return SUPPORTED_PROVIDERS
@@ -136,7 +136,7 @@ async def list_providers(
 
 @router.get("/eld/status")
 async def eld_status(
-    user: CurrentUser = Depends(),
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Check ELD connection status for the current carrier."""
@@ -172,7 +172,7 @@ async def eld_status(
 @router.post("/eld/connect")
 async def connect_eld(
     body: EldConnectRequest,
-    user: CurrentUser = Depends(),
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Save ELD provider credentials for the carrier.
@@ -230,7 +230,7 @@ async def connect_eld(
 
 @router.get("/eld/locations")
 async def eld_locations(
-    user: CurrentUser = Depends(),
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Get real-time GPS locations for all ELD-tracked vehicles."""
@@ -242,7 +242,7 @@ async def eld_locations(
 
 @router.get("/eld/hos")
 async def eld_hos(
-    user: CurrentUser = Depends(),
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """Get HOS clocks for all drivers."""
@@ -254,7 +254,7 @@ async def eld_hos(
 
 @router.get("/eld/vehicles")
 async def eld_vehicles(
-    user: CurrentUser = Depends(),
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """List all vehicles from the ELD provider."""
@@ -266,7 +266,7 @@ async def eld_vehicles(
 
 @router.get("/eld/drivers")
 async def eld_drivers(
-    user: CurrentUser = Depends(),
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> list[dict[str, Any]]:
     """List all drivers from the ELD provider."""
@@ -279,7 +279,7 @@ async def eld_drivers(
 @router.get("/eld/drivers/{eld_driver_id}/location")
 async def eld_driver_location(
     eld_driver_id: str,
-    user: CurrentUser = Depends(),
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Get current GPS location for a specific driver."""
@@ -292,7 +292,7 @@ async def eld_driver_location(
 @router.get("/eld/drivers/{eld_driver_id}/hos")
 async def eld_driver_hos(
     eld_driver_id: str,
-    user: CurrentUser = Depends(),
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Get HOS status for a specific driver."""
@@ -304,7 +304,7 @@ async def eld_driver_hos(
 
 @router.post("/eld/sync")
 async def eld_sync(
-    user: CurrentUser = Depends(),
+    user: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Trigger a manual sync of ELD data (locations + HOS) into the database.

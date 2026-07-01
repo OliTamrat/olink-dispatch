@@ -11,9 +11,17 @@ document_request). The rendered output is passed to the LLM as a
 
 from typing import Any
 
-from jinja2 import BaseLoader, Environment, TemplateSyntaxError
+from jinja2 import BaseLoader, Environment, TemplateSyntaxError, Undefined
 
-_env = Environment(loader=BaseLoader(), autoescape=False, undefined=lambda: "")
+
+class _EmptyUndefined(Undefined):
+    """Render missing placeholders as an empty string — templates carry only facts."""
+
+    def __str__(self) -> str:
+        return ""
+
+
+_env = Environment(loader=BaseLoader(), autoescape=False, undefined=_EmptyUndefined)
 
 
 # ---------------------------------------------------------------------------
