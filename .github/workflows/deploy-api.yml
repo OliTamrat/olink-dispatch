@@ -59,18 +59,12 @@ jobs:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
       - uses: google-github-actions/setup-gcloud@v2
 
-      # --- 3. Build the image (Dockerfile lives in api/) ---
-      - name: Cloud Build
-        run: |
-          gcloud builds submit api \
-            --tag gcr.io/$PROJECT_ID/$SERVICE:${{ github.sha }} \
-            --project $PROJECT_ID
-
-      # --- 4. Deploy to Cloud Run (port 8000; keep the runtime service account) ---
+      # --- 3. Build + deploy via gcloud run deploy --source (no Cloud Build perms needed) ---
       - name: Deploy to Cloud Run
+        working-directory: api
         run: |
           gcloud run deploy $SERVICE \
-            --image gcr.io/$PROJECT_ID/$SERVICE:${{ github.sha }} \
+            --source . \
             --region $REGION \
             --port 8000 \
             --min-instances 1 \
