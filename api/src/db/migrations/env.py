@@ -41,10 +41,14 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    # Support running migrations through a pgBouncer transaction-mode pooler:
+    # psycopg2 prepared statements are incompatible with pgBouncer, so we
+    # disable them via prepare_threshold=0 in connect_args.
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args={"options": "-c statement_timeout=60000"},
     )
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)

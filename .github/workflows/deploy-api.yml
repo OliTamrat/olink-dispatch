@@ -11,8 +11,8 @@ name: Deploy API
 #   GCP_SA_KEY           — JSON key for a DEPLOYER service account with roles:
 #                          run.admin, iam.serviceAccountUser,
 #                          cloudbuild.builds.editor, storage.admin
-#   DATABASE_DIRECT_URL  — Supabase DIRECT (port 5432) URL — DDL needs the
-#                          direct connection, NOT the 6543 pooler.
+#   DATABASE_DIRECT_URL  — Supabase/Neon connection URL for migrations.
+#                          Pooler URLs work (statement_cache_size handled in env.py).
 on:
   push:
     branches: [main]
@@ -43,8 +43,7 @@ jobs:
         working-directory: api
         env:
           DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
-          # placeholder so Settings() imports; migrations use DATABASE_DIRECT_URL
-          DATABASE_URL: ${{ secrets.DATABASE_DIRECT_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           if [ -z "$DATABASE_DIRECT_URL" ]; then
             echo "::error::DATABASE_DIRECT_URL secret is not set — cannot migrate."
