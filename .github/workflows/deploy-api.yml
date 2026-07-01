@@ -14,10 +14,9 @@ name: Deploy API
 #   DATABASE_DIRECT_URL  — Supabase DIRECT (port 5432) URL — DDL needs the
 #                          direct connection, NOT the 6543 pooler.
 on:
-  # push trigger disabled — deploying manually via gcloud until GitHub secrets are configured
-  # push:
-  #   branches: [main]
-  #   paths: ['api/**']
+  push:
+    branches: [main]
+    paths: ['api/**']
   workflow_dispatch:
 
 concurrency:
