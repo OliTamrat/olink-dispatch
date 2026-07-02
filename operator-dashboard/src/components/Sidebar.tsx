@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Inbox, CheckSquare, Truck, Users,
   Map, BarChart3, Settings, HelpCircle, Zap, ChevronLeft, Receipt, Search,
+  Wifi, ClipboardList, AlertCircle,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -16,8 +17,11 @@ const NAV = [
   { href: '/loads',      icon: Truck,            label: 'Loads' },
   { href: '/drivers',    icon: Users,            label: 'Drivers' },
   { href: '/fleet-map',  icon: Map,              label: 'Fleet Map' },
-  { href: '/analytics',  icon: BarChart3,        label: 'Analytics' },
-  { href: '/payroll',    icon: Receipt,          label: 'Payroll' },
+  { href: '/analytics',      icon: BarChart3,     label: 'Analytics' },
+  { href: '/eld',            icon: Wifi,          label: 'ELD' },
+  { href: '/audit',          icon: ClipboardList, label: 'Audit Log' },
+  { href: '/failed-emails',  icon: AlertCircle,   label: 'Failed Emails' },
+  { href: '/payroll',        icon: Receipt,       label: 'Payroll' },
 ]
 
 const BOTTOM = [

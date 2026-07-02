@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bot, TrendingUp, Mail, Truck, DollarSign, ArrowUpRight, ArrowDownRight, ChevronRight, BarChart2, Route, Users, Package } from 'lucide-react'
+import { Bot, TrendingUp, Mail, Truck, DollarSign, ChevronRight, BarChart2, Route, Users, Package, Clock, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
-import { api, type ApiDriver, type ApiLoad, type Thread } from '@/lib/api'
+import { api, type ApiDriver, type ApiLoad, type Thread, type MetricsSummary } from '@/lib/api'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -562,9 +562,14 @@ function DrillLanes({ a }: { a: Analytics }) {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
+type DateRange = '7' | '30' | '90'
+
 export default function AnalyticsPage() {
   const [analytics, setAnalytics] = useState<Analytics | null>(null)
   const [drill, setDrill]         = useState<DrillKey | null>(null)
+  const [metrics, setMetrics]     = useState<MetricsSummary | null>(null)
+  const [dateRange, setDateRange] = useState<DateRange>('30')
+  const [metricsLoading, setMetricsLoading] = useState(true)
 
   useEffect(() => {
     Promise.all([api.inbox(), api.loads(), api.drivers()])
@@ -572,10 +577,18 @@ export default function AnalyticsPage() {
         setAnalytics(buildAnalytics(threads, loads, drivers))
       })
       .catch(() => {
-        // On error build from empty — page still renders
         setAnalytics(buildAnalytics([], [], []))
       })
   }, [])
+
+  useEffect(() => {
+    setMetricsLoading(true)
+    const endDate = new Date().toISOString().slice(0, 10)
+    const startDate = new Date(Date.now() - parseInt(dateRange) * 86400000).toISOString().slice(0, 10)
+    api.metrics.summary(startDate, endDate)
+      .then(m => { setMetrics(m); setMetricsLoading(false) })
+      .catch(() => { setMetrics(null); setMetricsLoading(false) })
+  }, [dateRange])
 
   const a = analytics
 
@@ -603,6 +616,115 @@ export default function AnalyticsPage() {
   return (
     <div className="h-[calc(100vh-48px)] overflow-y-auto">
       <div className="p-6 space-y-4 max-w-screen-2xl">
+
+        {/* ── ROI Metrics ── */}
+        <div className="bg-card border border-border rounded-lg p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Zap size={15} className="text-ai" />
+              <h2 className="text-[13px] font-semibold text-t-primary">AI ROI Metrics</h2>
+            </div>
+            <div className="flex items-center gap-1 bg-raised rounded-lg p-0.5">
+              {(['7', '30', '90'] as DateRange[]).map(d => (
+                <button
+                  key={d}
+                  onClick={() => setDateRange(d)}
+                  className={cn(
+                    'px-3 py-1 rounded-md text-[11px] font-medium transition-colors',
+                    dateRange === d
+                      ? 'bg-cyan text-black'
+                      : 'text-t-subtle hover:text-t-primary'
+                  )}
+                >
+                  {d}d
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {metricsLoading ? (
+            <div className="grid grid-cols-5 gap-4">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="space-y-2">
+                  <div className="h-3 bg-raised rounded animate-pulse w-20" />
+                  <div className="h-7 bg-raised rounded animate-pulse w-16" />
+                </div>
+              ))}
+            </div>
+          ) : metrics ? (
+            <div className="space-y-4">
+              {/* Top row: key metrics */}
+              <div className="grid grid-cols-5 gap-4">
+                {[
+                  { label: 'Emails Processed', value: metrics.emails_processed, fmt: (v: number) => v.toLocaleString(), color: 'text-cyan', icon: <Mail size={11} className="text-cyan" /> },
+                  { label: 'Auto-Reply Rate', value: metrics.auto_reply_rate, fmt: (v: number) => `${Math.round(v * 100)}%`, color: 'text-ai', icon: <Bot size={11} className="text-ai" /> },
+                  { label: 'Median Latency', value: metrics.median_latency_ms, fmt: (v: number) => `${(v / 1000).toFixed(1)}s`, color: 'text-t-primary', icon: <Clock size={11} className="text-t-subtle" /> },
+                  { label: 'Hours Saved', value: metrics.hours_saved, fmt: (v: number) => `${v.toFixed(1)}h`, color: 'text-available', icon: <TrendingUp size={11} className="text-available" /> },
+                  { label: 'Cost per Email', value: metrics.cost_per_email_usd, fmt: (v: number) => `$${v.toFixed(3)}`, color: 'text-amber-400', icon: <DollarSign size={11} className="text-amber-400" /> },
+                ].map(m => (
+                  <div key={m.label} className="bg-raised border border-border/60 rounded-lg px-4 py-3">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      {m.icon}
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">{m.label}</p>
+                    </div>
+                    <p className={cn('text-2xl font-bold font-mono leading-none', m.color)}>{m.fmt(m.value)}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Bottom row: cost breakdown + approval stats */}
+              <div className="grid grid-cols-2 gap-4">
+                {/* Cost breakdown */}
+                <div className="bg-raised border border-border/60 rounded-lg px-4 py-3">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle mb-2">Cost Breakdown</p>
+                  <div className="space-y-2">
+                    {[
+                      { label: 'LLM Cost', value: `$${metrics.llm_cost_usd.toFixed(2)}`, color: '#8B5CF6' },
+                      { label: 'SMS Cost', value: `$${metrics.sms_cost_usd.toFixed(2)}`, color: '#06B6D4' },
+                      { label: 'Total COGS', value: `$${metrics.total_cogs_usd.toFixed(2)}`, color: '#F59E0B' },
+                    ].map(c => (
+                      <div key={c.label} className="flex items-center justify-between text-[12px]">
+                        <span className="text-t-subtle flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full" style={{ background: c.color }} />
+                          {c.label}
+                        </span>
+                        <span className="font-mono text-t-muted">{c.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Approval stats */}
+                <div className="bg-raised border border-border/60 rounded-lg px-4 py-3">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle mb-2">Approval Outcomes</p>
+                  <div className="flex items-center gap-4">
+                    {[
+                      { label: 'Approved', value: metrics.approved_count, color: '#10B981' },
+                      { label: 'Edited', value: metrics.edited_count, color: '#F59E0B' },
+                      { label: 'Rejected', value: metrics.rejected_count, color: '#EF4444' },
+                    ].map(s => {
+                      const total = metrics.approved_count + metrics.edited_count + metrics.rejected_count
+                      const pct = total > 0 ? Math.round((s.value / total) * 100) : 0
+                      return (
+                        <div key={s.label} className="flex-1 text-center">
+                          <p className="text-xl font-bold font-mono" style={{ color: s.color }}>{s.value}</p>
+                          <p className="text-[10px] text-t-subtle">{s.label}</p>
+                          <div className="h-1 bg-bg rounded-full mt-1.5 overflow-hidden">
+                            <div className="h-full rounded-full" style={{ width: `${pct}%`, background: s.color }} />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-4">
+              <p className="text-[12px] text-t-subtle">Metrics not available. The API may not be returning data yet.</p>
+            </div>
+          )}
+        </div>
 
         {/* ── KPI Row ── */}
         <div className="grid grid-cols-4 gap-4">

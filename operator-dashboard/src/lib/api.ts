@@ -117,6 +117,48 @@ export const api = {
   simulateEmail: (body: { from_email: string; subject: string; body: string }) =>
     req<{ status: string; intent: string; confidence: number; queued: boolean }>('/operator/simulate-email', { method: 'POST', body: JSON.stringify(body) }),
 
+  // ELD
+  eld: {
+    status: () => req<EldStatus>('/operator/eld/status'),
+    providers: () => req<EldProvider[]>('/operator/eld/providers'),
+    hos: () => req<HosClock[]>('/operator/eld/hos'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    vehicles: () => req<any[]>('/operator/eld/vehicles'),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    drivers: () => req<any[]>('/operator/eld/drivers'),
+    connect: (provider: string, api_key: string) => req('/operator/eld/connect', { method: 'POST', body: JSON.stringify({ provider, api_key }) }),
+    sync: () => req('/operator/eld/sync', { method: 'POST', body: '{}' }),
+  },
+
+  // Metrics
+  metrics: {
+    summary: (startDate?: string, endDate?: string) => {
+      const p = new URLSearchParams()
+      if (startDate) p.set('start_date', startDate)
+      if (endDate) p.set('end_date', endDate)
+      return req<MetricsSummary>(`/operator/metrics/summary?${p}`)
+    },
+    refresh: (startDate: string, endDate: string) => req('/operator/metrics/refresh', { method: 'POST', body: JSON.stringify({ start_date: startDate, end_date: endDate }) }),
+  },
+
+  // Agent Audit Log
+  agentActions: (params?: { intent?: string; action?: string; start_date?: string; end_date?: string; page?: number; per_page?: number }) => {
+    const p = new URLSearchParams()
+    if (params?.intent) p.set('intent', params.intent)
+    if (params?.action) p.set('action', params.action)
+    if (params?.start_date) p.set('start_date', params.start_date)
+    if (params?.end_date) p.set('end_date', params.end_date)
+    if (params?.page) p.set('page', String(params.page))
+    if (params?.per_page) p.set('per_page', String(params.per_page))
+    return req<{ items: AgentAction[]; total: number; page: number; per_page: number; total_pages: number }>(`/operator/agent-actions?${p}`)
+  },
+
+  // Failed Emails
+  failedEmails: {
+    list: (resolved?: boolean) => req<{ items: FailedEmail[]; total: number }>(`/operator/failed-emails${resolved !== undefined ? `?resolved=${resolved}` : ''}`),
+    resolve: (id: number) => req(`/operator/failed-emails/${id}/resolve`, { method: 'POST', body: '{}' }),
+  },
+
   settlements: {
     list:    () => req<ApiSettlement[]>('/operator/settlements'),
     create:  (body: SettlementIn) => req<ApiSettlement>('/operator/settlements', { method: 'POST', body: JSON.stringify(body) }),
@@ -389,4 +431,79 @@ export interface SettlementIn {
   net_pay: number
   status?: string
   notes?: string
+}
+
+// ── ELD ──
+
+export interface EldStatus {
+  connected: boolean
+  provider: string | null
+  last_sync: string | null
+  health: string | null
+  features: string[]
+}
+
+export interface EldProvider {
+  id: string
+  name: string
+  description: string | null
+  logo_url: string | null
+}
+
+export interface HosClock {
+  driver_id: string
+  driver_name: string
+  duty_status: string
+  drive_remaining_seconds: number
+  shift_remaining_seconds: number
+  cycle_remaining_seconds: number
+  last_updated: string | null
+}
+
+// ── Metrics ──
+
+export interface MetricsSummary {
+  emails_processed: number
+  auto_reply_rate: number
+  median_latency_ms: number
+  llm_cost_usd: number
+  sms_cost_usd: number
+  total_cogs_usd: number
+  cost_per_email_usd: number
+  approved_count: number
+  edited_count: number
+  rejected_count: number
+  hours_saved: number
+}
+
+// ── Agent Audit Log ──
+
+export interface AgentAction {
+  id: number
+  thread_id: string | null
+  intent: string | null
+  action: string | null
+  confidence: number | null
+  latency_ms: number | null
+  cost_usd: number | null
+  trace_id: string | null
+  outbound_body: string | null
+  fields_sent: Record<string, unknown> | null
+  broker_verified: boolean | null
+  created_at: string | null
+}
+
+// ── Failed Emails ──
+
+export interface FailedEmail {
+  id: number
+  thread_id: string | null
+  from_email: string | null
+  subject: string | null
+  error_type: string | null
+  error_message: string | null
+  attempts: number
+  resolved: boolean
+  created_at: string | null
+  resolved_at: string | null
 }
