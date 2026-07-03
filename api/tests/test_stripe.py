@@ -1,0 +1,56 @@
+"""Unit tests for Stripe webhook signature verification (offline, no network)."""
+
+import hashlib
+import hmac
+
+from src.integrations.stripe_client import price_for_tier, verify_webhook_signature
+
+SECRET = "whsec_test"
+PAYLOAD = b'{"type":"checkout.session.completed"}'
+NOW = 1_700_000_000
+
+
+def _header(payload: bytes, secret: str, ts: int) -> str:
+    signed = f"{ts}.".encode() + payload
+    v1 = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+    return f"t={ts},v1={v1}"
+
+
+def test_valid_signature_passes() -> None:
+    hdr = _header(PAYLOAD, SECRET, NOW)
+    assert verify_webhook_signature(PAYLOAD, hdr, SECRET, now=NOW) is True
+
+
+def test_tampered_payload_fails() -> None:
+    hdr = _header(PAYLOAD, SECRET, NOW)
+    assert verify_webhook_signature(PAYLOAD + b"x", hdr, SECRET, now=NOW) is False
+
+
+def test_wrong_secret_fails() -> None:
+    hdr = _header(PAYLOAD, SECRET, NOW)
+    assert verify_webhook_signature(PAYLOAD, hdr, "whsec_other", now=NOW) is False
+
+
+def test_stale_timestamp_rejected() -> None:
+    hdr = _header(PAYLOAD, SECRET, NOW - 1000)
+    assert verify_webhook_signature(PAYLOAD, hdr, SECRET, now=NOW, tolerance=300) is False
+
+
+def test_missing_or_incomplete_header_fails() -> None:
+    assert verify_webhook_signature(PAYLOAD, "", SECRET, now=NOW) is False
+    assert verify_webhook_signature(PAYLOAD, "t=1", SECRET, now=NOW) is False  # no v1
+    assert verify_webhook_signature(PAYLOAD, _header(PAYLOAD, SECRET, NOW), "", now=NOW) is False
+
+
+def test_any_matching_v1_signature_accepted() -> None:
+    signed = f"{NOW}.".encode() + PAYLOAD
+    good = hmac.new(SECRET.encode(), signed, hashlib.sha256).hexdigest()
+    hdr = f"t={NOW},v1=deadbeef,v1={good}"
+    assert verify_webhook_signature(PAYLOAD, hdr, SECRET, now=NOW) is True
+
+
+def test_price_for_tier(monkeypatch) -> None:
+    from src.config import settings
+    monkeypatch.setattr(settings, "stripe_price_starter", "price_123")
+    assert price_for_tier("starter") == "price_123"
+    assert price_for_tier("nonexistent") is None

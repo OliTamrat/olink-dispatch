@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Sidebar from '@/components/Sidebar'
 import Header  from '@/components/Header'
+import RenewalWall from '@/components/RenewalWall'
 import { api } from '@/lib/api'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -50,6 +51,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen bg-bg font-sans">
+      <RenewalWall />
       <Sidebar
         collapsed={collapsed}
         onToggle={() => isMobile ? setSidebarOpen(false) : setCollapsed(c => !c)}

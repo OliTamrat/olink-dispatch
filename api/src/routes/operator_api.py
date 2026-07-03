@@ -52,6 +52,7 @@ from src.db.models import (
     Truck,
 )
 from src.db.session import get_db
+from src.integrations import stripe_client
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.services.billing import renew_subscription
@@ -2187,3 +2188,28 @@ async def renew_subscription_endpoint(
         "current_period_end": new_end.isoformat(),
         "tier": carrier.subscription_tier,
     }
+
+
+@router.post("/subscription/checkout")
+async def create_subscription_checkout(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    """Start a hosted Stripe Checkout for the carrier's plan. Returns {url} to
+    redirect the operator to. Payment confirmation arrives via /webhooks/stripe,
+    which extends the subscription — so no card data touches our servers."""
+    _, carrier_uuid = current
+    carrier = await _current_carrier(carrier_uuid, db)
+    base = settings.app_base_url.rstrip("/")
+    try:
+        session = await stripe_client.create_checkout_session(
+            carrier_id=str(carrier.id),
+            tier=carrier.subscription_tier,
+            customer_email=carrier.contact_email,
+            stripe_customer_id=carrier.stripe_customer_id,
+            success_url=f"{base}/settings?billing=success",
+            cancel_url=f"{base}/settings?billing=cancelled",
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    return {"url": session["url"] or "", "session_id": session["id"] or ""}

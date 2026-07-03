@@ -59,6 +59,13 @@ class Settings(BaseSettings):
     resend_api_key: str = ""  # Resend API key — resend.com
     resend_from_email: str = "dispatch@olinkgo.us"  # verified sender domain in Resend
 
+    # Stripe billing (subscription renewal). Empty keys = billing disabled.
+    stripe_secret_key: str = ""       # sk_live_… / sk_test_…
+    stripe_webhook_secret: str = ""   # whsec_… (Stripe endpoint signing secret)
+    stripe_price_starter: str = ""    # Stripe Price ID for the Starter plan
+    stripe_price_growth: str = ""     # Price ID for Growth
+    stripe_price_enterprise: str = ""  # Price ID for Enterprise
+
     # Expo push notifications — optional access token for enhanced security.
     # Basic sends to the Expo push service work without it.
     expo_access_token: str = ""

@@ -16,6 +16,7 @@ from src.routes import (
     ifta_api,
     operator_api,
     webhooks_gmail,
+    webhooks_stripe,
     webhooks_twilio,
 )
 
@@ -63,6 +64,7 @@ app.add_middleware(TraceLoggingMiddleware)
 app.include_router(auth_api.router, prefix="/auth", tags=["auth"])
 app.include_router(webhooks_gmail.router, prefix="/webhooks", tags=["webhooks"])
 app.include_router(webhooks_twilio.router, prefix="/webhooks", tags=["webhooks"])
+app.include_router(webhooks_stripe.router, prefix="/webhooks", tags=["webhooks"])
 app.include_router(gmail_oauth.router, prefix="/gmail", tags=["gmail-oauth"])
 app.include_router(gmail_watch.router, prefix="/gmail", tags=["gmail-watch"])
 app.include_router(driver_api.router, prefix="/driver", tags=["driver"])

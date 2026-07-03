@@ -97,6 +97,14 @@ export const api = {
       req('/operator/carrier', { method: 'PUT', body: JSON.stringify(body) }),
   },
 
+  subscription: {
+    get: () => req<Subscription>('/operator/subscription'),
+    renew: () => req<{ status: string; current_period_end: string; tier: string }>(
+      '/operator/subscription/renew', { method: 'POST', body: '{}' }),
+    checkout: () => req<{ url: string; session_id: string }>(
+      '/operator/subscription/checkout', { method: 'POST', body: '{}' }),
+  },
+
   loads:      (status?: string) => req<ApiLoad[]>(`/operator/loads${status ? `?status=${status}` : ''}`),
   load:       (id: string) => req<ApiLoad>(`/operator/loads/${id}`),
   createLoad: (body: LoadCreate) => req<ApiLoad>('/operator/loads', { method: 'POST', body: JSON.stringify(body) }),
@@ -415,6 +423,15 @@ export interface ActivityItem {
   entity_type: string | null
   entity_id: string | null
   created_at: string | null
+}
+
+export interface Subscription {
+  tier: string
+  status: string                    // active | past_due | canceled
+  current_period_end: string | null
+  days_remaining: number | null
+  enforced: boolean
+  needs_renewal: boolean
 }
 
 export interface SettlementIn {
