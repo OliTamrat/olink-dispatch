@@ -656,11 +656,11 @@ export default function AnalyticsPage() {
               {/* Top row: key metrics */}
               <div className="grid grid-cols-5 gap-4">
                 {[
-                  { label: 'Emails Processed', value: metrics.emails_processed, fmt: (v: number) => v.toLocaleString(), color: 'text-cyan', icon: <Mail size={11} className="text-cyan" /> },
-                  { label: 'Auto-Reply Rate', value: metrics.auto_reply_rate, fmt: (v: number) => `${Math.round(v * 100)}%`, color: 'text-ai', icon: <Bot size={11} className="text-ai" /> },
-                  { label: 'Median Latency', value: metrics.median_latency_ms, fmt: (v: number) => `${(v / 1000).toFixed(1)}s`, color: 'text-t-primary', icon: <Clock size={11} className="text-t-subtle" /> },
-                  { label: 'Hours Saved', value: metrics.hours_saved, fmt: (v: number) => `${v.toFixed(1)}h`, color: 'text-available', icon: <TrendingUp size={11} className="text-available" /> },
-                  { label: 'Cost per Email', value: metrics.cost_per_email_usd, fmt: (v: number) => `$${v.toFixed(3)}`, color: 'text-amber-400', icon: <DollarSign size={11} className="text-amber-400" /> },
+                  { label: 'Emails Processed', value: metrics.emails_processed ?? 0, fmt: (v: number) => v.toLocaleString(), color: 'text-cyan', icon: <Mail size={11} className="text-cyan" /> },
+                  { label: 'Auto-Reply Rate', value: metrics.auto_reply_rate ?? 0, fmt: (v: number) => `${Math.round(v * 100)}%`, color: 'text-ai', icon: <Bot size={11} className="text-ai" /> },
+                  { label: 'Median Latency', value: metrics.median_latency_ms ?? 0, fmt: (v: number) => `${(v / 1000).toFixed(1)}s`, color: 'text-t-primary', icon: <Clock size={11} className="text-t-subtle" /> },
+                  { label: 'Hours Saved', value: metrics.hours_saved ?? 0, fmt: (v: number) => `${v.toFixed(1)}h`, color: 'text-available', icon: <TrendingUp size={11} className="text-available" /> },
+                  { label: 'Cost per Email', value: metrics.cost_per_email_usd ?? 0, fmt: (v: number) => `$${v.toFixed(3)}`, color: 'text-amber-400', icon: <DollarSign size={11} className="text-amber-400" /> },
                 ].map(m => (
                   <div key={m.label} className="bg-raised border border-border/60 rounded-lg px-4 py-3">
                     <div className="flex items-center gap-1.5 mb-1">
@@ -679,9 +679,9 @@ export default function AnalyticsPage() {
                   <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle mb-2">Cost Breakdown</p>
                   <div className="space-y-2">
                     {[
-                      { label: 'LLM Cost', value: `$${metrics.llm_cost_usd.toFixed(2)}`, color: '#8B5CF6' },
-                      { label: 'SMS Cost', value: `$${metrics.sms_cost_usd.toFixed(2)}`, color: '#06B6D4' },
-                      { label: 'Total COGS', value: `$${metrics.total_cogs_usd.toFixed(2)}`, color: '#F59E0B' },
+                      { label: 'LLM Cost', value: `$${(metrics.llm_cost_usd ?? 0).toFixed(2)}`, color: '#8B5CF6' },
+                      { label: 'SMS Cost', value: `$${(metrics.sms_cost_usd ?? 0).toFixed(2)}`, color: '#06B6D4' },
+                      { label: 'Total COGS', value: `$${(metrics.total_cogs_usd ?? 0).toFixed(2)}`, color: '#F59E0B' },
                     ].map(c => (
                       <div key={c.label} className="flex items-center justify-between text-[12px]">
                         <span className="text-t-subtle flex items-center gap-1.5">
@@ -699,11 +699,11 @@ export default function AnalyticsPage() {
                   <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle mb-2">Approval Outcomes</p>
                   <div className="flex items-center gap-4">
                     {[
-                      { label: 'Approved', value: metrics.approved_count, color: '#10B981' },
-                      { label: 'Edited', value: metrics.edited_count, color: '#F59E0B' },
-                      { label: 'Rejected', value: metrics.rejected_count, color: '#EF4444' },
+                      { label: 'Approved', value: metrics.approved_count ?? 0, color: '#10B981' },
+                      { label: 'Edited', value: metrics.edited_count ?? 0, color: '#F59E0B' },
+                      { label: 'Rejected', value: metrics.rejected_count ?? 0, color: '#EF4444' },
                     ].map(s => {
-                      const total = metrics.approved_count + metrics.edited_count + metrics.rejected_count
+                      const total = (metrics.approved_count ?? 0) + (metrics.edited_count ?? 0) + (metrics.rejected_count ?? 0)
                       const pct = total > 0 ? Math.round((s.value / total) * 100) : 0
                       return (
                         <div key={s.label} className="flex-1 text-center">
