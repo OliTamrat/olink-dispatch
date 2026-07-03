@@ -4,6 +4,7 @@ Phase 8 observability: drift monitoring + cost spike detection.
 Protected by X-Cron-Secret header, same pattern as gmail_watch.py.
 """
 
+import hmac
 from typing import Any
 
 import structlog
@@ -12,11 +13,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import settings
 from src.db.session import get_db
-from src.services.drift_monitor import run_drift_check_all
+from src.services.billing import run_subscription_expiry_check
 from src.services.cost_monitor import run_cost_check_all
+from src.services.drift_monitor import run_drift_check_all
 
 log = structlog.get_logger()
 router = APIRouter()
+
+
+def _require_cron_secret(provided: str) -> None:
+    """Constant-time X-Cron-Secret check that fails closed on an unset secret."""
+    expected = settings.cron_secret
+    if not expected or not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=403, detail="Invalid cron secret")
 
 
 @router.post("/drift-check")
@@ -33,8 +42,7 @@ async def drift_check(
       - classifier_drift_detected  (triggers Cloud Monitoring alert)
       - cost_spike_detected        (triggers Cloud Monitoring alert)
     """
-    if x_cron_secret != settings.cron_secret:
-        raise HTTPException(status_code=403, detail="Invalid cron secret")
+    _require_cron_secret(x_cron_secret)
 
     log.info("drift_check_started")
 
@@ -64,3 +72,23 @@ async def drift_check(
             "alerts": cost_report.alerts,
         },
     }
+
+
+@router.post("/subscriptions/expire-check")
+async def subscription_expire_check(
+    x_cron_secret: str = Header(alias="X-Cron-Secret"),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Flip carriers past their paid period end to past_due, and email them to renew.
+
+    Called by Cloud Scheduler (monthly; idempotent so daily is fine too).
+    Requires header X-Cron-Secret: <settings.cron_secret>.
+
+    Suggested Cloud Scheduler job:
+      curl -X POST <api-url>/cron/subscriptions/expire-check \\
+        -H "X-Cron-Secret: <secret>" -H "Content-Length: 0"
+    """
+    _require_cron_secret(x_cron_secret)
+
+    result = await run_subscription_expiry_check(db)
+    return {"status": "ok", **result}

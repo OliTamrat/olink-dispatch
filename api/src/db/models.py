@@ -142,6 +142,13 @@ class Carrier(Base):
     # Tenant tiers
     isolation_tier: Mapped[str] = mapped_column(Text, server_default="starter")
     subscription_tier: Mapped[str] = mapped_column(Text, server_default="starter")
+    # Subscription lifecycle (billing). `enforced` gates access only when True —
+    # existing/pilot carriers default False so they're never locked out until
+    # real billing is live. Cron flips active→past_due once period_end passes.
+    subscription_status: Mapped[str] = mapped_column(Text, server_default="active")  # active | past_due | canceled
+    subscription_current_period_end: Mapped[datetime | None] = mapped_column()  # NULL = no expiry (not billed)
+    subscription_enforced: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    subscription_interval: Mapped[str] = mapped_column(Text, server_default="monthly")  # monthly | yearly
     timezone: Mapped[str] = mapped_column(Text, server_default="America/New_York")
     fleet_size_estimate: Mapped[int | None] = mapped_column(Integer)
     country: Mapped[str] = mapped_column(Text, server_default="US")
@@ -1082,6 +1089,22 @@ class AuditLog(Base):
     entity_type: Mapped[str | None] = mapped_column(Text)
     entity_id: Mapped[str | None] = mapped_column(Text)
     log_metadata: Mapped[dict[str, Any] | None] = mapped_column("metadata", JSONB)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class StripeEvent(Base):
+    """Processed Stripe webhook event ids — idempotency guard.
+
+    Stripe delivers events at-least-once (retries on any non-2xx / timeout). We
+    record each handled event id and skip duplicates so a redelivery can't extend
+    a subscription twice. `event_id` is Stripe's `evt_…` id (natural PK).
+    """
+
+    __tablename__ = "stripe_events"
+
+    event_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    event_type: Mapped[str | None] = mapped_column(Text)
+    carrier_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

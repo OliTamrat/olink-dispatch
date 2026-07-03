@@ -2,6 +2,8 @@
 
 **Always read `HANDOVER.md` for full project context.** This file is the operational quick-reference.
 
+> **🚀 Going live? Read `GO_LIVE_TASK.md`** — the exact deploy + migrate + 3-gate verification runbook for a terminal agent with `gcloud`/prod-DB access. Sandbox agents can't run it (no gcloud/prod network/DB); the two scripts are `scripts/preflight.sh` (sandbox, already green) and `scripts/postdeploy_smoke.sh` (live-stack gates).
+
 ## What this project is
 
 **Olink Dispatch** — a multi-agent dispatch assistant for small US trucking fleets, built by Olink Technologies PLC. Reads broker emails, auto-replies for info requests, drafts replies for load offers, tracks drivers via PWA + SMS.
@@ -60,7 +62,7 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 
 ## Current phase
 
-**Week 6 — Core platform complete. Domain live at olinkgo.us. Waiting on driver acceptance + Ezlogz X-Client-Key.**
+**Week 6 — Core platform complete. Domain live at olinkgo.us. Location via driver-app phone GPS (Ezlogz live-GPS deferred, not a blocker). Waiting on driver acceptance.**
 
 ### What's complete (as of 2026-06-20)
 
@@ -123,11 +125,10 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 | Email pipeline E2E | ✅ | **Verified 2026-06-19** — broker email → AI extract → draft → approval queue |
 | Domain + Resend | ✅ | olinkgo.us live, Resend verified, emails delivering |
 | Driver PWA | ⏳ | App live at `https://driver.olinkgo.us` — waiting on driver acceptance |
-| ELD integration | ⏳ | Ezlogz — waiting on X-Client-Key from Ezlogz support |
+| Location tracking | ✅ | **Decision (2026-07): phone-GPS via driver app (Uber-style) is the location source.** Ezlogz has only an API key (no X-Client-Key/whitelist) — live-ELD GPS is deferred until a different ELD (Motive/Samsara) is onboarded. **NOT a launch blocker.** |
 
 **Remaining to complete Nehim onboarding:**
 1. Accept drivers → SMS each `https://driver.olinkgo.us`
-2. Ezlogz X-Client-Key (waiting on Ezlogz support response)
 
 ### Get It Trucking — onboarding status
 
@@ -140,10 +141,12 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 ### Pending (external, not code)
 
 1. **Accept drivers** — then SMS driver.olinkgo.us invites
-2. **Ezlogz X-Client-Key** — waiting on Ezlogz support response
-3. **123Loadboard API key** — email sent to partner-integrations@123loadboard.com (2026-06-21)
-4. **Apple Developer Account** ($99/year) — needed for App Store submission
-5. **Google Play Developer Account** ($25 one-time) — needed for Play Store submission
+2. **123Loadboard API key** — email sent to partner-integrations@123loadboard.com (2026-06-21)
+
+### Resolved decisions (no longer blockers) — 2026-07
+
+- **ELD / location:** Ezlogz has only an API key (developer confirmed no X-Client-Key exists). Until a different ELD (Motive/Samsara) is integrated, driver location is tracked via the **driver app's phone GPS (Uber-style)** — this is the intended launch behavior, **not a blocker.**
+- **App store accounts:** Apple Developer + Google Play accounts both exist; submission is in progress. **Google Play identity verification requires a physical Android device (not currently available)** — this gates *store publication only*, not the app itself (installable via EAS internal/APK builds). Treat as a submission-side item, **not a code or onboarding blocker.**
 
 ### Product Development Roadmap (active)
 
@@ -185,10 +188,11 @@ Build order:
 6. Week 6: Store assets, privacy policy, EAS builds, submission
 
 #### Phase C — Pricing & GTM
-- Pricing adjustment: $99/mo flat for 1-5 trucks (Starter tier)
-- Landing page pricing section
-- Register flow tier selection
-- Freemium tier (inbox monitoring free, AI drafts paid)
+- ✅ Pricing tiers live (`src/services/plans.py` + `GET /billing/plans`): Starter $99/$990, Growth $249/$2490, Enterprise $599/$5990.
+- ✅ Register flow tier selection (intent-only — always starts on trial; see billing gotcha).
+- ✅ Full subscription/payment system built end-to-end (Stripe Checkout + webhooks, monthly/yearly, web + mobile renewal walls, enforcement wired). **See the "Subscription / billing" gotcha for the remaining go-live steps.**
+- ⏭ Landing page pricing section (marketing site — not built yet).
+- ⏭ Freemium tier (inbox monitoring free, AI drafts paid) — not built; would need per-feature gating (tier gates nothing server-side today).
 
 #### Phase D — ELD + Integrations
 - Motive + Samsara ELD integration (covers 70%+ of small carriers)
@@ -202,6 +206,19 @@ Always check whether the task touches data we don't have yet (Section 11 in HAND
 
 ## Gotchas
 
+- **Subscription / billing (industry-standard, end-to-end):** carriers have `subscription_status`/`subscription_current_period_end`/`subscription_enforced` (migration 0023) + `subscription_interval` (monthly|yearly, migration 0024). Pure lifecycle logic in `src/services/subscription.py` (monthly=30d, yearly=365d fallbacks); DB ops in `src/services/billing.py`. Add a **monthly** Cloud Scheduler job hitting `POST /cron/subscriptions/expire-check` with `X-Cron-Secret` — flips expired `active`→`past_due` and emails them to renew (idempotent, safe daily too). Enforcement is opt-in per carrier (`subscription_enforced` defaults **false** so nothing locks out until billing is live); the `require_active_subscription` dep (`src/auth/deps.py`) returns 402 when enforced+past_due. Status via `GET /operator/subscription` (tier/status/interval/period_end/days_remaining/plan/billing_enabled).
+  - **Plans catalog:** `src/services/plans.py` is the single source of truth for display pricing/features (Starter $99/$990, Growth $249/$2490, Enterprise $599/$5990 — annual ≈ 10× monthly ≈ 2 months free). Served publicly at `GET /billing/plans` (powers the register plan picker + settings). Real charge is the Stripe Price objects.
+  - **Stripe (httpx REST, no SDK):** `POST /operator/subscription/checkout {interval, tier?}` → hosted Checkout (monthly/yearly). `POST /webhooks/stripe` (HMAC-verified, constant-time) applies the renewal on payment, **syncs the real `current_period_end` + interval + paid tier from the Stripe subscription** (`tier_for_price` → Stripe is the source of truth for tier; falls back to computed extension only if no sub id), handles `customer.subscription.deleted` → `cancel_subscription`, and is **idempotent** — event ids are claimed in `stripe_events` *before* side effects so redeliveries/races can't double-extend.
+  - **Enforcement is WIRED (inert until `subscription_enforced=true`):** `require_active_subscription` (402 when enforced + not-active) is attached to the 17 value-generating write routes — operator: approvals approve/edit/reject/counter, simulate-email, create/assign load, invite-driver, settlements POST/PUT/DELETE, load-doc upload/delete, resolve-failed-email, metrics refresh; load-search: search + bid. **Left open on purpose:** all GETs, `/subscription/*`, `/billing/*`, carrier-profile PUT, push-token, and **every driver route** (a billing lapse must never strand a driver mid-load; drivers use driver-auth anyway).
+  - **Security invariants (do NOT regress — hardened after a security audit):** (1) there is **no** operator-facing free renew endpoint — reactivation happens ONLY via a real Stripe payment through the webhook; any admin/comp path must sit behind the cron secret, never `CurrentUser`. (2) `/auth/register` ALWAYS creates carriers on `trial` — the register plan-pick is intent-only; Stripe is the sole authority for a paid `subscription_tier`. (3) `X-Cron-Secret` is compared with `hmac.compare_digest` and fails closed on an unset secret (`_require_cron_secret` in `cron_api.py`).
+  - **UI parity — all surfaces:** web `RenewalWall` (dashboard) + `/settings` Billing tab (plan, status, renewal date, monthly/yearly toggle, change-plan) + `/register` tier picker; **mobile dispatch** `RenewalWall` (blocks the app) + Activity→Settings Billing card, both open Stripe Checkout via `Linking.openURL`. Monthly/yearly toggle everywhere with "save ~2 months" framing. (No `subscription.renew` client method — checkout only.)
+  - **⏭ REMAINING WORK for the next agent (to actually take billing live):**
+    1. **Run migration `0024` in prod** (`alembic upgrade head` — adds `subscription_interval` + `stripe_events`). Sandbox head is `0024`; verify prod is at `0024` before flipping enforcement.
+    2. **Stripe config:** create monthly **and** yearly Price objects per tier; set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_{STARTER,GROWTH,ENTERPRISE}` + `_YEARLY` in Secret Manager; add the `/webhooks/stripe` endpoint in the Stripe dashboard (events: `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`).
+    3. **Cron:** add a **monthly** Cloud Scheduler job → `POST /cron/subscriptions/expire-check` with `X-Cron-Secret` (idempotent; daily is fine).
+    4. **Trial expiry (KNOWN GAP):** new registrations get `status=active, period_end=NULL` = *never expires*. The "14-day trial" is only marketing today. To enforce it, set `subscription_current_period_end = now + 14d` (and keep `tier='trial'`) at register so the expiry cron flips them to `past_due`. Decide trial length + whether trial→past_due should hard-block or just nudge.
+    5. **Flip `subscription_enforced=true`** per carrier (start with a test carrier, not the Nehm pilot) and **verify end-to-end** (NOT possible in the sandbox — no Postgres/Stripe/network): hit a gated write route with an enforced+past-due carrier → expect **402**; fire a Stripe test webhook → expect the carrier reactivates with the real period/tier.
+    6. **Optional polish:** carry the `/register` plan pick into the first checkout (pre-select); handle `invoice.payment_failed` (cron already covers past_due at period end, so low priority).
 - Gmail Pub/Sub push expires every 7 days — Cloud Scheduler job `gmail-watch-renewal` runs every 6 days. Manual renewal: `curl -X POST <api-url>/gmail/watch/renew-all -H "X-Cron-Secret: <secret>" -H "Content-Length: 0"`
 - `special_requirements` was TEXT[] pre-migration 0007 — do NOT use `.join()` on it; it is now plain TEXT.
 - Cloud Run must be deployed with `--port 8000` — uvicorn binds to 8000, not 8080. Using wrong port causes startup TCP probe to fail.

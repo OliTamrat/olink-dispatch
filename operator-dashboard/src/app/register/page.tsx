@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 interface FormState {
   company_name: string; mc_number: string; dot_number: string; dispatch_email: string
   full_name: string; email: string; phone: string; password: string
+  subscription_tier: string
 }
 
 const inputCls = 'w-full rounded-lg px-[13px] h-[40px] text-[13px] text-gray-900 placeholder:text-gray-300 outline-none transition-all'
@@ -27,11 +28,16 @@ export default function RegisterPage() {
   const router = useRouter()
   const [form, setForm] = useState<FormState>({
     company_name: '', mc_number: '', dot_number: '', dispatch_email: '',
-    full_name: '', email: '', phone: '', password: '',
+    full_name: '', email: '', phone: '', password: '', subscription_tier: 'trial',
   })
   const [showPw,  setShowPw]  = useState(false)
   const [loading, setLoading] = useState(false)
   const [error,   setError]   = useState<string | null>(null)
+  const [plans,   setPlans]   = useState<import('@/lib/api').Plan[]>([])
+
+  useEffect(() => {
+    api.plans().then(r => setPlans(r.plans)).catch(() => {})
+  }, [])
 
   function set(k: keyof FormState, v: string) { setForm(f => ({ ...f, [k]: v })) }
 
@@ -281,6 +287,68 @@ export default function RegisterPage() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Divider */}
+            <div className="h-px" style={{ background: '#f0f0f0' }} />
+
+            {/* ── Plan ── */}
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400 mb-1.5">
+                Choose your plan
+              </p>
+              <div className="space-y-2">
+                {/* Free trial option */}
+                <button
+                  type="button"
+                  onClick={() => set('subscription_tier', 'trial')}
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-left transition-all"
+                  style={{
+                    background: form.subscription_tier === 'trial' ? '#0a0908' : '#f9fafb',
+                    border: `1.5px solid ${form.subscription_tier === 'trial' ? '#0a0908' : '#e5e7eb'}`,
+                  }}
+                >
+                  <div>
+                    <p className="text-[13px] font-bold" style={{ color: form.subscription_tier === 'trial' ? '#fff' : '#111827' }}>
+                      Free 14-day trial
+                    </p>
+                    <p className="text-[11px]" style={{ color: form.subscription_tier === 'trial' ? 'rgba(255,255,255,0.6)' : '#9ca3af' }}>
+                      Full access · no credit card · pick a plan later
+                    </p>
+                  </div>
+                  {form.subscription_tier === 'trial' && <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />}
+                </button>
+
+                {/* Paid plans */}
+                {plans.map(p => {
+                  const selected = form.subscription_tier === p.id
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => set('subscription_tier', p.id)}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-left transition-all"
+                      style={{
+                        background: selected ? '#0a0908' : '#f9fafb',
+                        border: `1.5px solid ${selected ? '#0a0908' : '#e5e7eb'}`,
+                      }}
+                    >
+                      <div>
+                        <p className="text-[13px] font-bold" style={{ color: selected ? '#fff' : '#111827' }}>
+                          {p.name} <span className="font-normal" style={{ color: selected ? 'rgba(255,255,255,0.6)' : '#9ca3af' }}>· {p.truck_range}</span>
+                        </p>
+                        <p className="text-[11px]" style={{ color: selected ? 'rgba(255,255,255,0.6)' : '#9ca3af' }}>
+                          ${p.monthly_price}/mo · or ${p.yearly_price}/yr
+                        </p>
+                      </div>
+                      {selected && <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2">
+                You won&apos;t be charged now — billing starts when you activate a plan from Settings.
+              </p>
             </div>
 
             {error && (

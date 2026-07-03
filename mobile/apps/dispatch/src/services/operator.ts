@@ -8,6 +8,8 @@ import type {
   InboxThread,
   Settlement,
   CarrierProfile,
+  Subscription,
+  Plan,
 } from '../types';
 
 // Dashboard
@@ -165,6 +167,21 @@ export const bidOnLoad = (cacheId: string, bidRate?: number, sendImmediately?: b
     bid_rate: bidRate || null,
     send_immediately: sendImmediately || false,
   }).then((r) => r.data);
+
+// Subscription / billing
+export const getSubscription = () =>
+  api.get<Subscription>('/operator/subscription').then((r) => r.data);
+
+export const startCheckout = (interval: 'monthly' | 'yearly' = 'monthly', tier?: string) =>
+  api
+    .post<{ url: string; session_id: string }>('/operator/subscription/checkout', {
+      interval,
+      ...(tier ? { tier } : {}),
+    })
+    .then((r) => r.data);
+
+export const getPlans = () =>
+  api.get<{ plans: Plan[]; billing_enabled: boolean }>('/billing/plans').then((r) => r.data);
 
 // Carrier
 export const getCarrier = () => api.get<CarrierProfile>('/operator/carrier').then((r) => r.data);

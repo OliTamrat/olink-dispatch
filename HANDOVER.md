@@ -340,7 +340,7 @@ Use a small Gemini call to parse, with strict JSON output schema.
 ### Post-MVP — SaaS path
 - [ ] Multi-tenant routing (carrier_id from authenticated user)
 - [ ] Onboarding flow (Gmail OAuth, fleet upload, broker list)
-- [ ] Stripe billing ($49/truck/mo hypothesis)
+- [x] Stripe billing — **built end-to-end** (subscription lifecycle, Stripe Checkout + idempotent webhooks, monthly/yearly plans, enforcement wired to paid routes, web + mobile renewal walls). Pricing: Starter $99 / Growth $249 / Enterprise $599 per month (annual ≈ 2 months free). **Not yet turned on** — see the "Subscription / billing" gotcha in `CLAUDE.md` for the go-live checklist (run migration 0024, set STRIPE_* secrets, add Stripe webhook endpoint + monthly expiry cron, add a trial period_end, flip `subscription_enforced=true`, verify).
 - [ ] ELD integrations: Motive, Samsara
 - [ ] Broker portal
 

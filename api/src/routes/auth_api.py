@@ -19,6 +19,7 @@ from src.auth.deps import CurrentUser
 from src.auth.jwt import create_access_token, hash_password, verify_password
 from src.db.models import Carrier, User, UserRole
 from src.db.session import get_db
+from src.services.plans import is_valid_tier
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -44,6 +45,10 @@ class RegisterBody(BaseModel):
     email: str                   # login email (may differ from dispatch_email)
     phone: str = ""
     password: str
+    # Chosen plan — 'trial' (default) or a paid tier (starter/growth/enterprise).
+    # Selecting a paid tier only records intent; billing turns on when the carrier
+    # completes Stripe Checkout, so signup never charges a card.
+    subscription_tier: str = "trial"
 
 
 @router.post("/token", response_model=TokenResponse)
@@ -153,6 +158,15 @@ async def register(
 
     if len(body.password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
+
+    # Self-serve signup ALWAYS starts on 'trial'. The plan a user picks on the
+    # register page is only an intent hint (validated for sanity, then used by the
+    # UI to pre-select checkout) — it must NOT grant a paid tier without payment.
+    # Stripe (via the webhook) is the sole authority for a paid subscription_tier;
+    # otherwise anyone could self-register as "enterprise" for free.
+    intended = body.subscription_tier or "trial"
+    if intended != "trial" and not is_valid_tier(intended):
+        raise HTTPException(status_code=400, detail=f"Unknown plan '{intended}'.")
 
     # Create carrier
     carrier = Carrier(

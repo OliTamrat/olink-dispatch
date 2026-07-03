@@ -12,7 +12,7 @@ Auth: Bearer JWT — obtain via POST /auth/token.
 """
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -32,13 +32,32 @@ from src.agents.info_agent import (
 )
 from src.agents.load_agent import _draft_load_reply
 from src.agents.reply_composer import compose_reply
-from src.auth.deps import CurrentUser
+from src.auth.deps import ActiveSubscription, CurrentUser
 from src.config import settings
-from src.db.models import AgentAction, ApprovalQueue, AuditLog, Carrier, DeviceToken, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, FailedEmail, FuelTransaction, Load, LoadDocument, TenantMetricsDaily, Truck
+from src.db.models import (
+    AgentAction,
+    ApprovalQueue,
+    AuditLog,
+    Carrier,
+    DeviceToken,
+    Driver,
+    DriverCurrentLocation,
+    DriverSettlement,
+    EmailMessage,
+    EmailThread,
+    FailedEmail,
+    FuelTransaction,
+    Load,
+    LoadDocument,
+    Truck,
+)
 from src.db.session import get_db
+from src.integrations import stripe_client
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.services.metrics import compute_metrics_range, get_metrics_summary
+from src.services.plans import is_valid_tier, plan_for_tier
+from src.services.subscription import access_blocked, days_remaining, normalize_interval
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -287,7 +306,7 @@ async def get_driver_fuel_card_charges(
 
     Used by the payroll page to auto-populate the fleet card deduction.
     """
-    from datetime import date, datetime, timezone
+    from datetime import date, datetime
 
     _, carrier_uuid = current
 
@@ -301,14 +320,14 @@ async def get_driver_fuel_card_charges(
 
     if period_start:
         try:
-            ps = datetime.combine(date.fromisoformat(period_start), datetime.min.time(), tzinfo=timezone.utc)
+            ps = datetime.combine(date.fromisoformat(period_start), datetime.min.time(), tzinfo=UTC)
             stmt = stmt.where(FuelTransaction.transacted_at >= ps)
         except ValueError:
             pass
 
     if period_end:
         try:
-            pe = datetime.combine(date.fromisoformat(period_end), datetime.max.time().replace(microsecond=0), tzinfo=timezone.utc)
+            pe = datetime.combine(date.fromisoformat(period_end), datetime.max.time().replace(microsecond=0), tzinfo=UTC)
             stmt = stmt.where(FuelTransaction.transacted_at <= pe)
         except ValueError:
             pass
@@ -471,7 +490,7 @@ async def _record_decision(
     operator_id: str,
 ) -> None:
     aq.decision = decision
-    aq.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    aq.decided_at = datetime.now(UTC).replace(tzinfo=None)
     aq.decided_by = operator_id
 
     db.add(AuditLog(
@@ -489,7 +508,7 @@ async def _record_decision(
 async def approve_reply(
     approval_id: str,
     body: DecideBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Send the draft reply exactly as composed by the agent."""
@@ -512,7 +531,7 @@ async def approve_reply(
 async def edit_and_send(
     approval_id: str,
     body: EditBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Send an operator-edited version of the draft reply."""
@@ -539,7 +558,7 @@ async def edit_and_send(
 async def reject_reply(
     approval_id: str,
     body: DecideBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Discard the draft — mark thread as escalated, no email sent."""
@@ -561,7 +580,7 @@ class CounterBody(BaseModel):
 async def counter_offer(
     approval_id: str,
     body: CounterBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Re-draft the reply as a polite counter-offer at the operator's chosen rate."""
@@ -617,7 +636,7 @@ class SimulateEmailBody(BaseModel):
 @router.post("/simulate-email")
 async def simulate_broker_email(
     payload: SimulateEmailBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Simulate a broker email hitting the dispatch pipeline — no real Gmail needed.
@@ -902,7 +921,7 @@ class LoadCreate(BaseModel):
 @router.post("/loads")
 async def create_load(
     body: LoadCreate,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Manually create a load — for loads booked via phone call."""
@@ -1078,7 +1097,7 @@ async def list_trucks(
 @router.post("/drivers/{driver_id}/invite")
 async def invite_driver(
     driver_id: str,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Send the driver an SMS with the PWA install link and login instructions.
@@ -1184,7 +1203,8 @@ async def suggest_settlement(
 ) -> dict[str, Any]:
     """Auto-build a settlement from DB loads for the driver+period, with AI deduction suggestions."""
     import json as _json
-    from datetime import date as _date, time as _time, timezone as _tz
+    from datetime import date as _date
+
     from google import genai
     from google.genai import types as gtypes
 
@@ -1304,7 +1324,7 @@ async def list_settlements(
 @router.post("/settlements")
 async def create_settlement(
     body: SettlementIn,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     _, carrier_uuid = current
@@ -1354,7 +1374,7 @@ async def get_settlement(
 async def update_settlement(
     settlement_id: str,
     body: SettlementIn,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     _, carrier_uuid = current
@@ -1381,7 +1401,7 @@ async def update_settlement(
     s.net_pay = body.net_pay
     s.status = body.status
     s.notes = body.notes
-    s.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    s.updated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.commit()
     await db.refresh(s)
     return _settlement_out(s)
@@ -1390,7 +1410,7 @@ async def update_settlement(
 @router.delete("/settlements/{settlement_id}")
 async def delete_settlement(
     settlement_id: str,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     _, carrier_uuid = current
@@ -1524,7 +1544,7 @@ class AssignLoadBody(BaseModel):
 async def assign_load(
     load_id: str,
     body: AssignLoadBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Assign (or unassign) a driver to a load. Advances status to dispatched."""
@@ -1651,7 +1671,7 @@ async def list_load_documents(
 async def upload_load_document(
     load_id: str,
     file: UploadFile,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     _, carrier_id = current
@@ -1717,7 +1737,7 @@ async def upload_load_document(
 async def delete_load_document(
     load_id: str,
     doc_id: str,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     _, carrier_id = current
@@ -1997,7 +2017,7 @@ async def list_failed_emails(
 @router.post("/failed-emails/{failed_id}/resolve")
 async def resolve_failed_email(
     failed_id: int,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Mark a failed email as resolved (operator acknowledgment)."""
@@ -2017,7 +2037,7 @@ async def resolve_failed_email(
         return {"status": "already_resolved", "id": failed.id}
 
     failed.resolved = True
-    failed.resolved_at = datetime.now(timezone.utc)
+    failed.resolved_at = datetime.now(UTC)
     await db.commit()
 
     return {"status": "resolved", "id": failed.id}
@@ -2070,7 +2090,7 @@ async def metrics_summary(
 @router.post("/metrics/refresh")
 async def metrics_refresh(
     body: MetricsRefreshBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Trigger recomputation of daily metrics for a date range.
@@ -2078,7 +2098,7 @@ async def metrics_refresh(
     Upserts tenant_metrics_daily rows by querying agent_actions, approval_queue,
     loads, and notification_log. Carrier-scoped via JWT.
     """
-    from datetime import date as _date, timedelta as _td
+    from datetime import date as _date
 
     _, carrier_uuid = current
 
@@ -2115,3 +2135,94 @@ async def metrics_refresh(
         "start_date": body.start_date,
         "end_date": body.end_date,
     }
+
+
+# ---------------------------------------------------------------------------
+# Subscription — status + renewal (billing lifecycle)
+# ---------------------------------------------------------------------------
+
+
+async def _current_carrier(carrier_uuid: uuid.UUID, db: AsyncSession) -> Carrier:
+    result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    carrier = result.scalar_one_or_none()
+    if not carrier:
+        raise HTTPException(status_code=404, detail="Carrier not found")
+    return carrier
+
+
+@router.get("/subscription")
+async def get_subscription(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Current carrier's subscription status — powers the billing UI + renew prompt."""
+    _, carrier_uuid = current
+    carrier = await _current_carrier(carrier_uuid, db)
+    now = datetime.now(UTC)
+    return {
+        "tier": carrier.subscription_tier,
+        "status": carrier.subscription_status,
+        "interval": carrier.subscription_interval,
+        "current_period_end": carrier.subscription_current_period_end.isoformat()
+        if carrier.subscription_current_period_end else None,
+        "days_remaining": days_remaining(carrier.subscription_current_period_end, now),
+        "enforced": carrier.subscription_enforced,
+        "needs_renewal": access_blocked(carrier.subscription_enforced, carrier.subscription_status),
+        "plan": plan_for_tier(carrier.subscription_tier),
+        "billing_enabled": stripe_client.is_configured(),
+    }
+
+
+# NOTE: there is deliberately NO operator-facing "renew" endpoint. Reactivation
+# must come from a real payment — the Stripe webhook (`/webhooks/stripe`) calls
+# `renew_subscription` after `checkout.session.completed` / `invoice.paid`. A
+# free `POST /subscription/renew` gated only by the operator's own JWT would let
+# a past-due carrier reactivate itself for free and defeat enforcement entirely.
+# If an admin comp/manual-renewal is ever needed, add it behind the cron secret
+# (service actor), not `CurrentUser`.
+
+
+class CheckoutBody(BaseModel):
+    interval: str = "monthly"     # 'monthly' | 'yearly'
+    tier: str | None = None       # override plan (e.g. upgrade); default = current tier
+
+
+@router.post("/subscription/checkout")
+async def create_subscription_checkout(
+    current: CurrentUser,
+    body: CheckoutBody | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    """Start a hosted Stripe Checkout for the carrier's plan. Returns {url} to
+    redirect the operator to. Payment confirmation arrives via /webhooks/stripe,
+    which extends the subscription — so no card data touches our servers.
+
+    Accepts an optional `interval` (monthly/yearly) and `tier` override so the
+    same endpoint powers renewal, upgrades, and annual switches."""
+    _, carrier_uuid = current
+    carrier = await _current_carrier(carrier_uuid, db)
+    body = body or CheckoutBody()
+    interval = normalize_interval(body.interval)
+    # A 'trial' carrier has no paid tier yet — default the checkout to Starter.
+    tier = body.tier or carrier.subscription_tier
+    if tier == "trial":
+        tier = "starter"
+    # Reject bogus tiers up front (clear 400) — but note Stripe is the ultimate
+    # source of truth: the webhook sets the carrier's tier from the price paid,
+    # so a tampered value can't grant a richer plan than was actually purchased.
+    if not is_valid_tier(tier):
+        raise HTTPException(status_code=400, detail=f"Unknown plan '{tier}'.")
+    base = settings.app_base_url.rstrip("/")
+    try:
+        session = await stripe_client.create_checkout_session(
+            carrier_id=str(carrier.id),
+            tier=tier,
+            customer_email=carrier.contact_email,
+            stripe_customer_id=carrier.stripe_customer_id,
+            success_url=f"{base}/settings?billing=success",
+            cancel_url=f"{base}/settings?billing=cancelled",
+            interval=interval,
+        )
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+    return {"url": session["url"] or "", "session_id": session["id"] or ""}

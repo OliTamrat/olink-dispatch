@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth.deps import CurrentUser
+from src.auth.deps import ActiveSubscription, CurrentUser
 from src.config import settings
 from src.db.models import (
     Carrier,
@@ -253,7 +253,7 @@ Dispatch Team"""
 @router.post("/loads/search", response_model=SearchResponse)
 async def search_loads(
     body: SearchRequest,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> SearchResponse:
     """Search for loads via Warp Freight API with AI scoring."""
@@ -390,7 +390,7 @@ async def search_loads(
 @router.post("/loads/search/bid", response_model=BidResponse)
 async def search_bid(
     body: BidRequest,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> BidResponse:
     """Draft a broker outreach email for a cached load result."""

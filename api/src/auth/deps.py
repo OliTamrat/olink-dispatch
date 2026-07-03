@@ -11,8 +11,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.jwt import decode_access_token
-from src.db.models import User
+from src.db.models import Carrier, User
 from src.db.session import get_db, set_tenant_id
+from src.services.subscription import access_blocked
 
 log = structlog.get_logger()
 
@@ -63,3 +64,33 @@ async def get_current_user(
 
 # Convenience alias for type hints in route functions
 CurrentUser = Annotated[tuple[User, uuid.UUID], Depends(get_current_user)]
+
+
+async def require_active_subscription(
+    current: Annotated[tuple[User, uuid.UUID], Depends(get_current_user)],
+    db: AsyncSession = Depends(get_db),
+) -> tuple[User, uuid.UUID]:
+    """Gate paid features behind an active subscription.
+
+    Returns (user, carrier_id) exactly like CurrentUser, but raises
+    402 Payment Required when the carrier's subscription is *enforced* AND not
+    active (i.e. the cron flipped it to past_due). No-op until a carrier opts
+    into enforcement (`subscription_enforced` defaults False), so it's safe to
+    apply to paid write routes now without locking out the pilot.
+    """
+    user, carrier_uuid = current
+    result = await db.execute(
+        select(Carrier.subscription_enforced, Carrier.subscription_status)
+        .where(Carrier.id == carrier_uuid)
+    )
+    row = result.one_or_none()
+    if row is not None and access_blocked(row[0], row[1]):
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail="Subscription expired — renew to continue.",
+        )
+    return user, carrier_uuid
+
+
+# Apply to paid write routes (swap for CurrentUser) when billing enforcement goes live.
+ActiveSubscription = Annotated[tuple[User, uuid.UUID], Depends(require_active_subscription)]

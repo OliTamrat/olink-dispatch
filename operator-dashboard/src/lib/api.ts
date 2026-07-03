@@ -41,9 +41,13 @@ export const api = {
   register: (body: {
     company_name: string; mc_number: string; dot_number: string
     dispatch_email: string; full_name: string; email: string; phone: string; password: string
+    subscription_tier?: string
   }) => req<{ access_token: string; carrier_id: string; user_id: string; role: string }>(
     '/auth/register', { method: 'POST', body: JSON.stringify(body) }
   ),
+
+  // Public pricing catalog (no auth) — powers the register plan picker.
+  plans: () => req<{ plans: Plan[]; billing_enabled: boolean }>('/billing/plans'),
 
   me: () => req<{ email: string; full_name: string; carrier_name: string }>('/auth/me'),
 
@@ -95,6 +99,15 @@ export const api = {
     }>('/operator/carrier'),
     update: (body: Partial<{ name: string; mc_number: string; dot_number: string; contact_email: string; contact_phone: string; email_address: string; address: string }>) =>
       req('/operator/carrier', { method: 'PUT', body: JSON.stringify(body) }),
+  },
+
+  subscription: {
+    get: () => req<Subscription>('/operator/subscription'),
+    // No free "renew" — reactivation only via a real Stripe payment (checkout).
+    checkout: (interval: 'monthly' | 'yearly' = 'monthly', tier?: string) =>
+      req<{ url: string; session_id: string }>(
+        '/operator/subscription/checkout',
+        { method: 'POST', body: JSON.stringify({ interval, ...(tier ? { tier } : {}) }) }),
   },
 
   loads:      (status?: string) => req<ApiLoad[]>(`/operator/loads${status ? `?status=${status}` : ''}`),
@@ -415,6 +428,28 @@ export interface ActivityItem {
   entity_type: string | null
   entity_id: string | null
   created_at: string | null
+}
+
+export interface Plan {
+  id: string
+  name: string
+  monthly_price: number
+  yearly_price: number
+  truck_range: string
+  blurb: string
+  features: string[]
+}
+
+export interface Subscription {
+  tier: string
+  status: string                    // active | past_due | canceled
+  interval: string                  // monthly | yearly
+  current_period_end: string | null
+  days_remaining: number | null
+  enforced: boolean
+  needs_renewal: boolean
+  plan: Plan | null
+  billing_enabled: boolean
 }
 
 export interface SettlementIn {

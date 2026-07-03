@@ -1,19 +1,19 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Alert, TextInput, Modal, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Alert, TextInput, Modal, Platform, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { Mail, CheckCircle, DollarSign, Settings, LogOut, ChevronRight, Clock, Edit3, Send, X, Plus, User, Calendar, FileText, TruckIcon, Printer, Share2, Download, Pencil } from 'lucide-react-native';
+import { Mail, CheckCircle, DollarSign, Settings, LogOut, ChevronRight, Clock, Edit3, Send, X, Plus, User, Calendar, FileText, TruckIcon, Printer, Share2, Download, Pencil, CreditCard, RefreshCw } from 'lucide-react-native';
 import ApprovalCard from '../../src/components/ApprovalCard';
 import StatusBadge from '../../src/components/StatusBadge';
 import { ListSkeleton } from '../../src/components/LoadingSkeleton';
 import ErrorRetry from '../../src/components/ErrorRetry';
-import { getInbox, getApprovals, getSettlements, getCarrier, getDrivers, approveItem, rejectItem, counterOffer, suggestSettlement, createSettlement, updateCarrier } from '../../src/services/operator';
+import { getInbox, getApprovals, getSettlements, getCarrier, getDrivers, approveItem, rejectItem, counterOffer, suggestSettlement, createSettlement, updateCarrier, getSubscription, startCheckout } from '../../src/services/operator';
 import { getMe } from '../../src/services/auth';
 import { useAuth } from '../../src/services/AuthContext';
-import type { InboxThread, ApprovalItem, Settlement, CarrierProfile, UserProfile, Driver } from '../../src/types';
+import type { InboxThread, ApprovalItem, Settlement, CarrierProfile, UserProfile, Driver, Subscription } from '../../src/types';
 
 type Section = 'inbox' | 'approvals' | 'settlements' | 'settings';
 
@@ -58,6 +58,9 @@ export default function ActivityScreen() {
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
   const [settlements, setSettlements] = useState<Settlement[]>([]);
   const [carrier, setCarrier] = useState<CarrierProfile | null>(null);
+  const [sub, setSub] = useState<Subscription | null>(null);
+  const [billingInterval, setBillingInterval] = useState<'monthly' | 'yearly'>('monthly');
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -95,7 +98,19 @@ export default function ActivityScreen() {
     } catch {
       if (initialLoading) setFetchError(true);
     } finally { setInitialLoading(false); }
+    // Best-effort — never fail the whole screen if billing status is unavailable.
+    getSubscription().then((sb) => { setSub(sb); if (sb.interval === 'yearly') setBillingInterval('yearly'); }).catch(() => {});
   }, []);
+
+  async function handleCheckout() {
+    setCheckoutBusy(true);
+    try {
+      const { url } = await startCheckout(billingInterval);
+      if (url) await Linking.openURL(url);
+    } catch {
+      Alert.alert('Checkout unavailable', 'Please try again or contact support.');
+    } finally { setCheckoutBusy(false); }
+  }
 
   useEffect(() => { fetchData(); }, [fetchData]);
   useEffect(() => { if (params.tab && ['inbox', 'approvals', 'settlements', 'settings'].includes(params.tab)) setSection(params.tab as Section); }, [params.tab]);
@@ -364,10 +379,85 @@ export default function ActivityScreen() {
                   { l: 'Dispatch Email', v: carrier.email_address || '—' }, { l: 'Contact', v: carrier.contact_email || '—' },
                   { l: 'Phone', v: carrier.contact_phone || '—' }, { l: 'Address', v: carrier.address || '—' },
                   { l: 'Gmail', v: carrier.gmail_connected ? 'Connected' : 'Not Connected', color: carrier.gmail_connected ? '#10B981' : '#EF4444' },
-                  { l: 'Tier', v: carrier.subscription_tier || 'trial' },
                 ].map((r) => (
                   <View key={r.l} style={s.settingsRow}><Text style={s.settingsLabel}>{r.l}</Text><Text style={[s.settingsValue, r.color ? { color: r.color } : undefined]}>{r.v}</Text></View>
                 ))}
+              </View>
+            )}
+            {sub && (
+              <View style={s.settingsCard}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <Text style={s.cardTitle}>Billing</Text>
+                  {(() => {
+                    const st = sub.tier === 'trial' ? 'trial' : sub.status;
+                    const map: Record<string, { l: string; c: string }> = {
+                      active:   { l: 'Active',   c: '#10B981' },
+                      past_due: { l: 'Past Due', c: '#EF4444' },
+                      canceled: { l: 'Canceled', c: '#A1A1AA' },
+                      trial:    { l: 'Trial',    c: '#a78bfa' },
+                    };
+                    const b = map[st] || map.active;
+                    return (
+                      <View style={{ backgroundColor: `${b.c}22`, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: b.c }}>{b.l}</Text>
+                      </View>
+                    );
+                  })()}
+                </View>
+                <View style={s.settingsRow}><Text style={s.settingsLabel}>Plan</Text><Text style={s.settingsValue}>{sub.plan?.name || (sub.tier === 'trial' ? 'Free trial' : sub.tier)}</Text></View>
+                <View style={s.settingsRow}>
+                  <Text style={s.settingsLabel}>{sub.status === 'past_due' ? 'Expired' : 'Renews'}</Text>
+                  <Text style={s.settingsValue}>{sub.current_period_end ? new Date(sub.current_period_end).toLocaleDateString() : '—'}</Text>
+                </View>
+                {sub.days_remaining != null && sub.status === 'active' && (
+                  <View style={s.settingsRow}><Text style={s.settingsLabel}>Days left</Text><Text style={s.settingsValue}>{sub.days_remaining}</Text></View>
+                )}
+
+                {sub.plan && (
+                  <>
+                    <View style={{ flexDirection: 'row', backgroundColor: '#09090B', borderColor: '#27272A', borderWidth: 1, borderRadius: 10, padding: 3, marginTop: 12, alignSelf: 'flex-start' }}>
+                      {(['monthly', 'yearly'] as const).map((opt) => {
+                        const active = billingInterval === opt;
+                        return (
+                          <Pressable key={opt} onPress={() => setBillingInterval(opt)}
+                            style={{ paddingHorizontal: 16, paddingVertical: 7, borderRadius: 7, backgroundColor: active ? '#7c3aed' : 'transparent' }}>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: active ? '#fff' : '#A1A1AA' }}>{opt === 'monthly' ? 'Monthly' : 'Yearly'}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <Text style={{ fontSize: 15, fontWeight: '800', color: '#FAFAFA', marginTop: 10 }}>
+                      {billingInterval === 'monthly'
+                        ? `$${sub.plan.monthly_price}`
+                        : `$${Math.round(sub.plan.yearly_price / 12)}`}
+                      <Text style={{ fontSize: 12, fontWeight: '500', color: '#A1A1AA' }}>
+                        /mo{billingInterval === 'yearly' ? ` · billed $${sub.plan.yearly_price}/yr` : ''}
+                      </Text>
+                    </Text>
+                  </>
+                )}
+
+                <Pressable
+                  onPress={handleCheckout}
+                  disabled={checkoutBusy || !sub.billing_enabled}
+                  style={({ pressed }) => [
+                    { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: sub.needs_renewal ? '#EF4444' : '#7c3aed', borderRadius: 10, paddingVertical: 12, marginTop: 14 },
+                    (checkoutBusy || !sub.billing_enabled) && { opacity: 0.5 },
+                    pressed && { opacity: 0.85 },
+                  ]}>
+                  {sub.needs_renewal ? <RefreshCw size={15} color="#fff" /> : <CreditCard size={15} color="#fff" />}
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#fff' }}>
+                    {checkoutBusy ? 'Starting checkout…'
+                      : sub.needs_renewal ? 'Renew subscription'
+                      : sub.tier === 'trial' ? 'Choose a plan'
+                      : 'Manage billing'}
+                  </Text>
+                </Pressable>
+                {!sub.billing_enabled && (
+                  <Text style={{ fontSize: 11, color: '#A1A1AA', marginTop: 8, textAlign: 'center' }}>
+                    Online billing is being finalized — contact support to activate a plan.
+                  </Text>
+                )}
               </View>
             )}
             {user && (
