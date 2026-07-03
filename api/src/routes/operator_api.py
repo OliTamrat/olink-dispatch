@@ -12,7 +12,7 @@ Auth: Bearer JWT — obtain via POST /auth/token.
 """
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -34,11 +34,29 @@ from src.agents.load_agent import _draft_load_reply
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import CurrentUser
 from src.config import settings
-from src.db.models import AgentAction, ApprovalQueue, AuditLog, Carrier, DeviceToken, Driver, DriverCurrentLocation, DriverSettlement, EmailMessage, EmailThread, FailedEmail, FuelTransaction, Load, LoadDocument, TenantMetricsDaily, Truck
+from src.db.models import (
+    AgentAction,
+    ApprovalQueue,
+    AuditLog,
+    Carrier,
+    DeviceToken,
+    Driver,
+    DriverCurrentLocation,
+    DriverSettlement,
+    EmailMessage,
+    EmailThread,
+    FailedEmail,
+    FuelTransaction,
+    Load,
+    LoadDocument,
+    Truck,
+)
 from src.db.session import get_db
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
+from src.services.billing import renew_subscription
 from src.services.metrics import compute_metrics_range, get_metrics_summary
+from src.services.subscription import access_blocked, days_remaining
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -287,7 +305,7 @@ async def get_driver_fuel_card_charges(
 
     Used by the payroll page to auto-populate the fleet card deduction.
     """
-    from datetime import date, datetime, timezone
+    from datetime import date, datetime
 
     _, carrier_uuid = current
 
@@ -301,14 +319,14 @@ async def get_driver_fuel_card_charges(
 
     if period_start:
         try:
-            ps = datetime.combine(date.fromisoformat(period_start), datetime.min.time(), tzinfo=timezone.utc)
+            ps = datetime.combine(date.fromisoformat(period_start), datetime.min.time(), tzinfo=UTC)
             stmt = stmt.where(FuelTransaction.transacted_at >= ps)
         except ValueError:
             pass
 
     if period_end:
         try:
-            pe = datetime.combine(date.fromisoformat(period_end), datetime.max.time().replace(microsecond=0), tzinfo=timezone.utc)
+            pe = datetime.combine(date.fromisoformat(period_end), datetime.max.time().replace(microsecond=0), tzinfo=UTC)
             stmt = stmt.where(FuelTransaction.transacted_at <= pe)
         except ValueError:
             pass
@@ -471,7 +489,7 @@ async def _record_decision(
     operator_id: str,
 ) -> None:
     aq.decision = decision
-    aq.decided_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    aq.decided_at = datetime.now(UTC).replace(tzinfo=None)
     aq.decided_by = operator_id
 
     db.add(AuditLog(
@@ -1184,7 +1202,8 @@ async def suggest_settlement(
 ) -> dict[str, Any]:
     """Auto-build a settlement from DB loads for the driver+period, with AI deduction suggestions."""
     import json as _json
-    from datetime import date as _date, time as _time, timezone as _tz
+    from datetime import date as _date
+
     from google import genai
     from google.genai import types as gtypes
 
@@ -1381,7 +1400,7 @@ async def update_settlement(
     s.net_pay = body.net_pay
     s.status = body.status
     s.notes = body.notes
-    s.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    s.updated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.commit()
     await db.refresh(s)
     return _settlement_out(s)
@@ -2017,7 +2036,7 @@ async def resolve_failed_email(
         return {"status": "already_resolved", "id": failed.id}
 
     failed.resolved = True
-    failed.resolved_at = datetime.now(timezone.utc)
+    failed.resolved_at = datetime.now(UTC)
     await db.commit()
 
     return {"status": "resolved", "id": failed.id}
@@ -2078,7 +2097,7 @@ async def metrics_refresh(
     Upserts tenant_metrics_daily rows by querying agent_actions, approval_queue,
     loads, and notification_log. Carrier-scoped via JWT.
     """
-    from datetime import date as _date, timedelta as _td
+    from datetime import date as _date
 
     _, carrier_uuid = current
 
@@ -2114,4 +2133,57 @@ async def metrics_refresh(
         "days_computed": len(rows),
         "start_date": body.start_date,
         "end_date": body.end_date,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Subscription — status + renewal (billing lifecycle)
+# ---------------------------------------------------------------------------
+
+
+async def _current_carrier(carrier_uuid: uuid.UUID, db: AsyncSession) -> Carrier:
+    result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    carrier = result.scalar_one_or_none()
+    if not carrier:
+        raise HTTPException(status_code=404, detail="Carrier not found")
+    return carrier
+
+
+@router.get("/subscription")
+async def get_subscription(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Current carrier's subscription status — powers the billing UI + renew prompt."""
+    _, carrier_uuid = current
+    carrier = await _current_carrier(carrier_uuid, db)
+    now = datetime.now(UTC)
+    return {
+        "tier": carrier.subscription_tier,
+        "status": carrier.subscription_status,
+        "current_period_end": carrier.subscription_current_period_end.isoformat()
+        if carrier.subscription_current_period_end else None,
+        "days_remaining": days_remaining(carrier.subscription_current_period_end, now),
+        "enforced": carrier.subscription_enforced,
+        "needs_renewal": access_blocked(carrier.subscription_enforced, carrier.subscription_status),
+    }
+
+
+@router.post("/subscription/renew")
+async def renew_subscription_endpoint(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Renew the carrier's subscription (extend one period, reactivate).
+
+    NOTE: payment capture (Stripe) is a follow-up — gate a real charge before
+    this in production. Records the renewal + new period end today.
+    """
+    user, carrier_uuid = current
+    carrier = await _current_carrier(carrier_uuid, db)
+    new_end = await renew_subscription(db, carrier, actor=str(user.id))
+    return {
+        "status": "active",
+        "current_period_end": new_end.isoformat(),
+        "tier": carrier.subscription_tier,
     }

@@ -142,6 +142,12 @@ class Carrier(Base):
     # Tenant tiers
     isolation_tier: Mapped[str] = mapped_column(Text, server_default="starter")
     subscription_tier: Mapped[str] = mapped_column(Text, server_default="starter")
+    # Subscription lifecycle (billing). `enforced` gates access only when True —
+    # existing/pilot carriers default False so they're never locked out until
+    # real billing is live. Cron flips active→past_due once period_end passes.
+    subscription_status: Mapped[str] = mapped_column(Text, server_default="active")  # active | past_due | canceled
+    subscription_current_period_end: Mapped[datetime | None] = mapped_column()  # NULL = no expiry (not billed)
+    subscription_enforced: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     timezone: Mapped[str] = mapped_column(Text, server_default="America/New_York")
     fleet_size_estimate: Mapped[int | None] = mapped_column(Integer)
     country: Mapped[str] = mapped_column(Text, server_default="US")
