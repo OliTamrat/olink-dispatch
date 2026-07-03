@@ -159,10 +159,14 @@ async def register(
     if len(body.password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
 
-    # Validate the chosen plan — 'trial' or a known paid tier.
-    tier = body.subscription_tier or "trial"
-    if tier != "trial" and not is_valid_tier(tier):
-        raise HTTPException(status_code=400, detail=f"Unknown plan '{tier}'.")
+    # Self-serve signup ALWAYS starts on 'trial'. The plan a user picks on the
+    # register page is only an intent hint (validated for sanity, then used by the
+    # UI to pre-select checkout) — it must NOT grant a paid tier without payment.
+    # Stripe (via the webhook) is the sole authority for a paid subscription_tier;
+    # otherwise anyone could self-register as "enterprise" for free.
+    intended = body.subscription_tier or "trial"
+    if intended != "trial" and not is_valid_tier(intended):
+        raise HTTPException(status_code=400, detail=f"Unknown plan '{intended}'.")
 
     # Create carrier
     carrier = Carrier(
@@ -173,7 +177,7 @@ async def register(
         contact_phone=body.phone or None,
         email_address=body.dispatch_email,
         email_provider="gmail",
-        subscription_tier=tier,
+        subscription_tier="trial",
         isolation_tier="starter",
     )
     db.add(carrier)

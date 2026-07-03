@@ -4,6 +4,7 @@ Phase 8 observability: drift monitoring + cost spike detection.
 Protected by X-Cron-Secret header, same pattern as gmail_watch.py.
 """
 
+import hmac
 from typing import Any
 
 import structlog
@@ -20,6 +21,13 @@ log = structlog.get_logger()
 router = APIRouter()
 
 
+def _require_cron_secret(provided: str) -> None:
+    """Constant-time X-Cron-Secret check that fails closed on an unset secret."""
+    expected = settings.cron_secret
+    if not expected or not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=403, detail="Invalid cron secret")
+
+
 @router.post("/drift-check")
 async def drift_check(
     x_cron_secret: str = Header(alias="X-Cron-Secret"),
@@ -34,8 +42,7 @@ async def drift_check(
       - classifier_drift_detected  (triggers Cloud Monitoring alert)
       - cost_spike_detected        (triggers Cloud Monitoring alert)
     """
-    if x_cron_secret != settings.cron_secret:
-        raise HTTPException(status_code=403, detail="Invalid cron secret")
+    _require_cron_secret(x_cron_secret)
 
     log.info("drift_check_started")
 
@@ -81,8 +88,7 @@ async def subscription_expire_check(
       curl -X POST <api-url>/cron/subscriptions/expire-check \\
         -H "X-Cron-Secret: <secret>" -H "Content-Length: 0"
     """
-    if x_cron_secret != settings.cron_secret:
-        raise HTTPException(status_code=403, detail="Invalid cron secret")
+    _require_cron_secret(x_cron_secret)
 
     result = await run_subscription_expiry_check(db)
     return {"status": "ok", **result}

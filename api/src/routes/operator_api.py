@@ -55,7 +55,6 @@ from src.db.session import get_db
 from src.integrations import stripe_client
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
-from src.services.billing import renew_subscription
 from src.services.metrics import compute_metrics_range, get_metrics_summary
 from src.services.plans import is_valid_tier, plan_for_tier
 from src.services.subscription import access_blocked, days_remaining, normalize_interval
@@ -2174,24 +2173,13 @@ async def get_subscription(
     }
 
 
-@router.post("/subscription/renew")
-async def renew_subscription_endpoint(
-    current: CurrentUser,
-    db: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
-    """Renew the carrier's subscription (extend one period, reactivate).
-
-    NOTE: payment capture (Stripe) is a follow-up — gate a real charge before
-    this in production. Records the renewal + new period end today.
-    """
-    user, carrier_uuid = current
-    carrier = await _current_carrier(carrier_uuid, db)
-    new_end = await renew_subscription(db, carrier, actor=str(user.id))
-    return {
-        "status": "active",
-        "current_period_end": new_end.isoformat(),
-        "tier": carrier.subscription_tier,
-    }
+# NOTE: there is deliberately NO operator-facing "renew" endpoint. Reactivation
+# must come from a real payment — the Stripe webhook (`/webhooks/stripe`) calls
+# `renew_subscription` after `checkout.session.completed` / `invoice.paid`. A
+# free `POST /subscription/renew` gated only by the operator's own JWT would let
+# a past-due carrier reactivate itself for free and defeat enforcement entirely.
+# If an admin comp/manual-renewal is ever needed, add it behind the cron secret
+# (service actor), not `CurrentUser`.
 
 
 class CheckoutBody(BaseModel):

@@ -103,8 +103,7 @@ export const api = {
 
   subscription: {
     get: () => req<Subscription>('/operator/subscription'),
-    renew: () => req<{ status: string; current_period_end: string; tier: string }>(
-      '/operator/subscription/renew', { method: 'POST', body: '{}' }),
+    // No free "renew" — reactivation only via a real Stripe payment (checkout).
     checkout: (interval: 'monthly' | 'yearly' = 'monthly', tier?: string) =>
       req<{ url: string; session_id: string }>(
         '/operator/subscription/checkout',
