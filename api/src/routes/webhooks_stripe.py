@@ -22,13 +22,16 @@ from src.config import settings
 from src.db.models import Carrier, StripeEvent
 from src.db.session import get_db
 from src.integrations.stripe_client import get_subscription_details, verify_webhook_signature
-from src.services.billing import renew_subscription
+from src.services.billing import cancel_subscription, renew_subscription
 
 log = structlog.get_logger()
 router = APIRouter()
 
 # Events that mean "the carrier paid" → renew.
 _RENEWAL_EVENTS = {"checkout.session.completed", "invoice.paid"}
+# Events that end access → mark canceled.
+_CANCEL_EVENTS = {"customer.subscription.deleted"}
+_HANDLED_EVENTS = _RENEWAL_EVENTS | _CANCEL_EVENTS
 
 
 async def _resolve_carrier(db: AsyncSession, obj: dict[str, Any]) -> Carrier | None:
@@ -81,7 +84,7 @@ async def stripe_webhook(
         log.info("stripe_event_duplicate_skipped", event_id=event_id, event=event_type)
         return {"received": True}
 
-    obj = event.get("data", {}).get("object", {}) if event_type in _RENEWAL_EVENTS else {}
+    obj = event.get("data", {}).get("object", {}) if event_type in _HANDLED_EVENTS else {}
     carrier = await _resolve_carrier(db, obj) if obj else None
 
     # Claim the event id BEFORE any side effect so the unique constraint is the
@@ -107,8 +110,10 @@ async def stripe_webhook(
         if customer_id and not carrier.stripe_customer_id:
             carrier.stripe_customer_id = customer_id
 
-        # Sync the real anniversary + interval from Stripe when we have a
-        # subscription id; fall back to a computed extension otherwise.
+        # Sync the real anniversary + interval + paid tier from Stripe when we
+        # have a subscription id; fall back to a computed extension otherwise.
+        # Stripe is the source of truth for tier — a client can't underpay and
+        # keep a richer plan.
         sub_id = obj.get("subscription")
         details = await get_subscription_details(sub_id) if sub_id else {}
         interval = details.get("interval") or (obj.get("metadata") or {}).get("interval")
@@ -118,9 +123,13 @@ async def stripe_webhook(
             actor="stripe",
             interval=interval,
             period_end=details.get("period_end"),
+            tier=details.get("tier"),
         )
         log.info("stripe_renewal_applied", carrier_id=str(carrier.id), event=event_type)
-    elif event_type in _RENEWAL_EVENTS:
+    elif event_type in _CANCEL_EVENTS and carrier:
+        await cancel_subscription(db, carrier, actor="stripe")
+        log.info("stripe_cancel_applied", carrier_id=str(carrier.id), event=event_type)
+    elif event_type in _HANDLED_EVENTS:
         log.warning("stripe_webhook_no_carrier", event=event_type)
 
     # renew_subscription commits (flushing the claim with it); commit here for

@@ -32,7 +32,7 @@ from src.agents.info_agent import (
 )
 from src.agents.load_agent import _draft_load_reply
 from src.agents.reply_composer import compose_reply
-from src.auth.deps import CurrentUser
+from src.auth.deps import ActiveSubscription, CurrentUser
 from src.config import settings
 from src.db.models import (
     AgentAction,
@@ -57,7 +57,7 @@ from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.services.billing import renew_subscription
 from src.services.metrics import compute_metrics_range, get_metrics_summary
-from src.services.plans import plan_for_tier
+from src.services.plans import is_valid_tier, plan_for_tier
 from src.services.subscription import access_blocked, days_remaining, normalize_interval
 
 log = structlog.get_logger()
@@ -509,7 +509,7 @@ async def _record_decision(
 async def approve_reply(
     approval_id: str,
     body: DecideBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Send the draft reply exactly as composed by the agent."""
@@ -532,7 +532,7 @@ async def approve_reply(
 async def edit_and_send(
     approval_id: str,
     body: EditBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Send an operator-edited version of the draft reply."""
@@ -559,7 +559,7 @@ async def edit_and_send(
 async def reject_reply(
     approval_id: str,
     body: DecideBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Discard the draft — mark thread as escalated, no email sent."""
@@ -581,7 +581,7 @@ class CounterBody(BaseModel):
 async def counter_offer(
     approval_id: str,
     body: CounterBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Re-draft the reply as a polite counter-offer at the operator's chosen rate."""
@@ -637,7 +637,7 @@ class SimulateEmailBody(BaseModel):
 @router.post("/simulate-email")
 async def simulate_broker_email(
     payload: SimulateEmailBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Simulate a broker email hitting the dispatch pipeline — no real Gmail needed.
@@ -922,7 +922,7 @@ class LoadCreate(BaseModel):
 @router.post("/loads")
 async def create_load(
     body: LoadCreate,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Manually create a load — for loads booked via phone call."""
@@ -1098,7 +1098,7 @@ async def list_trucks(
 @router.post("/drivers/{driver_id}/invite")
 async def invite_driver(
     driver_id: str,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Send the driver an SMS with the PWA install link and login instructions.
@@ -1325,7 +1325,7 @@ async def list_settlements(
 @router.post("/settlements")
 async def create_settlement(
     body: SettlementIn,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     _, carrier_uuid = current
@@ -1375,7 +1375,7 @@ async def get_settlement(
 async def update_settlement(
     settlement_id: str,
     body: SettlementIn,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     _, carrier_uuid = current
@@ -1411,7 +1411,7 @@ async def update_settlement(
 @router.delete("/settlements/{settlement_id}")
 async def delete_settlement(
     settlement_id: str,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     _, carrier_uuid = current
@@ -1545,7 +1545,7 @@ class AssignLoadBody(BaseModel):
 async def assign_load(
     load_id: str,
     body: AssignLoadBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Assign (or unassign) a driver to a load. Advances status to dispatched."""
@@ -1672,7 +1672,7 @@ async def list_load_documents(
 async def upload_load_document(
     load_id: str,
     file: UploadFile,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     _, carrier_id = current
@@ -1738,7 +1738,7 @@ async def upload_load_document(
 async def delete_load_document(
     load_id: str,
     doc_id: str,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     _, carrier_id = current
@@ -2018,7 +2018,7 @@ async def list_failed_emails(
 @router.post("/failed-emails/{failed_id}/resolve")
 async def resolve_failed_email(
     failed_id: int,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Mark a failed email as resolved (operator acknowledgment)."""
@@ -2091,7 +2091,7 @@ async def metrics_summary(
 @router.post("/metrics/refresh")
 async def metrics_refresh(
     body: MetricsRefreshBody,
-    current: CurrentUser,
+    current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Trigger recomputation of daily metrics for a date range.
@@ -2219,6 +2219,11 @@ async def create_subscription_checkout(
     tier = body.tier or carrier.subscription_tier
     if tier == "trial":
         tier = "starter"
+    # Reject bogus tiers up front (clear 400) — but note Stripe is the ultimate
+    # source of truth: the webhook sets the carrier's tier from the price paid,
+    # so a tampered value can't grant a richer plan than was actually purchased.
+    if not is_valid_tier(tier):
+        raise HTTPException(status_code=400, detail=f"Unknown plan '{tier}'.")
     base = settings.app_base_url.rstrip("/")
     try:
         session = await stripe_client.create_checkout_session(

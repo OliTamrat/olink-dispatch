@@ -56,6 +56,20 @@ def test_price_for_tier(monkeypatch) -> None:
     assert price_for_tier("nonexistent") is None
 
 
+def test_tier_for_price(monkeypatch) -> None:
+    from src.config import settings
+    from src.integrations.stripe_client import tier_for_price
+    monkeypatch.setattr(settings, "stripe_price_starter", "price_s_m")
+    monkeypatch.setattr(settings, "stripe_price_starter_yearly", "price_s_y")
+    monkeypatch.setattr(settings, "stripe_price_enterprise", "price_e_m")
+    assert tier_for_price("price_s_m") == "starter"   # monthly maps
+    assert tier_for_price("price_s_y") == "starter"   # yearly maps too
+    assert tier_for_price("price_e_m") == "enterprise"
+    assert tier_for_price("price_unknown") is None
+    assert tier_for_price(None) is None
+    assert tier_for_price("") is None                  # empty never matches empty config
+
+
 def test_price_for_tier_yearly(monkeypatch) -> None:
     from src.config import settings
     monkeypatch.setattr(settings, "stripe_price_starter", "price_month")

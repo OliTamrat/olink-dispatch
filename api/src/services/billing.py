@@ -19,6 +19,7 @@ from src.config import settings
 from src.db.models import AuditLog, Carrier
 from src.services.subscription import (
     ACTIVE,
+    CANCELED,
     PAST_DUE,
     next_period_end,
     normalize_interval,
@@ -78,13 +79,16 @@ async def renew_subscription(
     now: datetime | None = None,
     interval: str | None = None,
     period_end: datetime | None = None,
+    tier: str | None = None,
 ) -> datetime:
     """Extend the carrier one billing period and reactivate. Returns new end.
 
     `interval` sets the plan cadence (monthly/yearly); defaults to the carrier's
     current interval. `period_end`, when provided, is used verbatim — the Stripe
     webhook passes the subscription's real anniversary date so we track Stripe
-    rather than a flat +30/+365 day extension.
+    rather than a flat +30/+365 day extension. `tier`, when provided (Stripe is
+    the source of truth for what was actually paid for), updates the carrier's
+    plan so a client can't pay for a cheaper tier yet keep a richer one.
     """
     now = now or datetime.now(UTC)
     resolved_interval = normalize_interval(interval or carrier.subscription_interval)
@@ -94,6 +98,8 @@ async def renew_subscription(
     carrier.subscription_current_period_end = new_end
     carrier.subscription_status = ACTIVE
     carrier.subscription_interval = resolved_interval
+    if tier:
+        carrier.subscription_tier = tier
     db.add(AuditLog(
         carrier_id=carrier.id,
         actor=actor,
@@ -112,8 +118,33 @@ async def renew_subscription(
         carrier_id=str(carrier.id),
         period_end=new_end.isoformat(),
         interval=resolved_interval,
+        tier=carrier.subscription_tier,
     )
     return new_end
+
+
+async def cancel_subscription(
+    db: AsyncSession, carrier: Carrier, *, actor: str = "stripe"
+) -> None:
+    """Mark a carrier's subscription canceled (e.g. Stripe subscription deleted).
+
+    Access enforcement (`access_blocked`) already treats any non-active status as
+    blocked when enforced, so this both records the cancellation and, for enforced
+    carriers, gates paid features going forward. Idempotent.
+    """
+    if carrier.subscription_status == CANCELED:
+        return
+    carrier.subscription_status = CANCELED
+    db.add(AuditLog(
+        carrier_id=carrier.id,
+        actor=actor,
+        action="subscription_canceled",
+        entity_type="carrier",
+        entity_id=str(carrier.id),
+        log_metadata={"tier": carrier.subscription_tier},
+    ))
+    await db.commit()
+    log.info("subscription_canceled", carrier_id=str(carrier.id))
 
 
 async def _send_renewal_email(carrier: Carrier) -> None:

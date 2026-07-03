@@ -41,6 +41,21 @@ def price_for_tier(tier: str, interval: str = "monthly") -> str | None:
     return table.get(tier) or None
 
 
+def tier_for_price(price_id: str | None) -> str | None:
+    """Reverse map a Stripe Price ID → our tier. Lets the webhook treat Stripe as
+    the source of truth for what the carrier actually paid for (a client can't
+    pay for Starter yet keep Enterprise features)."""
+    if not price_id:
+        return None
+    for tier in ("starter", "growth", "enterprise"):
+        if price_id in (
+            getattr(settings, f"stripe_price_{tier}", ""),
+            getattr(settings, f"stripe_price_{tier}_yearly", ""),
+        ):
+            return tier
+    return None
+
+
 def is_configured() -> bool:
     return bool(settings.stripe_secret_key)
 
@@ -100,11 +115,12 @@ async def create_checkout_session(
 async def get_subscription_details(subscription_id: str) -> dict[str, Any]:
     """Fetch a live Subscription's true period end + billing interval from Stripe.
 
-    Returns {"period_end": datetime|None, "interval": str|None}. Best-effort:
-    on any error returns Nones so the caller falls back to computed extension.
-    Lets renewals track Stripe's real anniversary date instead of a flat +30/+365.
+    Returns {"period_end": datetime|None, "interval": str|None, "tier": str|None}.
+    Best-effort: on any error returns Nones so the caller falls back to computed
+    extension. Lets renewals track Stripe's real anniversary date + paid tier
+    instead of trusting client input or a flat +30/+365.
     """
-    empty: dict[str, Any] = {"period_end": None, "interval": None}
+    empty: dict[str, Any] = {"period_end": None, "interval": None, "tier": None}
     if not is_configured() or not subscription_id:
         return empty
     try:
@@ -122,13 +138,15 @@ async def get_subscription_details(subscription_id: str) -> dict[str, Any]:
         if isinstance(ts, int):
             period_end = datetime.fromtimestamp(ts, tz=UTC)
         interval = None
+        tier = None
         items = (sub.get("items") or {}).get("data") or []
         if items:
             price = items[0].get("price") or {}
             recurring = price.get("recurring") or {}
             interval = recurring.get("interval") or (items[0].get("plan") or {}).get("interval")
+            tier = tier_for_price(price.get("id"))
         norm = normalize_interval(interval) if interval else None
-        return {"period_end": period_end, "interval": norm}
+        return {"period_end": period_end, "interval": norm, "tier": tier}
     except (httpx.HTTPError, ValueError, KeyError) as e:
         log.warning("stripe_sub_fetch_exception", error=str(e), sub=subscription_id)
         return empty

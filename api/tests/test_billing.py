@@ -10,8 +10,14 @@ from typing import Any
 
 import pytest
 
-from src.services.billing import renew_subscription
-from src.services.subscription import MONTHLY, PERIOD_DAYS, PERIOD_DAYS_YEARLY, YEARLY
+from src.services.billing import cancel_subscription, renew_subscription
+from src.services.subscription import (
+    CANCELED,
+    MONTHLY,
+    PERIOD_DAYS,
+    PERIOD_DAYS_YEARLY,
+    YEARLY,
+)
 
 NOW = datetime(2026, 7, 3, 12, 0, tzinfo=UTC)
 
@@ -83,6 +89,37 @@ async def test_renew_early_stacks_remaining_time() -> None:
     db = FakeSession()
     new_end = await renew_subscription(db, carrier, now=NOW, interval=MONTHLY)
     assert new_end == future + timedelta(days=PERIOD_DAYS)  # not discarded
+
+
+async def test_renew_syncs_tier_from_stripe() -> None:
+    # Carrier is on enterprise but the paid Stripe price maps to starter — the
+    # webhook's tier must win (no pay-less-keep-more).
+    carrier = _carrier(subscription_tier="enterprise")
+    db = FakeSession()
+    await renew_subscription(db, carrier, now=NOW, interval=MONTHLY, tier="starter")
+    assert carrier.subscription_tier == "starter"
+
+
+async def test_renew_without_tier_leaves_tier_unchanged() -> None:
+    carrier = _carrier(subscription_tier="growth")
+    db = FakeSession()
+    await renew_subscription(db, carrier, now=NOW)  # no tier passed
+    assert carrier.subscription_tier == "growth"
+
+
+async def test_cancel_subscription() -> None:
+    carrier = _carrier(subscription_status="active")
+    db = FakeSession()
+    await cancel_subscription(db, carrier)
+    assert carrier.subscription_status == CANCELED
+    assert db.added  # audit row written
+
+
+async def test_cancel_is_idempotent() -> None:
+    carrier = _carrier(subscription_status=CANCELED)
+    db = FakeSession()
+    await cancel_subscription(db, carrier)
+    assert db.added == []  # no-op, no duplicate audit
 
 
 pytestmark = pytest.mark.asyncio
