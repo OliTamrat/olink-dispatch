@@ -2,6 +2,8 @@
 
 **Always read `HANDOVER.md` for full project context.** This file is the operational quick-reference.
 
+> **🚀 Going live? Read `GO_LIVE_TASK.md`** — the exact deploy + migrate + 3-gate verification runbook for a terminal agent with `gcloud`/prod-DB access. Sandbox agents can't run it (no gcloud/prod network/DB); the two scripts are `scripts/preflight.sh` (sandbox, already green) and `scripts/postdeploy_smoke.sh` (live-stack gates).
+
 ## What this project is
 
 **Olink Dispatch** — a multi-agent dispatch assistant for small US trucking fleets, built by Olink Technologies PLC. Reads broker emails, auto-replies for info requests, drafts replies for load offers, tracks drivers via PWA + SMS.
