@@ -31,23 +31,18 @@ requires_postgres = pytest.mark.skipif(
 )
 
 
-@pytest_asyncio.fixture(scope="session")
-async def engine():
+@pytest_asyncio.fixture
+async def db_session():
     eng = create_async_engine(TEST_DATABASE_URL, echo=False)
     async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-    yield eng
-    async with eng.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-    await eng.dispose()
-
-
-@pytest_asyncio.fixture
-async def db_session(engine):
-    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    session_factory = async_sessionmaker(eng, expire_on_commit=False)
     async with session_factory() as session:
         yield session
         await session.rollback()
+    async with eng.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+    await eng.dispose()
 
 
 @pytest_asyncio.fixture
