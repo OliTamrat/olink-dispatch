@@ -60,7 +60,7 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 
 ## Current phase
 
-**Week 6 — Core platform complete. Domain live at olinkgo.us. Waiting on driver acceptance + Ezlogz X-Client-Key.**
+**Week 6 — Core platform complete. Domain live at olinkgo.us. Location via driver-app phone GPS (Ezlogz live-GPS deferred, not a blocker). Waiting on driver acceptance.**
 
 ### What's complete (as of 2026-06-20)
 
@@ -123,11 +123,10 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 | Email pipeline E2E | ✅ | **Verified 2026-06-19** — broker email → AI extract → draft → approval queue |
 | Domain + Resend | ✅ | olinkgo.us live, Resend verified, emails delivering |
 | Driver PWA | ⏳ | App live at `https://driver.olinkgo.us` — waiting on driver acceptance |
-| ELD integration | ⏳ | Ezlogz — waiting on X-Client-Key from Ezlogz support |
+| Location tracking | ✅ | **Decision (2026-07): phone-GPS via driver app (Uber-style) is the location source.** Ezlogz has only an API key (no X-Client-Key/whitelist) — live-ELD GPS is deferred until a different ELD (Motive/Samsara) is onboarded. **NOT a launch blocker.** |
 
 **Remaining to complete Nehim onboarding:**
 1. Accept drivers → SMS each `https://driver.olinkgo.us`
-2. Ezlogz X-Client-Key (waiting on Ezlogz support response)
 
 ### Get It Trucking — onboarding status
 
@@ -140,10 +139,12 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 ### Pending (external, not code)
 
 1. **Accept drivers** — then SMS driver.olinkgo.us invites
-2. **Ezlogz X-Client-Key** — waiting on Ezlogz support response
-3. **123Loadboard API key** — email sent to partner-integrations@123loadboard.com (2026-06-21)
-4. **Apple Developer Account** ($99/year) — needed for App Store submission
-5. **Google Play Developer Account** ($25 one-time) — needed for Play Store submission
+2. **123Loadboard API key** — email sent to partner-integrations@123loadboard.com (2026-06-21)
+
+### Resolved decisions (no longer blockers) — 2026-07
+
+- **ELD / location:** Ezlogz has only an API key (developer confirmed no X-Client-Key exists). Until a different ELD (Motive/Samsara) is integrated, driver location is tracked via the **driver app's phone GPS (Uber-style)** — this is the intended launch behavior, **not a blocker.**
+- **App store accounts:** Apple Developer + Google Play accounts both exist; submission is in progress. **Google Play identity verification requires a physical Android device (not currently available)** — this gates *store publication only*, not the app itself (installable via EAS internal/APK builds). Treat as a submission-side item, **not a code or onboarding blocker.**
 
 ### Product Development Roadmap (active)
 
