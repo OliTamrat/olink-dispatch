@@ -19,6 +19,7 @@ from src.auth.deps import CurrentUser
 from src.auth.jwt import create_access_token, hash_password, verify_password
 from src.db.models import Carrier, User, UserRole
 from src.db.session import get_db
+from src.services.plans import is_valid_tier
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -44,6 +45,10 @@ class RegisterBody(BaseModel):
     email: str                   # login email (may differ from dispatch_email)
     phone: str = ""
     password: str
+    # Chosen plan — 'trial' (default) or a paid tier (starter/growth/enterprise).
+    # Selecting a paid tier only records intent; billing turns on when the carrier
+    # completes Stripe Checkout, so signup never charges a card.
+    subscription_tier: str = "trial"
 
 
 @router.post("/token", response_model=TokenResponse)
@@ -154,6 +159,11 @@ async def register(
     if len(body.password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
 
+    # Validate the chosen plan — 'trial' or a known paid tier.
+    tier = body.subscription_tier or "trial"
+    if tier != "trial" and not is_valid_tier(tier):
+        raise HTTPException(status_code=400, detail=f"Unknown plan '{tier}'.")
+
     # Create carrier
     carrier = Carrier(
         name=body.company_name,
@@ -163,7 +173,7 @@ async def register(
         contact_phone=body.phone or None,
         email_address=body.dispatch_email,
         email_provider="gmail",
-        subscription_tier="trial",
+        subscription_tier=tier,
         isolation_tier="starter",
     )
     db.add(carrier)

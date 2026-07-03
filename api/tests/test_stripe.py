@@ -54,3 +54,15 @@ def test_price_for_tier(monkeypatch) -> None:
     monkeypatch.setattr(settings, "stripe_price_starter", "price_123")
     assert price_for_tier("starter") == "price_123"
     assert price_for_tier("nonexistent") is None
+
+
+def test_price_for_tier_yearly(monkeypatch) -> None:
+    from src.config import settings
+    monkeypatch.setattr(settings, "stripe_price_starter", "price_month")
+    monkeypatch.setattr(settings, "stripe_price_starter_yearly", "price_year")
+    monkeypatch.setattr(settings, "stripe_price_growth_yearly", "")
+    assert price_for_tier("starter", "monthly") == "price_month"
+    assert price_for_tier("starter", "yearly") == "price_year"
+    assert price_for_tier("starter", "year") == "price_year"     # Stripe raw value
+    # Falls back to None (not the monthly id) when the annual price isn't set.
+    assert price_for_tier("growth", "yearly") is None

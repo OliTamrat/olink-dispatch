@@ -30,6 +30,28 @@ export interface CarrierProfile {
   subscription_tier: string | null;
 }
 
+export interface Plan {
+  id: string;
+  name: string;
+  monthly_price: number;
+  yearly_price: number;
+  truck_range: string;
+  blurb: string;
+  features: string[];
+}
+
+export interface Subscription {
+  tier: string;
+  status: string;                    // active | past_due | canceled
+  interval: string;                  // monthly | yearly
+  current_period_end: string | null;
+  days_remaining: number | null;
+  enforced: boolean;
+  needs_renewal: boolean;
+  plan: Plan | null;
+  billing_enabled: boolean;
+}
+
 export interface Stats {
   threads: { total: number; auto_replied: number; pending: number };
   approvals: { pending: number };

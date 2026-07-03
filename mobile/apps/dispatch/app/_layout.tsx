@@ -8,6 +8,7 @@ import * as Device from 'expo-device';
 import { AuthProvider, useAuth } from '../src/services/AuthContext';
 import { registerPushToken } from '../src/services/operator';
 import { colors } from '../src/constants/theme';
+import RenewalWall from '../src/components/RenewalWall';
 
 function RootNavigator() {
   const { isReady, isLoggedIn } = useAuth();
@@ -69,6 +70,7 @@ function RootNavigator() {
         <Stack.Screen name="driver/[id]" options={{ presentation: 'card', animation: 'slide_from_right' }} />
         <Stack.Screen name="thread/[id]" options={{ presentation: 'card', animation: 'slide_from_right' }} />
       </Stack>
+      {isLoggedIn && <RenewalWall />}
     </>
   );
 }

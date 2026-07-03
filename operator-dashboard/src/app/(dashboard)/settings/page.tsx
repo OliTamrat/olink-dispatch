@@ -1,18 +1,32 @@
 'use client'
 
-import { Bell, Lock, Users, Zap, Globe, Check, User, Shield, Plus, Mail, Eye, EyeOff, X, Link2, Link2Off, Loader2 } from 'lucide-react'
+import { Bell, Lock, Users, Zap, Globe, Check, User, Shield, Plus, Mail, Eye, EyeOff, X, Link2, Link2Off, Loader2, CreditCard, RefreshCw } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { cn } from '@/lib/utils'
-import { api } from '@/lib/api'
+import { api, type Subscription } from '@/lib/api'
 
-type Tab = 'account' | 'notifications' | 'ai' | 'carrier'
+type Tab = 'account' | 'notifications' | 'ai' | 'carrier' | 'billing'
 
 const TABS: { key: Tab; label: string; icon: React.ElementType }[] = [
-  { key: 'account',       label: 'Account',       icon: User   },
-  { key: 'notifications', label: 'Notifications',  icon: Bell   },
-  { key: 'ai',            label: 'AI Pipeline',    icon: Zap    },
-  { key: 'carrier',       label: 'Carrier',        icon: Globe  },
+  { key: 'account',       label: 'Account',       icon: User       },
+  { key: 'billing',       label: 'Billing',        icon: CreditCard },
+  { key: 'notifications', label: 'Notifications',  icon: Bell       },
+  { key: 'ai',            label: 'AI Pipeline',    icon: Zap        },
+  { key: 'carrier',       label: 'Carrier',        icon: Globe      },
 ]
+
+const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
+  active:   { label: 'Active',   cls: 'bg-available/10 text-available border-available/30' },
+  past_due: { label: 'Past due', cls: 'bg-critical/10 text-critical border-critical/30' },
+  canceled: { label: 'Canceled', cls: 'bg-raised text-t-subtle border-border' },
+  trial:    { label: 'Trial',    cls: 'bg-cyan/10 text-cyan border-cyan/30' },
+}
+
+function fmtDate(iso: string | null): string {
+  if (!iso) return '—'
+  try { return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) }
+  catch { return '—' }
+}
 
 function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
@@ -126,6 +140,42 @@ export default function SettingsPage() {
   const [carrierLoading, setCarrierLoading] = useState(true)
   const [carrierSaving,  setCarrierSaving]  = useState(false)
   const [carrierSaved,   setCarrierSaved]   = useState(false)
+
+  // Billing
+  const [sub, setSub]               = useState<Subscription | null>(null)
+  const [subLoading, setSubLoading] = useState(true)
+  const [plans, setPlans]           = useState<import('@/lib/api').Plan[]>([])
+  const [billingInterval, setBillingInterval] = useState<'monthly' | 'yearly'>('monthly')
+  const [checkoutBusy, setCheckoutBusy] = useState(false)
+  const [billingBanner, setBillingBanner] = useState<'success' | 'cancelled' | null>(null)
+
+  useEffect(() => {
+    api.subscription.get()
+      .then((s) => { setSub(s); if (s.interval === 'yearly') setBillingInterval('yearly') })
+      .catch(() => {})
+      .finally(() => setSubLoading(false))
+    api.plans().then((r) => setPlans(r.plans)).catch(() => {})
+
+    // Reflect the Stripe redirect result (?billing=success|cancelled) then clean the URL.
+    const params = new URLSearchParams(window.location.search)
+    const b = params.get('billing')
+    if (b === 'success' || b === 'cancelled') {
+      setBillingBanner(b)
+      setTab('billing')
+      params.delete('billing')
+      const qs = params.toString()
+      window.history.replaceState({}, '', window.location.pathname + (qs ? `?${qs}` : ''))
+    }
+  }, [])
+
+  async function startCheckout(tier?: string) {
+    setCheckoutBusy(true)
+    try {
+      const { url } = await api.subscription.checkout(billingInterval, tier)
+      if (url) { window.location.href = url; return }
+    } catch { /* surfaced by disabled state / banner */ }
+    finally { setCheckoutBusy(false) }
+  }
 
   useEffect(() => {
     api.carrier.get().then(c => {
@@ -342,6 +392,147 @@ export default function SettingsPage() {
                   ))}
                 </div>
               </Card>
+            </>)}
+
+            {/* ── Billing ── */}
+            {tab === 'billing' && (<>
+              {billingBanner && (
+                <div className={cn(
+                  'flex items-center gap-2.5 px-4 py-3 rounded-lg border text-[13px]',
+                  billingBanner === 'success'
+                    ? 'bg-available/10 border-available/30 text-available'
+                    : 'bg-raised border-border text-t-muted'
+                )}>
+                  {billingBanner === 'success'
+                    ? <><Check size={15} /> Payment received — your subscription is active.</>
+                    : <><X size={15} /> Checkout was cancelled. No charge was made.</>}
+                </div>
+              )}
+
+              <Card title="Subscription" subtitle="Your current plan and billing period">
+                {subLoading ? (
+                  <div className="flex items-center justify-center py-10">
+                    <Loader2 size={20} className="animate-spin text-t-subtle" />
+                  </div>
+                ) : !sub ? (
+                  <div className="px-6 py-5 text-[13px] text-t-subtle">Unable to load subscription.</div>
+                ) : (
+                  <div className="px-6 py-5 space-y-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <p className="text-[16px] font-bold text-t-primary">{sub.plan?.name ?? sub.tier}</p>
+                          {(() => {
+                            const badge = STATUS_BADGE[sub.tier === 'trial' ? 'trial' : sub.status] ?? STATUS_BADGE.active
+                            return (
+                              <span className={cn('text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border', badge.cls)}>
+                                {badge.label}
+                              </span>
+                            )
+                          })()}
+                        </div>
+                        {sub.plan && <p className="text-xs text-t-subtle mt-1">{sub.plan.truck_range} · {sub.plan.blurb}</p>}
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-xs text-t-subtle">
+                          {sub.status === 'past_due' ? 'Expired' : 'Renews'}
+                        </p>
+                        <p className="text-[13px] font-semibold text-t-primary">{fmtDate(sub.current_period_end)}</p>
+                        {sub.days_remaining != null && sub.status === 'active' && (
+                          <p className="text-[11px] text-t-subtle mt-0.5">{sub.days_remaining} days left</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {sub.needs_renewal && (
+                      <div className="flex items-center gap-2.5 px-4 py-3 rounded-lg bg-critical/10 border border-critical/30 text-[13px] text-critical">
+                        <RefreshCw size={15} /> Your subscription is past due. Renew below to restore full access.
+                      </div>
+                    )}
+
+                    {/* Interval toggle + price */}
+                    {sub.plan && (
+                      <div>
+                        <div className="inline-flex rounded-lg border border-border p-1 bg-raised">
+                          {(['monthly', 'yearly'] as const).map((opt) => (
+                            <button key={opt} onClick={() => setBillingInterval(opt)}
+                              className={cn(
+                                'px-4 py-1.5 rounded-md text-[13px] font-semibold capitalize transition-colors',
+                                billingInterval === opt ? 'bg-cyan text-black' : 'text-t-subtle hover:text-t-primary'
+                              )}>
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="mt-3 text-[13px] text-t-primary">
+                          {billingInterval === 'monthly' ? (
+                            <span className="font-bold text-lg">${sub.plan.monthly_price}<span className="text-t-subtle text-sm font-normal">/mo</span></span>
+                          ) : (
+                            <span className="font-bold text-lg">
+                              ${Math.round(sub.plan.yearly_price / 12)}<span className="text-t-subtle text-sm font-normal">/mo</span>
+                              <span className="text-t-subtle text-xs font-normal"> · billed ${sub.plan.yearly_price}/yr</span>
+                            </span>
+                          )}
+                          {billingInterval === 'yearly' && (() => {
+                            const free = Math.round((sub.plan.monthly_price * 12 - sub.plan.yearly_price) / sub.plan.monthly_price)
+                            return free > 0 ? <span className="ml-2 text-xs text-cyan font-semibold">Save ~{free} months</span> : null
+                          })()}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-center gap-3 pt-1">
+                      <button
+                        onClick={() => startCheckout()}
+                        disabled={checkoutBusy || !sub.billing_enabled}
+                        className="flex items-center gap-2 px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-50"
+                      >
+                        <CreditCard size={14} />
+                        {checkoutBusy ? 'Starting checkout…'
+                          : sub.needs_renewal ? 'Renew subscription'
+                          : sub.tier === 'trial' ? 'Choose a plan'
+                          : `Manage billing · ${billingInterval === 'yearly' ? 'Annual' : 'Monthly'}`}
+                      </button>
+                      {!sub.billing_enabled && (
+                        <p className="text-xs text-t-subtle">Online billing is being finalized — contact support to activate a plan.</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </Card>
+
+              {/* Change plan */}
+              {sub && plans.length > 0 && (
+                <Card title="Plans" subtitle="Upgrade or switch your plan at any time">
+                  <div className="divide-y divide-border/50">
+                    {plans.map((p) => {
+                      const current = p.id === sub.tier
+                      const price = billingInterval === 'yearly' ? Math.round(p.yearly_price / 12) : p.monthly_price
+                      return (
+                        <div key={p.id} className="flex items-start justify-between gap-4 px-6 py-4">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="text-[14px] font-semibold text-t-primary">{p.name}</p>
+                              {current && <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-cyan/10 text-cyan border border-cyan/30">Current</span>}
+                            </div>
+                            <p className="text-xs text-t-subtle mt-0.5">{p.truck_range} · {p.blurb}</p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-[14px] font-bold text-t-primary">${price}<span className="text-t-subtle text-xs font-normal">/mo</span></p>
+                            <button
+                              onClick={() => startCheckout(p.id)}
+                              disabled={checkoutBusy || !sub.billing_enabled || current}
+                              className="mt-1.5 text-xs font-semibold text-cyan border border-cyan/30 hover:bg-cyan/10 rounded-md px-3 py-1 transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+                            >
+                              {current ? 'Selected' : 'Select'}
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </Card>
+              )}
             </>)}
 
             {/* ── Notifications ── */}

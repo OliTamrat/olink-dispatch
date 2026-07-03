@@ -10,25 +10,35 @@ from __future__ import annotations
 import hashlib
 import hmac
 import time
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 import structlog
 
 from src.config import settings
+from src.services.subscription import YEARLY, normalize_interval
 
 log = structlog.get_logger()
 
 _STRIPE_API = "https://api.stripe.com/v1"
 
 
-def price_for_tier(tier: str) -> str | None:
-    """Stripe Price ID configured for a subscription tier (or None)."""
-    return {
-        "starter": settings.stripe_price_starter,
-        "growth": settings.stripe_price_growth,
-        "enterprise": settings.stripe_price_enterprise,
-    }.get(tier) or None
+def price_for_tier(tier: str, interval: str = "monthly") -> str | None:
+    """Stripe Price ID configured for a tier + billing interval (or None)."""
+    if normalize_interval(interval) == YEARLY:
+        table = {
+            "starter": settings.stripe_price_starter_yearly,
+            "growth": settings.stripe_price_growth_yearly,
+            "enterprise": settings.stripe_price_enterprise_yearly,
+        }
+    else:
+        table = {
+            "starter": settings.stripe_price_starter,
+            "growth": settings.stripe_price_growth,
+            "enterprise": settings.stripe_price_enterprise,
+        }
+    return table.get(tier) or None
 
 
 def is_configured() -> bool:
@@ -43,14 +53,17 @@ async def create_checkout_session(
     stripe_customer_id: str | None,
     success_url: str,
     cancel_url: str,
+    interval: str = "monthly",
 ) -> dict[str, Any]:
     """Create a hosted Stripe Checkout Session for a subscription. Returns
     {"id", "url"}. Raises RuntimeError if Stripe isn't configured / on API error."""
     if not is_configured():
         raise RuntimeError("Stripe not configured (STRIPE_SECRET_KEY missing)")
-    price = price_for_tier(tier)
+    price = price_for_tier(tier, interval)
     if not price:
-        raise RuntimeError(f"No Stripe price configured for tier '{tier}'")
+        raise RuntimeError(
+            f"No Stripe price configured for tier '{tier}' ({normalize_interval(interval)})"
+        )
 
     # Stripe API is form-encoded, incl. nested bracket keys for line items.
     data: dict[str, str] = {
@@ -61,6 +74,10 @@ async def create_checkout_session(
         "cancel_url": cancel_url,
         "client_reference_id": carrier_id,
         "metadata[carrier_id]": carrier_id,
+        "metadata[interval]": normalize_interval(interval),
+        # Propagate metadata onto the Subscription so invoice.* events carry it too.
+        "subscription_data[metadata][carrier_id]": carrier_id,
+        "subscription_data[metadata][interval]": normalize_interval(interval),
     }
     if stripe_customer_id:
         data["customer"] = stripe_customer_id
@@ -78,6 +95,43 @@ async def create_checkout_session(
         raise RuntimeError(f"Stripe checkout failed ({resp.status_code})")
     body = resp.json()
     return {"id": body.get("id"), "url": body.get("url")}
+
+
+async def get_subscription_details(subscription_id: str) -> dict[str, Any]:
+    """Fetch a live Subscription's true period end + billing interval from Stripe.
+
+    Returns {"period_end": datetime|None, "interval": str|None}. Best-effort:
+    on any error returns Nones so the caller falls back to computed extension.
+    Lets renewals track Stripe's real anniversary date instead of a flat +30/+365.
+    """
+    empty: dict[str, Any] = {"period_end": None, "interval": None}
+    if not is_configured() or not subscription_id:
+        return empty
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.get(
+                f"{_STRIPE_API}/subscriptions/{subscription_id}",
+                headers={"Authorization": f"Bearer {settings.stripe_secret_key}"},
+            )
+        if resp.status_code != 200:
+            log.warning("stripe_sub_fetch_error", status=resp.status_code, sub=subscription_id)
+            return empty
+        sub = resp.json()
+        period_end = None
+        ts = sub.get("current_period_end")
+        if isinstance(ts, int):
+            period_end = datetime.fromtimestamp(ts, tz=UTC)
+        interval = None
+        items = (sub.get("items") or {}).get("data") or []
+        if items:
+            price = items[0].get("price") or {}
+            recurring = price.get("recurring") or {}
+            interval = recurring.get("interval") or (items[0].get("plan") or {}).get("interval")
+        norm = normalize_interval(interval) if interval else None
+        return {"period_end": period_end, "interval": norm}
+    except (httpx.HTTPError, ValueError, KeyError) as e:
+        log.warning("stripe_sub_fetch_exception", error=str(e), sub=subscription_id)
+        return empty
 
 
 def verify_webhook_signature(

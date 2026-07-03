@@ -57,7 +57,8 @@ from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.services.billing import renew_subscription
 from src.services.metrics import compute_metrics_range, get_metrics_summary
-from src.services.subscription import access_blocked, days_remaining
+from src.services.plans import plan_for_tier
+from src.services.subscription import access_blocked, days_remaining, normalize_interval
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -2162,11 +2163,14 @@ async def get_subscription(
     return {
         "tier": carrier.subscription_tier,
         "status": carrier.subscription_status,
+        "interval": carrier.subscription_interval,
         "current_period_end": carrier.subscription_current_period_end.isoformat()
         if carrier.subscription_current_period_end else None,
         "days_remaining": days_remaining(carrier.subscription_current_period_end, now),
         "enforced": carrier.subscription_enforced,
         "needs_renewal": access_blocked(carrier.subscription_enforced, carrier.subscription_status),
+        "plan": plan_for_tier(carrier.subscription_tier),
+        "billing_enabled": stripe_client.is_configured(),
     }
 
 
@@ -2190,26 +2194,42 @@ async def renew_subscription_endpoint(
     }
 
 
+class CheckoutBody(BaseModel):
+    interval: str = "monthly"     # 'monthly' | 'yearly'
+    tier: str | None = None       # override plan (e.g. upgrade); default = current tier
+
+
 @router.post("/subscription/checkout")
 async def create_subscription_checkout(
     current: CurrentUser,
+    body: CheckoutBody | None = None,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     """Start a hosted Stripe Checkout for the carrier's plan. Returns {url} to
     redirect the operator to. Payment confirmation arrives via /webhooks/stripe,
-    which extends the subscription — so no card data touches our servers."""
+    which extends the subscription — so no card data touches our servers.
+
+    Accepts an optional `interval` (monthly/yearly) and `tier` override so the
+    same endpoint powers renewal, upgrades, and annual switches."""
     _, carrier_uuid = current
     carrier = await _current_carrier(carrier_uuid, db)
+    body = body or CheckoutBody()
+    interval = normalize_interval(body.interval)
+    # A 'trial' carrier has no paid tier yet — default the checkout to Starter.
+    tier = body.tier or carrier.subscription_tier
+    if tier == "trial":
+        tier = "starter"
     base = settings.app_base_url.rstrip("/")
     try:
         session = await stripe_client.create_checkout_session(
             carrier_id=str(carrier.id),
-            tier=carrier.subscription_tier,
+            tier=tier,
             customer_email=carrier.contact_email,
             stripe_customer_id=carrier.stripe_customer_id,
             success_url=f"{base}/settings?billing=success",
             cancel_url=f"{base}/settings?billing=cancelled",
+            interval=interval,
         )
     except RuntimeError as e:
-        raise HTTPException(status_code=503, detail=str(e))
+        raise HTTPException(status_code=503, detail=str(e)) from e
     return {"url": session["url"] or "", "session_id": session["id"] or ""}

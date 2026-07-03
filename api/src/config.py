@@ -62,9 +62,12 @@ class Settings(BaseSettings):
     # Stripe billing (subscription renewal). Empty keys = billing disabled.
     stripe_secret_key: str = ""       # sk_live_… / sk_test_…
     stripe_webhook_secret: str = ""   # whsec_… (Stripe endpoint signing secret)
-    stripe_price_starter: str = ""    # Stripe Price ID for the Starter plan
-    stripe_price_growth: str = ""     # Price ID for Growth
-    stripe_price_enterprise: str = ""  # Price ID for Enterprise
+    stripe_price_starter: str = ""    # Monthly Price ID — Starter
+    stripe_price_growth: str = ""     # Monthly Price ID — Growth
+    stripe_price_enterprise: str = ""  # Monthly Price ID — Enterprise
+    stripe_price_starter_yearly: str = ""     # Annual Price ID — Starter
+    stripe_price_growth_yearly: str = ""      # Annual Price ID — Growth
+    stripe_price_enterprise_yearly: str = ""  # Annual Price ID — Enterprise
 
     # Expo push notifications — optional access token for enhanced security.
     # Basic sends to the Expo push service work without it.

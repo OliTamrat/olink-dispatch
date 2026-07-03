@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.middleware.logging import TraceLoggingMiddleware
 from src.routes import (
     auth_api,
+    billing_api,
     cron_api,
     driver_api,
     eld_api,
@@ -62,6 +63,7 @@ app.add_middleware(
 app.add_middleware(TraceLoggingMiddleware)
 
 app.include_router(auth_api.router, prefix="/auth", tags=["auth"])
+app.include_router(billing_api.router, prefix="/billing", tags=["billing"])
 app.include_router(webhooks_gmail.router, prefix="/webhooks", tags=["webhooks"])
 app.include_router(webhooks_twilio.router, prefix="/webhooks", tags=["webhooks"])
 app.include_router(webhooks_stripe.router, prefix="/webhooks", tags=["webhooks"])
