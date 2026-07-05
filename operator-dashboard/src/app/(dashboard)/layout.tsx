@@ -6,6 +6,7 @@ import Sidebar from '@/components/Sidebar'
 import Header  from '@/components/Header'
 import RenewalWall from '@/components/RenewalWall'
 import { api } from '@/lib/api'
+import { connect, disconnect, subscribe } from '@/lib/sse'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -45,6 +46,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       localStorage.setItem('olink_user', me.full_name || me.email || 'Operator')
       setCarrierName(me.carrier_name || '')
     }).catch(() => {})
+
+    // SSE real-time push
+    connect()
+    const unsub1 = subscribe('approval_new', () => {
+      setCounts(c => ({ ...c, approvals: c.approvals + 1 }))
+    })
+    const unsub2 = subscribe('approval_resolved', () => {
+      setCounts(c => ({ ...c, approvals: Math.max(0, c.approvals - 1) }))
+    })
+    const unsub3 = subscribe('inbox_new', () => {
+      setCounts(c => ({ ...c, inbox: c.inbox + 1 }))
+    })
+    return () => { unsub1(); unsub2(); unsub3(); disconnect() }
   }, [router])
 
   if (!authed) return null

@@ -34,6 +34,7 @@ from src.agents.load_agent import _draft_load_reply
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import ActiveSubscription, CurrentUser
 from src.config import settings
+from src.routes.sse_api import broadcast
 from src.db.models import (
     AgentAction,
     ApprovalQueue,
@@ -524,6 +525,7 @@ async def approve_reply(
 
     await _record_decision(db, aq, thread, carrier, "approve", body.operator_id)
     log.info("approval_approved", approval_id=approval_id, operator=body.operator_id)
+    await broadcast(carrier_uuid, "approval_resolved", {"approval_id": approval_id, "action": "approve"})
     return {"status": "sent", "approval_id": approval_id}
 
 
@@ -551,6 +553,7 @@ async def edit_and_send(
 
     await _record_decision(db, aq, thread, carrier, "edit", body.operator_id)
     log.info("approval_edited_sent", approval_id=approval_id, operator=body.operator_id)
+    await broadcast(carrier_uuid, "approval_resolved", {"approval_id": approval_id, "action": "edit"})
     return {"status": "sent", "approval_id": approval_id}
 
 
@@ -568,6 +571,7 @@ async def reject_reply(
     thread.status = "escalated"
     await _record_decision(db, aq, thread, carrier, "reject", body.operator_id)
     log.info("approval_rejected", approval_id=approval_id, operator=body.operator_id)
+    await broadcast(carrier_uuid, "approval_resolved", {"approval_id": approval_id, "action": "reject"})
     return {"status": "rejected", "approval_id": approval_id}
 
 
@@ -772,6 +776,12 @@ async def simulate_broker_email(
     ))
 
     await db.commit()
+
+    # Real-time push to all connected clients
+    if not classification.auto_reply:
+        await broadcast(carrier_uuid, "approval_new", {"thread_id": str(thread.id), "intent": classification.intent, "subject": payload.subject})
+    else:
+        await broadcast(carrier_uuid, "inbox_new", {"thread_id": str(thread.id), "intent": classification.intent, "auto_replied": True})
 
     return {
         "thread_id": str(thread.id),
@@ -1587,6 +1597,7 @@ async def assign_load(
         except Exception as e:  # noqa: BLE001 — push must never break assignment
             log.warning("driver_assign_push_failed", error=str(e))
 
+    await broadcast(carrier_id, "load_updated", {"load_id": load_id, "status": load.status, "driver_name": driver_name})
     return {"ok": True, "load_id": load_id, "driver_id": body.driver_id, "driver_name": driver_name, "status": load.status}
 
 

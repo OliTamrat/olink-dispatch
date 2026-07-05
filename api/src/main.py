@@ -16,6 +16,7 @@ from src.routes import (
     gmail_watch,
     ifta_api,
     operator_api,
+    sse_api,
     webhooks_gmail,
     webhooks_stripe,
     webhooks_twilio,
@@ -73,6 +74,7 @@ app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
 app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
 app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
 app.include_router(eld_api.router, prefix="/operator", tags=["eld"])
+app.include_router(sse_api.router, prefix="/operator", tags=["sse"])
 app.include_router(cron_api.router, prefix="/cron", tags=["cron"])
 if load_search_api is not None:
     app.include_router(load_search_api.router, prefix="/operator", tags=["load-search"])
