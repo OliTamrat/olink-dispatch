@@ -107,19 +107,19 @@ function printSettlement(s: Settlement, carrierName: string) {
   .carrier-name { font-size: 20pt; font-weight: 800; letter-spacing: -0.6px; line-height: 1.1; }
   .carrier-sub { font-size: 9pt; color: var(--muted); margin-top: 5px; }
   .doc-block { text-align: right; }
-  .doc-type { display: inline-block; font-size: 9pt; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--purple); border: 1.5px solid var(--purple); border-radius: 100px; padding: 4px 14px; }
+  .doc-type { font-size: 12pt; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: var(--purple-dark); }
   .doc-meta { margin-top: 10px; font-size: 9pt; color: var(--muted); line-height: 1.7; }
   .doc-meta b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-  /* Meta cards */
-  .meta-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 26px; }
-  .meta-item { background: var(--wash); border: 1px solid var(--line); border-left: 3px solid var(--purple); border-radius: 6px; padding: 10px 12px; }
-  .meta-item label { font-size: 7.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--faint); }
+  /* Info band */
+  .meta-row { display: flex; border-top: 2px solid var(--ink); border-bottom: 1px solid #d4d4d8; margin-bottom: 26px; }
+  .meta-item { flex: 1; padding: 9px 12px 9px 0; }
+  .meta-item + .meta-item { border-left: 1px solid var(--line); padding-left: 12px; }
+  .meta-item label { font-size: 7.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
   .meta-item span { display: block; font-size: 10.5pt; font-weight: 700; margin-top: 3px; letter-spacing: -0.2px; }
 
   /* Sections + tables */
-  .section-title { display: flex; align-items: center; gap: 8px; font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: var(--ink); margin-bottom: 8px; }
-  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .section-title { background: #f4f4f5; border-left: 3px solid var(--purple); padding: 5px 10px; font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.6px; color: var(--ink); margin-bottom: 0; }
   table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 22px; }
   thead th { padding: 7px 10px; text-align: left; font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); border-bottom: 2px solid var(--ink); }
   thead th.num { text-align: right; }
@@ -134,8 +134,8 @@ function printSettlement(s: Settlement, carrierName: string) {
   .summary-line { display: flex; justify-content: space-between; padding: 6px 14px; font-size: 10pt; }
   .summary-line .lbl { color: var(--muted); }
   .summary-line .val { font-weight: 700; font-variant-numeric: tabular-nums; }
-  .net-box { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: linear-gradient(135deg, var(--purple-dark), var(--purple)); color: #fff; border-radius: 8px; padding: 14px 16px; }
-  .net-box .lbl { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.75); }
+  .net-box { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; border: 2px solid var(--ink); border-left: 5px solid var(--purple); border-radius: 6px; padding: 12px 15px; }
+  .net-box .lbl { font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.6px; color: var(--ink); }
   .net-box .val { font-size: 18pt; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
 
   /* Signatures + footer */
