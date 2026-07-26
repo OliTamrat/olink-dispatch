@@ -45,6 +45,13 @@ jobs:
              [ "${{ github.event.inputs.app }}" != "${{ matrix.app }}" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Require EXPO_TOKEN secret
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
+            echo "::error::The EXPO_TOKEN repository secret is not set. Create an access token at https://expo.dev/accounts/olink/settings/access-tokens and add it under Settings → Secrets and variables → Actions → New repository secret (name: EXPO_TOKEN)."
+            exit 1
+          fi
       - uses: actions/checkout@v4
         if: steps.gate.outputs.skip != 'true'
       - uses: actions/setup-node@v4
