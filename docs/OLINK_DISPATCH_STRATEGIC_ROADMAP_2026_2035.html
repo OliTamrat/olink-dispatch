@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olink Dispatch — Strategic Product Roadmap 2026-2035</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+@page {
+  size: A4;
+  margin: 20mm 18mm 20mm 18mm;
+}
+
+@media print {
+  body { font-size: 10pt; }
+  .page-break { page-break-before: always; }
+  .no-break { page-break-inside: avoid; }
+  .cover { height: 100vh; }
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: #1a1a2e;
+  line-height: 1.65;
+  font-size: 14px;
+  background: #fff;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── COVER PAGE ─── */
+.cover {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 80px 60px;
+  background: linear-gradient(160deg, #050505 0%, #0a0a14 40%, #120a20 100%);
+  color: #f0f0f0;
+  position: relative;
+  overflow: hidden;
+}
+.cover::before {
+  content: '';
+  position: absolute;
+  width: 800px; height: 800px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(124,58,237,0.12) 0%, transparent 70%);
+  top: -300px; right: -200px;
+}
+.cover::after {
+  content: '';
+  position: absolute;
+  width: 500px; height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(124,58,237,0.08) 0%, transparent 70%);
+  bottom: -200px; left: -100px;
+}
+.cover-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(124,58,237,0.15);
+  border: 1px solid rgba(124,58,237,0.3);
+  border-radius: 24px;
+  padding: 8px 18px;
+  font-size: 11px; font-weight: 700;
+  color: #9b72ef;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 32px;
+  position: relative; z-index: 1;
+}
+.cover-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #7c3aed; }
+.cover h1 {
+  font-size: 52px; font-weight: 900;
+  line-height: 1.08; letter-spacing: -1.5px;
+  margin-bottom: 20px;
+  position: relative; z-index: 1;
+}
+.cover h1 span { color: #7c3aed; }
+.cover .subtitle {
+  font-size: 20px; color: rgba(240,240,240,0.5);
+  font-weight: 400; max-width: 550px;
+  margin-bottom: 48px;
+  position: relative; z-index: 1;
+}
+.cover-meta {
+  position: relative; z-index: 1;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  padding-top: 32px;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 40px;
+  max-width: 600px;
+}
+.cover-meta dt { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(240,240,240,0.35); font-weight: 600; margin-bottom: 4px; }
+.cover-meta dd { font-size: 15px; color: rgba(240,240,240,0.8); font-weight: 500; }
+.cover-footer {
+  position: absolute; bottom: 40px; left: 60px; right: 60px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; color: rgba(240,240,240,0.25);
+  z-index: 1;
+}
+
+/* ─── CONTENT ─── */
+.content { max-width: 780px; margin: 0 auto; padding: 60px 40px; }
+
+h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.5px; margin: 48px 0 20px; color: #0f0f1a; border-bottom: 3px solid #7c3aed; padding-bottom: 12px; }
+h2 { font-size: 22px; font-weight: 700; margin: 36px 0 14px; color: #1a1a2e; }
+h3 { font-size: 17px; font-weight: 700; margin: 24px 0 10px; color: #2d2d44; }
+h4 { font-size: 15px; font-weight: 700; margin: 20px 0 8px; color: #374151; }
+
+p { margin-bottom: 14px; color: #374151; }
+strong { color: #1a1a2e; }
+em { color: #6b7280; font-style: italic; }
+
+ul, ol { padding-left: 24px; margin-bottom: 14px; }
+li { margin-bottom: 6px; color: #374151; }
+
+blockquote {
+  border-left: 4px solid #7c3aed;
+  background: #f9f5ff;
+  padding: 16px 20px;
+  margin: 20px 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: #3b1f6e;
+  border-radius: 0 8px 8px 0;
+}
+
+/* ─── TABLES ─── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 13px;
+}
+th {
+  text-align: left;
+  padding: 10px 14px;
+  background: #f3f0ff;
+  font-weight: 700;
+  color: #3b1f6e;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid #ddd6fe;
+}
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e5e7eb;
+  color: #374151;
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: none; }
+
+/* ─── CODE / DIAGRAM BLOCKS ─── */
+pre {
+  background: #0f0f14;
+  color: #e4e4e7;
+  padding: 20px 24px;
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-x: auto;
+  margin: 16px 0 24px;
+  border: 1px solid rgba(124,58,237,0.2);
+}
+
+/* ─── CALLOUTS ─── */
+.callout {
+  padding: 16px 20px;
+  border-radius: 10px;
+  margin: 20px 0;
+  font-size: 13px;
+}
+.callout-warn {
+  background: #fef3c7;
+  border-left: 4px solid #f59e0b;
+  color: #92400e;
+}
+.callout-info {
+  background: #eff6ff;
+  border-left: 4px solid #3b82f6;
+  color: #1e40af;
+}
+.callout-caveat {
+  background: #fef2f2;
+  border-left: 4px solid #ef4444;
+  color: #991b1b;
+}
+
+/* ─── TOC ─── */
+.toc {
+  background: #fafafa;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 28px 32px;
+  margin: 32px 0;
+}
+.toc h2 { margin-top: 0; font-size: 18px; color: #7c3aed; border: none; }
+.toc ol { padding-left: 20px; counter-reset: toc; }
+.toc li { margin-bottom: 8px; color: #374151; font-weight: 500; font-size: 14px; }
+.toc a { color: #7c3aed; text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+
+/* ─── SECTION NUMBERS ─── */
+.section-num { color: #7c3aed; font-weight: 800; margin-right: 8px; }
+
+/* ─── FOOTER ─── */
+.doc-footer {
+  margin-top: 60px;
+  padding-top: 24px;
+  border-top: 2px solid #e5e7eb;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 12px;
+}
+.doc-footer strong { color: #6b7280; }
+
+/* ─── CONFIDENTIAL STAMP ─── */
+.stamp {
+  display: inline-block;
+  border: 2px solid #ef4444;
+  color: #ef4444;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 4px;
+  transform: rotate(-3deg);
+  margin-bottom: 16px;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ COVER PAGE ═══════════════ -->
+<div class="cover">
+  <div class="cover-badge"><div class="dot"></div> Confidential</div>
+  <h1>Olink <span>Dispatch</span><br>Strategic Product<br>Roadmap</h1>
+  <div class="subtitle">A 10-year plan to build the dominant operating system for small-carrier trucking in North America. 2026-2035.</div>
+  <dl class="cover-meta">
+    <div><dt>Prepared by</dt><dd>DAPS Analytics PLC</dd></div>
+    <div><dt>Date</dt><dd>July 21, 2026</dd></div>
+    <div><dt>Version</dt><dd>1.0</dd></div>
+  </dl>
+  <div class="cover-footer">
+    <span>Olink Technologies PLC</span>
+    <span>Document Classification: Confidential</span>
+  </div>
+</div>
+
+<!-- ═══════════════ CONTENT ═══════════════ -->
+<div class="content">
+
+<!-- TOC -->
+<div class="toc">
+  <h2>Table of Contents</h2>
+  <ol>
+    <li><a href="#s1">Executive Summary</a></li>
+    <li><a href="#s2">Market Analysis</a></li>
+    <li><a href="#s3">Current Product Assessment</a></li>
+    <li><a href="#s4">Competitive Landscape</a></li>
+    <li><a href="#s5">Strategic Vision</a></li>
+    <li><a href="#s6">Phase Roadmap (2026-2035)</a></li>
+    <li><a href="#s7">Revenue Model Evolution</a></li>
+    <li><a href="#s8">Technology &amp; Data Strategy</a></li>
+    <li><a href="#s9">Key Strategic Decisions</a></li>
+    <li><a href="#s10">Risk Analysis</a></li>
+    <li><a href="#s11">Investment &amp; Growth Targets</a></li>
+    <li><a href="#s12">Appendix: Current Technical Inventory</a></li>
+  </ol>
+</div>
+
+<!-- ═══ 1. EXECUTIVE SUMMARY ═══ -->
+<h1 id="s1"><span class="section-num">1.</span> Executive Summary</h1>
+
+<p>Olink Dispatch is an AI-powered dispatch management platform purpose-built for small and medium-sized US trucking carriers (1-20 trucks). The platform automates the most labor-intensive parts of running a small fleet: reading broker emails, drafting professional replies, tracking drivers, generating settlements, and managing compliance.</p>
+
+<p>Today, Olink Dispatch is a <strong>fully operational SaaS product</strong> with:</p>
+
+<ul>
+  <li>80 API endpoints (73 live, 91% complete)</li>
+  <li>28 database tables across a multi-tenant architecture</li>
+  <li>AI email pipeline processing broker communications end-to-end</li>
+  <li>Native iOS and Android apps for both operators and drivers</li>
+  <li>Subscription billing via Stripe</li>
+  <li>A live pilot tenant (Nehm Trucking)</li>
+</ul>
+
+<p>This document outlines a 10-year strategy to grow Olink Dispatch from a single-tenant pilot into the <strong>dominant operating system for small-carrier trucking in North America</strong>.</p>
+
+<div class="callout callout-info">
+  <strong>Current reality check:</strong> As of July 2026, Olink Dispatch has 1 pilot tenant (unpaid) and 0 paying customers. All projections in this document begin after App Store launch and first sales.
+</div>
+
+<!-- ═══ 2. MARKET ANALYSIS ═══ -->
+<div class="page-break"></div>
+<h1 id="s2"><span class="section-num">2.</span> Market Analysis</h1>
+
+<h2>2.1 Market Size</h2>
+
+<p>The US trucking industry generates <strong>$875 billion annually</strong> in revenue (American Trucking Associations, 2025). Within this:</p>
+
+<table>
+  <tr><th>Segment</th><th>Carriers</th><th>Avg Fleet Size</th><th>Total Trucks</th><th>Annual Revenue</th></tr>
+  <tr><td>Owner-operators (1 truck)</td><td>~350,000</td><td>1</td><td>350,000</td><td>~$105B</td></tr>
+  <tr><td>Small carriers (2-20 trucks)</td><td>~150,000</td><td>6</td><td>900,000</td><td>~$270B</td></tr>
+  <tr><td>Mid-size carriers (21-100 trucks)</td><td>~30,000</td><td>45</td><td>1,350,000</td><td>~$200B</td></tr>
+  <tr><td>Large carriers (100+ trucks)</td><td>~5,000</td><td>500+</td><td>2,500,000+</td><td>~$300B</td></tr>
+</table>
+
+<p><strong>Olink's primary addressable market:</strong> 500,000 carriers operating 1-20 trucks, representing ~$375 billion in annual freight revenue.</p>
+
+<h2>2.2 The Problem</h2>
+
+<p>Small carriers are the backbone of American freight, yet they operate with:</p>
+
+<ul>
+  <li><strong>Manual dispatch:</strong> Paper notebooks, WhatsApp groups, phone calls to brokers</li>
+  <li><strong>Fragmented tools:</strong> Separate subscriptions for ELD ($30-50/truck/month), load boards ($150-400/month), accounting ($50-150/month), GPS ($20-40/truck/month), fuel cards (various), and compliance ($50-200/month)</li>
+  <li><strong>Average monthly tool spend:</strong> $800-2,000 across 4-7 separate vendors</li>
+  <li><strong>No AI:</strong> Broker emails are read manually, rates negotiated by gut feel, settlements calculated in Excel</li>
+  <li><strong>High failure rate:</strong> 88% of new carriers fail within the first two years (FMCSA data)</li>
+</ul>
+
+<p>The typical small-carrier dispatcher spends <strong>4-6 hours daily</strong> on email, rate negotiation, and paperwork &mdash; tasks that Olink automates in minutes.</p>
+
+<h2>2.3 Why Now</h2>
+
+<p>Three converging trends make this the right moment:</p>
+
+<ol>
+  <li><strong>AI maturity:</strong> Large language models (Gemini, Claude) can now reliably classify, extract, and compose business emails at production quality and affordable cost (~$0.01-0.05 per email processed).</li>
+  <li><strong>ELD mandate compliance:</strong> The FMCSA ELD mandate (enforced since 2019) means every commercial truck now has a digital data source. This creates an integration surface that didn't exist five years ago.</li>
+  <li><strong>Broker consolidation:</strong> The top 10 freight brokers now control 25%+ of brokered freight. Their email patterns are standardized enough for AI classification, yet small carriers still respond manually.</li>
+</ol>
+
+<!-- ═══ 3. CURRENT PRODUCT ASSESSMENT ═══ -->
+<div class="page-break"></div>
+<h1 id="s3"><span class="section-num">3.</span> Current Product Assessment</h1>
+
+<h2>3.1 Platform Architecture</h2>
+
+<pre>
+                     +-------------------+
+                     |   olinkgo.us      |
+                     |   Landing Page    |
+                     +--------+----------+
+                              |
+           +------------------+------------------+
+           |                  |                  |
++----------v--------+ +------v--------+ +-------v--------+
+| dispatch.olinkgo.us| |driver.olinkgo.us| | Cloud Run API  |
+| Operator Dashboard | | Driver PWA      | | FastAPI + ADK  |
+| (Next.js 14)       | | (Expo RN)       | | (Python 3.12)  |
++----------+---------+ +------+---------+ +-------+--------+
+           |                   |                   |
+           +-------------------+-------------------+
+                               |
+                +--------------v--------------+
+                |      Supabase Postgres      |
+                |   28 tables, RLS enforced   |
+                |      (AWS us-east-1)        |
+                +-----------------------------+
+</pre>
+
+<h2>3.2 Feature Completeness</h2>
+
+<table>
+  <tr><th>Feature Area</th><th>Status</th><th>Details</th></tr>
+  <tr><td>AI Email Pipeline</td><td>Production</td><td>Classifier + InfoAgent + LoadAgent + ReplyComposer + Validator</td></tr>
+  <tr><td>Multi-Tenant Auth</td><td>Production</td><td>JWT (operator), OTP (driver), carrier isolation, RLS</td></tr>
+  <tr><td>Operator Dashboard</td><td>Production</td><td>14 pages, live API, dark/light theme, SSE real-time</td></tr>
+  <tr><td>Driver Mobile App</td><td>Production</td><td>22 screens, iOS + Android, push notifications, GPS, i18n EN/ES</td></tr>
+  <tr><td>Operator Mobile App</td><td>Production</td><td>5 tabs + detail screens, iOS + Android, push, SSE, billing wall</td></tr>
+  <tr><td>Settlement/Payroll</td><td>Production</td><td>AI auto-fill, PDF generation, CRUD, 7-day periods</td></tr>
+  <tr><td>Fleet GPS Tracking</td><td>Production</td><td>Driver app GPS (60s interval), live map, stale-data protection</td></tr>
+  <tr><td>Document Management</td><td>Production</td><td>Supabase Storage, per-load uploads (BOL, POD, rate con)</td></tr>
+  <tr><td>IFTA Tax Calculation</td><td>Production</td><td>Jurisdiction x miles x rate, return filing</td></tr>
+  <tr><td>Subscription Billing</td><td>Production</td><td>Stripe Checkout, webhooks, monthly/yearly, enforcement wired</td></tr>
+  <tr><td>ELD Integration</td><td>Framework</td><td>Abstraction layer built; Motive/Samsara stubs ready</td></tr>
+  <tr><td>Load Board Search</td><td>Code Complete</td><td>Awaiting 123Loadboard API key (deprioritized)</td></tr>
+  <tr><td>Audit &amp; Observability</td><td>Production</td><td>Agent actions log, tenant metrics, drift detection cron</td></tr>
+</table>
+
+<h2>3.3 Technical Metrics</h2>
+
+<ul>
+  <li><strong>API Routes:</strong> 80 total (73 live)</li>
+  <li><strong>Database Tables:</strong> 28 (24 Alembic migrations, all deployed)</li>
+  <li><strong>Test Coverage:</strong> 13 test files, 1,120 LOC, CI enforced</li>
+  <li><strong>Code Quality:</strong> ruff + mypy strict + TypeScript strict</li>
+  <li><strong>Uptime:</strong> Cloud Run with min-instances=1 (no cold starts)</li>
+  <li><strong>Security:</strong> AES-256-GCM encryption at rest, bcrypt passwords, HMAC webhook verification, multi-tenant RLS</li>
+</ul>
+
+<!-- ═══ 4. COMPETITIVE LANDSCAPE ═══ -->
+<div class="page-break"></div>
+<h1 id="s4"><span class="section-num">4.</span> Competitive Landscape</h1>
+
+<h2>4.1 Direct Competitors</h2>
+
+<table>
+  <tr><th>Competitor</th><th>Target</th><th>Pricing</th><th>Strengths</th><th>Weaknesses</th></tr>
+  <tr><td><strong>Relay</strong> (fmr. Trucker Tools)</td><td>Brokers + carriers</td><td>$200-500/mo</td><td>Brand, broker network</td><td>Broker-centric, not carrier-first</td></tr>
+  <tr><td><strong>Axle</strong></td><td>Small carriers</td><td>$99-299/mo</td><td>Simple TMS, good UX</td><td>No AI, no email automation</td></tr>
+  <tr><td><strong>Rose Rocket</strong></td><td>Mid-size carriers</td><td>$500-2,000/mo</td><td>Full TMS, integrations</td><td>Too complex/expensive for 1-20 trucks</td></tr>
+  <tr><td><strong>TruckSmarter</strong></td><td>Owner-operators</td><td>Free (fuel card)</td><td>Free tier, fuel savings</td><td>No dispatch, limited fleet mgmt</td></tr>
+  <tr><td><strong>Convoy</strong> (shut down 2023)</td><td>All carriers</td><td>Commission</td><td>AI matching</td><td>Failed &mdash; burned $900M, shut down</td></tr>
+  <tr><td><strong>Uber Freight</strong></td><td>All carriers</td><td>Commission</td><td>Brand, shipper network</td><td>Marketplace only, no carrier tools</td></tr>
+  <tr><td><strong>Motive</strong> (KeepTruckin)</td><td>All carriers</td><td>$25-50/truck/mo</td><td>ELD + GPS hardware</td><td>ELD-focused, no dispatch AI</td></tr>
+</table>
+
+<h2>4.2 Olink's Differentiation</h2>
+
+<p><strong>No competitor offers all three of these together:</strong></p>
+
+<ol>
+  <li><strong>AI-first dispatch</strong> &mdash; reads broker emails, drafts replies, queues for approval</li>
+  <li><strong>Affordable for 1-truck operators</strong> &mdash; $99/month starting tier</li>
+  <li><strong>Complete platform</strong> &mdash; dispatch + GPS + settlements + IFTA + billing in one app</li>
+</ol>
+
+<p>The closest comparison is a combination of Axle (TMS) + ChatGPT (email) + Motive (ELD) + Excel (settlements) &mdash; which is exactly what small carriers piece together today at 3-5x the cost.</p>
+
+<!-- ═══ 5. STRATEGIC VISION ═══ -->
+<div class="page-break"></div>
+<h1 id="s5"><span class="section-num">5.</span> Strategic Vision</h1>
+
+<h2>Mission Statement</h2>
+
+<blockquote>Make every small trucking carrier as operationally efficient as a Fortune 500 fleet &mdash; through AI automation that a single dispatcher can manage from their phone.</blockquote>
+
+<h2>10-Year North Star</h2>
+
+<p>By 2035, Olink Dispatch becomes the <strong>default operating system for small-carrier trucking in North America</strong> &mdash; the platform where carriers manage loads, money, drivers, compliance, and growth. Every load that moves through an Olink carrier generates data that makes the next carrier's AI smarter.</p>
+
+<h2>Three Strategic Pillars</h2>
+
+<pre>
+  PILLAR 1              PILLAR 2              PILLAR 3
+  --------              --------              --------
+  AI AUTOMATION         FINANCIAL OS          CARRIER NETWORK
+
+  Email &rarr; dispatch      Settlements &rarr;         Load sharing &rarr;
+  Load matching &rarr;       factoring &rarr;           shipper direct &rarr;
+  Rate prediction &rarr;     insurance &rarr;           marketplace &rarr;
+  Auto-negotiation      fleet financing       industry standard
+
+  (Years 1-4)           (Years 2-5)           (Years 5-10)
+</pre>
+
+<!-- ═══ 6. PHASE ROADMAP ═══ -->
+<div class="page-break"></div>
+<h1 id="s6"><span class="section-num">6.</span> Phase Roadmap (2026-2035)</h1>
+
+<h2>Phase 1: Foundation &amp; First Revenue (Q3 2026 - Q2 2027)</h2>
+
+<p><strong>Goal:</strong> Prove product-market fit with 10-25 paying carriers</p>
+
+<table>
+  <tr><th>Quarter</th><th>Milestone</th><th>Success Metric</th></tr>
+  <tr><td>Q3 2026</td><td>App Store launch (iOS + Android)</td><td>Both apps approved and live</td></tr>
+  <tr><td>Q3 2026</td><td>Nehm Trucking fully onboarded</td><td>First paid invoice collected</td></tr>
+  <tr><td>Q4 2026</td><td>5 paying carriers</td><td>$500-1,500 MRR</td></tr>
+  <tr><td>Q1 2027</td><td>Billing enforcement live</td><td>100% of carriers on Stripe</td></tr>
+  <tr><td>Q2 2027</td><td>25 carriers, NPS &gt; 40</td><td>$5,000-15,000 MRR</td></tr>
+</table>
+
+<h3>Product Work</h3>
+<ul>
+  <li>Enable subscription enforcement (Stripe wired, flip <code>subscription_enforced=true</code>)</li>
+  <li>Implement 14-day trial expiry (set <code>period_end</code> at registration)</li>
+  <li>Add Motive ELD integration (first carrier request triggers build)</li>
+  <li>Wire Google Maps ETA into load assignment (Distance Matrix API already imported)</li>
+  <li>Onboarding tutorial (3-screen walkthrough for new operators)</li>
+  <li>Customer support flow (in-app Intercom or Crisp chat widget)</li>
+</ul>
+
+<h3>Go-to-Market</h3>
+<ul>
+  <li>Direct outreach to Ethiopian-American trucking community (Ayele's network)</li>
+  <li>Truck stop demos (target I-95 corridor, Atlanta, Dallas freight hubs)</li>
+  <li>Facebook/WhatsApp group marketing (Amharic-speaking carrier groups)</li>
+  <li>Referral program: 1 month free for every carrier referred</li>
+</ul>
+
+<p><strong>Hiring:</strong> None. Oli operates solo with AI tooling.</p>
+
+<h2>Phase 2: The Financial OS (Q3 2027 - Q4 2028)</h2>
+
+<p><strong>Goal:</strong> Become the single financial backend for small carriers. Increase ARPU from $150 to $400/month.</p>
+
+<table>
+  <tr><th>Feature</th><th>Revenue Impact</th><th>Implementation</th></tr>
+  <tr><td><strong>Factoring integration</strong></td><td>Referral fee ($5-15/invoice)</td><td>Partner with OTR Solutions or Apex Capital. Auto-submit invoices from loads data.</td></tr>
+  <tr><td><strong>QuickBooks/Xero sync</strong></td><td>Retention (reduces churn 30%+)</td><td>OAuth integration, auto-export settlements + fuel + revenue weekly</td></tr>
+  <tr><td><strong>Fuel card import</strong></td><td>Bundling value</td><td>EFS/Comdata/WEX API &mdash; import transactions into existing <code>fuel_transactions</code> table</td></tr>
+  <tr><td><strong>Automated invoicing</strong></td><td>Time savings</td><td>Generate broker invoices from delivered loads, email via Resend, track payment status</td></tr>
+  <tr><td><strong>Cash flow dashboard</strong></td><td>Stickiness</td><td>Receivables aging, projected cash flow, payment velocity trends</td></tr>
+</table>
+
+<div class="callout callout-info">
+  <strong>Why Factoring First:</strong> Small carriers live and die by cash flow. Brokers pay in 30-45 days. Factoring advances 90-95% immediately but costs 2-5% of the invoice. Today, carriers fax invoices to factoring companies. Olink can auto-submit from the loads table &mdash; one tap to get paid in 24 hours. The factoring company pays Olink a referral fee per invoice, creating a <strong>transaction revenue stream</strong> alongside SaaS subscriptions.
+</div>
+
+<h2>Phase 3: AI Dispatch Automation (Q1 2029 - Q4 2030)</h2>
+
+<p><strong>Goal:</strong> The AI doesn't just draft &mdash; it dispatches autonomously within operator-defined rules.</p>
+
+<table>
+  <tr><th>Capability</th><th>Description</th><th>Data Requirement</th></tr>
+  <tr><td><strong>Autonomous load acceptance</strong></td><td>AI evaluates loads against carrier's rate floor, lane preferences, driver availability, and deadhead miles. Auto-accepts qualifying loads.</td><td>12+ months of load history per carrier</td></tr>
+  <tr><td><strong>Predictive rate engine</strong></td><td>ML model trained on aggregated lane/rate data. Predicts fair market rate by origin-destination, season, fuel price, and capacity.</td><td>100+ carriers, 50K+ loads</td></tr>
+  <tr><td><strong>Auto-negotiation</strong></td><td>AI counter-offers brokers at optimal rates using lane history + market data.</td><td>Counter-offer infrastructure already built</td></tr>
+  <tr><td><strong>Smart driver assignment</strong></td><td>Factor in HOS remaining, proximity, trailer type, driver preferences, on-time performance.</td><td>ELD + GPS + driver profile data</td></tr>
+  <tr><td><strong>Deadhead optimization</strong></td><td>Suggest backhaul loads to reduce empty miles.</td><td>GPS history + load board integration</td></tr>
+</table>
+
+<h3>The Data Flywheel</h3>
+<pre>
+  More carriers &rarr; more load data &rarr; better rate predictions
+       &uarr;                                        &darr;
+  Better predictions &rarr; higher acceptance rates &rarr; more carriers
+</pre>
+
+<div class="callout callout-caveat">
+  <strong>Caveat:</strong> Autonomous load acceptance is the highest-risk feature in this roadmap. This feature must be gated behind strict operator-defined rules and launched with a "shadow mode" (AI recommends, human decides) for at least 3 months before any auto-acceptance goes live. Prerequisites: 200+ active carriers, 10,000+ loads, 6+ months of classifier monitoring.
+</div>
+
+<h2>Phase 4: The Carrier Network (Q1 2031 - Q4 2032)</h2>
+
+<p><strong>Goal:</strong> Enable network effects &mdash; carriers helping carriers.</p>
+
+<table>
+  <tr><th>Product</th><th>Description</th><th>Revenue Model</th></tr>
+  <tr><td><strong>Carrier-to-carrier load sharing</strong></td><td>When carrier A can't cover a load, offer it to carrier B on Olink. Carrier A keeps a broker margin (10-15%). Olink takes 2-3% platform fee.</td><td>Transaction fee (2-3%)</td></tr>
+  <tr><td><strong>Olink Direct</strong></td><td>Shippers post loads directly, bypassing brokers. Lower cost for shippers, higher margins for carriers.</td><td>Transaction fee (5-8%)</td></tr>
+  <tr><td><strong>Driver marketplace</strong></td><td>Verified drivers seeking carriers. Background check + CDL verification + safety score.</td><td>Listing + placement fee</td></tr>
+  <tr><td><strong>Insurance partnerships</strong></td><td>Usage-based commercial auto insurance. Premiums based on GPS + ELD + safety data.</td><td>Commission (10-15% of premium)</td></tr>
+</table>
+
+<div class="callout callout-warn">
+  <strong>Lesson from Convoy ($900M failure):</strong> Do not build the marketplace before 1,000 carriers. The marketplace only works with enough daily active carriers to create liquidity. Olink builds the network on top of existing usage, not from scratch.
+</div>
+
+<h2>Phase 5: Logistics Operating System (Q1 2033 - Q4 2035)</h2>
+
+<p><strong>Goal:</strong> Olink is the default platform for SMB logistics in North America.</p>
+
+<table>
+  <tr><th>Direction</th><th>Description</th><th>Market Size</th></tr>
+  <tr><td><strong>Geographic: Canada + Mexico</strong></td><td>USMCA cross-border freight, customs automation, bilingual support</td><td>$200B+ cross-border</td></tr>
+  <tr><td><strong>Vertical: Intermodal</strong></td><td>Port drayage, rail-to-truck, container tracking, appointment scheduling</td><td>$80B intermodal</td></tr>
+  <tr><td><strong>Financial: Fleet financing</strong></td><td>Truck loans, lease-to-own, fuel advances &mdash; underwritten by Olink revenue data</td><td>$30B+ equipment financing</td></tr>
+  <tr><td><strong>Compliance: DOT audit prep</strong></td><td>Drug testing, CDL tracking, vehicle inspections, CSA score monitoring</td><td>$5B compliance</td></tr>
+  <tr><td><strong>White-label for 3PLs</strong></td><td>Branded carrier management portals, API access</td><td>$2-10K/month licensing</td></tr>
+</table>
+
+<!-- ═══ 7. REVENUE MODEL ═══ -->
+<div class="page-break"></div>
+<h1 id="s7"><span class="section-num">7.</span> Revenue Model Evolution</h1>
+
+<h2>7.1 Revenue Streams by Phase</h2>
+
+<pre>
+Phase 1-2 (2026-2028):     SaaS Only
+  &boxur;&horbar; Monthly/yearly subscriptions ($99-599/carrier)
+
+Phase 2-3 (2028-2030):     SaaS + Transaction
+  &boxvr;&horbar; Subscriptions
+  &boxvr;&horbar; Factoring referral fees ($5-15/invoice)
+  &boxur;&horbar; Fuel card interchange (if white-label card)
+
+Phase 3-4 (2030-2032):     SaaS + Transaction + Marketplace
+  &boxvr;&horbar; Subscriptions
+  &boxvr;&horbar; Factoring referral fees
+  &boxvr;&horbar; Load sharing transaction fees (2-3%)
+  &boxvr;&horbar; Olink Direct marketplace fees (5-8%)
+  &boxur;&horbar; Insurance commissions (10-15% of premium)
+
+Phase 5 (2033-2035):        Platform + Financing
+  &boxvr;&horbar; All of the above
+  &boxvr;&horbar; White-label licensing ($2-10K/month per 3PL)
+  &boxvr;&horbar; Fleet financing origination fees
+  &boxur;&horbar; Data licensing (anonymized market intelligence)
+</pre>
+
+<h2>7.2 Unit Economics Target</h2>
+
+<table>
+  <tr><th>Metric</th><th>Phase 1</th><th>Phase 3</th><th>Phase 5</th></tr>
+  <tr><td>ARPU (monthly)</td><td>$130-150</td><td>$300-400</td><td>$600-800</td></tr>
+  <tr><td>CAC</td><td>$150-300</td><td>$400-600</td><td>$800-1,200</td></tr>
+  <tr><td>LTV (36-month)</td><td>$3,500-5,400</td><td>$10,800-14,400</td><td>$21,600-28,800</td></tr>
+  <tr><td>LTV:CAC ratio</td><td>12-27:1</td><td>18-29:1</td><td>18-29:1</td></tr>
+  <tr><td>Gross margin</td><td>82-88%</td><td>78-83%</td><td>72-78%</td></tr>
+  <tr><td>Churn (monthly)</td><td>6-8% (Yr 1), &lt;5% target</td><td>3-5%</td><td>2-3%</td></tr>
+</table>
+
+<p><em>Note: Phase 1 churn will likely be higher (6-8%) as product-market fit is refined. Industry benchmarks for vertical SaaS serving SMBs show 5-7% monthly churn in Year 1, declining to 3-4% by Year 2. The LTV:CAC range reflects founder-led sales (low CAC) vs. paid acquisition (higher CAC).</em></p>
+
+<h2>7.3 Pricing Tiers (Current)</h2>
+
+<table>
+  <tr><th>Tier</th><th>Monthly</th><th>Annual</th><th>Target Segment</th></tr>
+  <tr><td><strong>Starter</strong></td><td>$99</td><td>$990</td><td>Owner-operators (1-3 trucks)</td></tr>
+  <tr><td><strong>Growth</strong></td><td>$249</td><td>$2,490</td><td>Small fleets (4-10 trucks)</td></tr>
+  <tr><td><strong>Enterprise</strong></td><td>$599</td><td>$5,990</td><td>Medium fleets (11-20 trucks)</td></tr>
+</table>
+
+<p>Annual pricing includes ~2 months free (10x monthly rate).</p>
+
+<!-- ═══ 8. TECHNOLOGY & DATA STRATEGY ═══ -->
+<div class="page-break"></div>
+<h1 id="s8"><span class="section-num">8.</span> Technology &amp; Data Strategy</h1>
+
+<h2>8.1 The Data Moat</h2>
+
+<p>Every interaction on Olink generates proprietary data:</p>
+
+<table>
+  <tr><th>Data Type</th><th>Source</th><th>Strategic Value</th></tr>
+  <tr><td><strong>Lane rates</strong></td><td>Load offers, rate confirmations, delivered loads</td><td>Predictive pricing engine (Phase 3)</td></tr>
+  <tr><td><strong>Broker patterns</strong></td><td>Email classification, payment terms, reliability</td><td>Broker scoring/reputation system</td></tr>
+  <tr><td><strong>Driver performance</strong></td><td>GPS, HOS, on-time delivery, safety events</td><td>Insurance underwriting, driver marketplace</td></tr>
+  <tr><td><strong>Carrier financials</strong></td><td>Settlements, invoices, fuel spend, revenue</td><td>Fleet financing underwriting</td></tr>
+  <tr><td><strong>Market demand</strong></td><td>Load volume by lane/season/equipment type</td><td>Capacity forecasting, shipper pricing</td></tr>
+</table>
+
+<p>By Year 3 with 500+ carriers, Olink will have processed <strong>millions of load offers and rate negotiations</strong>. This dataset is unique &mdash; no load board, TMS, or ELD company has the same combination of email content + rate data + GPS + financial records for small carriers.</p>
+
+<h2>8.2 AI Architecture Evolution</h2>
+
+<pre>
+Phase 1 (Today):
+  Email &rarr; Classifier &rarr; InfoAgent/LoadAgent &rarr; ReplyComposer &rarr; Human Review &rarr; Send
+  (Human-in-the-loop, 100% approval required for load offers)
+
+Phase 3 (2029):
+  Email &rarr; Classifier &rarr; LoadAgent &rarr; RatePredictor &rarr; AutoAccept/Counter/Queue
+  (Human-in-the-loop only for out-of-bounds decisions)
+
+Phase 5 (2033):
+  Multi-source intake (email, API, EDI, phone transcription)
+  &rarr; Unified Dispatch Brain
+  &rarr; Auto-match, auto-price, auto-assign, auto-invoice
+  (Human oversight dashboard, exception-based review)
+</pre>
+
+<h2>8.3 Infrastructure Scaling Plan</h2>
+
+<table>
+  <tr><th>Phase</th><th>Infrastructure</th><th>Cost</th></tr>
+  <tr><td>Phase 1 (1-25 carriers)</td><td>Cloud Run (1 instance), Supabase free, Vercel</td><td>~$50/month</td></tr>
+  <tr><td>Phase 2 (25-200 carriers)</td><td>Cloud Run (auto-scale 1-5), Supabase Pro, Redis</td><td>~$200-500/month</td></tr>
+  <tr><td>Phase 3 (200-1,000 carriers)</td><td>GKE cluster, Cloud SQL, Redis cluster, Vertex AI</td><td>~$2,000-5,000/month</td></tr>
+  <tr><td>Phase 5 (1,000-10,000 carriers)</td><td>Multi-region GKE, AlloyDB, dedicated ML infra</td><td>~$10,000-30,000/month</td></tr>
+</table>
+
+<p>Infrastructure cost stays below 5% of revenue at every phase.</p>
+
+<!-- ═══ 9. KEY STRATEGIC DECISIONS ═══ -->
+<div class="page-break"></div>
+<h1 id="s9"><span class="section-num">9.</span> Key Strategic Decisions</h1>
+
+<h2>Decision 1: Vertical Depth vs. Horizontal Breadth</h2>
+<p><strong>Recommendation: Go deep in trucking for the first 5 years.</strong></p>
+<p>The 500,000 small-carrier market is large enough to build a $50M+ ARR business without ever leaving trucking. Premature expansion into other logistics verticals dilutes focus and requires domain expertise Olink doesn't yet have. Expand geographically (Canada, Mexico) before expanding vertically.</p>
+
+<h2>Decision 2: Build vs. Partner for Financial Products</h2>
+<p><strong>Recommendation: Partner first, build later.</strong></p>
+
+<table>
+  <tr><th>Product</th><th>Build or Partner</th><th>Rationale</th></tr>
+  <tr><td>Factoring</td><td>Partner (OTR Solutions, Apex Capital)</td><td>Complex financial product, regulatory compliance, credit risk. Referral model generates revenue with zero risk.</td></tr>
+  <tr><td>Insurance</td><td>Partner (National Interstate, Progressive)</td><td>Insurance requires licensed underwriter. Data-sharing partnership is optimal.</td></tr>
+  <tr><td>Fuel cards</td><td>Partner (EFS, Comdata)</td><td>Existing fuel card networks have merchant coverage. White-label a card with Olink branding.</td></tr>
+  <tr><td>Fleet financing</td><td>Build (Phase 5)</td><td>By Year 7, Olink has enough financial data to underwrite loans. Revenue-based lending (Shopify Capital model).</td></tr>
+</table>
+
+<h2>Decision 3: Marketplace Timing</h2>
+<p><strong>Recommendation: Do not build the marketplace before 1,000 carriers.</strong></p>
+<p>Convoy failed by building the marketplace first with $900M in funding. The marketplace only works when there are enough carriers using the platform daily to create liquidity. At 1,000+ carriers, natural load-sharing opportunities emerge organically from the AI pipeline.</p>
+
+<h2>Decision 4: US Focus vs. Ethiopian Market</h2>
+<p><strong>Recommendation: Keep Olink Dispatch 100% US-focused.</strong></p>
+<p>The US trucking market is $875B. Ethiopia's entire logistics sector is ~$5B and lacks the infrastructure (ELD mandates, load board ecosystems, Stripe payment rails) that Olink's architecture depends on. Keep Ethiopian products (Onekof, Ezpay) separate. Cross-pollinate technology, not markets.</p>
+
+<!-- ═══ 10. RISK ANALYSIS ═══ -->
+<div class="page-break"></div>
+<h1 id="s10"><span class="section-num">10.</span> Risk Analysis</h1>
+
+<h2>10.1 Market Risks</h2>
+
+<table>
+  <tr><th>Risk</th><th>Probability</th><th>Impact</th><th>Mitigation</th></tr>
+  <tr><td>Large TMS vendor adds AI email</td><td>Medium</td><td>High</td><td>Speed. Ship before incumbents. Small-carrier focus is hard to replicate for enterprise vendors.</td></tr>
+  <tr><td>Recession reduces freight volumes</td><td>Medium</td><td>Medium</td><td>Small carriers are last-resort capacity. Olink's cost savings become MORE valuable during downturns.</td></tr>
+  <tr><td>Regulatory change (AI in transport)</td><td>Low</td><td>Medium</td><td>Olink AI assists humans, never operates autonomously in safety-critical decisions. Human-in-the-loop is regulation-friendly.</td></tr>
+  <tr><td>Broker disintermediation</td><td>Low-Med</td><td>Positive</td><td>This trend HELPS Olink. Olink Direct (Phase 4) capitalizes on this shift.</td></tr>
+</table>
+
+<h2>10.2 Technology Risks</h2>
+
+<table>
+  <tr><th>Risk</th><th>Probability</th><th>Impact</th><th>Mitigation</th></tr>
+  <tr><td>AI model costs increase</td><td>Low</td><td>Medium</td><td>Multi-model architecture. Switch between Gemini/Claude/open-source based on cost.</td></tr>
+  <tr><td>Supabase outage/EOL</td><td>Low</td><td>Medium</td><td>Standard Postgres. Migrate to Cloud SQL or AlloyDB with zero code changes (SQLAlchemy).</td></tr>
+  <tr><td>Email provider API changes</td><td>Medium</td><td>Low</td><td>Email provider abstraction already built. Outlook and IMAP stubs ready.</td></tr>
+</table>
+
+<h2>10.3 Execution Risks</h2>
+
+<table>
+  <tr><th>Risk</th><th>Probability</th><th>Impact</th><th>Mitigation</th></tr>
+  <tr><td>Solo founder burnout</td><td>Medium</td><td>Critical</td><td>AI-assisted development multiplies output 5-10x. Hire first employee at $15K MRR.</td></tr>
+  <tr><td>Slow carrier adoption</td><td>Medium</td><td>High</td><td>Start with warm network (Ethiopian-American trucking community). Free trial + referral program.</td></tr>
+  <tr><td>Churn from setup complexity</td><td>Medium</td><td>Medium</td><td>Onboarding wizard, white-glove setup for first 50 carriers.</td></tr>
+</table>
+
+<!-- ═══ 11. INVESTMENT & GROWTH ═══ -->
+<div class="page-break"></div>
+<h1 id="s11"><span class="section-num">11.</span> Investment &amp; Growth Targets</h1>
+
+<h2>11.1 Bootstrap Path (Recommended for Phases 1-2)</h2>
+
+<table>
+  <tr><th>Phase</th><th>Timeline</th><th>Carriers</th><th>MRR</th><th>Funding</th></tr>
+  <tr><td>1</td><td>Q3 2026 - Q2 2027</td><td>10-25</td><td>$1.5K-5K</td><td>Bootstrap</td></tr>
+  <tr><td>2a</td><td>Q3 2027 - Q4 2027</td><td>25-75</td><td>$5K-20K</td><td>Reinvested revenue</td></tr>
+  <tr><td>2b</td><td>Q1 2028 - Q4 2028</td><td>75-200</td><td>$20K-60K</td><td>Reinvested + first hire</td></tr>
+</table>
+
+<h2>11.2 Fundraising Triggers</h2>
+
+<p>Raise external capital <strong>only</strong> when the data proves demand:</p>
+
+<table>
+  <tr><th>Trigger</th><th>Action</th><th>Amount</th><th>Use of Funds</th></tr>
+  <tr><td>100 carriers, $25K MRR, &lt;3% churn</td><td>Seed round</td><td>$500K-1M</td><td>Engineering (2), sales (1), marketing</td></tr>
+  <tr><td>500 carriers, $150K MRR</td><td>Series A</td><td>$3-5M</td><td>ML team (3), marketplace, expansion</td></tr>
+  <tr><td>2,000 carriers, $500K MRR</td><td>Series B</td><td>$10-20M</td><td>Full team (15-20), Canada/Mexico</td></tr>
+</table>
+
+<h2>11.3 Potential Acquirers (Phase 5 exit option)</h2>
+
+<table>
+  <tr><th>Company</th><th>Strategic Fit</th><th>Estimated Value</th></tr>
+  <tr><td><strong>Trimble</strong></td><td>Owns TMW, PeopleNet. Lacks small-carrier AI dispatch.</td><td>$100-300M</td></tr>
+  <tr><td><strong>DAT / Roper Technologies</strong></td><td>Load board + analytics. Carrier tools complete the ecosystem.</td><td>$100-200M</td></tr>
+  <tr><td><strong>Motive (KeepTruckin)</strong></td><td>ELD + fleet mgmt. Dispatch AI is the missing piece.</td><td>$150-400M</td></tr>
+  <tr><td><strong>J.B. Hunt / Schneider</strong></td><td>Large carriers acquiring tech for owner-operator networks.</td><td>$50-200M</td></tr>
+  <tr><td><strong>Private Equity</strong></td><td>Vertical SaaS with 80%+ gross margin and low churn.</td><td>10-15x ARR</td></tr>
+</table>
+
+<p><em>Note: Acquirer valuations are based on recent vertical SaaS M&amp;A multiples (8-15x ARR) and only hold if growth exceeds 50% YoY at the time of acquisition.</em></p>
+
+<h2>11.4 10-Year Financial Projection</h2>
+
+<div class="callout callout-warn">
+  <strong>Important:</strong> All projections assume stable US trucking market, organic + referral growth in Years 1-2, and at least 3-5 hires by Year 3. Solo-founder execution caps growth around 200-300 carriers without hiring.
+</div>
+
+<h3>Base Case (Conservative)</h3>
+
+<p><em>Assumes: slow adoption, 7% monthly churn in Year 1 declining to 4%, no external funding, 1-2 hires by Year 3.</em></p>
+
+<table>
+  <tr><th>Year</th><th>Carriers</th><th>ARPU</th><th>MRR</th><th>ARR</th><th>Headcount</th></tr>
+  <tr><td>2027</td><td>15</td><td>$130</td><td>$1,950</td><td>$23K</td><td>1</td></tr>
+  <tr><td>2028</td><td>60</td><td>$180</td><td>$10,800</td><td>$130K</td><td>2</td></tr>
+  <tr><td>2029</td><td>180</td><td>$220</td><td>$39,600</td><td>$475K</td><td>4</td></tr>
+  <tr><td>2030</td><td>400</td><td>$280</td><td>$112,000</td><td>$1.3M</td><td>7</td></tr>
+  <tr><td>2031</td><td>700</td><td>$320</td><td>$224,000</td><td>$2.7M</td><td>10</td></tr>
+  <tr><td>2032</td><td>1,200</td><td>$380</td><td>$456,000</td><td>$5.5M</td><td>14</td></tr>
+  <tr><td>2033</td><td>1,800</td><td>$430</td><td>$774,000</td><td>$9.3M</td><td>18</td></tr>
+  <tr><td>2035</td><td>3,000</td><td>$500</td><td>$1,500,000</td><td>$18M</td><td>25</td></tr>
+</table>
+
+<h3>Optimistic Case</h3>
+
+<p><em>Assumes: strong word-of-mouth, 4% monthly churn from Year 1, seed funding at 100 carriers, factoring + insurance by Year 2, AI auto-dispatch by Year 3.</em></p>
+
+<table>
+  <tr><th>Year</th><th>Carriers</th><th>ARPU</th><th>MRR</th><th>ARR</th><th>Headcount</th></tr>
+  <tr><td>2027</td><td>30</td><td>$150</td><td>$4,500</td><td>$54K</td><td>1</td></tr>
+  <tr><td>2028</td><td>200</td><td>$250</td><td>$50,000</td><td>$600K</td><td>4</td></tr>
+  <tr><td>2029</td><td>600</td><td>$350</td><td>$210,000</td><td>$2.5M</td><td>10</td></tr>
+  <tr><td>2030</td><td>1,200</td><td>$450</td><td>$540,000</td><td>$6.5M</td><td>15</td></tr>
+  <tr><td>2031</td><td>2,500</td><td>$550</td><td>$1,375,000</td><td>$16.5M</td><td>22</td></tr>
+  <tr><td>2032</td><td>4,000</td><td>$650</td><td>$2,600,000</td><td>$31M</td><td>30</td></tr>
+  <tr><td>2033</td><td>6,000</td><td>$750</td><td>$4,500,000</td><td>$54M</td><td>40</td></tr>
+  <tr><td>2035</td><td>10,000</td><td>$850</td><td>$8,500,000</td><td>$102M</td><td>55</td></tr>
+</table>
+
+<div class="callout callout-info">
+  <strong>The honest middle ground:</strong> A well-executed plan likely lands between these scenarios. $5-15M ARR by 2032 with 1,000-2,500 carriers is a realistic and valuable business &mdash; attractive to both PE firms and strategic acquirers regardless of which scenario plays out.
+</div>
+
+<!-- ═══ 12. APPENDIX ═══ -->
+<div class="page-break"></div>
+<h1 id="s12"><span class="section-num">12.</span> Appendix: Current Technical Inventory</h1>
+
+<h2>Live Infrastructure</h2>
+
+<table>
+  <tr><th>Component</th><th>URL</th><th>Stack</th></tr>
+  <tr><td>Landing</td><td>olinkgo.us</td><td>Static HTML, Vercel</td></tr>
+  <tr><td>Operator Dashboard</td><td>dispatch.olinkgo.us</td><td>Next.js 14, Vercel</td></tr>
+  <tr><td>Driver PWA</td><td>driver.olinkgo.us</td><td>Expo React Native, Vercel</td></tr>
+  <tr><td>API</td><td>Cloud Run (us-east1)</td><td>FastAPI, Python 3.12, uv</td></tr>
+  <tr><td>Database</td><td>Supabase (aws-1-us-east-1)</td><td>PostgreSQL, pgBouncer, RLS</td></tr>
+  <tr><td>Storage</td><td>Supabase Storage</td><td>Bucket: load-documents</td></tr>
+  <tr><td>Email</td><td>Gmail API + Pub/Sub</td><td>OAuth, 6-day watch renewal</td></tr>
+  <tr><td>SMS</td><td>Twilio</td><td>Messaging Service + Verify</td></tr>
+  <tr><td>Billing</td><td>Stripe</td><td>Checkout, webhooks, subscriptions</td></tr>
+  <tr><td>Push</td><td>Expo Push Service</td><td>iOS + Android + Web</td></tr>
+  <tr><td>Monitoring</td><td>Sentry</td><td>Crash reporting (mobile apps)</td></tr>
+</table>
+
+<h2>Mobile Apps</h2>
+
+<table>
+  <tr><th>App</th><th>Bundle ID</th><th>Platform</th><th>Build Status</th></tr>
+  <tr><td>Olink Driver</td><td>us.olinkgo.driver</td><td>iOS + Android</td><td>Production builds complete</td></tr>
+  <tr><td>Olink Dispatch</td><td>us.olinkgo.dispatch</td><td>iOS + Android</td><td>Production builds complete</td></tr>
+</table>
+
+<h2>Database Schema (28 tables)</h2>
+
+<table>
+  <tr><th>Domain</th><th>Tables</th></tr>
+  <tr><td>Core</td><td>users, user_roles, carriers, drivers, trucks</td></tr>
+  <tr><td>Loads</td><td>loads, load_documents, lanes, lane_rates, rate_confirmations</td></tr>
+  <tr><td>Financial</td><td>invoices, fuel_transactions, driver_settlements</td></tr>
+  <tr><td>Email</td><td>email_threads, email_messages, approval_queue, failed_emails</td></tr>
+  <tr><td>Location</td><td>driver_locations, driver_current_location</td></tr>
+  <tr><td>ELD</td><td>eld_events</td></tr>
+  <tr><td>Compliance</td><td>ifta_returns, ifta_return_jurisdictions</td></tr>
+  <tr><td>Notifications</td><td>notification_settings, notification_log, device_tokens</td></tr>
+  <tr><td>Observability</td><td>audit_log, agent_actions, tenant_metrics_daily</td></tr>
+  <tr><td>Billing</td><td>stripe_events</td></tr>
+</table>
+
+<h2>AI Agents</h2>
+
+<table>
+  <tr><th>Agent</th><th>Model</th><th>Purpose</th><th>Status</th></tr>
+  <tr><td>ClassifierAgent</td><td>Gemini 2.5 Flash</td><td>Email intent classification</td><td>Production</td></tr>
+  <tr><td>InfoAgent</td><td>&mdash;</td><td>Context gathering for auto-replies</td><td>Production</td></tr>
+  <tr><td>LoadAgent</td><td>Gemini 2.5 Pro</td><td>Load offer analysis + draft</td><td>Production</td></tr>
+  <tr><td>ReplyComposer</td><td>Gemini 2.5 Pro</td><td>Professional email composition</td><td>Production</td></tr>
+  <tr><td>ReplyValidator</td><td>Gemini 2.5 Flash</td><td>Compliance + hallucination check</td><td>Production</td></tr>
+</table>
+
+<!-- ═══ FOOTER ═══ -->
+<div class="doc-footer">
+  <div class="stamp">CONFIDENTIAL</div>
+  <p>This document is confidential and intended for internal strategic planning by Olink Technologies PLC.<br>Distribution outside the organization requires written approval from the CEO.</p>
+  <p style="margin-top: 16px;"><strong>Document prepared by DAPS Analytics PLC</strong><br>Olink Technologies PLC &mdash; Building the future of small-carrier dispatch</p>
+  <p style="margin-top: 24px; color: #d1d5db; font-size: 11px;">Version 1.0 &mdash; July 21, 2026</p>
+</div>
+
+</div><!-- /content -->
+
+</body>
+</html>
