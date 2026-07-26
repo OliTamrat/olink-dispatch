@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { Tabs } from 'expo-router'
 import { MapPin, Package, Fuel, DollarSign, User } from 'lucide-react-native'
 
@@ -8,12 +9,12 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#a78bfa',
-        tabBarInactiveTintColor: '#52525b',
+        tabBarActiveTintColor: colors.brandLight,
+        tabBarInactiveTintColor: colors.textTertiary,
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: '#09090B',
-          borderTopColor: '#27272A',
+          backgroundColor: colors.bg,
+          borderTopColor: colors.border,
           borderTopWidth: 0.5,
           height: 85,
           paddingTop: 8,

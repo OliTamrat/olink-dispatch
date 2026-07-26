@@ -1,5 +1,7 @@
+import { toast } from '../../src/components/Toast';
+import { colors } from '../../src/constants/theme';
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, Alert, Dimensions, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Dimensions, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import MapView, { Marker } from 'react-native-maps';
@@ -16,7 +18,7 @@ import { getMe } from '../../src/services/auth';
 import type { Stats, ApprovalItem, InboxThread, Driver } from '../../src/types';
 
 const { height: SCREEN_H } = Dimensions.get('window');
-const STATUS_COLOR: Record<string, string> = { available: '#10B981', on_load: '#3B82F6', off_duty: '#71717A' };
+const STATUS_COLOR: Record<string, string> = { available: colors.success, on_load: colors.info, off_duty: colors.textMuted };
 
 export default function CommandScreen() {
   const insets = useSafeAreaInsets();
@@ -55,7 +57,7 @@ export default function CommandScreen() {
       setApprovals((p) => p.filter((a) => a.id !== id));
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to approve. Please try again.';
-      Alert.alert('Approve Failed', msg);
+      toast.error('Approve Failed: ' + msg);
     } finally { setActionLoading(null); }
   };
   const handleReject = async (id: string) => {
@@ -67,7 +69,7 @@ export default function CommandScreen() {
       setApprovals((p) => p.filter((a) => a.id !== id));
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to reject. Please try again.';
-      Alert.alert('Reject Failed', msg);
+      toast.error('Reject Failed: ' + msg);
     } finally { setActionLoading(null); }
   };
 
@@ -106,7 +108,7 @@ export default function CommandScreen() {
             coordinate={{ latitude: d.lat!, longitude: d.lng! }}
             title={d.full_name}
             description={(d.status || 'off duty').replace(/_/g, ' ')}
-            pinColor={STATUS_COLOR[d.status || 'off_duty'] || '#71717A'}
+            pinColor={STATUS_COLOR[d.status || 'off_duty'] || colors.textMuted}
             onPress={() => { setSelectedDriver(d); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
           />
         ))}
@@ -115,11 +117,11 @@ export default function CommandScreen() {
       {/* Map overlay badges */}
       <View style={[s.mapOverlay, { top: insets.top + 8 }]}>
         <View style={s.mapBadge}>
-          <Navigation size={11} color={driversWithGPS.length > 0 ? '#10B981' : '#F59E0B'} />
+          <Navigation size={11} color={driversWithGPS.length > 0 ? colors.success : colors.warning} />
           <Text style={s.mapBadgeText}>{driversWithGPS.length} driver{driversWithGPS.length !== 1 ? 's' : ''} live</Text>
         </View>
         <Pressable style={s.bellBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/(tabs)/activity'); }}>
-          <Bell size={18} color="#FAFAFA" />
+          <Bell size={18} color={colors.textPrimary} />
           {(stats?.approvals.pending ?? 0) > 0 && <View style={s.bellDot}><Text style={s.bellDotText}>{stats!.approvals.pending}</Text></View>}
         </Pressable>
       </View>
@@ -127,7 +129,7 @@ export default function CommandScreen() {
       {/* No GPS overlay */}
       {driversWithGPS.length === 0 && mapExpanded && (
         <View style={[s.noGpsOverlay, { top: insets.top + 60 }]}>
-          <Navigation size={20} color="#52525B" />
+          <Navigation size={20} color={colors.textTertiary} />
           <Text style={s.noGpsText}>No live GPS — drivers report from the driver app</Text>
         </View>
       )}
@@ -137,7 +139,7 @@ export default function CommandScreen() {
         {/* Handle + expand/collapse */}
         <Pressable style={s.sheetHandle} onPress={() => { setMapExpanded(!mapExpanded); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
           <View style={s.handleBar} />
-          {mapExpanded ? <ChevronUp size={16} color="#52525B" /> : <ChevronDown size={16} color="#52525B" />}
+          {mapExpanded ? <ChevronUp size={16} color={colors.textTertiary} /> : <ChevronDown size={16} color={colors.textTertiary} />}
         </Pressable>
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.sheetScroll}>
@@ -152,7 +154,7 @@ export default function CommandScreen() {
           {/* Selected driver popup */}
           {selectedDriver && (
             <View style={s.driverPopup}>
-              <Pressable style={s.popupClose} onPress={() => setSelectedDriver(null)} hitSlop={8}><X size={14} color="#A1A1AA" /></Pressable>
+              <Pressable style={s.popupClose} onPress={() => setSelectedDriver(null)} hitSlop={8}><X size={14} color={colors.textSecondary} /></Pressable>
               <View style={s.popupRow}>
                 <View style={[s.popupAvatar, { borderColor: STATUS_COLOR[selectedDriver.status || 'off_duty'] }]}>
                   <Text style={s.popupInitials}>{selectedDriver.full_name.split(' ').map(w => w[0]).join('').slice(0, 2)}</Text>
@@ -168,12 +170,12 @@ export default function CommandScreen() {
               <View style={s.popupActions}>
                 {selectedDriver.phone && (
                   <Pressable style={({ pressed }) => [s.popupBtn, pressed && { opacity: 0.7 }]} onPress={() => Linking.openURL(`tel:${selectedDriver.phone}`)}>
-                    <Phone size={14} color="#10B981" /><Text style={s.popupBtnLabel}>Call</Text>
+                    <Phone size={14} color={colors.success} /><Text style={s.popupBtnLabel}>Call</Text>
                   </Pressable>
                 )}
-                <Pressable style={({ pressed }) => [s.popupBtn, { flex: 2, backgroundColor: '#7c3aed' }, pressed && { opacity: 0.85 }]}
+                <Pressable style={({ pressed }) => [s.popupBtn, { flex: 2, backgroundColor: colors.brand }, pressed && { opacity: 0.85 }]}
                   onPress={() => { setSelectedDriver(null); router.push(`/driver/${selectedDriver.id}`); }}>
-                  <Text style={[s.popupBtnLabel, { color: '#fff' }]}>View Profile</Text><ChevronRight size={14} color="#fff" />
+                  <Text style={[s.popupBtnLabel, { color: colors.white }]}>View Profile</Text><ChevronRight size={14} color={colors.white} />
                 </Pressable>
               </View>
             </View>
@@ -183,12 +185,12 @@ export default function CommandScreen() {
           {stats && (
             <>
               <View style={s.kpiRow}>
-                <KPICard label="Active Loads" value={stats.loads.active} icon={<Package size={18} color="#3B82F6" />} accentColor="#3B82F6" onPress={() => router.push('/(tabs)/loads')} />
-                <KPICard label="Drivers" value={stats.drivers.total} sub={`${stats.drivers.available} avail`} icon={<Users size={18} color="#10B981" />} accentColor="#10B981" onPress={() => router.push('/(tabs)/fleet')} />
+                <KPICard label="Active Loads" value={stats.loads.active} icon={<Package size={18} color={colors.info} />} accentColor={colors.info} onPress={() => router.push('/(tabs)/loads')} />
+                <KPICard label="Drivers" value={stats.drivers.total} sub={`${stats.drivers.available} avail`} icon={<Users size={18} color={colors.success} />} accentColor={colors.success} onPress={() => router.push('/(tabs)/fleet')} />
               </View>
               <View style={s.kpiRow}>
-                <KPICard label="Revenue" value={stats.loads.revenue > 0 ? `$${(stats.loads.revenue / 1000).toFixed(1)}k` : '$0'} sub={`${stats.loads.delivered} delivered`} icon={<DollarSign size={18} color="#7c3aed" />} accentColor="#7c3aed" onPress={() => router.push('/(tabs)/activity')} />
-                <KPICard label="Inbox" value={stats.threads.total} sub={`${stats.threads.pending} pending`} icon={<Mail size={18} color="#F59E0B" />} accentColor="#F59E0B" onPress={() => router.push('/(tabs)/activity')} />
+                <KPICard label="Revenue" value={stats.loads.revenue > 0 ? `$${(stats.loads.revenue / 1000).toFixed(1)}k` : '$0'} sub={`${stats.loads.delivered} delivered`} icon={<DollarSign size={18} color={colors.brand} />} accentColor={colors.brand} onPress={() => router.push('/(tabs)/activity')} />
+                <KPICard label="Inbox" value={stats.threads.total} sub={`${stats.threads.pending} pending`} icon={<Mail size={18} color={colors.warning} />} accentColor={colors.warning} onPress={() => router.push('/(tabs)/activity')} />
               </View>
             </>
           )}
@@ -196,26 +198,26 @@ export default function CommandScreen() {
           {/* Approval Queue */}
           <View style={s.section}>
             <View style={s.sectionHeader}>
-              <Zap size={16} color="#F59E0B" /><Text style={s.sectionTitle}>Needs Attention</Text>
+              <Zap size={16} color={colors.warning} /><Text style={s.sectionTitle}>Needs Attention</Text>
               {approvals.length > 0 && <View style={s.countBadge}><Text style={s.countText}>{approvals.length}</Text></View>}
             </View>
             {approvals.length === 0 ? (
-              <View style={s.emptyCard}><Zap size={24} color="#27272A" /><Text style={s.emptyTitle}>All clear</Text><Text style={s.emptyText}>No pending approvals</Text></View>
+              <View style={s.emptyCard}><Zap size={24} color={colors.border} /><Text style={s.emptyTitle}>All clear</Text><Text style={s.emptyText}>No pending approvals</Text></View>
             ) : approvals.slice(0, 3).map((item) => (
               <SwipeableRow
                 key={item.id}
                 borderRadius={16}
-                backgroundColor="#1E1E22"
+                backgroundColor={colors.card}
                 left={{
-                  icon: <Check size={20} color="#fff" />,
+                  icon: <Check size={20} color={colors.white} />,
                   label: 'Approve',
-                  color: '#10B981',
+                  color: colors.success,
                   onTrigger: () => handleApprove(item.id),
                 }}
                 right={{
-                  icon: <X size={20} color="#fff" />,
+                  icon: <X size={20} color={colors.white} />,
                   label: 'Reject',
-                  color: '#EF4444',
+                  color: colors.error,
                   onTrigger: () => handleReject(item.id),
                 }}
               >
@@ -227,17 +229,17 @@ export default function CommandScreen() {
           {/* AI Activity */}
           {inbox.length > 0 && (
             <View style={s.section}>
-              <View style={s.sectionHeader}><Zap size={16} color="#7c3aed" /><Text style={s.sectionTitle}>AI Activity</Text></View>
+              <View style={s.sectionHeader}><Zap size={16} color={colors.brand} /><Text style={s.sectionTitle}>AI Activity</Text></View>
               {inbox.slice(0, 3).map((thread) => (
                 <Pressable key={thread.id} style={({ pressed }) => [s.activityRow, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/thread/${thread.id}`)}>
                   <View style={[s.activityDot, { backgroundColor: thread.status === 'auto_replied' ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)' }]}>
-                    <Mail size={12} color={thread.status === 'auto_replied' ? '#10B981' : '#F59E0B'} />
+                    <Mail size={12} color={thread.status === 'auto_replied' ? colors.success : colors.warning} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.activityText} numberOfLines={1}>{thread.status === 'auto_replied' ? 'Auto-replied to ' : 'Pending: '}{thread.broker_email}</Text>
                     <Text style={s.activitySub} numberOfLines={1}>{thread.subject}</Text>
                   </View>
-                  <ChevronRight size={14} color="#52525B" />
+                  <ChevronRight size={14} color={colors.textTertiary} />
                 </Pressable>
               ))}
             </View>
@@ -248,16 +250,16 @@ export default function CommandScreen() {
             <Text style={s.sectionTitle}>Quick Actions</Text>
             <View style={s.quickGrid}>
               {[
-                { label: 'Create Load', icon: Plus, color: '#7c3aed', route: '/(tabs)/loads' },
-                { label: 'Fleet', icon: TruckIcon, color: '#3B82F6', route: '/(tabs)/fleet' },
-                { label: 'Payroll', icon: DollarSign, color: '#10B981', route: '/(tabs)/activity?tab=settlements' },
-                { label: 'Find Loads', icon: FileText, color: '#F59E0B', route: '/(tabs)/find-loads' },
+                { label: 'Create Load', icon: Plus, color: colors.brand, route: '/(tabs)/loads' },
+                { label: 'Fleet', icon: TruckIcon, color: colors.info, route: '/(tabs)/fleet' },
+                { label: 'Payroll', icon: DollarSign, color: colors.success, route: '/(tabs)/activity?tab=settlements' },
+                { label: 'Find Loads', icon: FileText, color: colors.warning, route: '/(tabs)/find-loads' },
               ].map((a) => (
                 <Pressable key={a.label} style={({ pressed }) => [s.quickItem, pressed && { opacity: 0.8 }]}
                   onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push(a.route as never); }}>
                   <View style={[s.quickIcon, { backgroundColor: `${a.color}15` }]}><a.icon size={20} color={a.color} /></View>
                   <Text style={s.quickLabel}>{a.label}</Text>
-                  <ChevronRight size={14} color="#27272A" />
+                  <ChevronRight size={14} color={colors.border} />
                 </Pressable>
               ))}
             </View>
@@ -271,56 +273,56 @@ export default function CommandScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
 
   // Map — full width, Uber style
   map: { width: '100%' },
   mapOverlay: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 10 },
   mapBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.8)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20 },
-  mapBadgeText: { fontSize: 12, color: '#E4E4E7', fontWeight: '600' },
+  mapBadgeText: { fontSize: 12, color: colors.textBody, fontWeight: '600' },
   bellBtn: { position: 'relative', backgroundColor: 'rgba(0,0,0,0.8)', width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  bellDot: { position: 'absolute', top: 0, right: 0, backgroundColor: '#EF4444', borderRadius: 10, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 2, borderColor: 'rgba(0,0,0,0.8)' },
-  bellDotText: { color: '#fff', fontSize: 9, fontWeight: '800' },
+  bellDot: { position: 'absolute', top: 0, right: 0, backgroundColor: colors.error, borderRadius: 10, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 2, borderColor: 'rgba(0,0,0,0.8)' },
+  bellDotText: { color: colors.white, fontSize: 9, fontWeight: '800' },
   noGpsOverlay: { position: 'absolute', left: 40, right: 40, alignItems: 'center', gap: 6, zIndex: 5 },
-  noGpsText: { fontSize: 13, color: '#71717A', textAlign: 'center' },
+  noGpsText: { fontSize: 13, color: colors.textMuted, textAlign: 'center' },
 
   // Bottom sheet
-  sheet: { flex: 1, backgroundColor: '#09090B', borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24 },
+  sheet: { flex: 1, backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24 },
   sheetHandle: { alignItems: 'center', paddingVertical: 10, gap: 6 },
-  handleBar: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#27272A' },
+  handleBar: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border },
   sheetScroll: { paddingHorizontal: 20, paddingBottom: 120 },
 
   greetingRow: { marginBottom: 16 },
-  greeting: { fontSize: 14, color: '#A1A1AA', fontWeight: '500' },
-  name: { fontSize: 24, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5 },
+  greeting: { fontSize: 14, color: colors.textSecondary, fontWeight: '500' },
+  name: { fontSize: 24, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
 
   // Driver popup
-  driverPopup: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 14, marginBottom: 14, borderWidth: 0.5, borderColor: '#27272A', position: 'relative' },
-  popupClose: { position: 'absolute', top: 8, right: 8, zIndex: 1, width: 24, height: 24, borderRadius: 12, backgroundColor: '#27272A', alignItems: 'center', justifyContent: 'center' },
+  driverPopup: { backgroundColor: colors.card, borderRadius: 16, padding: 14, marginBottom: 14, borderWidth: 0.5, borderColor: colors.border, position: 'relative' },
+  popupClose: { position: 'absolute', top: 8, right: 8, zIndex: 1, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   popupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   popupAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center', borderWidth: 2.5 },
-  popupInitials: { fontSize: 16, fontWeight: '800', color: '#a78bfa' },
-  popupName: { fontSize: 16, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3 },
+  popupInitials: { fontSize: 16, fontWeight: '800', color: colors.brandLight },
+  popupName: { fontSize: 16, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
   popupStatus: { fontSize: 13, fontWeight: '600', textTransform: 'capitalize', marginTop: 2 },
   popupActions: { flexDirection: 'row', gap: 8 },
-  popupBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 42, borderRadius: 12, backgroundColor: '#18181B', borderWidth: 0.5, borderColor: '#27272A' },
-  popupBtnLabel: { fontSize: 14, fontWeight: '700', color: '#A1A1AA' },
+  popupBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 42, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.border },
+  popupBtnLabel: { fontSize: 14, fontWeight: '700', color: colors.textSecondary },
 
   kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   section: { marginTop: 20 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3, flex: 1 },
-  countBadge: { backgroundColor: '#EF4444', borderRadius: 10, minWidth: 24, height: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  countText: { color: '#fff', fontSize: 12, fontWeight: '800' },
-  emptyCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 28, alignItems: 'center', borderWidth: 0.5, borderColor: '#27272A', gap: 6 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#FAFAFA' },
-  emptyText: { fontSize: 13, color: '#52525B' },
-  activityRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3, flex: 1 },
+  countBadge: { backgroundColor: colors.error, borderRadius: 10, minWidth: 24, height: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  countText: { color: colors.white, fontSize: 12, fontWeight: '800' },
+  emptyCard: { backgroundColor: colors.card, borderRadius: 16, padding: 28, alignItems: 'center', borderWidth: 0.5, borderColor: colors.border, gap: 6 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
+  emptyText: { fontSize: 13, color: colors.textTertiary },
+  activityRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   activityDot: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  activityText: { fontSize: 14, fontWeight: '600', color: '#E4E4E7' },
-  activitySub: { fontSize: 12, color: '#52525B', marginTop: 2 },
+  activityText: { fontSize: 14, fontWeight: '600', color: colors.textBody },
+  activitySub: { fontSize: 12, color: colors.textTertiary, marginTop: 2 },
   quickGrid: { gap: 8, marginTop: 4 },
-  quickItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#1E1E22', borderRadius: 14, padding: 14, borderWidth: 0.5, borderColor: '#27272A' },
+  quickItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 14, padding: 14, borderWidth: 0.5, borderColor: colors.border },
   quickIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontSize: 15, fontWeight: '700', color: '#FAFAFA', flex: 1 },
+  quickLabel: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, flex: 1 },
 });

@@ -1,3 +1,4 @@
+import { colors } from '../constants/theme';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { MapPin, ArrowRight, DollarSign, User, ChevronRight } from 'lucide-react-native';
@@ -38,7 +39,7 @@ function LoadCardInner({ load, onPress }: LoadCardProps) {
       <View style={s.routeCard}>
         <View style={s.routeRow}>
           <View style={[s.dot, { backgroundColor: 'rgba(16,185,129,0.12)' }]}>
-            <MapPin size={13} color="#10B981" />
+            <MapPin size={13} color={colors.success} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.routeLabel}>PICKUP</Text>
@@ -49,12 +50,12 @@ function LoadCardInner({ load, onPress }: LoadCardProps) {
 
         <View style={s.connector}>
           <View style={s.connLine} />
-          <ArrowRight size={10} color="#52525B" />
+          <ArrowRight size={10} color={colors.textTertiary} />
         </View>
 
         <View style={s.routeRow}>
           <View style={[s.dot, { backgroundColor: 'rgba(239,68,68,0.12)' }]}>
-            <MapPin size={13} color="#EF4444" />
+            <MapPin size={13} color={colors.error} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.routeLabel}>DELIVERY</Text>
@@ -68,7 +69,7 @@ function LoadCardInner({ load, onPress }: LoadCardProps) {
       <View style={s.footer}>
         {load.driver_name ? (
           <View style={s.driverChip}>
-            <User size={11} color="#a78bfa" />
+            <User size={11} color={colors.brandLight} />
             <Text style={s.driverName}>{load.driver_name}</Text>
           </View>
         ) : (
@@ -77,7 +78,7 @@ function LoadCardInner({ load, onPress }: LoadCardProps) {
           </View>
         )}
         {load.commodity ? <Text style={s.commodity}>{load.commodity}</Text> : null}
-        {onPress ? <ChevronRight size={16} color="#52525B" /> : null}
+        {onPress ? <ChevronRight size={16} color={colors.textTertiary} /> : null}
       </View>
     </Pressable>
   );
@@ -85,11 +86,11 @@ function LoadCardInner({ load, onPress }: LoadCardProps) {
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: '#1E1E22',
+    backgroundColor: colors.card,
     borderRadius: 16,
     padding: 16,
     borderWidth: 0.5,
-    borderColor: '#27272A',
+    borderColor: colors.border,
     marginBottom: 12,
   },
   header: {
@@ -100,17 +101,17 @@ const s = StyleSheet.create({
   },
   headerLeft: { flex: 1 },
   headerRight: { alignItems: 'flex-end', gap: 6 },
-  loadNumber: { fontSize: 18, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3 },
-  broker: { fontSize: 13, color: '#71717A', marginTop: 2 },
-  rate: { fontSize: 22, fontWeight: '800', color: '#10B981', letterSpacing: -0.5 },
-  routeCard: { backgroundColor: '#09090B', borderRadius: 12, padding: 12, marginBottom: 12 },
+  loadNumber: { fontSize: 18, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
+  broker: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  rate: { fontSize: 22, fontWeight: '800', color: colors.success, letterSpacing: -0.5 },
+  routeCard: { backgroundColor: colors.bg, borderRadius: 12, padding: 12, marginBottom: 12 },
   routeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dot: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  routeLabel: { fontSize: 9, fontWeight: '700', color: '#71717A', letterSpacing: 1 },
-  routeText: { fontSize: 14, fontWeight: '600', color: '#E4E4E7', marginTop: 1 },
-  dateText: { fontSize: 12, color: '#52525B', fontWeight: '600' },
+  routeLabel: { fontSize: 9, fontWeight: '700', color: colors.textMuted, letterSpacing: 1 },
+  routeText: { fontSize: 14, fontWeight: '600', color: colors.textBody, marginTop: 1 },
+  dateText: { fontSize: 12, color: colors.textTertiary, fontWeight: '600' },
   connector: { flexDirection: 'row', alignItems: 'center', marginLeft: 14, paddingVertical: 3, gap: 6 },
-  connLine: { width: 2, height: 14, backgroundColor: '#27272A', borderRadius: 1 },
+  connLine: { width: 2, height: 14, backgroundColor: colors.border, borderRadius: 1 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   driverChip: {
     flexDirection: 'row',
@@ -121,15 +122,15 @@ const s = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 8,
   },
-  driverName: { fontSize: 12, fontWeight: '600', color: '#a78bfa' },
+  driverName: { fontSize: 12, fontWeight: '600', color: colors.brandLight },
   unassigned: {
     backgroundColor: 'rgba(239,68,68,0.1)',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
   },
-  unassignedText: { fontSize: 12, fontWeight: '600', color: '#EF4444' },
-  commodity: { fontSize: 12, color: '#52525B', flex: 1 },
+  unassignedText: { fontSize: 12, fontWeight: '600', color: colors.error },
+  commodity: { fontSize: 12, color: colors.textTertiary, flex: 1 },
 });
 
 export default React.memo(LoadCardInner);

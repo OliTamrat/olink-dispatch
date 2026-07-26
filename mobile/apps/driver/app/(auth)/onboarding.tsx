@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useRef, useState } from 'react'
 import { View, Text, StyleSheet, Pressable, Dimensions, FlatList, Animated } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -13,9 +14,9 @@ import {
 const { width: SCREEN_W } = Dimensions.get('window')
 
 const SLIDE_CONFIG = [
-  { icon: Navigation, accentIcon: MapPin, color: '#7c3aed', titleKey: 'onboarding.slide1Title', subtitleKey: 'onboarding.slide1Subtitle', featureKeys: ['onboarding.slide1Feature1', 'onboarding.slide1Feature2', 'onboarding.slide1Feature3'] },
-  { icon: Package, accentIcon: Truck, color: '#10B981', titleKey: 'onboarding.slide2Title', subtitleKey: 'onboarding.slide2Subtitle', featureKeys: ['onboarding.slide2Feature1', 'onboarding.slide2Feature2', 'onboarding.slide2Feature3'] },
-  { icon: DollarSign, accentIcon: Zap, color: '#F59E0B', titleKey: 'onboarding.slide3Title', subtitleKey: 'onboarding.slide3Subtitle', featureKeys: ['onboarding.slide3Feature1', 'onboarding.slide3Feature2', 'onboarding.slide3Feature3'] },
+  { icon: Navigation, accentIcon: MapPin, color: colors.brand, titleKey: 'onboarding.slide1Title', subtitleKey: 'onboarding.slide1Subtitle', featureKeys: ['onboarding.slide1Feature1', 'onboarding.slide1Feature2', 'onboarding.slide1Feature3'] },
+  { icon: Package, accentIcon: Truck, color: colors.success, titleKey: 'onboarding.slide2Title', subtitleKey: 'onboarding.slide2Subtitle', featureKeys: ['onboarding.slide2Feature1', 'onboarding.slide2Feature2', 'onboarding.slide2Feature3'] },
+  { icon: DollarSign, accentIcon: Zap, color: colors.warning, titleKey: 'onboarding.slide3Title', subtitleKey: 'onboarding.slide3Subtitle', featureKeys: ['onboarding.slide3Feature1', 'onboarding.slide3Feature2', 'onboarding.slide3Feature3'] },
 ]
 
 export default function OnboardingScreen() {
@@ -127,7 +128,7 @@ export default function OnboardingScreen() {
           {currentIndex < SLIDES.length - 1 ? (
             <>
               <Text style={s.nextText}>{t('onboarding.next')}</Text>
-              <ChevronRight size={20} color="#fff" />
+              <ChevronRight size={20} color={colors.white} />
             </>
           ) : (
             <Text style={s.nextText}>{t('onboarding.getStarted')}</Text>
@@ -139,16 +140,16 @@ export default function OnboardingScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12 },
-  skipText: { fontSize: 16, fontWeight: '600', color: '#A1A1AA' },
+  skipText: { fontSize: 16, fontWeight: '600', color: colors.textSecondary },
 
   slide: { flex: 1, paddingHorizontal: 32, justifyContent: 'center' },
   iconCluster: { alignItems: 'center', marginBottom: 40, position: 'relative' },
   mainIcon: { width: 120, height: 120, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
   accentBubble: { position: 'absolute', width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  slideTitle: { fontSize: 36, fontWeight: '800', color: '#FAFAFA', letterSpacing: -1, lineHeight: 42, marginBottom: 16 },
-  slideSubtitle: { fontSize: 16, color: '#A1A1AA', lineHeight: 24, marginBottom: 32 },
+  slideTitle: { fontSize: 36, fontWeight: '800', color: colors.textPrimary, letterSpacing: -1, lineHeight: 42, marginBottom: 16 },
+  slideSubtitle: { fontSize: 16, color: colors.textSecondary, lineHeight: 24, marginBottom: 32 },
 
   featureList: { gap: 14 },
   featureRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -159,5 +160,5 @@ const s = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { height: 8, borderRadius: 4 },
   nextBtn: { flexDirection: 'row', height: 58, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  nextText: { fontSize: 18, fontWeight: '800', color: '#fff' },
+  nextText: { fontSize: 18, fontWeight: '800', color: colors.white },
 })

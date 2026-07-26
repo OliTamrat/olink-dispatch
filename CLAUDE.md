@@ -175,6 +175,12 @@ Two separate Expo React Native apps — Uber-quality, not a web port:
 - Gesture-first: swipe-to-approve, swipe-to-call, long-press-to-bid
 
 **Tech:** Expo **SDK 56**, Expo Router, React Native Reanimated, Zustand, React Query, react-native-maps
+
+**Mobile design-system rules (foundational — do not regress):**
+- **Design tokens are the single source of truth for color.** Dispatch: `src/constants/theme.ts`; Driver: `lib/theme.ts` (mirrors). NO raw hex in components — a codemod migrated 1,300+ literals; reference `colors.*` tokens. Text ladder (all ≥ WCAG 4.5:1 on the near-black bg): `textPrimary > textBody > textSecondary > textMuted > textTertiary`.
+- **Toasts, not blocking alerts.** `toast.success/error/info` from `components/Toast` for transient feedback; `Alert.alert` ONLY for destructive confirmations (delete, sign out). `<Toaster />` is mounted in each app's root layout.
+- **Dispatch i18n (EN+ES)** mirrors the driver app: `src/i18n.ts` + `src/locales/{en,es}.json`, language toggle in Activity → Settings. New user-facing strings go through `t()`; untranslated keys fall back to EN so screens migrate incrementally. Driver app already fully translated.
+- **Settlement PDFs are branded** (violet strip + SETTLEMENT badge + net-pay gradient panel) in three places that must stay in sync stylistically: web payroll `printSettlement`, driver `lib/settlementPdf.ts`, dispatch `activity.tsx generatePaystubHTML`.
 **⚠️ SDK PIN — DO NOT DOWNGRADE:** Mobile apps build successfully on **Expo SDK 56** (`expo ~56.x`, `react 19.x`, `react-native 0.85.x`). NEVER downgrade the SDK (e.g. to 53) — that breaks the builds. The original scaffold was pinned to `~53.0.0`; the SDK 56 upgrade (commit `b4b6991`) is the source of truth. Use `npx expo install` for any new native dep so versions stay aligned to SDK 56.
 **Bundle ID:** `us.olinkgo.dispatch` / `us.olinkgo.driver`
 **Timeline:** 6 weeks (foundation → driver → operator → polish → submit)

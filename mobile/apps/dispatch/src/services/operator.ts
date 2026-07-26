@@ -34,6 +34,11 @@ export const createLoad = (body: {
   pickup_time?: string;
   delivery_time?: string;
   weight_lbs?: number;
+  equipment_type?: string;
+  miles?: number;
+  pickup_number?: string;
+  delivery_number?: string;
+  temperature_f?: number;
   driver_instructions?: string;
   special_requirements?: string;
 }) => api.post<Load>('/operator/loads', body).then((r) => r.data);

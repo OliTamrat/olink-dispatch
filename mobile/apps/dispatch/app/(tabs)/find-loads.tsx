@@ -1,7 +1,9 @@
+import { toast } from '../../src/components/Toast';
+import { colors } from '../../src/constants/theme';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, Pressable, ActivityIndicator,
-  Linking, Modal, Alert, Animated, Dimensions,
+  Linking, Modal, Animated, Dimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -51,11 +53,11 @@ function SearchSkeleton() {
   return (
     <View style={{ gap: 10, marginTop: 12 }}>
       {[1, 2, 3].map((i) => (
-        <Animated.View key={i} style={{ backgroundColor: '#27272A', borderRadius: 16, height: 140, opacity }} />
+        <Animated.View key={i} style={{ backgroundColor: colors.border, borderRadius: 16, height: 140, opacity }} />
       ))}
       <View style={{ alignItems: 'center', marginTop: 8 }}>
         <Animated.View style={{ opacity }}>
-          <Text style={{ fontSize: 13, color: '#52525B' }}>Searching across multiple destinations...</Text>
+          <Text style={{ fontSize: 13, color: colors.textTertiary }}>Searching across multiple destinations...</Text>
         </Animated.View>
       </View>
     </View>
@@ -198,9 +200,9 @@ export default function FindLoadsScreen() {
 
   // Market rate search
   const handleWarpSearch = async () => {
-    if (!originZip.trim()) { Alert.alert('Error', 'Enter an origin zip code.'); return; }
-    if (!/^\d{5}$/.test(originZip.trim())) { Alert.alert('Error', 'Origin zip must be 5 digits.'); return; }
-    if (destZip.trim() && !/^\d{5}$/.test(destZip.trim())) { Alert.alert('Error', 'Destination zip must be 5 digits.'); return; }
+    if (!originZip.trim()) { toast.error('Enter an origin zip code.'); return; }
+    if (!/^\d{5}$/.test(originZip.trim())) { toast.error('Origin zip must be 5 digits.'); return; }
+    if (destZip.trim() && !/^\d{5}$/.test(destZip.trim())) { toast.error('Destination zip must be 5 digits.'); return; }
     setSearching(true); setSearched(false); setError('');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     try {
@@ -208,7 +210,7 @@ export default function FindLoadsScreen() {
       setResults(quotes); setSearched(true);
       if (quotes.length > 0) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch {
-      Alert.alert('Error', 'Failed to fetch rates.');
+      toast.error('Failed to fetch rates.');
     } finally { setSearching(false); }
   };
 
@@ -219,7 +221,7 @@ export default function FindLoadsScreen() {
       setCompareItems([...compareItems, q]);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } else {
-      Alert.alert('Max 3', 'You can compare up to 3 quotes.');
+      toast.info('Max 3: ' + 'You can compare up to 3 quotes.');
     }
   };
 
@@ -230,15 +232,15 @@ export default function FindLoadsScreen() {
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={s.header}>
-          <View style={s.headerIcon}><Sparkles size={20} color="#7c3aed" /></View>
+          <View style={s.headerIcon}><Sparkles size={20} color={colors.brand} /></View>
           <View style={{ flex: 1 }}>
             <Text style={s.title}>Find Loads</Text>
             <Text style={s.subtitle}>AI search + live market rates</Text>
           </View>
           {results.length >= 2 && (
-            <Pressable style={[s.compareBadge, compareMode && { backgroundColor: '#7c3aed' }]}
+            <Pressable style={[s.compareBadge, compareMode && { backgroundColor: colors.brand }]}
               onPress={() => { setCompareMode(!compareMode); if (compareMode) setCompareItems([]); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
-              <ArrowUpDown size={14} color={compareMode ? '#fff' : '#a78bfa'} />
+              <ArrowUpDown size={14} color={compareMode ? colors.white : colors.brandLight} />
             </Pressable>
           )}
         </View>
@@ -246,11 +248,11 @@ export default function FindLoadsScreen() {
         {/* Mode Toggle */}
         <View style={s.modeToggle}>
           <Pressable style={[s.modeBtn, mode === 'ai' && s.modeBtnActive]} onPress={() => { setMode('ai'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
-            <Sparkles size={14} color={mode === 'ai' ? '#fff' : '#71717A'} />
+            <Sparkles size={14} color={mode === 'ai' ? colors.white : colors.textMuted} />
             <Text style={[s.modeBtnText, mode === 'ai' && s.modeBtnTextActive]}>AI Search</Text>
           </Pressable>
           <Pressable style={[s.modeBtn, mode === 'market' && s.modeBtnActive]} onPress={() => { setMode('market'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
-            <DollarSign size={14} color={mode === 'market' ? '#fff' : '#71717A'} />
+            <DollarSign size={14} color={mode === 'market' ? colors.white : colors.textMuted} />
             <Text style={[s.modeBtnText, mode === 'market' && s.modeBtnTextActive]}>Market Rates</Text>
           </Pressable>
         </View>
@@ -259,14 +261,14 @@ export default function FindLoadsScreen() {
         {mode === 'ai' && (
           <>
             <View style={s.nlBar}>
-              <Sparkles size={16} color="#7c3aed" />
-              <TextInput style={s.nlInput} placeholder='Try: "Dry van from MD to OH"' placeholderTextColor="#52525B" value={nlQuery} onChangeText={setNlQuery} />
+              <Sparkles size={16} color={colors.brand} />
+              <TextInput style={s.nlInput} placeholder='Try: "Dry van from MD to OH"' placeholderTextColor={colors.textTertiary} value={nlQuery} onChangeText={setNlQuery} />
             </View>
 
             {/* Recent searches */}
             {recentSearches.length > 0 && !searched && (
               <View style={s.recentSection}>
-                <View style={s.recentHeader}><History size={12} color="#52525B" /><Text style={s.recentTitle}>Recent</Text></View>
+                <View style={s.recentHeader}><History size={12} color={colors.textTertiary} /><Text style={s.recentTitle}>Recent</Text></View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   {recentSearches.map((r) => (
                     <Pressable key={r} style={s.recentChip} onPress={() => {
@@ -283,9 +285,9 @@ export default function FindLoadsScreen() {
 
             {/* Filters */}
             <Pressable style={s.filterToggle} onPress={() => setShowFilters(!showFilters)}>
-              <Filter size={14} color="#a78bfa" />
+              <Filter size={14} color={colors.brandLight} />
               <Text style={s.filterToggleText}>{showFilters ? 'Hide Filters' : 'Advanced Filters'}</Text>
-              <ChevronDown size={14} color="#a78bfa" style={showFilters ? { transform: [{ rotate: '180deg' }] } : undefined} />
+              <ChevronDown size={14} color={colors.brandLight} style={showFilters ? { transform: [{ rotate: '180deg' }] } : undefined} />
             </Pressable>
 
             {showFilters && (
@@ -322,15 +324,15 @@ export default function FindLoadsScreen() {
 
                 <View style={s.filterInputRow}>
                   <View style={s.filterInputWrap}><Text style={s.filterLabel}>Min Rate $</Text>
-                    <TextInput style={s.filterInput} placeholder="1000" placeholderTextColor="#52525B" keyboardType="number-pad" value={minRate} onChangeText={setMinRate} /></View>
+                    <TextInput style={s.filterInput} placeholder="1000" placeholderTextColor={colors.textTertiary} keyboardType="number-pad" value={minRate} onChangeText={setMinRate} /></View>
                   <View style={s.filterInputWrap}><Text style={s.filterLabel}>Min $/mi</Text>
-                    <TextInput style={s.filterInput} placeholder="2.50" placeholderTextColor="#52525B" keyboardType="decimal-pad" value={minRPM} onChangeText={setMinRPM} /></View>
+                    <TextInput style={s.filterInput} placeholder="2.50" placeholderTextColor={colors.textTertiary} keyboardType="decimal-pad" value={minRPM} onChangeText={setMinRPM} /></View>
                 </View>
 
                 {/* Favorite lanes */}
                 {favorites.length > 0 && (
                   <View style={{ marginTop: 12 }}>
-                    <View style={s.recentHeader}><Heart size={12} color="#EF4444" /><Text style={s.recentTitle}>Favorites</Text></View>
+                    <View style={s.recentHeader}><Heart size={12} color={colors.error} /><Text style={s.recentTitle}>Favorites</Text></View>
                     <View style={s.chipRow}>
                       {favorites.map((f) => (
                         <Pressable key={f} style={s.favChip} onPress={() => {
@@ -338,7 +340,7 @@ export default function FindLoadsScreen() {
                           if (parts[0]?.trim()) setOriginState(parts[0].trim());
                           if (parts[1]?.trim()) setDestState(parts[1].trim());
                         }}>
-                          <Heart size={10} color="#EF4444" /><Text style={s.favChipText}>{f}</Text>
+                          <Heart size={10} color={colors.error} /><Text style={s.favChipText}>{f}</Text>
                         </Pressable>
                       ))}
                     </View>
@@ -348,7 +350,7 @@ export default function FindLoadsScreen() {
             )}
 
             <Pressable style={({ pressed }) => [s.searchBtn, (pressed || searching) && { opacity: 0.85 }]} onPress={handleAISearch} disabled={searching}>
-              {searching ? <ActivityIndicator color="#fff" size="small" /> : <><Sparkles size={16} color="#fff" /><Text style={s.searchBtnText}>Search with AI</Text></>}
+              {searching ? <ActivityIndicator color={colors.white} size="small" /> : <><Sparkles size={16} color={colors.white} /><Text style={s.searchBtnText}>Search with AI</Text></>}
             </Pressable>
 
             {error ? <Text style={s.errorText}>{error}</Text> : null}
@@ -360,13 +362,13 @@ export default function FindLoadsScreen() {
           <>
             <View style={s.formCard}>
               <Text style={s.inputLabel}>Origin Zip</Text>
-              <View style={s.inputRow}><MapPin size={14} color="#10B981" /><TextInput style={s.input} placeholder="20866" placeholderTextColor="#52525B" value={originZip} onChangeText={setOriginZip} keyboardType="number-pad" maxLength={5} /></View>
+              <View style={s.inputRow}><MapPin size={14} color={colors.success} /><TextInput style={s.input} placeholder="20866" placeholderTextColor={colors.textTertiary} value={originZip} onChangeText={setOriginZip} keyboardType="number-pad" maxLength={5} /></View>
               <Text style={s.inputLabel}>Destination Zip (optional)</Text>
-              <View style={s.inputRow}><MapPin size={14} color="#EF4444" /><TextInput style={s.input} placeholder="Any direction" placeholderTextColor="#52525B" value={destZip} onChangeText={setDestZip} keyboardType="number-pad" maxLength={5} /></View>
+              <View style={s.inputRow}><MapPin size={14} color={colors.error} /><TextInput style={s.input} placeholder="Any direction" placeholderTextColor={colors.textTertiary} value={destZip} onChangeText={setDestZip} keyboardType="number-pad" maxLength={5} /></View>
               <Text style={s.inputLabel}>Pickup Date</Text>
-              <View style={s.inputRow}><Calendar size={14} color="#F59E0B" /><TextInput style={s.input} placeholder="YYYY-MM-DD" placeholderTextColor="#52525B" value={pickupDate} onChangeText={setPickupDate} /></View>
+              <View style={s.inputRow}><Calendar size={14} color={colors.warning} /><TextInput style={s.input} placeholder="YYYY-MM-DD" placeholderTextColor={colors.textTertiary} value={pickupDate} onChangeText={setPickupDate} /></View>
               <Pressable style={({ pressed }) => [s.searchBtn, { marginTop: 16 }, (pressed || searching) && { opacity: 0.85 }]} onPress={handleWarpSearch} disabled={searching}>
-                {searching ? <ActivityIndicator color="#fff" size="small" /> : <><Search size={16} color="#fff" /><Text style={s.searchBtnText}>Get Live Rates</Text></>}
+                {searching ? <ActivityIndicator color={colors.white} size="small" /> : <><Search size={16} color={colors.white} /><Text style={s.searchBtnText}>Get Live Rates</Text></>}
               </Pressable>
             </View>
           </>
@@ -381,10 +383,10 @@ export default function FindLoadsScreen() {
             {/* AI Parsed confirmation */}
             {aiParsed && mode === 'ai' && (
               <View style={s.parsedRow}>
-                <Zap size={12} color="#7c3aed" />
+                <Zap size={12} color={colors.brand} />
                 <Text style={s.parsedText}>Searched: {aiParsed.origin} → {aiParsed.destination}</Text>
                 <Pressable onPress={() => saveFavorite(`${aiParsed.origin}→${aiParsed.destination}`)}>
-                  <Heart size={14} color={favorites.includes(`${aiParsed.origin}→${aiParsed.destination}`) ? '#EF4444' : '#52525B'} fill={favorites.includes(`${aiParsed.origin}→${aiParsed.destination}`) ? '#EF4444' : 'none'} />
+                  <Heart size={14} color={favorites.includes(`${aiParsed.origin}→${aiParsed.destination}`) ? colors.error : colors.textTertiary} fill={favorites.includes(`${aiParsed.origin}→${aiParsed.destination}`) ? colors.error : 'none'} />
                 </Pressable>
               </View>
             )}
@@ -394,7 +396,7 @@ export default function FindLoadsScreen() {
               <View style={s.summaryBar}>
                 <View style={s.summaryItem}><Text style={s.summaryValue}>{results.length}</Text><Text style={s.summaryLabel}>Loads</Text></View>
                 <View style={s.summaryDivider} />
-                <View style={s.summaryItem}><Text style={[s.summaryValue, { color: '#10B981' }]}>${bestRate.toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text><Text style={s.summaryLabel}>Best</Text></View>
+                <View style={s.summaryItem}><Text style={[s.summaryValue, { color: colors.success }]}>${bestRate.toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text><Text style={s.summaryLabel}>Best</Text></View>
                 <View style={s.summaryDivider} />
                 <View style={s.summaryItem}><Text style={s.summaryValue}>${avgRate.toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text><Text style={s.summaryLabel}>Average</Text></View>
               </View>
@@ -415,20 +417,20 @@ export default function FindLoadsScreen() {
             {/* Compare button */}
             {compareMode && compareItems.length >= 2 && (
               <Pressable style={s.compareBtn} onPress={() => setShowCompare(true)}>
-                <ArrowUpDown size={14} color="#fff" /><Text style={s.compareBtnText}>Compare {compareItems.length} Quotes</Text>
+                <ArrowUpDown size={14} color={colors.white} /><Text style={s.compareBtnText}>Compare {compareItems.length} Quotes</Text>
               </Pressable>
             )}
 
             {/* Result cards */}
             {sortedResults.length === 0 ? (
-              <View style={s.noResults}><Package size={28} color="#27272A" /><Text style={s.noResultsTitle}>No loads found</Text></View>
+              <View style={s.noResults}><Package size={28} color={colors.border} /><Text style={s.noResultsTitle}>No loads found</Text></View>
             ) : sortedResults.map((q, i) => (
-              <Pressable key={q.quote_id} style={({ pressed }) => [s.card, i === 0 && !compareMode && { borderColor: '#10B981', borderWidth: 1 }, pressed && { opacity: 0.9 },
-                compareMode && compareItems.find((c) => c.quote_id === q.quote_id) && { borderColor: '#7c3aed', borderWidth: 1.5 }]}
+              <Pressable key={q.quote_id} style={({ pressed }) => [s.card, i === 0 && !compareMode && { borderColor: colors.success, borderWidth: 1 }, pressed && { opacity: 0.9 },
+                compareMode && compareItems.find((c) => c.quote_id === q.quote_id) && { borderColor: colors.brand, borderWidth: 1.5 }]}
                 onPress={() => compareMode ? toggleCompare(q) : setShowDetail(q)}>
                 {i === 0 && !compareMode && <View style={s.bestBadge}><Text style={s.bestBadgeText}>BEST RATE</Text></View>}
                 {compareMode && <View style={[s.checkCircle, compareItems.find((c) => c.quote_id === q.quote_id) && s.checkCircleActive]}>
-                  {compareItems.find((c) => c.quote_id === q.quote_id) && <CheckCircle size={14} color="#fff" />}
+                  {compareItems.find((c) => c.quote_id === q.quote_id) && <CheckCircle size={14} color={colors.white} />}
                 </View>}
 
                 {/* Route + Price */}
@@ -439,22 +441,22 @@ export default function FindLoadsScreen() {
                   </View>
                   <View style={s.cardPriceWrap}>
                     <Text style={s.cardPrice}>${q.price_usd.toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text>
-                    <View style={s.transitChip}><Clock size={10} color="#F59E0B" /><Text style={s.transitText}>{q.transit_days}d</Text></View>
+                    <View style={s.transitChip}><Clock size={10} color={colors.warning} /><Text style={s.transitText}>{q.transit_days}d</Text></View>
                   </View>
                 </View>
 
                 {/* Dates */}
                 <View style={s.cardDates}>
-                  <View style={s.dateChip}><Calendar size={10} color="#71717A" /><Text style={s.dateText}>{q.pickup_date}</Text></View>
-                  <ChevronRight size={12} color="#27272A" />
-                  <View style={s.dateChip}><Calendar size={10} color="#71717A" /><Text style={s.dateText}>{q.delivery_date}</Text></View>
+                  <View style={s.dateChip}><Calendar size={10} color={colors.textMuted} /><Text style={s.dateText}>{q.pickup_date}</Text></View>
+                  <ChevronRight size={12} color={colors.border} />
+                  <View style={s.dateChip}><Calendar size={10} color={colors.textMuted} /><Text style={s.dateText}>{q.delivery_date}</Text></View>
                 </View>
 
                 {/* Included */}
                 {q.included.length > 0 && (
                   <View style={s.includedRow}>
                     {q.included.slice(0, 3).map((inc) => (
-                      <View key={inc} style={s.inclChip}><CheckCircle size={8} color="#10B981" /><Text style={s.inclText}>{inc}</Text></View>
+                      <View key={inc} style={s.inclChip}><CheckCircle size={8} color={colors.success} /><Text style={s.inclText}>{inc}</Text></View>
                     ))}
                     {q.included.length > 3 && <Text style={s.moreIncl}>+{q.included.length - 3}</Text>}
                   </View>
@@ -462,9 +464,9 @@ export default function FindLoadsScreen() {
 
                 {/* Actions */}
                 <View style={s.cardActions}>
-                  {q.dispatch_phone ? <Pressable style={s.callBtn} onPress={(e) => { e.stopPropagation?.(); Linking.openURL(`tel:${q.dispatch_phone}`); }}><Phone size={13} color="#10B981" /><Text style={s.callText}>Call</Text></Pressable> : null}
+                  {q.dispatch_phone ? <Pressable style={s.callBtn} onPress={(e) => { e.stopPropagation?.(); Linking.openURL(`tel:${q.dispatch_phone}`); }}><Phone size={13} color={colors.success} /><Text style={s.callText}>Call</Text></Pressable> : null}
                   <Pressable style={s.bookBtn} onPress={(e) => { e.stopPropagation?.(); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); Linking.openURL(q.booking_url); }}>
-                    <Text style={s.bookText}>Book Now</Text><ExternalLink size={13} color="#fff" />
+                    <Text style={s.bookText}>Book Now</Text><ExternalLink size={13} color={colors.white} />
                   </Pressable>
                 </View>
               </Pressable>
@@ -479,7 +481,7 @@ export default function FindLoadsScreen() {
       {/* Great rate toast — fixed at bottom, above tab bar */}
       <Animated.View style={[s.confetti, { opacity: confettiAnim, transform: [{ translateY: confettiAnim.interpolate({ inputRange: [0, 1], outputRange: [50, 0] }) }] }]} pointerEvents="none">
         <View style={s.confettiInner}>
-          <Star size={16} color="#10B981" />
+          <Star size={16} color={colors.success} />
           <Text style={s.confettiText}>Great rates found!</Text>
         </View>
       </Animated.View>
@@ -490,7 +492,7 @@ export default function FindLoadsScreen() {
           <View style={s.modalContent}>
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Quote Details</Text>
-              <Pressable onPress={() => setShowDetail(null)} hitSlop={12}><X size={22} color="#FAFAFA" /></Pressable>
+              <Pressable onPress={() => setShowDetail(null)} hitSlop={12}><X size={22} color={colors.textPrimary} /></Pressable>
             </View>
             {showDetail && (
               <ScrollView style={s.modalScroll} showsVerticalScrollIndicator={false}>
@@ -505,7 +507,7 @@ export default function FindLoadsScreen() {
                 {/* Route */}
                 <View style={s.detailRouteCard}>
                   <View style={s.detailRouteRow}>
-                    <View style={[s.detailRouteDot, { backgroundColor: 'rgba(16,185,129,0.12)' }]}><MapPin size={14} color="#10B981" /></View>
+                    <View style={[s.detailRouteDot, { backgroundColor: 'rgba(16,185,129,0.12)' }]}><MapPin size={14} color={colors.success} /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.detailRouteLabel}>ORIGIN</Text>
                       <Text style={s.detailRouteCity}>{getCityName(showDetail.origin_zip)}</Text>
@@ -514,7 +516,7 @@ export default function FindLoadsScreen() {
                   </View>
                   <View style={s.detailRouteLine} />
                   <View style={s.detailRouteRow}>
-                    <View style={[s.detailRouteDot, { backgroundColor: 'rgba(239,68,68,0.12)' }]}><MapPin size={14} color="#EF4444" /></View>
+                    <View style={[s.detailRouteDot, { backgroundColor: 'rgba(239,68,68,0.12)' }]}><MapPin size={14} color={colors.error} /></View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.detailRouteLabel}>DESTINATION</Text>
                       <Text style={s.detailRouteCity}>{getCityName(showDetail.dest_zip)}</Text>
@@ -526,10 +528,10 @@ export default function FindLoadsScreen() {
                 {/* Info grid */}
                 <View style={s.detailInfoGrid}>
                   {[
-                    { l: 'Vehicle', v: showDetail.vehicle, icon: TruckIcon, color: '#7c3aed' },
-                    { l: 'Transit', v: `${showDetail.transit_days} day${showDetail.transit_days > 1 ? 's' : ''}`, icon: Clock, color: '#F59E0B' },
-                    { l: 'Pickup', v: showDetail.pickup_date, icon: Calendar, color: '#10B981' },
-                    { l: 'Delivery', v: showDetail.delivery_date, icon: Calendar, color: '#3B82F6' },
+                    { l: 'Vehicle', v: showDetail.vehicle, icon: TruckIcon, color: colors.brand },
+                    { l: 'Transit', v: `${showDetail.transit_days} day${showDetail.transit_days > 1 ? 's' : ''}`, icon: Clock, color: colors.warning },
+                    { l: 'Pickup', v: showDetail.pickup_date, icon: Calendar, color: colors.success },
+                    { l: 'Delivery', v: showDetail.delivery_date, icon: Calendar, color: colors.info },
                   ].map((item) => (
                     <View key={item.l} style={s.detailInfoItem}>
                       <View style={[s.detailInfoIcon, { backgroundColor: `${item.color}15` }]}><item.icon size={14} color={item.color} /></View>
@@ -544,7 +546,7 @@ export default function FindLoadsScreen() {
                   <Text style={s.detailSectionTitle}>Pricing</Text>
                   <View style={s.detailRow}><Text style={s.detailLabel}>Type</Text><Text style={s.detailValue}>{showDetail.pricing === 'all_inclusive' ? 'All-Inclusive' : showDetail.pricing}</Text></View>
                   <View style={s.detailRow}><Text style={s.detailLabel}>Currency</Text><Text style={s.detailValue}>USD</Text></View>
-                  <View style={s.detailRow}><Text style={s.detailLabel}>Quote Tier</Text><Text style={[s.detailValue, { color: showDetail.quote_tier === 'firm' ? '#10B981' : '#F59E0B' }]}>{showDetail.quote_tier === 'firm' ? 'Firm (guaranteed)' : 'Indicative'}</Text></View>
+                  <View style={s.detailRow}><Text style={s.detailLabel}>Quote Tier</Text><Text style={[s.detailValue, { color: showDetail.quote_tier === 'firm' ? colors.success : colors.warning }]}>{showDetail.quote_tier === 'firm' ? 'Firm (guaranteed)' : 'Indicative'}</Text></View>
                   <View style={s.detailRow}><Text style={s.detailLabel}>Expires</Text><Text style={s.detailValue}>{new Date(showDetail.expires_at).toLocaleString()}</Text></View>
                 </View>
 
@@ -561,7 +563,7 @@ export default function FindLoadsScreen() {
                     <Text style={s.detailSectionTitle}>Included at No Charge ({showDetail.included.length})</Text>
                     {showDetail.included.map((inc) => (
                       <View key={inc} style={s.detailInclRow}>
-                        <CheckCircle size={14} color="#10B981" />
+                        <CheckCircle size={14} color={colors.success} />
                         <Text style={s.detailInclText}>{inc}</Text>
                       </View>
                     ))}
@@ -579,11 +581,11 @@ export default function FindLoadsScreen() {
                 <View style={{ gap: 10, marginTop: 20 }}>
                   {showDetail.dispatch_phone && (
                     <Pressable style={[s.callBtn, { height: 50 }]} onPress={() => Linking.openURL(`tel:${showDetail.dispatch_phone}`)}>
-                      <Phone size={16} color="#10B981" /><Text style={s.callText}>Call Dispatch: {showDetail.dispatch_phone}</Text>
+                      <Phone size={16} color={colors.success} /><Text style={s.callText}>Call Dispatch: {showDetail.dispatch_phone}</Text>
                     </Pressable>
                   )}
                   <Pressable style={[s.bookBtn, { height: 54 }]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); Linking.openURL(showDetail.booking_url); }}>
-                    <Text style={[s.bookText, { fontSize: 16 }]}>Book This Load</Text><ExternalLink size={16} color="#fff" />
+                    <Text style={[s.bookText, { fontSize: 16 }]}>Book This Load</Text><ExternalLink size={16} color={colors.white} />
                   </Pressable>
                 </View>
               </ScrollView>
@@ -598,7 +600,7 @@ export default function FindLoadsScreen() {
           <View style={s.modalContent}>
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Compare Quotes</Text>
-              <Pressable onPress={() => setShowCompare(false)} hitSlop={12}><X size={22} color="#FAFAFA" /></Pressable>
+              <Pressable onPress={() => setShowCompare(false)} hitSlop={12}><X size={22} color={colors.textPrimary} /></Pressable>
             </View>
             <ScrollView style={s.modalScroll} horizontal showsHorizontalScrollIndicator={false}>
               {compareItems.map((q) => (
@@ -607,9 +609,9 @@ export default function FindLoadsScreen() {
                   <Text style={s.compareRoute}>{getCityName(q.dest_zip)}</Text>
                   <Text style={s.compareVehicle}>{q.vehicle}</Text>
                   <View style={s.compareDivider} />
-                  <View style={s.compareRow}><Clock size={12} color="#F59E0B" /><Text style={s.compareText}>{q.transit_days}d transit</Text></View>
-                  <View style={s.compareRow}><Calendar size={12} color="#71717A" /><Text style={s.compareText}>{q.pickup_date}</Text></View>
-                  <View style={s.compareRow}><Calendar size={12} color="#71717A" /><Text style={s.compareText}>{q.delivery_date}</Text></View>
+                  <View style={s.compareRow}><Clock size={12} color={colors.warning} /><Text style={s.compareText}>{q.transit_days}d transit</Text></View>
+                  <View style={s.compareRow}><Calendar size={12} color={colors.textMuted} /><Text style={s.compareText}>{q.pickup_date}</Text></View>
+                  <View style={s.compareRow}><Calendar size={12} color={colors.textMuted} /><Text style={s.compareText}>{q.delivery_date}</Text></View>
                   <View style={s.compareDivider} />
                   <Text style={s.compareInclTitle}>{q.included.length} included</Text>
                   {q.included.slice(0, 4).map((inc) => (
@@ -629,162 +631,162 @@ export default function FindLoadsScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   scroll: { paddingHorizontal: 20, paddingBottom: 120 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 16 },
   headerIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 24, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3 },
-  subtitle: { fontSize: 13, color: '#71717A', marginTop: 2 },
+  title: { fontSize: 24, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
+  subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
   compareBadge: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
 
-  modeToggle: { flexDirection: 'row', backgroundColor: '#18181B', borderRadius: 12, padding: 3, marginBottom: 16, borderWidth: 0.5, borderColor: '#27272A' },
+  modeToggle: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, padding: 3, marginBottom: 16, borderWidth: 0.5, borderColor: colors.border },
   modeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 10 },
-  modeBtnActive: { backgroundColor: '#7c3aed' },
-  modeBtnText: { fontSize: 14, fontWeight: '700', color: '#71717A' },
-  modeBtnTextActive: { color: '#fff' },
+  modeBtnActive: { backgroundColor: colors.brand },
+  modeBtnText: { fontSize: 14, fontWeight: '700', color: colors.textMuted },
+  modeBtnTextActive: { color: colors.white },
 
-  nlBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1E1E22', borderRadius: 14, paddingHorizontal: 14, gap: 10, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 10 },
-  nlInput: { flex: 1, paddingVertical: 16, fontSize: 15, color: '#FAFAFA' },
+  nlBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, gap: 10, borderWidth: 0.5, borderColor: colors.border, marginBottom: 10 },
+  nlInput: { flex: 1, paddingVertical: 16, fontSize: 15, color: colors.textPrimary },
 
   recentSection: { marginBottom: 10 },
   recentHeader: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6 },
-  recentTitle: { fontSize: 11, fontWeight: '700', color: '#52525B', letterSpacing: 0.3 },
-  recentChip: { backgroundColor: '#1E1E22', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, marginRight: 6, borderWidth: 0.5, borderColor: '#27272A' },
-  recentChipText: { fontSize: 12, fontWeight: '600', color: '#A1A1AA' },
+  recentTitle: { fontSize: 11, fontWeight: '700', color: colors.textTertiary, letterSpacing: 0.3 },
+  recentChip: { backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, marginRight: 6, borderWidth: 0.5, borderColor: colors.border },
+  recentChipText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
 
   filterToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, marginBottom: 8 },
-  filterToggleText: { fontSize: 13, fontWeight: '700', color: '#a78bfa' },
+  filterToggleText: { fontSize: 13, fontWeight: '700', color: colors.brandLight },
 
-  filtersCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 14, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 12 },
-  filterLabel: { fontSize: 11, fontWeight: '700', color: '#71717A', marginBottom: 6, letterSpacing: 0.3 },
+  filtersCard: { backgroundColor: colors.card, borderRadius: 16, padding: 14, borderWidth: 0.5, borderColor: colors.border, marginBottom: 12 },
+  filterLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, marginBottom: 6, letterSpacing: 0.3 },
   stateScroll: { flexGrow: 0, marginBottom: 4 },
-  stateChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: '#09090B', marginRight: 6, borderWidth: 0.5, borderColor: '#27272A' },
-  stateChipActive: { backgroundColor: '#7c3aed', borderColor: '#7c3aed' },
-  stateChipText: { fontSize: 13, fontWeight: '700', color: '#A1A1AA' },
-  stateChipTextActive: { color: '#fff' },
+  stateChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: colors.bg, marginRight: 6, borderWidth: 0.5, borderColor: colors.border },
+  stateChipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+  stateChipText: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
+  stateChipTextActive: { color: colors.white },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
-  eqChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: '#09090B', borderWidth: 0.5, borderColor: '#27272A' },
-  eqChipActive: { backgroundColor: '#7c3aed', borderColor: '#7c3aed' },
-  eqChipText: { fontSize: 13, fontWeight: '600', color: '#A1A1AA' },
-  eqChipTextActive: { color: '#fff' },
+  eqChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: colors.bg, borderWidth: 0.5, borderColor: colors.border },
+  eqChipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+  eqChipText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
+  eqChipTextActive: { color: colors.white },
   filterInputRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
   filterInputWrap: { flex: 1 },
-  filterInput: { backgroundColor: '#09090B', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 10, fontSize: 14, color: '#FAFAFA', fontWeight: '600', borderWidth: 0.5, borderColor: '#27272A', textAlign: 'center' },
+  filterInput: { backgroundColor: colors.bg, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 10, fontSize: 14, color: colors.textPrimary, fontWeight: '600', borderWidth: 0.5, borderColor: colors.border, textAlign: 'center' },
   favChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(239,68,68,0.08)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
-  favChipText: { fontSize: 12, fontWeight: '600', color: '#EF4444' },
+  favChipText: { fontSize: 12, fontWeight: '600', color: colors.error },
 
-  searchBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#7c3aed', borderRadius: 14, height: 52, marginBottom: 8 },
-  searchBtnText: { fontSize: 16, fontWeight: '800', color: '#fff' },
-  errorText: { fontSize: 13, color: '#EF4444', marginBottom: 8, textAlign: 'center' },
+  searchBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.brand, borderRadius: 14, height: 52, marginBottom: 8 },
+  searchBtnText: { fontSize: 16, fontWeight: '800', color: colors.white },
+  errorText: { fontSize: 13, color: colors.error, marginBottom: 8, textAlign: 'center' },
 
   parsedRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(124,58,237,0.08)', padding: 10, borderRadius: 10, marginBottom: 12 },
-  parsedText: { fontSize: 12, color: '#a78bfa', fontWeight: '600', flex: 1 },
+  parsedText: { fontSize: 12, color: colors.brandLight, fontWeight: '600', flex: 1 },
 
-  summaryBar: { flexDirection: 'row', backgroundColor: '#1E1E22', borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 0.5, borderColor: '#27272A' },
+  summaryBar: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 0.5, borderColor: colors.border },
   summaryItem: { flex: 1, alignItems: 'center' },
-  summaryValue: { fontSize: 18, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3 },
-  summaryLabel: { fontSize: 11, color: '#71717A', fontWeight: '600', marginTop: 2 },
-  summaryDivider: { width: 1, backgroundColor: '#27272A' },
+  summaryValue: { fontSize: 18, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
+  summaryLabel: { fontSize: 11, color: colors.textMuted, fontWeight: '600', marginTop: 2 },
+  summaryDivider: { width: 1, backgroundColor: colors.border },
 
   sortBar: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  sortLabel: { fontSize: 12, color: '#52525B', fontWeight: '600' },
-  sortChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: '#1E1E22', borderWidth: 0.5, borderColor: '#27272A' },
-  sortChipActive: { backgroundColor: '#7c3aed', borderColor: '#7c3aed' },
-  sortChipText: { fontSize: 12, fontWeight: '600', color: '#71717A' },
-  sortChipTextActive: { color: '#fff' },
+  sortLabel: { fontSize: 12, color: colors.textTertiary, fontWeight: '600' },
+  sortChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: colors.card, borderWidth: 0.5, borderColor: colors.border },
+  sortChipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
+  sortChipText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
+  sortChipTextActive: { color: colors.white },
 
-  compareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#7c3aed', borderRadius: 12, height: 44, marginBottom: 12 },
-  compareBtnText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  compareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.brand, borderRadius: 12, height: 44, marginBottom: 12 },
+  compareBtnText: { fontSize: 14, fontWeight: '700', color: colors.white },
 
   noResults: { alignItems: 'center', paddingVertical: 40, gap: 8 },
-  noResultsTitle: { fontSize: 16, fontWeight: '700', color: '#FAFAFA' },
+  noResultsTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
 
   // Result card
-  card: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 14, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 10, position: 'relative' },
-  bestBadge: { position: 'absolute', top: -10, right: 16, backgroundColor: '#10B981', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6, zIndex: 1 },
-  bestBadgeText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.5 },
-  checkCircle: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: '#52525B', alignItems: 'center', justifyContent: 'center', zIndex: 1 },
-  checkCircleActive: { backgroundColor: '#7c3aed', borderColor: '#7c3aed' },
+  card: { backgroundColor: colors.card, borderRadius: 16, padding: 14, borderWidth: 0.5, borderColor: colors.border, marginBottom: 10, position: 'relative' },
+  bestBadge: { position: 'absolute', top: -10, right: 16, backgroundColor: colors.success, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6, zIndex: 1 },
+  bestBadgeText: { fontSize: 10, fontWeight: '800', color: colors.white, letterSpacing: 0.5 },
+  checkCircle: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.textTertiary, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
+  checkCircleActive: { backgroundColor: colors.brand, borderColor: colors.brand },
 
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
-  cardRoute: { fontSize: 15, fontWeight: '700', color: '#FAFAFA', letterSpacing: -0.2, maxWidth: '65%' },
-  cardVehicle: { fontSize: 12, color: '#71717A', fontWeight: '600', marginTop: 2 },
+  cardRoute: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.2, maxWidth: '65%' },
+  cardVehicle: { fontSize: 12, color: colors.textMuted, fontWeight: '600', marginTop: 2 },
   cardPriceWrap: { alignItems: 'flex-end', gap: 4 },
-  cardPrice: { fontSize: 24, fontWeight: '800', color: '#10B981', letterSpacing: -0.5 },
+  cardPrice: { fontSize: 24, fontWeight: '800', color: colors.success, letterSpacing: -0.5 },
   transitChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(245,158,11,0.12)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  transitText: { fontSize: 11, fontWeight: '700', color: '#F59E0B' },
+  transitText: { fontSize: 11, fontWeight: '700', color: colors.warning },
 
   cardDates: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
-  dateChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#09090B', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  dateText: { fontSize: 11, color: '#71717A', fontWeight: '600' },
+  dateChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.bg, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  dateText: { fontSize: 11, color: colors.textMuted, fontWeight: '600' },
 
   includedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginBottom: 10 },
   inclChip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(16,185,129,0.08)', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5 },
-  inclText: { fontSize: 10, color: '#10B981', fontWeight: '500' },
-  moreIncl: { fontSize: 10, color: '#52525B', fontWeight: '600', paddingVertical: 3 },
+  inclText: { fontSize: 10, color: colors.success, fontWeight: '500' },
+  moreIncl: { fontSize: 10, color: colors.textTertiary, fontWeight: '600', paddingVertical: 3 },
 
   cardActions: { flexDirection: 'row', gap: 8 },
-  callBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 40, borderRadius: 10, backgroundColor: '#18181B', borderWidth: 0.5, borderColor: '#27272A' },
-  callText: { fontSize: 13, fontWeight: '700', color: '#10B981' },
-  bookBtn: { flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 40, borderRadius: 10, backgroundColor: '#7c3aed' },
-  bookText: { fontSize: 13, fontWeight: '700', color: '#fff' },
+  callBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 40, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.border },
+  callText: { fontSize: 13, fontWeight: '700', color: colors.success },
+  bookBtn: { flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 40, borderRadius: 10, backgroundColor: colors.brand },
+  bookText: { fontSize: 13, fontWeight: '700', color: colors.white },
 
   poweredBy: { flexDirection: 'row', justifyContent: 'center', paddingVertical: 12 },
-  poweredByText: { fontSize: 12, color: '#52525B' },
-  poweredByLink: { fontSize: 12, color: '#a78bfa', fontWeight: '600', textDecorationLine: 'underline' },
+  poweredByText: { fontSize: 12, color: colors.textTertiary },
+  poweredByLink: { fontSize: 12, color: colors.brandLight, fontWeight: '600', textDecorationLine: 'underline' },
 
   confetti: { position: 'absolute', bottom: 100, left: 20, right: 20, alignItems: 'center', zIndex: 100 },
-  confettiInner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#1E1E22', paddingHorizontal: 20, paddingVertical: 14, borderRadius: 16, borderWidth: 1, borderColor: '#10B981', shadowColor: '#10B981', shadowOpacity: 0.3, shadowRadius: 16, elevation: 8 },
-  confettiText: { fontSize: 16, fontWeight: '800', color: '#10B981' },
+  confettiInner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.success, shadowColor: colors.success, shadowOpacity: 0.3, shadowRadius: 16, elevation: 8 },
+  confettiText: { fontSize: 16, fontWeight: '800', color: colors.success },
 
   // Form card
-  formCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 12 },
-  inputLabel: { fontSize: 11, fontWeight: '700', color: '#71717A', marginBottom: 6, marginTop: 10, letterSpacing: 0.3 },
-  inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#09090B', borderRadius: 12, paddingHorizontal: 12, gap: 8, borderWidth: 0.5, borderColor: '#27272A' },
-  input: { flex: 1, paddingVertical: 14, fontSize: 16, color: '#FAFAFA', fontWeight: '600' },
+  formCard: { backgroundColor: colors.card, borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: colors.border, marginBottom: 12 },
+  inputLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, marginBottom: 6, marginTop: 10, letterSpacing: 0.3 },
+  inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg, borderRadius: 12, paddingHorizontal: 12, gap: 8, borderWidth: 0.5, borderColor: colors.border },
+  input: { flex: 1, paddingVertical: 14, fontSize: 16, color: colors.textPrimary, fontWeight: '600' },
 
   // Modals
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: '#18181B', borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '85%', paddingBottom: 40 },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
-  modalTitle: { fontSize: 20, fontWeight: '800', color: '#FAFAFA' },
+  modalContent: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '85%', paddingBottom: 40 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  modalTitle: { fontSize: 20, fontWeight: '800', color: colors.textPrimary },
   modalScroll: { padding: 20 },
 
   detailHero: { alignItems: 'center', marginBottom: 20 },
-  detailPrice: { fontSize: 42, fontWeight: '800', color: '#10B981', letterSpacing: -1 },
+  detailPrice: { fontSize: 42, fontWeight: '800', color: colors.success, letterSpacing: -1 },
   detailTierBadge: { backgroundColor: 'rgba(16,185,129,0.12)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8, marginTop: 6 },
-  detailTierText: { fontSize: 11, fontWeight: '700', color: '#10B981', letterSpacing: 0.5 },
+  detailTierText: { fontSize: 11, fontWeight: '700', color: colors.success, letterSpacing: 0.5 },
 
-  detailRouteCard: { backgroundColor: '#09090B', borderRadius: 14, padding: 14, marginBottom: 16 },
+  detailRouteCard: { backgroundColor: colors.bg, borderRadius: 14, padding: 14, marginBottom: 16 },
   detailRouteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   detailRouteDot: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  detailRouteLabel: { fontSize: 10, fontWeight: '700', color: '#71717A', letterSpacing: 0.8 },
-  detailRouteCity: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', marginTop: 2 },
-  detailRouteZip: { fontSize: 12, color: '#52525B', marginTop: 1 },
-  detailRouteLine: { width: 2, height: 16, backgroundColor: '#27272A', marginLeft: 15, marginVertical: 4, borderRadius: 1 },
+  detailRouteLabel: { fontSize: 10, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.8 },
+  detailRouteCity: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginTop: 2 },
+  detailRouteZip: { fontSize: 12, color: colors.textTertiary, marginTop: 1 },
+  detailRouteLine: { width: 2, height: 16, backgroundColor: colors.border, marginLeft: 15, marginVertical: 4, borderRadius: 1 },
 
   detailInfoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  detailInfoItem: { width: '47%' as unknown as number, backgroundColor: '#09090B', borderRadius: 12, padding: 12, flexGrow: 1 },
+  detailInfoItem: { width: '47%' as unknown as number, backgroundColor: colors.bg, borderRadius: 12, padding: 12, flexGrow: 1 },
   detailInfoIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  detailInfoLabel: { fontSize: 11, color: '#71717A', fontWeight: '600', letterSpacing: 0.3 },
-  detailInfoValue: { fontSize: 14, fontWeight: '700', color: '#FAFAFA', marginTop: 2 },
+  detailInfoLabel: { fontSize: 11, color: colors.textMuted, fontWeight: '600', letterSpacing: 0.3 },
+  detailInfoValue: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginTop: 2 },
 
   detailSection: { marginBottom: 16 },
-  detailSectionTitle: { fontSize: 14, fontWeight: '800', color: '#FAFAFA', marginBottom: 8, letterSpacing: -0.2 },
-  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
-  detailLabel: { fontSize: 14, color: '#71717A' },
-  detailValue: { fontSize: 14, fontWeight: '600', color: '#E4E4E7' },
+  detailSectionTitle: { fontSize: 14, fontWeight: '800', color: colors.textPrimary, marginBottom: 8, letterSpacing: -0.2 },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  detailLabel: { fontSize: 14, color: colors.textMuted },
+  detailValue: { fontSize: 14, fontWeight: '600', color: colors.textBody },
   detailInclRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
-  detailInclText: { fontSize: 14, color: '#E4E4E7', textTransform: 'capitalize' },
+  detailInclText: { fontSize: 14, color: colors.textBody, textTransform: 'capitalize' },
 
   // Compare
-  compareCard: { width: SCREEN_W * 0.65, backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, marginRight: 12, borderWidth: 0.5, borderColor: '#27272A' },
-  comparePrice: { fontSize: 28, fontWeight: '800', color: '#10B981', letterSpacing: -0.5 },
-  compareRoute: { fontSize: 15, fontWeight: '700', color: '#FAFAFA', marginTop: 4 },
-  compareVehicle: { fontSize: 12, color: '#71717A', marginTop: 2 },
-  compareDivider: { height: 1, backgroundColor: '#27272A', marginVertical: 10 },
+  compareCard: { width: SCREEN_W * 0.65, backgroundColor: colors.card, borderRadius: 16, padding: 16, marginRight: 12, borderWidth: 0.5, borderColor: colors.border },
+  comparePrice: { fontSize: 28, fontWeight: '800', color: colors.success, letterSpacing: -0.5 },
+  compareRoute: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, marginTop: 4 },
+  compareVehicle: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  compareDivider: { height: 1, backgroundColor: colors.border, marginVertical: 10 },
   compareRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 3 },
-  compareText: { fontSize: 13, color: '#A1A1AA' },
-  compareInclTitle: { fontSize: 12, fontWeight: '700', color: '#71717A', marginBottom: 4 },
-  compareIncl: { fontSize: 12, color: '#52525B', paddingVertical: 1, textTransform: 'capitalize' },
+  compareText: { fontSize: 13, color: colors.textSecondary },
+  compareInclTitle: { fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 4 },
+  compareIncl: { fontSize: 12, color: colors.textTertiary, paddingVertical: 1, textTransform: 'capitalize' },
 });

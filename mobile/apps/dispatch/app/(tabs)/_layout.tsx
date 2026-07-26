@@ -1,9 +1,11 @@
+import { colors } from '../../src/constants/theme';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Tabs } from 'expo-router';
 import { LayoutDashboard, Search, Package, Users, MoreHorizontal } from 'lucide-react-native';
-import { colors } from '../../src/constants/theme';
 
 export default function TabsLayout() {
+  const { t } = useTranslation();
   return (
     <Tabs
       screenOptions={{
@@ -27,35 +29,35 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="command"
         options={{
-          title: 'Dashboard',
+          title: t('tabs.command'),
           tabBarIcon: ({ color, size }) => <LayoutDashboard size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="find-loads"
         options={{
-          title: 'Find Loads',
+          title: t('tabs.findLoads'),
           tabBarIcon: ({ color, size }) => <Search size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="loads"
         options={{
-          title: 'Loads',
+          title: t('tabs.loads'),
           tabBarIcon: ({ color, size }) => <Package size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="fleet"
         options={{
-          title: 'Fleet',
+          title: t('tabs.fleet'),
           tabBarIcon: ({ color, size }) => <Users size={size} color={color} />,
         }}
       />
       <Tabs.Screen
         name="activity"
         options={{
-          title: 'More',
+          title: t('tabs.more'),
           tabBarIcon: ({ color, size }) => <MoreHorizontal size={size} color={color} />,
         }}
       />

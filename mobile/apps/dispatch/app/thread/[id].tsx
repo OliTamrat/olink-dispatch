@@ -1,3 +1,4 @@
+import { colors } from '../../src/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,13 +38,13 @@ export default function ThreadDetailScreen() {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   };
 
-  if (loading) return <View style={[s.root, { paddingTop: insets.top }]}><ActivityIndicator color="#7c3aed" size="large" style={{ marginTop: 100 }} /></View>;
+  if (loading) return <View style={[s.root, { paddingTop: insets.top }]}><ActivityIndicator color={colors.brand} size="large" style={{ marginTop: 100 }} /></View>;
   if (!thread) return <View style={[s.root, { paddingTop: insets.top }]}><Text style={s.errorText}>Thread not found</Text></View>;
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12}><ArrowLeft size={24} color="#FAFAFA" /></Pressable>
+        <Pressable onPress={() => router.back()} hitSlop={12}><ArrowLeft size={24} color={colors.textPrimary} /></Pressable>
         <Text style={s.headerTitle} numberOfLines={1}>Thread</Text>
         <StatusBadge status={thread.status} />
       </View>
@@ -68,14 +69,14 @@ export default function ThreadDetailScreen() {
               <View key={msg.id} style={[s.msgCard, isInbound ? s.msgInbound : s.msgOutbound]}>
                 <View style={s.msgHeader}>
                   <View style={[s.msgIcon, { backgroundColor: isInbound ? 'rgba(245,158,11,0.12)' : 'rgba(124,58,237,0.12)' }]}>
-                    {isInbound ? <Mail size={12} color="#F59E0B" /> : <Send size={12} color="#7c3aed" />}
+                    {isInbound ? <Mail size={12} color={colors.warning} /> : <Send size={12} color={colors.brand} />}
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.msgFrom}>{isInbound ? 'Broker' : 'You'}</Text>
                     <Text style={s.msgAddr}>{msg.from_addr}</Text>
                   </View>
                   <View style={s.msgTime}>
-                    <Clock size={9} color="#52525B" />
+                    <Clock size={9} color={colors.textTertiary} />
                     <Text style={s.msgTimeText}>{formatTime(msg.sent_at)}</Text>
                   </View>
                 </View>
@@ -91,7 +92,7 @@ export default function ThreadDetailScreen() {
             <Text style={s.sectionTitle}>Draft Reply</Text>
             <View style={s.draftCard}>
               <View style={s.draftHeader}>
-                <Send size={12} color="#7c3aed" />
+                <Send size={12} color={colors.brand} />
                 <Text style={s.draftLabel}>AI-Generated Draft</Text>
               </View>
               <Text style={s.draftBody}>{thread.draft_reply}</Text>
@@ -111,40 +112,40 @@ export default function ThreadDetailScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
-  errorText: { color: '#EF4444', textAlign: 'center', marginTop: 100, fontSize: 16 },
+  root: { flex: 1, backgroundColor: colors.bg },
+  errorText: { color: colors.error, textAlign: 'center', marginTop: 100, fontSize: 16 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 12 },
-  headerTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: '#FAFAFA' },
+  headerTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: colors.textPrimary },
   scroll: { paddingHorizontal: 20, paddingBottom: 40 },
 
-  subject: { fontSize: 22, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3, marginBottom: 8 },
+  subject: { fontSize: 22, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3, marginBottom: 8 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 24 },
-  broker: { fontSize: 14, color: '#71717A' },
+  broker: { fontSize: 14, color: colors.textMuted },
   intentChip: { backgroundColor: 'rgba(124,58,237,0.12)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  intentText: { fontSize: 11, fontWeight: '700', color: '#a78bfa', textTransform: 'capitalize' },
-  confText: { fontSize: 11, color: '#52525B', fontWeight: '600' },
+  intentText: { fontSize: 11, fontWeight: '700', color: colors.brandLight, textTransform: 'capitalize' },
+  confText: { fontSize: 11, color: colors.textTertiary, fontWeight: '600' },
 
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#FAFAFA', marginBottom: 12, letterSpacing: -0.2 },
-  emptyMsg: { backgroundColor: '#1E1E22', borderRadius: 14, padding: 24, alignItems: 'center', borderWidth: 0.5, borderColor: '#27272A' },
-  emptyText: { fontSize: 14, color: '#52525B' },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: colors.textPrimary, marginBottom: 12, letterSpacing: -0.2 },
+  emptyMsg: { backgroundColor: colors.card, borderRadius: 14, padding: 24, alignItems: 'center', borderWidth: 0.5, borderColor: colors.border },
+  emptyText: { fontSize: 14, color: colors.textTertiary },
 
   msgCard: { borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 0.5 },
-  msgInbound: { backgroundColor: '#1E1E22', borderColor: '#27272A' },
+  msgInbound: { backgroundColor: colors.card, borderColor: colors.border },
   msgOutbound: { backgroundColor: 'rgba(124,58,237,0.08)', borderColor: 'rgba(124,58,237,0.2)' },
   msgHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   msgIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  msgFrom: { fontSize: 14, fontWeight: '700', color: '#FAFAFA' },
-  msgAddr: { fontSize: 11, color: '#52525B' },
+  msgFrom: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  msgAddr: { fontSize: 11, color: colors.textTertiary },
   msgTime: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  msgTimeText: { fontSize: 10, color: '#52525B', fontWeight: '600' },
-  msgBody: { fontSize: 14, color: '#E4E4E7', lineHeight: 21 },
+  msgTimeText: { fontSize: 10, color: colors.textTertiary, fontWeight: '600' },
+  msgBody: { fontSize: 14, color: colors.textBody, lineHeight: 21 },
 
   draftCard: { backgroundColor: 'rgba(124,58,237,0.08)', borderRadius: 16, padding: 14, borderWidth: 0.5, borderColor: 'rgba(124,58,237,0.2)', marginBottom: 16 },
   draftHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  draftLabel: { fontSize: 12, fontWeight: '700', color: '#a78bfa' },
-  draftBody: { fontSize: 14, color: '#E4E4E7', lineHeight: 21 },
+  draftLabel: { fontSize: 12, fontWeight: '700', color: colors.brandLight },
+  draftBody: { fontSize: 14, color: colors.textBody, lineHeight: 21 },
 
-  summaryCard: { backgroundColor: '#1E1E22', borderRadius: 14, padding: 14, borderWidth: 0.5, borderColor: '#27272A' },
-  summaryLabel: { fontSize: 12, fontWeight: '700', color: '#F59E0B', marginBottom: 6 },
-  summaryText: { fontSize: 14, color: '#A1A1AA', lineHeight: 20 },
+  summaryCard: { backgroundColor: colors.card, borderRadius: 14, padding: 14, borderWidth: 0.5, borderColor: colors.border },
+  summaryLabel: { fontSize: 12, fontWeight: '700', color: colors.warning, marginBottom: 6 },
+  summaryText: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
 });

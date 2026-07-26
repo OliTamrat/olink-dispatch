@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -18,7 +19,7 @@ export default function TruckScreen() {
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color="#FAFAFA" />
+          <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={s.title}>{t('truck.title')}</Text>
         <View style={{ width: 44 }} />
@@ -27,7 +28,7 @@ export default function TruckScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}>
         <View style={s.truckCard}>
           <View style={s.truckIcon}>
-            <Truck size={36} color="#7c3aed" />
+            <Truck size={36} color={colors.brand} />
           </View>
           {profile?.truck_unit ? (
             <>
@@ -45,7 +46,7 @@ export default function TruckScreen() {
         {profile?.truck_unit && (
           <View style={s.infoCard}>
             <View style={s.infoRow}>
-              <Hash size={18} color="#71717A" />
+              <Hash size={18} color={colors.textMuted} />
               <View style={{ flex: 1 }}>
                 <Text style={s.infoLabel}>{t('truck.unitNumber')}</Text>
                 <Text style={s.infoValue}>{profile.truck_unit}</Text>
@@ -53,10 +54,10 @@ export default function TruckScreen() {
             </View>
             <View style={s.divider} />
             <View style={s.infoRow}>
-              <Truck size={18} color="#71717A" />
+              <Truck size={18} color={colors.textMuted} />
               <View style={{ flex: 1 }}>
                 <Text style={s.infoLabel}>{t('truck.status')}</Text>
-                <Text style={[s.infoValue, { color: '#10B981' }]}>{t('truck.active')}</Text>
+                <Text style={[s.infoValue, { color: colors.success }]}>{t('truck.active')}</Text>
               </View>
             </View>
           </View>
@@ -67,19 +68,19 @@ export default function TruckScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  truckCard: { alignItems: 'center', paddingVertical: 40, gap: 12, backgroundColor: '#1E1E22', borderRadius: 20, marginBottom: 20, borderWidth: 0.5, borderColor: '#27272A' },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  truckCard: { alignItems: 'center', paddingVertical: 40, gap: 12, backgroundColor: colors.card, borderRadius: 20, marginBottom: 20, borderWidth: 0.5, borderColor: colors.border },
   truckIcon: { width: 80, height: 80, borderRadius: 24, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  unitLabel: { fontSize: 12, color: '#A1A1AA', fontWeight: '700', letterSpacing: 1.5 },
-  unitNumber: { fontSize: 36, fontWeight: '800', color: '#FAFAFA', letterSpacing: 2 },
-  noTruck: { fontSize: 18, fontWeight: '600', color: '#71717A' },
-  noTruckSub: { fontSize: 14, color: '#71717A', textAlign: 'center', paddingHorizontal: 40 },
-  infoCard: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A' },
+  unitLabel: { fontSize: 12, color: colors.textSecondary, fontWeight: '700', letterSpacing: 1.5 },
+  unitNumber: { fontSize: 36, fontWeight: '800', color: colors.textPrimary, letterSpacing: 2 },
+  noTruck: { fontSize: 18, fontWeight: '600', color: colors.textMuted },
+  noTruckSub: { fontSize: 14, color: colors.textMuted, textAlign: 'center', paddingHorizontal: 40 },
+  infoCard: { backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
-  infoLabel: { fontSize: 13, color: '#A1A1AA', fontWeight: '600', letterSpacing: 0.3 },
-  infoValue: { fontSize: 16, color: '#FAFAFA', fontWeight: '600', marginTop: 2 },
-  divider: { height: 0.5, backgroundColor: '#27272A', marginLeft: 50 },
+  infoLabel: { fontSize: 13, color: colors.textSecondary, fontWeight: '600', letterSpacing: 0.3 },
+  infoValue: { fontSize: 16, color: colors.textPrimary, fontWeight: '600', marginTop: 2 },
+  divider: { height: 0.5, backgroundColor: colors.border, marginLeft: 50 },
 })

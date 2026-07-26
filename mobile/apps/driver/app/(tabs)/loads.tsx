@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useEffect, useState, useCallback } from 'react'
 import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -46,16 +47,16 @@ export default function LoadsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 100, gap: 12 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c3aed" />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}>
         {displayed.length === 0 ? (
           <View style={s.empty}>
-            <Package size={44} color="#71717A" strokeWidth={1.5} />
+            <Package size={44} color={colors.textMuted} strokeWidth={1.5} />
             <Text style={s.emptyTitle}>{tab === 'active' ? t('loads.noActive') : t('loads.noCompleted')}</Text>
             <Text style={s.emptySub}>{tab === 'active' ? t('loads.dispatcherAssign') : t('loads.completedAppear')}</Text>
           </View>
         ) : displayed.map(load => {
           const isActive = isActiveStatus(load.status)
-          const meta = STATUS_META[load.status] || { label: load.status, color: '#A1A1AA' }
+          const meta = STATUS_META[load.status] || { label: load.status, color: colors.textSecondary }
           const pIdx = getPipelineIndex(load.status)
 
           return (
@@ -65,7 +66,7 @@ export default function LoadsScreen() {
               {/* Header */}
               <View style={s.cardHeader}>
                 <View style={[s.iconBadge, { backgroundColor: `${meta.color}15` }]}>
-                  {isActive ? <Truck size={18} color={meta.color} /> : <CheckCircle size={18} color="#10B981" />}
+                  {isActive ? <Truck size={18} color={meta.color} /> : <CheckCircle size={18} color={colors.success} />}
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.loadNum}>{load.load_number || `Load ${load.id.slice(0, 8)}`}</Text>
@@ -75,23 +76,23 @@ export default function LoadsScreen() {
                   </View>
                 </View>
                 {load.rate && <Text style={s.cardRate}>${load.rate.toLocaleString()}</Text>}
-                <ChevronRight size={18} color="#71717A" />
+                <ChevronRight size={18} color={colors.textMuted} />
               </View>
 
               {/* Route */}
               <View style={s.routeRow}>
-                <MapPin size={12} color="#10B981" />
+                <MapPin size={12} color={colors.success} />
                 <Text style={s.routeText} numberOfLines={1}>{load.pickup_location || 'Pickup'}</Text>
-                <ArrowRight size={10} color="#71717A" />
+                <ArrowRight size={10} color={colors.textMuted} />
                 <Text style={s.routeText} numberOfLines={1}>{load.delivery_location || 'Delivery'}</Text>
               </View>
 
               {/* Chips */}
               <View style={s.chipRow}>
-                {load.miles && <View style={s.chip}><ArrowRight size={9} color="#71717A" /><Text style={s.chipText}>{load.miles} mi</Text></View>}
-                {load.commodity && <View style={s.chip}><Package size={9} color="#71717A" /><Text style={s.chipText}>{load.commodity}</Text></View>}
-                {load.weight_lbs && <View style={s.chip}><Weight size={9} color="#71717A" /><Text style={s.chipText}>{load.weight_lbs.toLocaleString()} lbs</Text></View>}
-                {load.pickup_time && <View style={s.chip}><Calendar size={9} color="#71717A" /><Text style={s.chipText}>{new Date(load.pickup_time).toLocaleDateString()}</Text></View>}
+                {load.miles && <View style={s.chip}><ArrowRight size={9} color={colors.textMuted} /><Text style={s.chipText}>{load.miles} mi</Text></View>}
+                {load.commodity && <View style={s.chip}><Package size={9} color={colors.textMuted} /><Text style={s.chipText}>{load.commodity}</Text></View>}
+                {load.weight_lbs && <View style={s.chip}><Weight size={9} color={colors.textMuted} /><Text style={s.chipText}>{load.weight_lbs.toLocaleString()} lbs</Text></View>}
+                {load.pickup_time && <View style={s.chip}><Calendar size={9} color={colors.textMuted} /><Text style={s.chipText}>{new Date(load.pickup_time).toLocaleDateString()}</Text></View>}
               </View>
 
               {/* Pipeline */}
@@ -101,9 +102,9 @@ export default function LoadsScreen() {
                     <View key={st} style={{ flexDirection: 'row', alignItems: 'center', flex: i < PIPELINE.length - 1 ? 1 : 0 }}>
                       <View style={{
                         width: i === pIdx ? 10 : 5, height: i === pIdx ? 10 : 5, borderRadius: 5,
-                        backgroundColor: i <= pIdx ? '#7c3aed' : '#27272A',
+                        backgroundColor: i <= pIdx ? colors.brand : colors.border,
                       }} />
-                      {i < PIPELINE.length - 1 && <View style={{ flex: 1, height: 2, backgroundColor: i < pIdx ? '#7c3aed' : '#27272A', marginHorizontal: 1, borderRadius: 1 }} />}
+                      {i < PIPELINE.length - 1 && <View style={{ flex: 1, height: 2, backgroundColor: i < pIdx ? colors.brand : colors.border, marginHorizontal: 1, borderRadius: 1 }} />}
                     </View>
                   ))}
                 </View>
@@ -117,28 +118,28 @@ export default function LoadsScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
-  title: { fontSize: 34, fontWeight: '800', color: '#FAFAFA', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, letterSpacing: -0.5 },
-  segment: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 14, backgroundColor: '#18181B', borderRadius: 12, padding: 3 },
+  root: { flex: 1, backgroundColor: colors.bg },
+  title: { fontSize: 34, fontWeight: '800', color: colors.textPrimary, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, letterSpacing: -0.5 },
+  segment: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 14, backgroundColor: colors.surface, borderRadius: 12, padding: 3 },
   segBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
-  segActive: { backgroundColor: '#27272A' },
-  segText: { fontSize: 15, fontWeight: '500', color: '#A1A1AA' },
-  segTextActive: { color: '#FAFAFA', fontWeight: '600' },
+  segActive: { backgroundColor: colors.border },
+  segText: { fontSize: 15, fontWeight: '500', color: colors.textSecondary },
+  segTextActive: { color: colors.textPrimary, fontWeight: '600' },
   empty: { alignItems: 'center', justifyContent: 'center', paddingTop: 100, gap: 14 },
-  emptyTitle: { fontSize: 18, fontWeight: '600', color: '#71717A' },
-  emptySub: { fontSize: 14, color: '#71717A' },
-  card: { backgroundColor: '#1E1E22', borderRadius: 18, padding: 16, gap: 12, borderWidth: 0.5, borderColor: '#27272A' },
+  emptyTitle: { fontSize: 18, fontWeight: '600', color: colors.textMuted },
+  emptySub: { fontSize: 14, color: colors.textMuted },
+  card: { backgroundColor: colors.card, borderRadius: 18, padding: 16, gap: 12, borderWidth: 0.5, borderColor: colors.border },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   iconBadge: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  loadNum: { fontSize: 16, fontWeight: '700', color: '#FAFAFA' },
+  loadNum: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, marginTop: 4, alignSelf: 'flex-start' },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   statusText: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  cardRate: { fontSize: 18, fontWeight: '800', color: '#10B981', marginRight: 4 },
+  cardRate: { fontSize: 18, fontWeight: '800', color: colors.success, marginRight: 4 },
   routeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  routeText: { fontSize: 13, color: '#A1A1AA', flex: 1 },
+  routeText: { fontSize: 13, color: colors.textSecondary, flex: 1 },
   chipRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#27272A', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  chipText: { fontSize: 11, color: '#71717A' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.border, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  chipText: { fontSize: 11, color: colors.textMuted },
   pipeline: { flexDirection: 'row', alignItems: 'center', paddingTop: 4 },
 })

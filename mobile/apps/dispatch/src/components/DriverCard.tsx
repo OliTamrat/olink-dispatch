@@ -1,3 +1,4 @@
+import { colors } from '../constants/theme';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Phone, Navigation, ChevronRight } from 'lucide-react-native';
@@ -5,9 +6,9 @@ import * as Haptics from 'expo-haptics';
 import type { Driver } from '../types';
 
 const STATUS_COLORS: Record<string, string> = {
-  available: '#10B981',
-  on_load: '#3B82F6',
-  off_duty: '#71717A',
+  available: colors.success,
+  on_load: colors.info,
+  off_duty: colors.textMuted,
 };
 
 interface DriverCardProps {
@@ -24,7 +25,7 @@ function DriverCardInner({ driver, onPress, onCall }: DriverCardProps) {
     .slice(0, 2)
     .toUpperCase();
 
-  const statusColor = STATUS_COLORS[driver.status || 'off_duty'] || '#71717A';
+  const statusColor = STATUS_COLORS[driver.status || 'off_duty'] || colors.textMuted;
   const hasGPS = driver.lat != null && driver.lng != null;
   const pingMins = driver.last_ping
     ? Math.round((Date.now() - new Date(driver.last_ping).getTime()) / 60000)
@@ -53,8 +54,8 @@ function DriverCardInner({ driver, onPress, onCall }: DriverCardProps) {
             </Text>
             {hasGPS && pingMins != null && (
               <View style={s.gpsBadge}>
-                <Navigation size={9} color={pingMins < 15 ? '#10B981' : '#F59E0B'} />
-                <Text style={[s.gpsText, { color: pingMins < 15 ? '#10B981' : '#F59E0B' }]}>
+                <Navigation size={9} color={pingMins < 15 ? colors.success : colors.warning} />
+                <Text style={[s.gpsText, { color: pingMins < 15 ? colors.success : colors.warning }]}>
                   {pingMins < 1 ? 'now' : `${pingMins}m`}
                 </Text>
               </View>
@@ -75,10 +76,10 @@ function DriverCardInner({ driver, onPress, onCall }: DriverCardProps) {
             style={({ pressed }) => [s.callBtn, pressed && { opacity: 0.7 }]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onCall(); }}
           >
-            <Phone size={16} color="#fff" />
+            <Phone size={16} color={colors.white} />
           </Pressable>
         ) : null}
-        {onPress ? <ChevronRight size={16} color="#52525B" /> : null}
+        {onPress ? <ChevronRight size={16} color={colors.textTertiary} /> : null}
       </View>
     </Pressable>
   );
@@ -86,11 +87,11 @@ function DriverCardInner({ driver, onPress, onCall }: DriverCardProps) {
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: '#1E1E22',
+    backgroundColor: colors.card,
     borderRadius: 16,
     padding: 14,
     borderWidth: 0.5,
-    borderColor: '#27272A',
+    borderColor: colors.border,
     marginBottom: 10,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -104,7 +105,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 2,
   },
-  initials: { fontSize: 16, fontWeight: '800', color: '#a78bfa' },
+  initials: { fontSize: 16, fontWeight: '800', color: colors.brandLight },
   statusDot: {
     position: 'absolute',
     bottom: 0,
@@ -113,20 +114,20 @@ const s = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     borderWidth: 2.5,
-    borderColor: '#1E1E22',
+    borderColor: colors.card,
   },
   info: { flex: 1, gap: 2 },
-  name: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', letterSpacing: -0.2 },
+  name: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.2 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   statusText: { fontSize: 13, fontWeight: '600', textTransform: 'capitalize' },
   gpsBadge: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   gpsText: { fontSize: 11, fontWeight: '600' },
-  loadStatus: { fontSize: 12, color: '#71717A', textTransform: 'capitalize' },
+  loadStatus: { fontSize: 12, color: colors.textMuted, textTransform: 'capitalize' },
   callBtn: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: '#10B981',
+    backgroundColor: colors.success,
     alignItems: 'center',
     justifyContent: 'center',
   },

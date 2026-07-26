@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useState, useEffect } from 'react'
 import { View, Text, StyleSheet, Pressable, Switch, ScrollView, Alert } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -37,7 +38,7 @@ export default function GpsScreen() {
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color="#FAFAFA" />
+          <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={s.title}>{t('gps.title')}</Text>
         <View style={{ width: 44 }} />
@@ -46,7 +47,7 @@ export default function GpsScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60 }}>
         <View style={s.statusCard}>
           <View style={[s.statusIcon, { backgroundColor: locationEnabled ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)' }]}>
-            <Navigation size={24} color={locationEnabled ? '#10B981' : '#EF4444'} />
+            <Navigation size={24} color={locationEnabled ? colors.success : colors.error} />
           </View>
           <Text style={s.statusTitle}>
             {locationEnabled ? t('gps.locationEnabled') : t('gps.locationDisabled')}
@@ -61,21 +62,21 @@ export default function GpsScreen() {
         <Text style={s.sectionTitle}>{t('gps.locationSettings')}</Text>
         <View style={s.card}>
           <View style={s.row}>
-            <MapPin size={20} color="#A1A1AA" />
+            <MapPin size={20} color={colors.textSecondary} />
             <View style={{ flex: 1 }}>
               <Text style={s.label}>{t('gps.locationSharing')}</Text>
               <Text style={s.sub}>{t('gps.locationSharingSub')}</Text>
             </View>
-            <Switch value={locationEnabled} onValueChange={toggleLocation} trackColor={{ false: '#27272A', true: '#7c3aed' }} thumbColor="#fff" />
+            <Switch value={locationEnabled} onValueChange={toggleLocation} trackColor={{ false: colors.border, true: colors.brand }} thumbColor={colors.white} />
           </View>
           <View style={s.divider} />
           <View style={s.row}>
-            <Navigation size={20} color="#A1A1AA" />
+            <Navigation size={20} color={colors.textSecondary} />
             <View style={{ flex: 1 }}>
               <Text style={s.label}>{t('gps.backgroundTracking')}</Text>
               <Text style={s.sub}>{t('gps.backgroundTrackingSub')}</Text>
             </View>
-            <Switch value={bgTracking} onValueChange={() => { Haptics.selectionAsync(); setBgTracking(!bgTracking) }} trackColor={{ false: '#27272A', true: '#7c3aed' }} thumbColor="#fff" />
+            <Switch value={bgTracking} onValueChange={() => { Haptics.selectionAsync(); setBgTracking(!bgTracking) }} trackColor={{ false: colors.border, true: colors.brand }} thumbColor={colors.white} />
           </View>
         </View>
 
@@ -95,7 +96,7 @@ export default function GpsScreen() {
 function InfoItem({ icon: Icon, title, body }: { icon: any; title: string; body: string }) {
   return (
     <View style={s.row}>
-      <Icon size={20} color="#A1A1AA" />
+      <Icon size={20} color={colors.textSecondary} />
       <View style={{ flex: 1 }}>
         <Text style={s.label}>{title}</Text>
         <Text style={s.infoBody}>{body}</Text>
@@ -105,19 +106,19 @@ function InfoItem({ icon: Icon, title, body }: { icon: any; title: string; body:
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  statusCard: { alignItems: 'center', gap: 10, backgroundColor: '#1E1E22', borderRadius: 20, padding: 28, marginTop: 16, marginBottom: 20, borderWidth: 0.5, borderColor: '#27272A' },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  statusCard: { alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 20, padding: 28, marginTop: 16, marginBottom: 20, borderWidth: 0.5, borderColor: colors.border },
   statusIcon: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  statusTitle: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  statusSub: { fontSize: 14, color: '#A1A1AA', textAlign: 'center', lineHeight: 20, paddingHorizontal: 16 },
-  sectionTitle: { fontSize: 11, fontWeight: '700', color: '#A1A1AA', letterSpacing: 1.5, marginBottom: 10 },
-  card: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A' },
+  statusTitle: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  statusSub: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: 16 },
+  sectionTitle: { fontSize: 11, fontWeight: '700', color: colors.textSecondary, letterSpacing: 1.5, marginBottom: 10 },
+  card: { backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 18 },
-  divider: { height: 0.5, backgroundColor: '#27272A', marginLeft: 52 },
-  label: { fontSize: 16, fontWeight: '600', color: '#FAFAFA' },
-  sub: { fontSize: 13, color: '#A1A1AA', marginTop: 2 },
-  infoBody: { fontSize: 13, color: '#71717A', marginTop: 4, lineHeight: 19 },
+  divider: { height: 0.5, backgroundColor: colors.border, marginLeft: 52 },
+  label: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
+  sub: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
+  infoBody: { fontSize: 13, color: colors.textMuted, marginTop: 4, lineHeight: 19 },
 })

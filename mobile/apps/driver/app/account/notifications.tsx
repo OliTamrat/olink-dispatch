@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useState } from 'react'
 import { View, Text, StyleSheet, Pressable, Switch, ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -26,7 +27,7 @@ export default function NotificationsScreen() {
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color="#FAFAFA" />
+          <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={s.title}>{t('notifications.title')}</Text>
         <View style={{ width: 44 }} />
@@ -51,25 +52,25 @@ export default function NotificationsScreen() {
 function ToggleRow({ icon: Icon, label, sub, value, onToggle }: { icon: any; label: string; sub: string; value: boolean; onToggle: () => void }) {
   return (
     <View style={s.row}>
-      <Icon size={20} color="#A1A1AA" />
+      <Icon size={20} color={colors.textSecondary} />
       <View style={{ flex: 1 }}>
         <Text style={s.label}>{label}</Text>
         <Text style={s.sub}>{sub}</Text>
       </View>
-      <Switch value={value} onValueChange={onToggle} trackColor={{ false: '#27272A', true: '#7c3aed' }} thumbColor="#fff" />
+      <Switch value={value} onValueChange={onToggle} trackColor={{ false: colors.border, true: colors.brand }} thumbColor={colors.white} />
     </View>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  sectionTitle: { fontSize: 11, fontWeight: '700', color: '#A1A1AA', letterSpacing: 1.5, marginBottom: 10, marginTop: 16 },
-  card: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A' },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  sectionTitle: { fontSize: 11, fontWeight: '700', color: colors.textSecondary, letterSpacing: 1.5, marginBottom: 10, marginTop: 16 },
+  card: { backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
-  divider: { height: 0.5, backgroundColor: '#27272A', marginLeft: 52 },
-  label: { fontSize: 16, fontWeight: '600', color: '#FAFAFA' },
-  sub: { fontSize: 13, color: '#A1A1AA', marginTop: 2 },
+  divider: { height: 0.5, backgroundColor: colors.border, marginLeft: 52 },
+  label: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
+  sub: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
 })

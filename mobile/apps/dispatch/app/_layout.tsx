@@ -1,3 +1,5 @@
+import { colors } from '../src/constants/theme';
+import '../src/i18n';
 import React, { useEffect } from 'react';
 import { Platform, View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -7,8 +9,8 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { AuthProvider, useAuth } from '../src/services/AuthContext';
 import { registerPushToken } from '../src/services/operator';
-import { colors } from '../src/constants/theme';
 import RenewalWall from '../src/components/RenewalWall';
+import { Toaster } from '../src/components/Toast';
 
 function RootNavigator() {
   const { isReady, isLoggedIn } = useAuth();
@@ -71,6 +73,7 @@ function RootNavigator() {
         <Stack.Screen name="thread/[id]" options={{ presentation: 'card', animation: 'slide_from_right' }} />
       </Stack>
       {isLoggedIn && <RenewalWall />}
+      <Toaster />
     </>
   );
 }

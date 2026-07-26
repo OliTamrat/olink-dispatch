@@ -1,3 +1,4 @@
+import { colors } from '../../src/constants/theme';
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, Pressable, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +17,7 @@ function TruckCard({ truck }: { truck: Truck }) {
   return (
     <View style={s.truckCard}>
       <View style={s.truckRow}>
-        <View style={s.truckIcon}><TruckIcon size={18} color="#7c3aed" /></View>
+        <View style={s.truckIcon}><TruckIcon size={18} color={colors.brand} /></View>
         <View style={{ flex: 1 }}>
           <Text style={s.truckUnit}>Unit {truck.unit_number || '—'}</Text>
           <Text style={s.truckMeta}>{[truck.year, truck.make, truck.model].filter(Boolean).join(' ') || 'Unknown'}</Text>
@@ -29,7 +30,7 @@ function TruckCard({ truck }: { truck: Truck }) {
         {truck.current_driver_name && (
           <View style={s.truckDetailRow}>
             <Text style={s.truckLabel}>Driver</Text>
-            <View style={s.driverChip}><Users size={10} color="#a78bfa" /><Text style={s.driverChipText}>{truck.current_driver_name}</Text></View>
+            <View style={s.driverChip}><Users size={10} color={colors.brandLight} /><Text style={s.driverChipText}>{truck.current_driver_name}</Text></View>
           </View>
         )}
       </View>
@@ -80,16 +81,16 @@ export default function FleetScreen() {
       <View style={s.header}>
         <Text style={s.title}>Fleet</Text>
         <View style={s.statsRow}>
-          <View style={s.statChip}><View style={[s.statDot, { backgroundColor: '#10B981' }]} /><Text style={s.statText}>{available} available</Text></View>
-          <View style={s.statChip}><View style={[s.statDot, { backgroundColor: '#3B82F6' }]} /><Text style={s.statText}>{onLoad} on load</Text></View>
-          <View style={s.statChip}><Navigation size={10} color="#F59E0B" /><Text style={s.statText}>{withGPS} GPS</Text></View>
+          <View style={s.statChip}><View style={[s.statDot, { backgroundColor: colors.success }]} /><Text style={s.statText}>{available} available</Text></View>
+          <View style={s.statChip}><View style={[s.statDot, { backgroundColor: colors.info }]} /><Text style={s.statText}>{onLoad} on load</Text></View>
+          <View style={s.statChip}><Navigation size={10} color={colors.warning} /><Text style={s.statText}>{withGPS} GPS</Text></View>
         </View>
       </View>
       <View style={s.segmentWrap}>
         {(['drivers', 'trucks'] as const).map((t) => (
           <Pressable key={t} style={[s.segment, tab === t && s.segmentActive]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setTab(t); }}>
-            {t === 'drivers' ? <Users size={15} color={tab === t ? '#fff' : '#71717A'} /> : <TruckIcon size={15} color={tab === t ? '#fff' : '#71717A'} />}
+            {t === 'drivers' ? <Users size={15} color={tab === t ? colors.white : colors.textMuted} /> : <TruckIcon size={15} color={tab === t ? colors.white : colors.textMuted} />}
             <Text style={[s.segmentText, tab === t && s.segmentTextActive]}>
               {t === 'drivers' ? `Drivers (${drivers.length})` : `Trucks (${trucks.length})`}
             </Text>
@@ -110,9 +111,9 @@ export default function FleetScreen() {
           renderItem={renderDriver}
           keyExtractor={(item) => item.id}
           ListHeaderComponent={Header}
-          ListEmptyComponent={<View style={s.empty}><Users size={28} color="#27272A" /><Text style={s.emptyTitle}>No drivers</Text></View>}
+          ListEmptyComponent={<View style={s.empty}><Users size={28} color={colors.border} /><Text style={s.emptyTitle}>No drivers</Text></View>}
           contentContainerStyle={s.list}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c3aed" />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
           showsVerticalScrollIndicator={false}
           initialNumToRender={10}
           windowSize={5}
@@ -123,9 +124,9 @@ export default function FleetScreen() {
           renderItem={renderTruck}
           keyExtractor={(item) => item.id}
           ListHeaderComponent={Header}
-          ListEmptyComponent={<View style={s.empty}><TruckIcon size={28} color="#27272A" /><Text style={s.emptyTitle}>No trucks</Text></View>}
+          ListEmptyComponent={<View style={s.empty}><TruckIcon size={28} color={colors.border} /><Text style={s.emptyTitle}>No trucks</Text></View>}
           contentContainerStyle={s.list}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c3aed" />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
           showsVerticalScrollIndicator={false}
           initialNumToRender={10}
           windowSize={5}
@@ -136,30 +137,30 @@ export default function FleetScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 20, marginTop: 8, marginBottom: 12 },
-  title: { fontSize: 28, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5 },
+  title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
   statsRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  statChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#1E1E22', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 0.5, borderColor: '#27272A' },
+  statChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.card, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 0.5, borderColor: colors.border },
   statDot: { width: 6, height: 6, borderRadius: 3 },
-  statText: { fontSize: 12, color: '#A1A1AA', fontWeight: '600' },
-  segmentWrap: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: '#18181B', borderRadius: 12, padding: 3, marginBottom: 12, borderWidth: 0.5, borderColor: '#27272A' },
+  statText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
+  segmentWrap: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: colors.surface, borderRadius: 12, padding: 3, marginBottom: 12, borderWidth: 0.5, borderColor: colors.border },
   segment: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10 },
-  segmentActive: { backgroundColor: '#7c3aed' },
-  segmentText: { fontSize: 13, fontWeight: '700', color: '#71717A' },
-  segmentTextActive: { color: '#fff' },
+  segmentActive: { backgroundColor: colors.brand },
+  segmentText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
+  segmentTextActive: { color: colors.white },
   list: { paddingHorizontal: 20, paddingBottom: 120 },
   empty: { alignItems: 'center', paddingVertical: 60, gap: 8 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#FAFAFA' },
-  truckCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 10 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
+  truckCard: { backgroundColor: colors.card, borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: colors.border, marginBottom: 10 },
   truckRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   truckIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
-  truckUnit: { fontSize: 16, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.2 },
-  truckMeta: { fontSize: 13, color: '#71717A', marginTop: 2 },
-  truckDetails: { borderTopWidth: 0.5, borderTopColor: '#27272A', paddingTop: 10, gap: 6 },
+  truckUnit: { fontSize: 16, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.2 },
+  truckMeta: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  truckDetails: { borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 10, gap: 6 },
   truckDetailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  truckLabel: { fontSize: 13, color: '#52525B' },
-  truckValue: { fontSize: 13, fontWeight: '600', color: '#E4E4E7' },
+  truckLabel: { fontSize: 13, color: colors.textTertiary },
+  truckValue: { fontSize: 13, fontWeight: '600', color: colors.textBody },
   driverChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(124,58,237,0.1)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  driverChipText: { fontSize: 12, fontWeight: '600', color: '#a78bfa' },
+  driverChipText: { fontSize: 12, fontWeight: '600', color: colors.brandLight },
 });

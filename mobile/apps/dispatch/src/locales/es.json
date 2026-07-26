@@ -1,0 +1,50 @@
+{
+  "tabs": {
+    "command": "Panel",
+    "findLoads": "Buscar Cargas",
+    "loads": "Cargas",
+    "fleet": "Flota",
+    "more": "Más"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "save": "Guardar",
+    "error": "Error",
+    "retry": "Reintentar",
+    "search": "Buscar",
+    "loading": "Cargando...",
+    "unassigned": "Sin asignar"
+  },
+  "loads": {
+    "title": "Cargas",
+    "total": "{{count}} en total",
+    "searchPlaceholder": "Buscar cargas...",
+    "filters": { "all": "Todas", "booked": "Reservada", "dispatched": "Despachada", "in_transit": "En tránsito", "delivered": "Entregada" },
+    "empty": "No se encontraron cargas",
+    "emptyHint": "Ajusta los filtros e intenta de nuevo",
+    "createLoad": "Crear Carga",
+    "sections": { "route": "Ruta", "equipment": "Equipo y Carga", "rate": "Tarifa", "references": "Broker y Referencias" },
+    "fields": {
+      "pickup": "Lugar de Recogida *",
+      "delivery": "Lugar de Entrega *",
+      "equipment": "Equipo",
+      "temp": "Temp (°F)",
+      "commodity": "Mercancía",
+      "weight": "Peso (lbs)",
+      "rate": "Tarifa ($)",
+      "miles": "Millas",
+      "broker": "Broker",
+      "loadNumber": "Carga # (Ref. del Broker)",
+      "puNumber": "PU #",
+      "delNumber": "DEL #"
+    },
+    "validation": {
+      "locationsRequired": "Se requieren los lugares de recogida y entrega.",
+      "invalidRate": "Ingresa una tarifa válida mayor que 0.",
+      "rateTooHigh": "La tarifa parece muy alta. Verifica el monto.",
+      "createFailed": "No se pudo crear la carga."
+    },
+    "created": "Carga creada"
+  }
+}

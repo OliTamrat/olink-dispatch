@@ -1,3 +1,4 @@
+import { colors } from '../constants/theme';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Check, X, MessageSquare, Clock } from 'lucide-react-native';
@@ -22,13 +23,13 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardP
   };
 
   const intentColor: Record<string, string> = {
-    load_offer: '#7c3aed',
-    rate_confirmation: '#10B981',
-    info_request: '#3B82F6',
-    check_call: '#F59E0B',
-    document_request: '#F59E0B',
+    load_offer: colors.brand,
+    rate_confirmation: colors.success,
+    info_request: colors.info,
+    check_call: colors.warning,
+    document_request: colors.warning,
   };
-  const color = intentColor[item.intent] || '#7c3aed';
+  const color = intentColor[item.intent] || colors.brand;
 
   return (
     <Pressable
@@ -44,7 +45,7 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardP
           </Text>
         </View>
         <View style={s.timeWrap}>
-          <Clock size={10} color="#52525B" />
+          <Clock size={10} color={colors.textTertiary} />
           <Text style={s.time}>{timeAgo(item.created_at)}</Text>
         </View>
       </View>
@@ -60,7 +61,7 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardP
       {/* Draft preview */}
       {item.draft_reply ? (
         <View style={s.draftWrap}>
-          <MessageSquare size={12} color="#52525B" />
+          <MessageSquare size={12} color={colors.textTertiary} />
           <Text style={s.draftText} numberOfLines={2}>{item.draft_reply}</Text>
         </View>
       ) : null}
@@ -73,7 +74,7 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardP
           style={({ pressed }) => [s.rejectBtn, pressed && { opacity: 0.7 }]}
           onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onReject(); }}
         >
-          <X size={15} color="#EF4444" />
+          <X size={15} color={colors.error} />
           <Text style={s.rejectText}>Reject</Text>
         </Pressable>
         <Pressable
@@ -82,7 +83,7 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardP
           style={({ pressed }) => [s.approveBtn, pressed && { opacity: 0.85 }]}
           onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); onApprove(); }}
         >
-          <Check size={15} color="#fff" />
+          <Check size={15} color={colors.white} />
           <Text style={s.approveText}>Approve & Send</Text>
         </Pressable>
       </View>
@@ -92,11 +93,11 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardP
 
 const s = StyleSheet.create({
   card: {
-    backgroundColor: '#1E1E22',
+    backgroundColor: colors.card,
     borderRadius: 16,
     padding: 16,
     borderWidth: 0.5,
-    borderColor: '#27272A',
+    borderColor: colors.border,
     marginBottom: 12,
   },
   header: {
@@ -116,20 +117,20 @@ const s = StyleSheet.create({
   intentDot: { width: 6, height: 6, borderRadius: 3 },
   intentText: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   timeWrap: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  time: { fontSize: 11, color: '#52525B', fontWeight: '600' },
-  subject: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', marginBottom: 2, letterSpacing: -0.2 },
-  broker: { fontSize: 13, color: '#A1A1AA', marginBottom: 8 },
-  summary: { fontSize: 13, color: '#71717A', marginBottom: 8, lineHeight: 18 },
+  time: { fontSize: 11, color: colors.textTertiary, fontWeight: '600' },
+  subject: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginBottom: 2, letterSpacing: -0.2 },
+  broker: { fontSize: 13, color: colors.textSecondary, marginBottom: 8 },
+  summary: { fontSize: 13, color: colors.textMuted, marginBottom: 8, lineHeight: 18 },
   draftWrap: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
-    backgroundColor: '#09090B',
+    backgroundColor: colors.bg,
     padding: 10,
     borderRadius: 10,
     marginBottom: 12,
   },
-  draftText: { fontSize: 12, color: '#52525B', flex: 1, lineHeight: 17 },
+  draftText: { fontSize: 12, color: colors.textTertiary, flex: 1, lineHeight: 17 },
   actions: { flexDirection: 'row', gap: 8 },
   rejectBtn: {
     flex: 1,
@@ -140,10 +141,10 @@ const s = StyleSheet.create({
     height: 44,
     borderRadius: 12,
     borderWidth: 0.5,
-    borderColor: '#27272A',
-    backgroundColor: '#18181B',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  rejectText: { fontSize: 14, fontWeight: '700', color: '#EF4444' },
+  rejectText: { fontSize: 14, fontWeight: '700', color: colors.error },
   approveBtn: {
     flex: 2,
     flexDirection: 'row',
@@ -152,9 +153,9 @@ const s = StyleSheet.create({
     gap: 6,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#7c3aed',
+    backgroundColor: colors.brand,
   },
-  approveText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  approveText: { fontSize: 14, fontWeight: '700', color: colors.white },
 });
 
 export default React.memo(ApprovalCardInner);

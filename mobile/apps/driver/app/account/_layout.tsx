@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { Stack } from 'expo-router'
 
 export default function AccountLayout() {
@@ -5,7 +6,7 @@ export default function AccountLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#09090B' },
+        contentStyle: { backgroundColor: colors.bg },
       }}
     />
   )

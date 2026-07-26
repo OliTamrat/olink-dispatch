@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -47,7 +48,7 @@ export default function LegalScreen() {
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color="#FAFAFA" />
+          <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={s.title}>{content.title}</Text>
         <View style={{ width: 44 }} />
@@ -67,12 +68,12 @@ export default function LegalScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  sectionCard: { backgroundColor: '#1E1E22', borderRadius: 14, padding: 18, marginBottom: 10, borderWidth: 0.5, borderColor: '#27272A' },
-  sectionHeading: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', marginBottom: 10 },
-  sectionBody: { fontSize: 14, color: '#A1A1AA', lineHeight: 22 },
-  footer: { fontSize: 12, color: '#71717A', textAlign: 'center', marginTop: 20, lineHeight: 18 },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  sectionCard: { backgroundColor: colors.card, borderRadius: 14, padding: 18, marginBottom: 10, borderWidth: 0.5, borderColor: colors.border },
+  sectionHeading: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginBottom: 10 },
+  sectionBody: { fontSize: 14, color: colors.textSecondary, lineHeight: 22 },
+  footer: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 20, lineHeight: 18 },
 })
