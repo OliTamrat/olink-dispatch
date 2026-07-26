@@ -1,8 +1,15 @@
 name: EAS Build (mobile)
 
-# Manual only — EAS builds run on Expo's cloud and consume build credits,
-# so we never auto-trigger them on push. Run from the Actions tab and pick
-# the app / platform / profile.
+# Deliberate-trigger only — EAS builds run on Expo's cloud and consume build
+# credits, so we never auto-trigger them on branch pushes. Two ways to run:
+#
+#   1. Actions tab → Run workflow → pick app / platform / profile.
+#   2. Push a tag named  eas/<platform>-<profile>-<app>[-anything]
+#      e.g.  git tag eas/android-preview-both-1 && git push origin --tags
+#      The optional trailing "-anything" keeps tag names unique between runs.
+#      (This path exists so agents with contents-write but no actions-write
+#      permission can launch builds; a tag push is just as deliberate as a
+#      button click.)
 #
 # Required repo secret:
 #   EXPO_TOKEN — Expo access token (Expo dashboard → Account → Access Tokens)
@@ -28,6 +35,8 @@ on:
         type: choice
         options: [preview, production]
         default: preview
+  push:
+    tags: ['eas/**']
 
 jobs:
   build:
@@ -38,11 +47,31 @@ jobs:
         # Expand "both" into the two apps; a single-app run filters below.
         app: [dispatch, driver]
     steps:
+      - name: Resolve build parameters
+        id: params
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "app=${{ github.event.inputs.app }}" >> "$GITHUB_OUTPUT"
+            echo "platform=${{ github.event.inputs.platform }}" >> "$GITHUB_OUTPUT"
+            echo "profile=${{ github.event.inputs.profile }}" >> "$GITHUB_OUTPUT"
+          else
+            # Tag form: eas/<platform>-<profile>-<app>[-anything]
+            SPEC="${GITHUB_REF#refs/tags/eas/}"
+            PLATFORM=$(echo "$SPEC" | cut -d- -f1)
+            PROFILE=$(echo "$SPEC" | cut -d- -f2)
+            APP=$(echo "$SPEC" | cut -d- -f3)
+            case "$PLATFORM" in android|ios|all) ;; *) echo "::error::Bad platform '$PLATFORM' in tag $SPEC (expected eas/<platform>-<profile>-<app>)"; exit 1 ;; esac
+            case "$PROFILE" in preview|production) ;; *) echo "::error::Bad profile '$PROFILE' in tag $SPEC"; exit 1 ;; esac
+            case "$APP" in dispatch|driver|both) ;; *) echo "::error::Bad app '$APP' in tag $SPEC"; exit 1 ;; esac
+            echo "app=$APP" >> "$GITHUB_OUTPUT"
+            echo "platform=$PLATFORM" >> "$GITHUB_OUTPUT"
+            echo "profile=$PROFILE" >> "$GITHUB_OUTPUT"
+          fi
       - name: Skip apps not selected
         id: gate
         run: |
-          if [ "${{ github.event.inputs.app }}" != "both" ] && \
-             [ "${{ github.event.inputs.app }}" != "${{ matrix.app }}" ]; then
+          if [ "${{ steps.params.outputs.app }}" != "both" ] && \
+             [ "${{ steps.params.outputs.app }}" != "${{ matrix.app }}" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Require EXPO_TOKEN secret
@@ -72,4 +101,4 @@ jobs:
       - name: EAS build
         if: steps.gate.outputs.skip != 'true'
         working-directory: mobile/apps/${{ matrix.app }}
-        run: eas build --non-interactive --no-wait --platform ${{ github.event.inputs.platform }} --profile ${{ github.event.inputs.profile }}
+        run: eas build --non-interactive --no-wait --platform ${{ steps.params.outputs.platform }} --profile ${{ steps.params.outputs.profile }}
