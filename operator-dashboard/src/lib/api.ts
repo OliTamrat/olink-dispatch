@@ -232,6 +232,11 @@ export interface LoadCreate {
   rate?: number
   commodity?: string
   weight_lbs?: number
+  equipment_type?: string
+  miles?: number
+  pickup_number?: string
+  delivery_number?: string
+  temperature_f?: number
   broker_name?: string
   broker_email?: string
   driver_id?: string
@@ -252,6 +257,11 @@ export interface ApiLoad {
   rate: number | null
   commodity: string | null
   weight_lbs: number | null
+  equipment_type: string | null
+  miles: number | null
+  pickup_number: string | null
+  delivery_number: string | null
+  temperature_f: number | null
   driver_name: string | null
   driver_id: string | null
   driver_instructions: string | null

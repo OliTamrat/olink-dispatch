@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
-import { Package, MapPin, Truck, Search, ChevronRight, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus } from 'lucide-react'
+import { Package, MapPin, Truck, Search, ChevronRight, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Route, Hash } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import { api, type ApiLoad, type ApiDriver, type ApiLoadDocument, type LoadCreate } from '@/lib/api'
@@ -16,6 +16,26 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
   at_delivery: { label: 'At Delivery', color: '#10B981' },
   delivered:   { label: 'Delivered',   color: '#52525b' },
   cancelled:   { label: 'Cancelled',   color: '#EF4444' },
+}
+
+const EQUIPMENT_TYPES = [
+  { value: 'dry_van',    label: 'Dry Van' },
+  { value: 'reefer',     label: 'Reefer' },
+  { value: 'flatbed',    label: 'Flatbed' },
+  { value: 'step_deck',  label: 'Step Deck' },
+  { value: 'power_only', label: 'Power Only' },
+  { value: 'box_truck',  label: 'Box Truck' },
+  { value: 'hotshot',    label: 'Hotshot' },
+  { value: 'other',      label: 'Other' },
+] as const
+
+const EQUIPMENT_LABELS: Record<string, string> = Object.fromEntries(
+  EQUIPMENT_TYPES.map(e => [e.value, e.label])
+)
+
+function ratePerMile(rate: number | null | undefined, miles: number | null | undefined) {
+  if (!rate || !miles || miles <= 0) return null
+  return `$${(rate / miles).toFixed(2)}/mi`
 }
 
 function fmtDate(iso: string | null) {
@@ -235,8 +255,12 @@ function LoadPanel({ load }: { load: ApiLoad }) {
       {/* Details */}
       <div className="bg-raised rounded-lg divide-y divide-border/50">
         {[
+          { icon: Truck,     label: 'Equipment', value: load.equipment_type ? (EQUIPMENT_LABELS[load.equipment_type] ?? load.equipment_type) + (load.equipment_type === 'reefer' && load.temperature_f != null ? ` · ${load.temperature_f}°F` : '') : '—' },
           { icon: Package,   label: 'Commodity', value: load.commodity ?? '—' },
           { icon: Weight,    label: 'Weight',    value: load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : '—' },
+          { icon: Route,     label: 'Miles',     value: load.miles ? `${load.miles.toLocaleString()} mi${ratePerMile(load.rate, load.miles) ? ` · ${ratePerMile(load.rate, load.miles)}` : ''}` : '—' },
+          { icon: Hash,      label: 'PU #',      value: load.pickup_number ?? '—' },
+          { icon: Hash,      label: 'DEL #',     value: load.delivery_number ?? '—' },
           { icon: User,      label: 'Driver',    value: load.driver_name ?? 'Unassigned', unassigned: !load.driver_name },
           { icon: Building2, label: 'Broker',    value: load.broker_name ?? '—' },
           { icon: FileText,  label: 'Contact',   value: load.broker_email ?? '—' },
@@ -255,16 +279,29 @@ function LoadPanel({ load }: { load: ApiLoad }) {
       {load.rate && (
         <div className="bg-available/5 border border-available/20 rounded-lg p-4">
           <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1">Rate Confirmed</p>
-          <p className="text-[22px] font-bold text-available">{fmtRate(load.rate)}</p>
+          <div className="flex items-baseline gap-2">
+            <p className="text-[22px] font-bold text-available">{fmtRate(load.rate)}</p>
+            {ratePerMile(load.rate, load.miles) && (
+              <span className="text-[12px] font-mono text-available/70">{ratePerMile(load.rate, load.miles)}</span>
+            )}
+          </div>
         </div>
       )}
 
       {/* Notes */}
-      {(load.driver_instructions || load.special_requirements) && (
+      {load.driver_instructions && (
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-2">Instructions</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-2">Driver Instructions</p>
           <p className="text-[12px] text-t-muted leading-relaxed bg-raised border border-border rounded-md px-4 py-3">
-            {load.driver_instructions ?? load.special_requirements}
+            {load.driver_instructions}
+          </p>
+        </div>
+      )}
+      {load.special_requirements && (
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-2">Special Requirements</p>
+          <p className="text-[12px] text-t-muted leading-relaxed bg-raised border border-border rounded-md px-4 py-3">
+            {load.special_requirements}
           </p>
         </div>
       )}
@@ -336,13 +373,15 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
 
   const inputCls = 'w-full bg-card border border-border rounded px-3 py-2 text-[13px] text-t-primary placeholder:text-t-subtle outline-none focus:border-cyan transition-colors'
   const labelCls = 'block text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1'
+  const sectionCls = 'text-[10px] font-bold uppercase tracking-widest text-cyan/80 border-b border-border pb-1.5'
+  const rpm = ratePerMile(form.rate, form.miles)
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
-        className="relative bg-surface border border-border rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh]"
+        className="relative bg-surface border border-border rounded-xl shadow-2xl w-full max-w-xl flex flex-col max-h-[90vh]"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
@@ -350,91 +389,158 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
             <p className="text-[14px] font-bold text-t-primary">Add Load Manually</p>
             <p className="text-[11px] text-t-subtle">For loads booked via phone call</p>
           </div>
-          <button type="button" onClick={onClose} className="text-t-subtle hover:text-t-primary"><X size={16} /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="text-t-subtle hover:text-t-primary"><X size={16} /></button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
           {/* Route */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelCls}>Pickup Location *</label>
-              <input className={inputCls} placeholder="City, ST" value={form.pickup_location}
-                onChange={e => set('pickup_location', e.target.value)} required />
-            </div>
-            <div>
-              <label className={labelCls}>Pickup Date &amp; Time</label>
-              <input type="datetime-local" className={inputCls} value={form.pickup_time ?? ''}
-                onChange={e => set('pickup_time', e.target.value || undefined)} />
-            </div>
-            <div>
-              <label className={labelCls}>Delivery Location *</label>
-              <input className={inputCls} placeholder="City, ST" value={form.delivery_location}
-                onChange={e => set('delivery_location', e.target.value)} required />
-            </div>
-            <div>
-              <label className={labelCls}>Delivery Date &amp; Time</label>
-              <input type="datetime-local" className={inputCls} value={form.delivery_time ?? ''}
-                onChange={e => set('delivery_time', e.target.value || undefined)} />
-            </div>
-          </div>
-
-          {/* Load details */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelCls}>Load # (Broker Ref)</label>
-              <input className={inputCls} placeholder="e.g. NFI-10042" value={form.load_number ?? ''}
-                onChange={e => set('load_number', e.target.value || undefined)} />
-            </div>
-            <div>
-              <label className={labelCls}>Rate ($)</label>
-              <input type="number" min="0" step="0.01" className={inputCls} placeholder="e.g. 2800"
-                value={form.rate ?? ''} onChange={e => set('rate', e.target.value ? parseFloat(e.target.value) : undefined)} />
-            </div>
-            <div>
-              <label className={labelCls}>Commodity</label>
-              <input className={inputCls} placeholder="e.g. General freight" value={form.commodity ?? ''}
-                onChange={e => set('commodity', e.target.value || undefined)} />
-            </div>
-            <div>
-              <label className={labelCls}>Weight (lbs)</label>
-              <input type="number" min="0" className={inputCls} placeholder="e.g. 42000"
-                value={form.weight_lbs ?? ''} onChange={e => set('weight_lbs', e.target.value ? parseInt(e.target.value) : undefined)} />
+          <div className="space-y-3">
+            <p className={sectionCls}>Route</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls}>Pickup Location *</label>
+                <input className={inputCls} placeholder="City, ST" value={form.pickup_location}
+                  onChange={e => set('pickup_location', e.target.value)} required />
+              </div>
+              <div>
+                <label className={labelCls}>Pickup Date &amp; Time</label>
+                <input type="datetime-local" className={inputCls} value={form.pickup_time ?? ''}
+                  onChange={e => set('pickup_time', e.target.value || undefined)} />
+              </div>
+              <div>
+                <label className={labelCls}>Delivery Location *</label>
+                <input className={inputCls} placeholder="City, ST" value={form.delivery_location}
+                  onChange={e => set('delivery_location', e.target.value)} required />
+              </div>
+              <div>
+                <label className={labelCls}>Delivery Date &amp; Time</label>
+                <input type="datetime-local" className={inputCls} value={form.delivery_time ?? ''}
+                  onChange={e => set('delivery_time', e.target.value || undefined)} />
+              </div>
             </div>
           </div>
 
-          {/* Broker */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={labelCls}>Broker Name</label>
-              <input className={inputCls} placeholder="e.g. NFI Industries" value={form.broker_name ?? ''}
-                onChange={e => set('broker_name', e.target.value || undefined)} />
+          {/* Freight */}
+          <div className="space-y-3">
+            <p className={sectionCls}>Freight &amp; Equipment</p>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className={labelCls}>Equipment</label>
+                <select className={inputCls} value={form.equipment_type ?? ''}
+                  onChange={e => set('equipment_type', e.target.value || undefined)}>
+                  <option value="">— Select —</option>
+                  {EQUIPMENT_TYPES.map(t => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Commodity</label>
+                <input className={inputCls} placeholder="e.g. General freight" value={form.commodity ?? ''}
+                  onChange={e => set('commodity', e.target.value || undefined)} />
+              </div>
+              <div>
+                <label className={labelCls}>Weight (lbs)</label>
+                <input type="number" min="0" className={inputCls} placeholder="e.g. 42000"
+                  value={form.weight_lbs ?? ''} onChange={e => set('weight_lbs', e.target.value ? parseInt(e.target.value) : undefined)} />
+              </div>
             </div>
-            <div>
-              <label className={labelCls}>Broker Email</label>
-              <input type="email" className={inputCls} placeholder="broker@example.com" value={form.broker_email ?? ''}
-                onChange={e => set('broker_email', e.target.value || undefined)} />
+            {form.equipment_type === 'reefer' && (
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className={labelCls}>Temp (°F)</label>
+                  <input type="number" className={inputCls} placeholder="e.g. -10"
+                    value={form.temperature_f ?? ''}
+                    onChange={e => set('temperature_f', e.target.value ? parseInt(e.target.value) : undefined)} />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Rate */}
+          <div className="space-y-3">
+            <p className={sectionCls}>Rate</p>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className={labelCls}>Rate ($)</label>
+                <input type="number" min="0" step="0.01" className={inputCls} placeholder="e.g. 2800"
+                  value={form.rate ?? ''} onChange={e => set('rate', e.target.value ? parseFloat(e.target.value) : undefined)} />
+              </div>
+              <div>
+                <label className={labelCls}>Miles</label>
+                <input type="number" min="0" className={inputCls} placeholder="e.g. 850"
+                  value={form.miles ?? ''} onChange={e => set('miles', e.target.value ? parseInt(e.target.value) : undefined)} />
+              </div>
+              <div className="flex items-end pb-0.5">
+                {rpm && (
+                  <span className="inline-flex items-center gap-1 text-[12px] font-mono font-semibold text-available bg-available/10 border border-available/20 rounded px-2.5 py-1.5">
+                    <DollarSign size={11} />{rpm.slice(1)}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Driver */}
-          <div>
-            <label className={labelCls}>Assign Driver</label>
-            <select className={inputCls} value={form.driver_id ?? ''}
-              onChange={e => set('driver_id', e.target.value || undefined)}>
-              <option value="">— Unassigned —</option>
-              {drivers.map(d => (
-                <option key={d.id} value={d.id}>{d.full_name}</option>
-              ))}
-            </select>
+          {/* References */}
+          <div className="space-y-3">
+            <p className={sectionCls}>Broker &amp; References</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls}>Broker Name</label>
+                <input className={inputCls} placeholder="e.g. NFI Industries" value={form.broker_name ?? ''}
+                  onChange={e => set('broker_name', e.target.value || undefined)} />
+              </div>
+              <div>
+                <label className={labelCls}>Broker Email</label>
+                <input type="email" className={inputCls} placeholder="broker@example.com" value={form.broker_email ?? ''}
+                  onChange={e => set('broker_email', e.target.value || undefined)} />
+              </div>
+              <div>
+                <label className={labelCls}>Load # (Broker Ref)</label>
+                <input className={inputCls} placeholder="e.g. NFI-10042" value={form.load_number ?? ''}
+                  onChange={e => set('load_number', e.target.value || undefined)} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelCls}>PU #</label>
+                  <input className={inputCls} placeholder="Pickup ref" value={form.pickup_number ?? ''}
+                    onChange={e => set('pickup_number', e.target.value || undefined)} />
+                </div>
+                <div>
+                  <label className={labelCls}>DEL #</label>
+                  <input className={inputCls} placeholder="Delivery ref" value={form.delivery_number ?? ''}
+                    onChange={e => set('delivery_number', e.target.value || undefined)} />
+                </div>
+              </div>
+            </div>
           </div>
 
-          {/* Instructions */}
-          <div>
-            <label className={labelCls}>Driver Instructions</label>
-            <textarea rows={2} className={cn(inputCls, 'resize-none')} placeholder="Pickup reference, delivery contact, special notes…"
-              value={form.driver_instructions ?? ''}
-              onChange={e => set('driver_instructions', e.target.value || undefined)} />
+          {/* Dispatch */}
+          <div className="space-y-3">
+            <p className={sectionCls}>Dispatch</p>
+            <div>
+              <label className={labelCls}>Assign Driver</label>
+              <select className={inputCls} value={form.driver_id ?? ''}
+                onChange={e => set('driver_id', e.target.value || undefined)}>
+                <option value="">— Unassigned —</option>
+                {drivers.map(d => (
+                  <option key={d.id} value={d.id}>{d.full_name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Driver Instructions</label>
+              <textarea rows={2} className={cn(inputCls, 'resize-none')} placeholder="Gate codes, lumper info, delivery contact…"
+                value={form.driver_instructions ?? ''}
+                onChange={e => set('driver_instructions', e.target.value || undefined)} />
+            </div>
+            <div>
+              <label className={labelCls}>Special Requirements</label>
+              <textarea rows={2} className={cn(inputCls, 'resize-none')} placeholder="Tarps, straps, liftgate, TWIC, hazmat…"
+                value={form.special_requirements ?? ''}
+                onChange={e => set('special_requirements', e.target.value || undefined)} />
+            </div>
           </div>
 
           {error && (

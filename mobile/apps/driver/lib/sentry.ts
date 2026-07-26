@@ -4,9 +4,13 @@
  */
 import * as Sentry from '@sentry/react-native'
 
-const SENTRY_DSN = 'https://placeholder@o0.ingest.sentry.io/0' // Replace with real DSN before production
+// Inlined at build time by Expo. Set in eas.json env or as an EAS project
+// environment variable; when unset, crash reporting is simply disabled —
+// never ship a placeholder DSN that swallows events.
+const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN
 
 export function initSentry() {
+  if (!SENTRY_DSN) return
   Sentry.init({
     dsn: SENTRY_DSN,
     tracesSampleRate: 0.2,

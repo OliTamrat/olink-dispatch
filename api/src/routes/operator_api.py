@@ -902,6 +902,11 @@ async def list_loads(
             "rate": float(l.rate) if l.rate else None,
             "commodity": l.commodity,
             "weight_lbs": l.weight_lbs,
+            "equipment_type": l.equipment_type,
+            "miles": l.miles,
+            "pickup_number": l.pickup_number,
+            "delivery_number": l.delivery_number,
+            "temperature_f": l.temperature_f,
             "driver_name": driver_map.get(l.assigned_driver_id) if l.assigned_driver_id else None,
             "driver_id": str(l.assigned_driver_id) if l.assigned_driver_id else None,
             "driver_instructions": l.driver_instructions,
@@ -921,6 +926,11 @@ class LoadCreate(BaseModel):
     rate: float | None = None
     commodity: str | None = None
     weight_lbs: int | None = None
+    equipment_type: str | None = None
+    miles: int | None = None
+    pickup_number: str | None = None
+    delivery_number: str | None = None
+    temperature_f: int | None = None
     broker_name: str | None = None
     broker_email: str | None = None
     driver_id: str | None = None
@@ -949,6 +959,11 @@ async def create_load(
         rate=_Decimal(str(body.rate)) if body.rate is not None else None,
         commodity=body.commodity,
         weight_lbs=body.weight_lbs,
+        equipment_type=body.equipment_type,
+        miles=body.miles,
+        pickup_number=body.pickup_number,
+        delivery_number=body.delivery_number,
+        temperature_f=body.temperature_f,
         broker_name=body.broker_name,
         broker_email=body.broker_email,
         driver_instructions=body.driver_instructions,
@@ -1004,6 +1019,11 @@ async def create_load(
         "rate": float(load.rate) if load.rate else None,
         "commodity": load.commodity,
         "weight_lbs": load.weight_lbs,
+        "equipment_type": load.equipment_type,
+        "miles": load.miles,
+        "pickup_number": load.pickup_number,
+        "delivery_number": load.delivery_number,
+        "temperature_f": load.temperature_f,
         "driver_name": driver_name,
         "driver_id": str(load.assigned_driver_id) if load.assigned_driver_id else None,
         "driver_instructions": load.driver_instructions,
@@ -1046,6 +1066,11 @@ async def get_load(
         "rate": float(load.rate) if load.rate else None,
         "commodity": load.commodity,
         "weight_lbs": load.weight_lbs,
+        "equipment_type": load.equipment_type,
+        "miles": load.miles,
+        "pickup_number": load.pickup_number,
+        "delivery_number": load.delivery_number,
+        "temperature_f": load.temperature_f,
         "driver_instructions": load.driver_instructions,
         "special_requirements": load.special_requirements,
         "driver_name": driver_name,
