@@ -87,6 +87,8 @@ function printSettlement(s: Settlement, carrierName: string) {
   const gross = calcGross(s.loads)
   const totalDed = calcDeductions(s.deductions)
   const net = gross - totalDed
+  const issued = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  const settlementNo = s.id.slice(0, 8).toUpperCase()
 
   const html = `<!DOCTYPE html>
 <html>
@@ -94,45 +96,73 @@ function printSettlement(s: Settlement, carrierName: string) {
 <meta charset="utf-8">
 <title>Driver Settlement — ${s.driverName}</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11pt; color: #111; background: #fff; padding: 32px; max-width: 800px; margin: 0 auto; }
-  .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #000; padding-bottom: 14px; margin-bottom: 18px; }
-  .carrier-name { font-size: 18pt; font-weight: 800; letter-spacing: -0.5px; }
-  .doc-title { text-align: right; }
-  .doc-title h2 { font-size: 13pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
-  .doc-title .period { font-size: 10pt; color: #444; margin-top: 4px; }
-  .meta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px 16px; margin-bottom: 18px; }
-  .meta-item label { font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #666; }
-  .meta-item span { display: block; font-size: 11pt; font-weight: 600; margin-top: 2px; }
-  table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 18px; }
-  thead tr { background: #111; color: #fff; }
-  thead th { padding: 8px 10px; text-align: left; font-size: 9pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-  tbody tr:nth-child(even) { background: #fafafa; }
-  tbody tr:last-child { font-weight: 700; border-top: 2px solid #111; }
-  td { padding: 7px 10px; border-bottom: 1px solid #e5e5e5; vertical-align: top; }
-  .num { text-align: right; font-family: monospace; }
-  .section-title { font-size: 9pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #444; margin-bottom: 6px; }
-  .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
-  .summary-box { border: 1px solid #ddd; border-radius: 6px; padding: 12px 16px; }
-  .summary-box .lbl { font-size: 8pt; font-weight: 700; text-transform: uppercase; color: #666; margin-bottom: 4px; }
-  .summary-box .val { font-size: 14pt; font-weight: 800; font-family: monospace; }
-  .net-box { background: #111; color: #fff; border-color: #111; }
-  .net-box .val { font-size: 20pt; }
-  .footer { border-top: 1px solid #ddd; padding-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 32px; }
-  .sig-line { border-top: 1px solid #999; padding-top: 4px; font-size: 9pt; color: #666; margin-top: 36px; }
-  @media print { body { padding: 16px; } button { display: none; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  :root { --purple: #7c3aed; --purple-dark: #5b21b6; --ink: #18181b; --muted: #71717a; --faint: #a1a1aa; --line: #e4e4e7; --wash: #fafafa; }
+  body { font-family: 'Inter', 'Segoe UI', -apple-system, Arial, sans-serif; font-size: 10.5pt; color: var(--ink); background: #fff; max-width: 820px; margin: 0 auto; padding: 0 40px 32px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-family: 'SF Mono', 'Consolas', monospace; }
+
+  /* Brand strip + header */
+  .brand-strip { height: 6px; background: linear-gradient(90deg, var(--purple-dark) 0%, var(--purple) 55%, #a78bfa 100%); margin: 0 -40px 26px; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 26px; }
+  .carrier-name { font-size: 20pt; font-weight: 800; letter-spacing: -0.6px; line-height: 1.1; }
+  .carrier-sub { font-size: 9pt; color: var(--muted); margin-top: 5px; }
+  .doc-block { text-align: right; }
+  .doc-type { display: inline-block; font-size: 9pt; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--purple); border: 1.5px solid var(--purple); border-radius: 100px; padding: 4px 14px; }
+  .doc-meta { margin-top: 10px; font-size: 9pt; color: var(--muted); line-height: 1.7; }
+  .doc-meta b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* Meta cards */
+  .meta-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 26px; }
+  .meta-item { background: var(--wash); border: 1px solid var(--line); border-left: 3px solid var(--purple); border-radius: 6px; padding: 10px 12px; }
+  .meta-item label { font-size: 7.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--faint); }
+  .meta-item span { display: block; font-size: 10.5pt; font-weight: 700; margin-top: 3px; letter-spacing: -0.2px; }
+
+  /* Sections + tables */
+  .section-title { display: flex; align-items: center; gap: 8px; font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: var(--ink); margin-bottom: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 22px; }
+  thead th { padding: 7px 10px; text-align: left; font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); border-bottom: 2px solid var(--ink); }
+  thead th.num { text-align: right; }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:nth-child(even) td { background: var(--wash); }
+  .total-row td { border-top: 2px solid var(--ink); border-bottom: none; font-weight: 800; background: none !important; padding-top: 9px; }
+  .ded { color: #b91c1c; }
+
+  /* Summary */
+  .summary-wrap { display: flex; justify-content: flex-end; margin-bottom: 28px; }
+  .summary { width: 320px; }
+  .summary-line { display: flex; justify-content: space-between; padding: 6px 14px; font-size: 10pt; }
+  .summary-line .lbl { color: var(--muted); }
+  .summary-line .val { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .net-box { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; background: linear-gradient(135deg, var(--purple-dark), var(--purple)); color: #fff; border-radius: 8px; padding: 14px 16px; }
+  .net-box .lbl { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.75); }
+  .net-box .val { font-size: 18pt; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+
+  /* Signatures + footer */
+  .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 14px; page-break-inside: avoid; }
+  .sig-head { font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 2px; }
+  .sig-line { border-top: 1px solid var(--faint); padding-top: 4px; font-size: 8.5pt; color: var(--muted); margin-top: 34px; }
+  .fine-print { margin-top: 28px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 7.5pt; color: var(--faint); }
+  .fine-print .brand { font-weight: 700; color: var(--purple); }
+  @page { margin: 14mm 0; }
+  @media print { body { padding: 0 40px; } button { display: none; } .brand-strip { margin-top: 0; } }
 </style>
 </head>
 <body>
+<div class="brand-strip"></div>
+
 <div class="header">
   <div>
     <div class="carrier-name">${s.carrierName || carrierName}</div>
-    <div style="font-size:9pt;color:#555;margin-top:3px;">Trucking Settlement Statement</div>
+    <div class="carrier-sub">Driver Settlement Statement</div>
   </div>
-  <div class="doc-title">
-    <h2>Driver Settlement</h2>
-    <div class="period">Pay Period: ${fmtDate(s.periodStart)} – ${fmtDate(s.periodEnd)}</div>
-    <div class="period" style="margin-top:2px;">Issued: ${new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>
+  <div class="doc-block">
+    <span class="doc-type">Settlement</span>
+    <div class="doc-meta">
+      Statement <b>#${settlementNo}</b><br>
+      Pay period <b>${fmtDate(s.periodStart)} – ${fmtDate(s.periodEnd)}</b><br>
+      Issued <b>${issued}</b>
+    </div>
   </div>
 </div>
 
@@ -140,32 +170,32 @@ function printSettlement(s: Settlement, carrierName: string) {
   <div class="meta-item"><label>Driver</label><span>${s.driverName}</span></div>
   <div class="meta-item"><label>Phone</label><span>${s.driverPhone || '—'}</span></div>
   <div class="meta-item"><label>Truck Unit</label><span>${s.truckUnit || '—'}</span></div>
-  <div class="meta-item"><label>Settlement #</label><span>${s.id.toUpperCase()}</span></div>
+  <div class="meta-item"><label>Loads Hauled</label><span>${s.loads.length}</span></div>
 </div>
 
-<div class="section-title">Loads Hauled</div>
+<div class="section-title">Earnings</div>
 <table>
   <thead>
     <tr>
-      <th style="width:30px">#</th>
+      <th style="width:28px">#</th>
       <th>Route</th>
-      <th style="width:90px">Pick Date</th>
-      <th style="width:90px">Del Date</th>
-      <th style="width:90px" class="num">Amount</th>
+      <th style="width:86px">Picked Up</th>
+      <th style="width:86px">Delivered</th>
+      <th style="width:100px" class="num">Amount</th>
     </tr>
   </thead>
   <tbody>
     ${s.loads.map((l, i) => `
     <tr>
-      <td style="color:#888">${i + 1}</td>
-      <td>${l.route || '—'}</td>
+      <td style="color:var(--faint)">${String(i + 1).padStart(2, '0')}</td>
+      <td style="font-weight:600">${l.route || '—'}</td>
       <td>${fmtDate(l.pickDate)}</td>
       <td>${fmtDate(l.delDate)}</td>
       <td class="num">${fmtMoney(l.amount)}</td>
     </tr>`).join('')}
-    <tr>
-      <td colspan="4" style="text-align:right;font-weight:700;font-size:10pt;">GROSS PAY</td>
-      <td class="num" style="font-size:11pt;">${fmtMoney(gross)}</td>
+    <tr class="total-row">
+      <td colspan="4" style="text-align:right">Gross Pay</td>
+      <td class="num">${fmtMoney(gross)}</td>
     </tr>
   </tbody>
 </table>
@@ -181,44 +211,40 @@ function printSettlement(s: Settlement, carrierName: string) {
   <tbody>
     ${s.deductions.filter(d => d.amount > 0).map(d => `
     <tr>
-      <td>${d.label}</td>
-      <td class="num" style="color:#c00;">(${fmtMoney(d.amount)})</td>
-    </tr>`).join('')}
-    <tr>
-      <td style="text-align:right;font-weight:700;">TOTAL DEDUCTIONS</td>
-      <td class="num" style="color:#c00;">(${fmtMoney(totalDed)})</td>
+      <td style="font-weight:600">${d.label}</td>
+      <td class="num ded">(${fmtMoney(d.amount)})</td>
+    </tr>`).join('') || '<tr><td colspan="2" style="color:var(--faint)">No deductions this period</td></tr>'}
+    <tr class="total-row">
+      <td style="text-align:right">Total Deductions</td>
+      <td class="num ded">(${fmtMoney(totalDed)})</td>
     </tr>
   </tbody>
 </table>
 
-<div class="summary">
-  <div class="summary-box">
-    <div class="lbl">Gross Pay</div>
-    <div class="val">${fmtMoney(gross)}</div>
-  </div>
-  <div class="summary-box net-box">
-    <div class="lbl" style="color:#aaa;">Net Pay</div>
-    <div class="val">${fmtMoney(net)}</div>
+<div class="summary-wrap">
+  <div class="summary">
+    <div class="summary-line"><span class="lbl">Gross pay</span><span class="val">${fmtMoney(gross)}</span></div>
+    <div class="summary-line"><span class="lbl">Deductions</span><span class="val ded">(${fmtMoney(totalDed)})</span></div>
+    <div class="net-box"><span class="lbl">Net Pay</span><span class="val">${fmtMoney(net)}</span></div>
   </div>
 </div>
 
 <div class="footer">
   <div>
-    <div style="font-size:9pt;font-weight:700;margin-bottom:4px;">Driver Acknowledgment</div>
+    <div class="sig-head">Driver Acknowledgment</div>
     <div class="sig-line">Driver Signature</div>
-    <div class="sig-line">Printed Name</div>
-    <div class="sig-line">Date</div>
+    <div class="sig-line">Printed Name &amp; Date</div>
   </div>
   <div>
-    <div style="font-size:9pt;font-weight:700;margin-bottom:4px;">Authorized By</div>
+    <div class="sig-head">Authorized By</div>
     <div class="sig-line">Carrier Signature</div>
-    <div class="sig-line">Title</div>
-    <div class="sig-line">Date</div>
+    <div class="sig-line">Title &amp; Date</div>
   </div>
 </div>
 
-<div style="margin-top:24px;font-size:8pt;color:#999;text-align:center;border-top:1px solid #eee;padding-top:8px;">
-  Generated by Olink Dispatch · olink.ai · This is an official settlement document. Please retain for your records.
+<div class="fine-print">
+  <span>This is an official settlement document. Please retain for your records.</span>
+  <span>Generated by <span class="brand">Olink Dispatch</span> · olinkgo.us</span>
 </div>
 </body>
 </html>`
