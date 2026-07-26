@@ -9,7 +9,7 @@ import { getDriverProfile, type DriverProfile } from '@/lib/api'
 function Row({ icon: Icon, label, value, valueColor }: { icon: any; label: string; value: string; valueColor?: string }) {
   return (
     <View style={s.row}>
-      <Icon size={18} color="#71717A" />
+      <Icon size={18} color="#94949F" />
       <View style={{ flex: 1 }}>
         <Text style={s.rowLabel}>{label}</Text>
         <Text style={[s.rowValue, valueColor ? { color: valueColor } : {}]}>{value}</Text>
@@ -98,7 +98,7 @@ const s = StyleSheet.create({
   cdlIcon: { width: 72, height: 72, borderRadius: 22, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
   cdlTitle: { fontSize: 14, color: '#A1A1AA', fontWeight: '600', letterSpacing: 0.3 },
   cdlNumber: { fontSize: 28, fontWeight: '800', color: '#FAFAFA', letterSpacing: 1 },
-  noCdl: { fontSize: 16, color: '#71717A' },
+  noCdl: { fontSize: 16, color: '#94949F' },
   card: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A', marginBottom: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
   rowLabel: { fontSize: 13, color: '#A1A1AA', fontWeight: '600', letterSpacing: 0.3 },

@@ -7,7 +7,7 @@ import type { Driver } from '../types';
 const STATUS_COLORS: Record<string, string> = {
   available: '#10B981',
   on_load: '#3B82F6',
-  off_duty: '#71717A',
+  off_duty: '#94949F',
 };
 
 interface DriverCardProps {
@@ -24,7 +24,7 @@ function DriverCardInner({ driver, onPress, onCall }: DriverCardProps) {
     .slice(0, 2)
     .toUpperCase();
 
-  const statusColor = STATUS_COLORS[driver.status || 'off_duty'] || '#71717A';
+  const statusColor = STATUS_COLORS[driver.status || 'off_duty'] || '#94949F';
   const hasGPS = driver.lat != null && driver.lng != null;
   const pingMins = driver.last_ping
     ? Math.round((Date.now() - new Date(driver.last_ping).getTime()) / 60000)
@@ -78,7 +78,7 @@ function DriverCardInner({ driver, onPress, onCall }: DriverCardProps) {
             <Phone size={16} color="#fff" />
           </Pressable>
         ) : null}
-        {onPress ? <ChevronRight size={16} color="#52525B" /> : null}
+        {onPress ? <ChevronRight size={16} color="#82828E" /> : null}
       </View>
     </Pressable>
   );
@@ -121,7 +121,7 @@ const s = StyleSheet.create({
   statusText: { fontSize: 13, fontWeight: '600', textTransform: 'capitalize' },
   gpsBadge: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   gpsText: { fontSize: 11, fontWeight: '600' },
-  loadStatus: { fontSize: 12, color: '#71717A', textTransform: 'capitalize' },
+  loadStatus: { fontSize: 12, color: '#94949F', textTransform: 'capitalize' },
   callBtn: {
     width: 40,
     height: 40,

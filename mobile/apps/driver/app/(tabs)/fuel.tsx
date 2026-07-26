@@ -125,7 +125,7 @@ export default function FuelScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
                 <Edit3 size={14} color="#A1A1AA" />
                 <Text style={{ fontSize: 13, color: '#A1A1AA', fontWeight: '600' }}>{t('fuel.manageCards')}</Text>
-                <ChevronRight size={14} color="#71717A" />
+                <ChevronRight size={14} color="#94949F" />
               </View>
             </View>
           </Pressable>
@@ -139,24 +139,24 @@ export default function FuelScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={s.formLabel}>Gallons</Text>
                 <TextInput value={form.gallons} onChangeText={v => setForm({ ...form, gallons: v })}
-                  placeholder="0.0" placeholderTextColor="#71717A" keyboardType="decimal-pad" style={s.input} />
+                  placeholder="0.0" placeholderTextColor="#94949F" keyboardType="decimal-pad" style={s.input} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.formLabel}>Price/Gal</Text>
                 <TextInput value={form.price} onChangeText={v => setForm({ ...form, price: v })}
-                  placeholder="0.00" placeholderTextColor="#71717A" keyboardType="decimal-pad" style={s.input} />
+                  placeholder="0.00" placeholderTextColor="#94949F" keyboardType="decimal-pad" style={s.input} />
               </View>
             </View>
             <View style={s.formRow}>
               <View style={{ flex: 1 }}>
                 <Text style={s.formLabel}>Station</Text>
                 <TextInput value={form.station} onChangeText={v => setForm({ ...form, station: v })}
-                  placeholder="Station name" placeholderTextColor="#71717A" style={s.input} />
+                  placeholder="Station name" placeholderTextColor="#94949F" style={s.input} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.formLabel}>Odometer</Text>
                 <TextInput value={form.odometer} onChangeText={v => setForm({ ...form, odometer: v })}
-                  placeholder="Miles" placeholderTextColor="#71717A" keyboardType="decimal-pad" style={s.input} />
+                  placeholder="Miles" placeholderTextColor="#94949F" keyboardType="decimal-pad" style={s.input} />
               </View>
             </View>
             {/* Fleet card toggle */}
@@ -193,7 +193,7 @@ export default function FuelScreen() {
         <Text style={s.sectionTitle}>{t('fuel.fuelLog')}</Text>
         {entries.length === 0 ? (
           <View style={s.empty}>
-            <View style={s.emptyIcon}><Droplets size={32} color="#71717A" strokeWidth={1.5} /></View>
+            <View style={s.emptyIcon}><Droplets size={32} color="#94949F" strokeWidth={1.5} /></View>
             <Text style={s.emptyTitle}>{t('fuel.noEntries')}</Text>
             <Text style={s.emptySub}>{t('fuel.tapToLog')}</Text>
           </View>
@@ -275,7 +275,7 @@ const s = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 50, gap: 12 },
   emptyIcon: { width: 64, height: 64, borderRadius: 20, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   emptyTitle: { fontSize: 17, fontWeight: '600', color: '#A1A1AA' },
-  emptySub: { fontSize: 14, color: '#71717A' },
+  emptySub: { fontSize: 14, color: '#94949F' },
 
   // Entry cards
   entryCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#1E1E22', borderRadius: 14, padding: 16, marginBottom: 8, borderWidth: 0.5, borderColor: '#27272A' },

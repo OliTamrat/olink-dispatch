@@ -44,7 +44,7 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardP
           </Text>
         </View>
         <View style={s.timeWrap}>
-          <Clock size={10} color="#52525B" />
+          <Clock size={10} color="#82828E" />
           <Text style={s.time}>{timeAgo(item.created_at)}</Text>
         </View>
       </View>
@@ -60,7 +60,7 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardP
       {/* Draft preview */}
       {item.draft_reply ? (
         <View style={s.draftWrap}>
-          <MessageSquare size={12} color="#52525B" />
+          <MessageSquare size={12} color="#82828E" />
           <Text style={s.draftText} numberOfLines={2}>{item.draft_reply}</Text>
         </View>
       ) : null}
@@ -116,10 +116,10 @@ const s = StyleSheet.create({
   intentDot: { width: 6, height: 6, borderRadius: 3 },
   intentText: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   timeWrap: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  time: { fontSize: 11, color: '#52525B', fontWeight: '600' },
+  time: { fontSize: 11, color: '#82828E', fontWeight: '600' },
   subject: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', marginBottom: 2, letterSpacing: -0.2 },
   broker: { fontSize: 13, color: '#A1A1AA', marginBottom: 8 },
-  summary: { fontSize: 13, color: '#71717A', marginBottom: 8, lineHeight: 18 },
+  summary: { fontSize: 13, color: '#94949F', marginBottom: 8, lineHeight: 18 },
   draftWrap: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -129,7 +129,7 @@ const s = StyleSheet.create({
     borderRadius: 10,
     marginBottom: 12,
   },
-  draftText: { fontSize: 12, color: '#52525B', flex: 1, lineHeight: 17 },
+  draftText: { fontSize: 12, color: '#82828E', flex: 1, lineHeight: 17 },
   actions: { flexDirection: 'row', gap: 8 },
   rejectBtn: {
     flex: 1,

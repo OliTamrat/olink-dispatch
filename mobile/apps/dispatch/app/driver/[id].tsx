@@ -31,7 +31,7 @@ export default function DriverDetailScreen() {
   };
 
   const initials = driver?.full_name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '';
-  const statusColor = driver?.status === 'available' ? '#10B981' : driver?.status === 'on_load' ? '#3B82F6' : '#71717A';
+  const statusColor = driver?.status === 'available' ? '#10B981' : driver?.status === 'on_load' ? '#3B82F6' : '#94949F';
   const hasGPS = driver?.lat != null && driver?.lng != null;
 
   if (loading) return <View style={[s.root, { paddingTop: insets.top }]}><ActivityIndicator color="#7c3aed" size="large" style={{ marginTop: 100 }} /></View>;
@@ -147,6 +147,6 @@ const s = StyleSheet.create({
   infoCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 12 },
   cardTitle: { fontSize: 15, fontWeight: '800', color: '#FAFAFA', marginBottom: 12, letterSpacing: -0.2 },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
-  infoLabel: { fontSize: 14, color: '#71717A' },
+  infoLabel: { fontSize: 14, color: '#94949F' },
   infoValue: { fontSize: 14, fontWeight: '600', color: '#E4E4E7' },
 });

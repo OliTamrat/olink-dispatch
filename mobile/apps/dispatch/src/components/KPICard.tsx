@@ -59,7 +59,7 @@ const s = StyleSheet.create({
   },
   sub: {
     fontSize: 11,
-    color: '#52525B',
+    color: '#82828E',
     marginTop: 2,
     fontWeight: '500',
   },

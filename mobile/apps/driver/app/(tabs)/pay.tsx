@@ -154,7 +154,7 @@ export default function PayScreen() {
         <Text style={s.sectionHeader}>{t('pay.loadEarnings')}</Text>
         {deliveredLoads.length === 0 ? (
           <View style={s.empty}>
-            <View style={s.emptyIcon}><Truck size={28} color="#71717A" strokeWidth={1.5} /></View>
+            <View style={s.emptyIcon}><Truck size={28} color="#94949F" strokeWidth={1.5} /></View>
             <Text style={s.emptyTitle}>{t('pay.noLoads')}</Text>
             <Text style={s.emptySub}>{t('pay.loadsAppear')}</Text>
           </View>
@@ -174,7 +174,7 @@ export default function PayScreen() {
                   <View style={s.loadRoute}>
                     <MapPin size={10} color="#A1A1AA" />
                     <Text style={s.loadRouteText} numberOfLines={1}>{load.pickup_location || '?'}</Text>
-                    <ArrowRight size={8} color="#71717A" />
+                    <ArrowRight size={8} color="#94949F" />
                     <Text style={s.loadRouteText} numberOfLines={1}>{load.delivery_location || '?'}</Text>
                   </View>
                   {load.delivery_time && <Text style={s.loadDate}>{fmtDate(load.delivery_time)}</Text>}
@@ -185,7 +185,7 @@ export default function PayScreen() {
                     <Text style={s.loadRpm}>${(load.rate / load.miles).toFixed(2)}/mi</Text>
                   )}
                 </View>
-                <ChevronRight size={16} color="#71717A" />
+                <ChevronRight size={16} color="#94949F" />
               </Pressable>
             ))}
 
@@ -234,7 +234,7 @@ export default function PayScreen() {
                       {st.status === 'paid' ? 'Paid' : st.status}
                     </Text>
                   </View>
-                  <ChevronRight size={16} color="#71717A" />
+                  <ChevronRight size={16} color="#94949F" />
                 </Pressable>
               ))}
             </View>
@@ -321,7 +321,7 @@ const s = StyleSheet.create({
   loadRpm: { fontSize: 12, color: '#A1A1AA', marginTop: 2 },
   loadRoute: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
   loadRouteText: { fontSize: 13, color: '#A1A1AA', flex: 1 },
-  loadDate: { fontSize: 12, color: '#71717A', marginTop: 3 },
+  loadDate: { fontSize: 12, color: '#94949F', marginTop: 3 },
 
   // Totals
   pdfBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 12, backgroundColor: 'rgba(124,58,237,0.08)', borderWidth: 1, borderColor: 'rgba(124,58,237,0.2)', marginTop: 12 },
@@ -336,7 +336,7 @@ const s = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 40, gap: 10, marginHorizontal: 16 },
   emptyIcon: { width: 64, height: 64, borderRadius: 20, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   emptyTitle: { fontSize: 17, fontWeight: '600', color: '#A1A1AA' },
-  emptySub: { fontSize: 14, color: '#71717A' },
+  emptySub: { fontSize: 14, color: '#94949F' },
 
   // Settlements
   settlementRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#1E1E22', borderRadius: 14, padding: 16, marginBottom: 8, borderWidth: 0.5, borderColor: '#27272A' },

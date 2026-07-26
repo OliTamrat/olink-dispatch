@@ -89,7 +89,7 @@ export default function FleetScreen() {
         {(['drivers', 'trucks'] as const).map((t) => (
           <Pressable key={t} style={[s.segment, tab === t && s.segmentActive]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setTab(t); }}>
-            {t === 'drivers' ? <Users size={15} color={tab === t ? '#fff' : '#71717A'} /> : <TruckIcon size={15} color={tab === t ? '#fff' : '#71717A'} />}
+            {t === 'drivers' ? <Users size={15} color={tab === t ? '#fff' : '#94949F'} /> : <TruckIcon size={15} color={tab === t ? '#fff' : '#94949F'} />}
             <Text style={[s.segmentText, tab === t && s.segmentTextActive]}>
               {t === 'drivers' ? `Drivers (${drivers.length})` : `Trucks (${trucks.length})`}
             </Text>
@@ -146,7 +146,7 @@ const s = StyleSheet.create({
   segmentWrap: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: '#18181B', borderRadius: 12, padding: 3, marginBottom: 12, borderWidth: 0.5, borderColor: '#27272A' },
   segment: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10 },
   segmentActive: { backgroundColor: '#7c3aed' },
-  segmentText: { fontSize: 13, fontWeight: '700', color: '#71717A' },
+  segmentText: { fontSize: 13, fontWeight: '700', color: '#94949F' },
   segmentTextActive: { color: '#fff' },
   list: { paddingHorizontal: 20, paddingBottom: 120 },
   empty: { alignItems: 'center', paddingVertical: 60, gap: 8 },
@@ -155,10 +155,10 @@ const s = StyleSheet.create({
   truckRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   truckIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
   truckUnit: { fontSize: 16, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.2 },
-  truckMeta: { fontSize: 13, color: '#71717A', marginTop: 2 },
+  truckMeta: { fontSize: 13, color: '#94949F', marginTop: 2 },
   truckDetails: { borderTopWidth: 0.5, borderTopColor: '#27272A', paddingTop: 10, gap: 6 },
   truckDetailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  truckLabel: { fontSize: 13, color: '#52525B' },
+  truckLabel: { fontSize: 13, color: '#82828E' },
   truckValue: { fontSize: 13, fontWeight: '600', color: '#E4E4E7' },
   driverChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(124,58,237,0.1)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   driverChipText: { fontSize: 12, fontWeight: '600', color: '#a78bfa' },

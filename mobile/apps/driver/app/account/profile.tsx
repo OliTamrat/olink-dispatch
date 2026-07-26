@@ -12,7 +12,7 @@ import { saveProfilePhoto, loadProfilePhoto } from '@/lib/photo'
 function Row({ icon: Icon, label, value }: { icon: any; label: string; value: string }) {
   return (
     <View style={s.row}>
-      <Icon size={18} color="#71717A" />
+      <Icon size={18} color="#94949F" />
       <View style={{ flex: 1 }}>
         <Text style={s.rowLabel}>{label}</Text>
         <Text style={s.rowValue}>{value}</Text>
@@ -73,7 +73,7 @@ export default function ProfileScreen() {
 
   const name = profile?.full_name || 'Driver'
   const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-  const statusColor = profile?.status === 'available' ? '#10B981' : profile?.status === 'on_load' ? '#3B82F6' : '#71717A'
+  const statusColor = profile?.status === 'available' ? '#10B981' : profile?.status === 'on_load' ? '#3B82F6' : '#94949F'
   const statusLabel = profile?.status === 'available' ? t('profile.available') : profile?.status === 'on_load' ? t('profile.onLoad') : t('profile.offDuty')
 
   return (
@@ -157,5 +157,5 @@ const s = StyleSheet.create({
   rowValue: { fontSize: 16, color: '#FAFAFA', fontWeight: '600', marginTop: 2 },
   divider: { height: 0.5, backgroundColor: '#27272A', marginLeft: 50 },
 
-  hint: { fontSize: 13, color: '#71717A', textAlign: 'center', lineHeight: 18, paddingHorizontal: 20 },
+  hint: { fontSize: 13, color: '#94949F', textAlign: 'center', lineHeight: 18, paddingHorizontal: 20 },
 })

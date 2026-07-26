@@ -65,5 +65,5 @@ const s = StyleSheet.create({
   divider: { borderTopWidth: 0.5, borderTopColor: '#27272A' },
   label: { fontSize: 16, fontWeight: '600', color: '#FAFAFA' },
   native: { fontSize: 13, color: '#A1A1AA', marginTop: 2 },
-  hint: { fontSize: 14, color: '#71717A', textAlign: 'center', marginTop: 24 },
+  hint: { fontSize: 14, color: '#94949F', textAlign: 'center', marginTop: 24 },
 })

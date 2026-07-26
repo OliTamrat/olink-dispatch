@@ -9,7 +9,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: '#a78bfa',
-        tabBarInactiveTintColor: '#52525b',
+        tabBarInactiveTintColor: '#82828E',
         headerShown: false,
         tabBarStyle: {
           backgroundColor: '#09090B',

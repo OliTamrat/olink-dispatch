@@ -206,10 +206,10 @@ export default function ActivityScreen() {
   };
 
   const tabs: { key: Section; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { key: 'inbox', label: 'Inbox', icon: <Mail size={14} color={section === 'inbox' ? '#fff' : '#71717A'} />, badge: inbox.filter((t) => t.status === 'awaiting_approval').length },
-    { key: 'approvals', label: 'Approvals', icon: <CheckCircle size={14} color={section === 'approvals' ? '#fff' : '#71717A'} />, badge: approvals.length },
-    { key: 'settlements', label: 'Payroll', icon: <DollarSign size={14} color={section === 'settlements' ? '#fff' : '#71717A'} /> },
-    { key: 'settings', label: 'Settings', icon: <Settings size={14} color={section === 'settings' ? '#fff' : '#71717A'} /> },
+    { key: 'inbox', label: 'Inbox', icon: <Mail size={14} color={section === 'inbox' ? '#fff' : '#94949F'} />, badge: inbox.filter((t) => t.status === 'awaiting_approval').length },
+    { key: 'approvals', label: 'Approvals', icon: <CheckCircle size={14} color={section === 'approvals' ? '#fff' : '#94949F'} />, badge: approvals.length },
+    { key: 'settlements', label: 'Payroll', icon: <DollarSign size={14} color={section === 'settlements' ? '#fff' : '#94949F'} /> },
+    { key: 'settings', label: 'Settings', icon: <Settings size={14} color={section === 'settings' ? '#fff' : '#94949F'} /> },
   ];
 
   return (
@@ -243,7 +243,7 @@ export default function ActivityScreen() {
               onPress={() => router.push(`/thread/${t.id}`)}>
               <View style={s.threadHeader}>
                 <StatusBadge status={t.status} />
-                <View style={s.timeWrap}><Clock size={10} color="#52525B" /><Text style={s.timeText}>{timeAgo(t.created_at)}</Text></View>
+                <View style={s.timeWrap}><Clock size={10} color="#82828E" /><Text style={s.timeText}>{timeAgo(t.created_at)}</Text></View>
               </View>
               <Text style={s.threadSubject} numberOfLines={1}>{t.subject}</Text>
               <Text style={s.threadBroker}>{t.broker_email}</Text>
@@ -252,7 +252,7 @@ export default function ActivityScreen() {
                   {t.intent && <View style={s.intentChip}><Text style={s.intentChipText}>{t.intent.replace(/_/g, ' ')}</Text></View>}
                   {t.confidence != null && <Text style={s.confText}>{Math.round(t.confidence * 100)}%</Text>}
                 </View>
-                <ChevronRight size={18} color="#52525B" />
+                <ChevronRight size={18} color="#82828E" />
               </View>
             </Pressable>
           ))
@@ -270,9 +270,9 @@ export default function ActivityScreen() {
                   <View style={s.counterWrap}>
                     <View style={s.counterRow}>
                       <DollarSign size={14} color="#F59E0B" />
-                      <TextInput style={s.counterInput} placeholder="Enter rate" placeholderTextColor="#52525B" keyboardType="numeric" value={counterRate} onChangeText={setCounterRate} autoFocus />
+                      <TextInput style={s.counterInput} placeholder="Enter rate" placeholderTextColor="#82828E" keyboardType="numeric" value={counterRate} onChangeText={setCounterRate} autoFocus />
                       <Pressable style={s.counterSend} onPress={handleCounter}><Send size={14} color="#fff" /></Pressable>
-                      <Pressable onPress={() => setCounterId(null)} hitSlop={8}><X size={18} color="#71717A" /></Pressable>
+                      <Pressable onPress={() => setCounterId(null)} hitSlop={8}><X size={18} color="#94949F" /></Pressable>
                     </View>
                   </View>
                 ) : (
@@ -348,7 +348,7 @@ export default function ActivityScreen() {
                 </View>
                 <View style={s.settlementFooter}>
                   <Text style={s.settlementFooterText}>Tap to view paystub</Text>
-                  <ChevronRight size={16} color="#52525B" />
+                  <ChevronRight size={16} color="#82828E" />
                 </View>
               </Pressable>
             ))}
@@ -495,7 +495,7 @@ export default function ActivityScreen() {
                 ) : (
                   <Text style={s.pickerPlaceholder}>Select a driver</Text>
                 )}
-                <ChevronRight size={16} color="#52525B" />
+                <ChevronRight size={16} color="#82828E" />
               </Pressable>
 
               {showDriverPicker && (
@@ -511,9 +511,9 @@ export default function ActivityScreen() {
 
               {/* Period */}
               <Text style={s.inputLabel}>Period Start (YYYY-MM-DD)</Text>
-              <TextInput style={s.inputField} placeholder="2026-06-16" placeholderTextColor="#52525B" value={periodStart} onChangeText={setPeriodStart} />
+              <TextInput style={s.inputField} placeholder="2026-06-16" placeholderTextColor="#82828E" value={periodStart} onChangeText={setPeriodStart} />
               <Text style={s.inputLabel}>Period End (YYYY-MM-DD)</Text>
-              <TextInput style={s.inputField} placeholder="2026-06-22" placeholderTextColor="#52525B" value={periodEnd} onChangeText={setPeriodEnd} />
+              <TextInput style={s.inputField} placeholder="2026-06-22" placeholderTextColor="#82828E" value={periodEnd} onChangeText={setPeriodEnd} />
 
               {/* Quick period buttons */}
               <View style={s.quickPeriodRow}>
@@ -733,7 +733,7 @@ export default function ActivityScreen() {
                     style={s.inputField}
                     value={editFields[f.key]}
                     onChangeText={(v) => setEditFields({ ...editFields, [f.key]: v })}
-                    placeholderTextColor="#52525B"
+                    placeholderTextColor="#82828E"
                     keyboardType={f.keyboard}
                   />
                 </View>
@@ -774,27 +774,27 @@ const s = StyleSheet.create({
   tabContent: { paddingHorizontal: 20, paddingRight: 40, gap: 8, alignItems: 'center' },
   tab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, backgroundColor: '#1E1E22', borderWidth: 0.5, borderColor: '#27272A' },
   tabActive: { backgroundColor: '#7c3aed', borderColor: '#7c3aed' },
-  tabText: { fontSize: 13, fontWeight: '700', color: '#71717A' },
+  tabText: { fontSize: 13, fontWeight: '700', color: '#94949F' },
   tabTextActive: { color: '#fff' },
   tabBadge: { backgroundColor: '#EF4444', borderRadius: 8, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   tabBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
   content: { paddingHorizontal: 20, paddingBottom: 40 },
   empty: { alignItems: 'center', paddingVertical: 60, gap: 8 },
   emptyTitle: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  emptyText: { fontSize: 14, color: '#52525B' },
+  emptyText: { fontSize: 14, color: '#82828E' },
 
   // Inbox
   threadCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 10 },
   threadHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   timeWrap: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  timeText: { fontSize: 11, color: '#52525B', fontWeight: '600' },
+  timeText: { fontSize: 11, color: '#82828E', fontWeight: '600' },
   threadSubject: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', marginBottom: 3, letterSpacing: -0.2 },
-  threadBroker: { fontSize: 14, color: '#71717A', marginBottom: 10 },
+  threadBroker: { fontSize: 14, color: '#94949F', marginBottom: 10 },
   threadFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   threadMeta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   intentChip: { backgroundColor: 'rgba(124,58,237,0.12)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   intentChipText: { fontSize: 11, fontWeight: '700', color: '#a78bfa', textTransform: 'capitalize' },
-  confText: { fontSize: 11, color: '#52525B', fontWeight: '600' },
+  confText: { fontSize: 11, color: '#82828E', fontWeight: '600' },
 
   // Counter
   counterBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, marginBottom: 12, marginTop: -4 },
@@ -810,7 +810,7 @@ const s = StyleSheet.create({
   payrollStats: { flexDirection: 'row', backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 16 },
   payrollStat: { flex: 1, alignItems: 'center' },
   payrollStatValue: { fontSize: 20, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5 },
-  payrollStatLabel: { fontSize: 11, color: '#71717A', fontWeight: '600', marginTop: 2 },
+  payrollStatLabel: { fontSize: 11, color: '#94949F', fontWeight: '600', marginTop: 2 },
   payrollStatDivider: { width: 1, backgroundColor: '#27272A' },
 
   // Settlement cards
@@ -820,19 +820,19 @@ const s = StyleSheet.create({
   settlementAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
   settlementInitials: { fontSize: 14, fontWeight: '800', color: '#a78bfa' },
   settlementName: { fontSize: 16, fontWeight: '800', color: '#FAFAFA' },
-  settlementPeriod: { fontSize: 12, color: '#52525B', marginTop: 2 },
+  settlementPeriod: { fontSize: 12, color: '#82828E', marginTop: 2 },
   settlementAmounts: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   settlementAmtBox: { flex: 1, backgroundColor: '#09090B', borderRadius: 12, padding: 12 },
-  amtLabel: { fontSize: 11, color: '#52525B', fontWeight: '600' },
+  amtLabel: { fontSize: 11, color: '#82828E', fontWeight: '600' },
   amtValue: { fontSize: 22, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5, marginTop: 2 },
   settlementFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 0.5, borderTopColor: '#27272A', paddingTop: 10 },
-  settlementFooterText: { fontSize: 13, color: '#71717A', fontWeight: '600' },
+  settlementFooterText: { fontSize: 13, color: '#94949F', fontWeight: '600' },
 
   // Settings
   settingsCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 12 },
   cardTitle: { fontSize: 16, fontWeight: '800', color: '#FAFAFA', marginBottom: 12 },
   settingsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
-  settingsLabel: { fontSize: 14, color: '#71717A' },
+  settingsLabel: { fontSize: 14, color: '#94949F' },
   settingsValue: { fontSize: 14, fontWeight: '600', color: '#E4E4E7', maxWidth: '55%', textAlign: 'right' },
   logoutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, backgroundColor: '#1E1E22', borderRadius: 14, borderWidth: 0.5, borderColor: '#27272A', marginTop: 8 },
   logoutText: { fontSize: 15, fontWeight: '700', color: '#EF4444' },
@@ -845,12 +845,12 @@ const s = StyleSheet.create({
   modalScroll: { padding: 20 },
 
   // Payroll form
-  inputLabel: { fontSize: 12, fontWeight: '700', color: '#71717A', marginBottom: 6, marginTop: 16, letterSpacing: 0.3 },
+  inputLabel: { fontSize: 12, fontWeight: '700', color: '#94949F', marginBottom: 6, marginTop: 16, letterSpacing: 0.3 },
   inputField: { backgroundColor: '#1E1E22', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14, fontSize: 15, color: '#FAFAFA', borderWidth: 0.5, borderColor: '#27272A' },
   pickerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#1E1E22', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14, borderWidth: 0.5, borderColor: '#27272A' },
   pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pickerText: { fontSize: 15, fontWeight: '600', color: '#FAFAFA' },
-  pickerPlaceholder: { fontSize: 15, color: '#52525B' },
+  pickerPlaceholder: { fontSize: 15, color: '#82828E' },
   driverPickerList: { backgroundColor: '#1E1E22', borderRadius: 12, marginTop: 6, borderWidth: 0.5, borderColor: '#27272A', overflow: 'hidden' },
   driverPickerItem: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
   driverPickerName: { fontSize: 15, fontWeight: '600', color: '#FAFAFA' },
@@ -868,15 +868,15 @@ const s = StyleSheet.create({
   paystubAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
   paystubAvatarText: { fontSize: 13, fontWeight: '800', color: '#a78bfa' },
   paystubDriver: { fontSize: 16, fontWeight: '700', color: '#FAFAFA' },
-  paystubPhone: { fontSize: 12, color: '#52525B' },
-  paystubPeriod: { fontSize: 13, color: '#71717A' },
-  paystubCarrier: { fontSize: 13, color: '#52525B' },
+  paystubPhone: { fontSize: 12, color: '#82828E' },
+  paystubPeriod: { fontSize: 13, color: '#94949F' },
+  paystubCarrier: { fontSize: 13, color: '#82828E' },
   truckChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(124,58,237,0.1)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, alignSelf: 'flex-start' },
   truckChipText: { fontSize: 11, fontWeight: '600', color: '#a78bfa' },
   paystubSection: { fontSize: 14, fontWeight: '800', color: '#A1A1AA', marginBottom: 8, marginTop: 16, letterSpacing: 0.3 },
   paystubRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
   paystubRoute: { fontSize: 14, color: '#E4E4E7', flex: 1 },
-  paystubDate: { fontSize: 11, color: '#52525B', marginTop: 2 },
+  paystubDate: { fontSize: 11, color: '#82828E', marginTop: 2 },
   paystubAmt: { fontSize: 15, fontWeight: '700', color: '#FAFAFA' },
   paystubTotal: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderTopWidth: 0.5, borderTopColor: '#27272A', marginTop: 4 },
   paystubTotalLabel: { fontSize: 15, fontWeight: '700', color: '#FAFAFA' },

@@ -74,7 +74,7 @@ export default function LoginScreen() {
               value={phone}
               onChangeText={setPhone}
               placeholder="+1 (202) 555-0100"
-              placeholderTextColor="#71717A"
+              placeholderTextColor="#94949F"
               keyboardType="phone-pad"
               autoComplete="tel"
               textContentType="telephoneNumber"
@@ -146,7 +146,7 @@ const s = StyleSheet.create({
   },
   buttonText: { fontSize: 17, fontWeight: '700', color: '#fff' },
   footer: { alignItems: 'center', gap: 8 },
-  footerText: { fontSize: 12, color: '#71717A', textAlign: 'center', lineHeight: 18 },
+  footerText: { fontSize: 12, color: '#94949F', textAlign: 'center', lineHeight: 18 },
   footerLink: { color: '#7c3aed', fontWeight: '600' },
-  footerBrand: { fontSize: 11, color: '#71717A', fontWeight: '600', letterSpacing: 0.5 },
+  footerBrand: { fontSize: 11, color: '#94949F', fontWeight: '600', letterSpacing: 0.5 },
 })

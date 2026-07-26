@@ -138,7 +138,7 @@ export default function HomeScreen() {
           <Text style={s.badgeText}>{location ? t('home.gpsActive') : t('home.locating')}</Text>
         </View>
         <View style={[s.badge, { backgroundColor: load ? 'rgba(124,58,237,0.25)' : driverOnline ? 'rgba(16,185,129,0.25)' : 'rgba(113,113,122,0.25)' }]}>
-          <Zap size={11} color={load ? '#a78bfa' : driverOnline ? '#10B981' : '#71717A'} />
+          <Zap size={11} color={load ? '#a78bfa' : driverOnline ? '#10B981' : '#94949F'} />
           <Text style={s.badgeText}>{load ? t('home.onLoad') : driverOnline ? t('home.online') : t('home.offline')}</Text>
         </View>
       </View>
@@ -183,7 +183,7 @@ export default function HomeScreen() {
                 <View style={s.routeLine} />
                 {load.miles != null && (
                   <View style={s.milesChip}>
-                    <ArrowRight size={10} color="#71717A" />
+                    <ArrowRight size={10} color="#94949F" />
                     <Text style={s.milesText}>{load.miles} mi</Text>
                   </View>
                 )}
@@ -314,14 +314,14 @@ const s = StyleSheet.create({
   routeConnector: { flexDirection: 'row', alignItems: 'center', marginLeft: 17, paddingVertical: 4, gap: 8 },
   routeLine: { width: 2, height: 20, backgroundColor: '#27272A', borderRadius: 1 },
   milesChip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#27272A', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  milesText: { fontSize: 11, color: '#71717A', fontWeight: '600' },
+  milesText: { fontSize: 11, color: '#94949F', fontWeight: '600' },
   navBtn: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(16,185,129,0.3)', alignItems: 'center', justifyContent: 'center' },
 
   // Pipeline
   pipelineWrap: { marginBottom: 14 },
   pipeline: { flexDirection: 'row', alignItems: 'center' },
   pipeLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
-  pipeLabel: { fontSize: 9, color: '#71717A', fontWeight: '600', letterSpacing: 0.3 },
+  pipeLabel: { fontSize: 9, color: '#94949F', fontWeight: '600', letterSpacing: 0.3 },
   pipeLabelActive: { color: '#a78bfa' },
 
   // Action

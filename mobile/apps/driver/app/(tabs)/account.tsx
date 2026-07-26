@@ -71,7 +71,7 @@ export default function AccountScreen() {
   const name = profile?.full_name || 'Driver'
   const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
   const statusLabel = profile?.status === 'available' ? 'Available' : profile?.status === 'on_load' ? 'On Load' : 'Off Duty'
-  const statusColor = profile?.status === 'available' ? '#10B981' : profile?.status === 'on_load' ? '#3B82F6' : '#71717A'
+  const statusColor = profile?.status === 'available' ? '#10B981' : profile?.status === 'on_load' ? '#3B82F6' : '#94949F'
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
@@ -106,7 +106,7 @@ export default function AccountScreen() {
             <Text style={s.name}>{name}</Text>
             {profile?.phone && <Text style={s.phone}>{profile.phone}</Text>}
           </View>
-          <ChevronRight size={20} color="#71717A" />
+          <ChevronRight size={20} color="#94949F" />
         </Pressable>
 
         {/* Quick action buttons — 3 in a row like Uber */}
@@ -215,7 +215,7 @@ function MenuItem({ icon: Icon, label, subtitle, value, onPress, isLast }: {
         {subtitle && <Text style={s.menuSub}>{subtitle}</Text>}
       </View>
       {value && <Text style={s.menuValue}>{value}</Text>}
-      <ChevronRight size={16} color="#71717A" />
+      <ChevronRight size={16} color="#94949F" />
     </Pressable>
   )
 }
@@ -274,5 +274,5 @@ const s = StyleSheet.create({
     borderWidth: 0.5, borderColor: '#27272A',
   },
   signOutText: { fontSize: 16, color: '#EF4444', fontWeight: '700' },
-  version: { fontSize: 12, color: '#71717A', textAlign: 'center', marginTop: 20, lineHeight: 18 },
+  version: { fontSize: 12, color: '#94949F', textAlign: 'center', marginTop: 20, lineHeight: 18 },
 })

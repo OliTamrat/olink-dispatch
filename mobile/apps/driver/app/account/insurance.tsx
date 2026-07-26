@@ -74,7 +74,7 @@ export default function InsuranceScreen() {
         {docs.map((doc, i) => (
           <Pressable key={doc.name} onPress={() => uploadDoc(i)} style={s.docCard}>
             <View style={[s.docIcon, { backgroundColor: doc.uploaded ? 'rgba(16,185,129,0.1)' : 'rgba(113,113,122,0.1)' }]}>
-              {doc.uploaded ? <FileText size={20} color="#10B981" /> : <Plus size={20} color="#71717A" />}
+              {doc.uploaded ? <FileText size={20} color="#10B981" /> : <Plus size={20} color="#94949F" />}
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.docName}>{doc.name}</Text>

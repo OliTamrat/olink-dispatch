@@ -119,5 +119,5 @@ const s = StyleSheet.create({
   divider: { height: 0.5, backgroundColor: '#27272A', marginLeft: 52 },
   label: { fontSize: 16, fontWeight: '600', color: '#FAFAFA' },
   sub: { fontSize: 13, color: '#A1A1AA', marginTop: 2 },
-  infoBody: { fontSize: 13, color: '#71717A', marginTop: 4, lineHeight: 19 },
+  infoBody: { fontSize: 13, color: '#94949F', marginTop: 4, lineHeight: 19 },
 })

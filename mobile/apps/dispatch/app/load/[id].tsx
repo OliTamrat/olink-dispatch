@@ -40,6 +40,11 @@ interface LoadDoc { id: string; file_name: string; content_type: string; file_si
 
 const PIPELINE = ['booked', 'dispatched', 'at_pickup', 'picked_up', 'in_transit', 'at_delivery', 'delivered'];
 
+const EQUIPMENT_LABELS: Record<string, string> = {
+  dry_van: 'Dry Van', reefer: 'Reefer', flatbed: 'Flatbed', step_deck: 'Step Deck',
+  power_only: 'Power Only', box_truck: 'Box Truck', hotshot: 'Hotshot', other: 'Other',
+};
+
 export default function LoadDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
@@ -266,8 +271,25 @@ export default function LoadDetailScreen() {
         {/* Details Grid */}
         <View style={s.detailGrid}>
           {[
+            {
+              label: 'Equipment',
+              value: load.equipment_type
+                ? (EQUIPMENT_LABELS[load.equipment_type] ?? load.equipment_type)
+                  + (load.equipment_type === 'reefer' && load.temperature_f != null ? ` · ${load.temperature_f}°F` : '')
+                : '—',
+              icon: TruckIcon, color: '#a78bfa',
+            },
+            {
+              label: 'Miles',
+              value: load.miles
+                ? `${load.miles.toLocaleString()} mi${load.rate ? ` · $${(load.rate / load.miles).toFixed(2)}/mi` : ''}`
+                : '—',
+              icon: Route, color: '#10B981',
+            },
             { label: 'Commodity', value: load.commodity || '—', icon: Package, color: '#7c3aed' },
             { label: 'Weight', value: load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : '—', icon: Package, color: '#3B82F6' },
+            { label: 'PU #', value: load.pickup_number || '—', icon: FileText, color: '#F59E0B' },
+            { label: 'DEL #', value: load.delivery_number || '—', icon: FileText, color: '#EF4444' },
             { label: 'Created', value: new Date(load.created_at).toLocaleDateString(), icon: Calendar, color: '#F59E0B' },
             { label: 'Driver', value: load.driver_name || 'Unassigned', icon: User, color: load.driver_name ? '#10B981' : '#EF4444' },
           ].map((d) => (
@@ -355,7 +377,7 @@ export default function LoadDetailScreen() {
                   <Text style={s.driverName}>{d.full_name}</Text>
                   <Text style={s.driverPhone}>{d.phone || 'No phone'}</Text>
                 </View>
-                <ChevronRight size={16} color="#52525B" />
+                <ChevronRight size={16} color="#82828E" />
               </Pressable>
             ))}
           </View>
@@ -375,27 +397,27 @@ const s = StyleSheet.create({
   hero: { alignItems: 'center', marginBottom: 20, paddingVertical: 8 },
   heroRate: { fontSize: 40, fontWeight: '800', color: '#10B981', letterSpacing: -1 },
   heroBroker: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', marginTop: 4 },
-  heroBrokerEmail: { fontSize: 13, color: '#71717A', marginTop: 2 },
+  heroBrokerEmail: { fontSize: 13, color: '#94949F', marginTop: 2 },
 
   pipelineWrap: { marginBottom: 20 },
   pipeline: { flexDirection: 'row', alignItems: 'center' },
   pipeLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
-  pipeLabel: { fontSize: 8, color: '#52525B', fontWeight: '600', letterSpacing: 0.3 },
+  pipeLabel: { fontSize: 8, color: '#82828E', fontWeight: '600', letterSpacing: 0.3 },
   pipeLabelActive: { color: '#a78bfa' },
 
   routeCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 16 },
   routeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   routeDot: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  routeLabel: { fontSize: 10, fontWeight: '700', color: '#71717A', letterSpacing: 1 },
+  routeLabel: { fontSize: 10, fontWeight: '700', color: '#94949F', letterSpacing: 1 },
   routeAddr: { fontSize: 15, fontWeight: '600', color: '#FAFAFA', marginTop: 2 },
-  routeDate: { fontSize: 12, color: '#52525B', marginTop: 2 },
+  routeDate: { fontSize: 12, color: '#82828E', marginTop: 2 },
   routeConnector: { marginLeft: 17, paddingVertical: 4 },
   routeLine: { width: 2, height: 20, backgroundColor: '#27272A', borderRadius: 1 },
 
   detailGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
   detailItem: { width: '47%' as unknown as number, backgroundColor: '#1E1E22', borderRadius: 14, padding: 14, borderWidth: 0.5, borderColor: '#27272A', flexGrow: 1 },
   detailIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  detailLabel: { fontSize: 11, color: '#71717A', fontWeight: '600', letterSpacing: 0.3 },
+  detailLabel: { fontSize: 11, color: '#94949F', fontWeight: '600', letterSpacing: 0.3 },
   detailValue: { fontSize: 15, fontWeight: '700', color: '#FAFAFA', marginTop: 2 },
 
   instructionCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#1E1E22', borderRadius: 14, padding: 14, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 10 },
@@ -410,7 +432,7 @@ const s = StyleSheet.create({
   driverAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
   driverInitials: { fontSize: 15, fontWeight: '800', color: '#a78bfa' },
   driverName: { fontSize: 15, fontWeight: '700', color: '#FAFAFA' },
-  driverPhone: { fontSize: 12, color: '#52525B', marginTop: 1 },
+  driverPhone: { fontSize: 12, color: '#82828E', marginTop: 1 },
 
   // Documents
   docsSection: { marginBottom: 16 },
@@ -418,14 +440,14 @@ const s = StyleSheet.create({
   docsTitle: { fontSize: 16, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.2 },
   uploadBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#7c3aed', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
   uploadBtnText: { fontSize: 13, fontWeight: '700', color: '#fff' },
-  noDocsText: { fontSize: 13, color: '#52525B', lineHeight: 18 },
+  noDocsText: { fontSize: 13, color: '#82828E', lineHeight: 18 },
   docRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#1E1E22', borderRadius: 12, padding: 12, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 6 },
   docName: { fontSize: 14, fontWeight: '600', color: '#E4E4E7' },
-  docMeta: { fontSize: 11, color: '#52525B', marginTop: 2 },
+  docMeta: { fontSize: 11, color: '#82828E', marginTop: 2 },
 
   // Trimble route intelligence
   routeIntelCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#7c3aed30', marginBottom: 16 },
-  routeIntelLoading: { fontSize: 13, color: '#71717A', marginTop: 8, textAlign: 'center' },
+  routeIntelLoading: { fontSize: 13, color: '#94949F', marginTop: 8, textAlign: 'center' },
   routeIntelHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
   routeIntelIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
   routeIntelTitle: { fontSize: 15, fontWeight: '800', color: '#FAFAFA', flex: 1, letterSpacing: -0.2 },
@@ -434,8 +456,8 @@ const s = StyleSheet.create({
   routeIntelGrid: { flexDirection: 'row', gap: 8 },
   routeIntelItem: { flex: 1, backgroundColor: '#09090B', borderRadius: 12, padding: 12, alignItems: 'center', gap: 4 },
   routeIntelValue: { fontSize: 16, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3 },
-  routeIntelLabel: { fontSize: 10, fontWeight: '600', color: '#52525B', letterSpacing: 0.3 },
+  routeIntelLabel: { fontSize: 10, fontWeight: '600', color: '#82828E', letterSpacing: 0.3 },
   routeIntelToll: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, backgroundColor: 'rgba(245,158,11,0.08)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
   routeIntelTollText: { fontSize: 12, fontWeight: '600', color: '#F59E0B' },
-  routeIntelFooter: { fontSize: 11, color: '#52525B', marginTop: 10, textAlign: 'center', fontWeight: '500' },
+  routeIntelFooter: { fontSize: 11, color: '#82828E', marginTop: 10, textAlign: 'center', fontWeight: '500' },
 });

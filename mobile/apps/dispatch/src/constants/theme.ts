@@ -14,7 +14,7 @@ export const colors = {
   border: '#27272A',
   textPrimary: '#FAFAFA',
   textSecondary: '#A1A1AA',
-  textTertiary: '#52525B',
+  textTertiary: '#82828E',
 
   white: '#FFFFFF',
   black: '#000000',

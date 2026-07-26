@@ -40,7 +40,7 @@ export default function HelpScreen() {
               <Text style={s.contactLabel}>{t('help.callDispatch')}</Text>
               <Text style={s.contactSub}>{t('help.available247')}</Text>
             </View>
-            <ChevronRight size={16} color="#71717A" />
+            <ChevronRight size={16} color="#94949F" />
           </Pressable>
           <View style={s.divider} />
           <Pressable style={s.contactRow} onPress={() => { Haptics.selectionAsync(); Linking.openURL('mailto:support@olinkgo.us') }}>
@@ -51,7 +51,7 @@ export default function HelpScreen() {
               <Text style={s.contactLabel}>{t('help.emailSupport')}</Text>
               <Text style={s.contactSub}>support@olinkgo.us</Text>
             </View>
-            <ChevronRight size={16} color="#71717A" />
+            <ChevronRight size={16} color="#94949F" />
           </Pressable>
         </View>
 
@@ -85,6 +85,6 @@ const s = StyleSheet.create({
   divider: { height: 0.5, backgroundColor: '#27272A', marginLeft: 72 },
   faqCard: { backgroundColor: '#1E1E22', borderRadius: 14, padding: 16, marginBottom: 8, borderWidth: 0.5, borderColor: '#27272A' },
   faqQ: { fontSize: 15, fontWeight: '700', color: '#FAFAFA', marginBottom: 8 },
-  faqA: { fontSize: 14, color: '#71717A', lineHeight: 20 },
-  appInfo: { fontSize: 12, color: '#71717A', textAlign: 'center', marginTop: 24, lineHeight: 18 },
+  faqA: { fontSize: 14, color: '#94949F', lineHeight: 20 },
+  appInfo: { fontSize: 12, color: '#94949F', textAlign: 'center', marginTop: 24, lineHeight: 18 },
 })

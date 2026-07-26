@@ -49,7 +49,7 @@ export default function SafetyScreen() {
               <Text style={s.contactLabel}>{t('safety.dispatchOffice')}</Text>
               <Text style={s.contactSub}>{t('safety.available247')}</Text>
             </View>
-            <ChevronRight size={16} color="#71717A" />
+            <ChevronRight size={16} color="#94949F" />
           </Pressable>
           <View style={s.divider} />
           <Pressable style={s.contactRow} onPress={() => Linking.openURL('tel:18003684357')}>
@@ -60,7 +60,7 @@ export default function SafetyScreen() {
               <Text style={s.contactLabel}>{t('safety.fmcsaHotline')}</Text>
               <Text style={s.contactSub}>1-800-DOT-HELP</Text>
             </View>
-            <ChevronRight size={16} color="#71717A" />
+            <ChevronRight size={16} color="#94949F" />
           </Pressable>
         </View>
 

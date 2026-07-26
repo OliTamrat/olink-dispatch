@@ -45,7 +45,7 @@ export default function TruckScreen() {
         {profile?.truck_unit && (
           <View style={s.infoCard}>
             <View style={s.infoRow}>
-              <Hash size={18} color="#71717A" />
+              <Hash size={18} color="#94949F" />
               <View style={{ flex: 1 }}>
                 <Text style={s.infoLabel}>{t('truck.unitNumber')}</Text>
                 <Text style={s.infoValue}>{profile.truck_unit}</Text>
@@ -53,7 +53,7 @@ export default function TruckScreen() {
             </View>
             <View style={s.divider} />
             <View style={s.infoRow}>
-              <Truck size={18} color="#71717A" />
+              <Truck size={18} color="#94949F" />
               <View style={{ flex: 1 }}>
                 <Text style={s.infoLabel}>{t('truck.status')}</Text>
                 <Text style={[s.infoValue, { color: '#10B981' }]}>{t('truck.active')}</Text>
@@ -75,8 +75,8 @@ const s = StyleSheet.create({
   truckIcon: { width: 80, height: 80, borderRadius: 24, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   unitLabel: { fontSize: 12, color: '#A1A1AA', fontWeight: '700', letterSpacing: 1.5 },
   unitNumber: { fontSize: 36, fontWeight: '800', color: '#FAFAFA', letterSpacing: 2 },
-  noTruck: { fontSize: 18, fontWeight: '600', color: '#71717A' },
-  noTruckSub: { fontSize: 14, color: '#71717A', textAlign: 'center', paddingHorizontal: 40 },
+  noTruck: { fontSize: 18, fontWeight: '600', color: '#94949F' },
+  noTruckSub: { fontSize: 14, color: '#94949F', textAlign: 'center', paddingHorizontal: 40 },
   infoCard: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A' },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
   infoLabel: { fontSize: 13, color: '#A1A1AA', fontWeight: '600', letterSpacing: 0.3 },

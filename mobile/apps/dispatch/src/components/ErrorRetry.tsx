@@ -26,7 +26,7 @@ export default function ErrorRetry({ message, onRetry, isNetwork }: ErrorRetryPr
 const s = StyleSheet.create({
   container: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 32, gap: 8 },
   title: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  message: { fontSize: 14, color: '#71717A', textAlign: 'center', lineHeight: 20 },
+  message: { fontSize: 14, color: '#94949F', textAlign: 'center', lineHeight: 20 },
   retryBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#7c3aed', paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12, marginTop: 8 },
   retryText: { fontSize: 14, fontWeight: '700', color: '#fff' },
 });

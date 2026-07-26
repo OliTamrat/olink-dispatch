@@ -49,7 +49,7 @@ export default function LoadsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c3aed" />}>
         {displayed.length === 0 ? (
           <View style={s.empty}>
-            <Package size={44} color="#71717A" strokeWidth={1.5} />
+            <Package size={44} color="#94949F" strokeWidth={1.5} />
             <Text style={s.emptyTitle}>{tab === 'active' ? t('loads.noActive') : t('loads.noCompleted')}</Text>
             <Text style={s.emptySub}>{tab === 'active' ? t('loads.dispatcherAssign') : t('loads.completedAppear')}</Text>
           </View>
@@ -75,23 +75,23 @@ export default function LoadsScreen() {
                   </View>
                 </View>
                 {load.rate && <Text style={s.cardRate}>${load.rate.toLocaleString()}</Text>}
-                <ChevronRight size={18} color="#71717A" />
+                <ChevronRight size={18} color="#94949F" />
               </View>
 
               {/* Route */}
               <View style={s.routeRow}>
                 <MapPin size={12} color="#10B981" />
                 <Text style={s.routeText} numberOfLines={1}>{load.pickup_location || 'Pickup'}</Text>
-                <ArrowRight size={10} color="#71717A" />
+                <ArrowRight size={10} color="#94949F" />
                 <Text style={s.routeText} numberOfLines={1}>{load.delivery_location || 'Delivery'}</Text>
               </View>
 
               {/* Chips */}
               <View style={s.chipRow}>
-                {load.miles && <View style={s.chip}><ArrowRight size={9} color="#71717A" /><Text style={s.chipText}>{load.miles} mi</Text></View>}
-                {load.commodity && <View style={s.chip}><Package size={9} color="#71717A" /><Text style={s.chipText}>{load.commodity}</Text></View>}
-                {load.weight_lbs && <View style={s.chip}><Weight size={9} color="#71717A" /><Text style={s.chipText}>{load.weight_lbs.toLocaleString()} lbs</Text></View>}
-                {load.pickup_time && <View style={s.chip}><Calendar size={9} color="#71717A" /><Text style={s.chipText}>{new Date(load.pickup_time).toLocaleDateString()}</Text></View>}
+                {load.miles && <View style={s.chip}><ArrowRight size={9} color="#94949F" /><Text style={s.chipText}>{load.miles} mi</Text></View>}
+                {load.commodity && <View style={s.chip}><Package size={9} color="#94949F" /><Text style={s.chipText}>{load.commodity}</Text></View>}
+                {load.weight_lbs && <View style={s.chip}><Weight size={9} color="#94949F" /><Text style={s.chipText}>{load.weight_lbs.toLocaleString()} lbs</Text></View>}
+                {load.pickup_time && <View style={s.chip}><Calendar size={9} color="#94949F" /><Text style={s.chipText}>{new Date(load.pickup_time).toLocaleDateString()}</Text></View>}
               </View>
 
               {/* Pipeline */}
@@ -125,8 +125,8 @@ const s = StyleSheet.create({
   segText: { fontSize: 15, fontWeight: '500', color: '#A1A1AA' },
   segTextActive: { color: '#FAFAFA', fontWeight: '600' },
   empty: { alignItems: 'center', justifyContent: 'center', paddingTop: 100, gap: 14 },
-  emptyTitle: { fontSize: 18, fontWeight: '600', color: '#71717A' },
-  emptySub: { fontSize: 14, color: '#71717A' },
+  emptyTitle: { fontSize: 18, fontWeight: '600', color: '#94949F' },
+  emptySub: { fontSize: 14, color: '#94949F' },
   card: { backgroundColor: '#1E1E22', borderRadius: 18, padding: 16, gap: 12, borderWidth: 0.5, borderColor: '#27272A' },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   iconBadge: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
@@ -139,6 +139,6 @@ const s = StyleSheet.create({
   routeText: { fontSize: 13, color: '#A1A1AA', flex: 1 },
   chipRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#27272A', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  chipText: { fontSize: 11, color: '#71717A' },
+  chipText: { fontSize: 11, color: '#94949F' },
   pipeline: { flexDirection: 'row', alignItems: 'center', paddingTop: 4 },
 })

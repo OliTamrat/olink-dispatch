@@ -75,7 +75,7 @@ export default function ThreadDetailScreen() {
                     <Text style={s.msgAddr}>{msg.from_addr}</Text>
                   </View>
                   <View style={s.msgTime}>
-                    <Clock size={9} color="#52525B" />
+                    <Clock size={9} color="#82828E" />
                     <Text style={s.msgTimeText}>{formatTime(msg.sent_at)}</Text>
                   </View>
                 </View>
@@ -119,14 +119,14 @@ const s = StyleSheet.create({
 
   subject: { fontSize: 22, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3, marginBottom: 8 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 24 },
-  broker: { fontSize: 14, color: '#71717A' },
+  broker: { fontSize: 14, color: '#94949F' },
   intentChip: { backgroundColor: 'rgba(124,58,237,0.12)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   intentText: { fontSize: 11, fontWeight: '700', color: '#a78bfa', textTransform: 'capitalize' },
-  confText: { fontSize: 11, color: '#52525B', fontWeight: '600' },
+  confText: { fontSize: 11, color: '#82828E', fontWeight: '600' },
 
   sectionTitle: { fontSize: 16, fontWeight: '800', color: '#FAFAFA', marginBottom: 12, letterSpacing: -0.2 },
   emptyMsg: { backgroundColor: '#1E1E22', borderRadius: 14, padding: 24, alignItems: 'center', borderWidth: 0.5, borderColor: '#27272A' },
-  emptyText: { fontSize: 14, color: '#52525B' },
+  emptyText: { fontSize: 14, color: '#82828E' },
 
   msgCard: { borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 0.5 },
   msgInbound: { backgroundColor: '#1E1E22', borderColor: '#27272A' },
@@ -134,9 +134,9 @@ const s = StyleSheet.create({
   msgHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   msgIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   msgFrom: { fontSize: 14, fontWeight: '700', color: '#FAFAFA' },
-  msgAddr: { fontSize: 11, color: '#52525B' },
+  msgAddr: { fontSize: 11, color: '#82828E' },
   msgTime: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  msgTimeText: { fontSize: 10, color: '#52525B', fontWeight: '600' },
+  msgTimeText: { fontSize: 10, color: '#82828E', fontWeight: '600' },
   msgBody: { fontSize: 14, color: '#E4E4E7', lineHeight: 21 },
 
   draftCard: { backgroundColor: 'rgba(124,58,237,0.08)', borderRadius: 16, padding: 14, borderWidth: 0.5, borderColor: 'rgba(124,58,237,0.2)', marginBottom: 16 },

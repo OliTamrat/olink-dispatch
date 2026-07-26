@@ -16,7 +16,7 @@ import { getMe } from '../../src/services/auth';
 import type { Stats, ApprovalItem, InboxThread, Driver } from '../../src/types';
 
 const { height: SCREEN_H } = Dimensions.get('window');
-const STATUS_COLOR: Record<string, string> = { available: '#10B981', on_load: '#3B82F6', off_duty: '#71717A' };
+const STATUS_COLOR: Record<string, string> = { available: '#10B981', on_load: '#3B82F6', off_duty: '#94949F' };
 
 export default function CommandScreen() {
   const insets = useSafeAreaInsets();
@@ -106,7 +106,7 @@ export default function CommandScreen() {
             coordinate={{ latitude: d.lat!, longitude: d.lng! }}
             title={d.full_name}
             description={(d.status || 'off duty').replace(/_/g, ' ')}
-            pinColor={STATUS_COLOR[d.status || 'off_duty'] || '#71717A'}
+            pinColor={STATUS_COLOR[d.status || 'off_duty'] || '#94949F'}
             onPress={() => { setSelectedDriver(d); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
           />
         ))}
@@ -127,7 +127,7 @@ export default function CommandScreen() {
       {/* No GPS overlay */}
       {driversWithGPS.length === 0 && mapExpanded && (
         <View style={[s.noGpsOverlay, { top: insets.top + 60 }]}>
-          <Navigation size={20} color="#52525B" />
+          <Navigation size={20} color="#82828E" />
           <Text style={s.noGpsText}>No live GPS — drivers report from the driver app</Text>
         </View>
       )}
@@ -137,7 +137,7 @@ export default function CommandScreen() {
         {/* Handle + expand/collapse */}
         <Pressable style={s.sheetHandle} onPress={() => { setMapExpanded(!mapExpanded); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
           <View style={s.handleBar} />
-          {mapExpanded ? <ChevronUp size={16} color="#52525B" /> : <ChevronDown size={16} color="#52525B" />}
+          {mapExpanded ? <ChevronUp size={16} color="#82828E" /> : <ChevronDown size={16} color="#82828E" />}
         </Pressable>
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.sheetScroll}>
@@ -237,7 +237,7 @@ export default function CommandScreen() {
                     <Text style={s.activityText} numberOfLines={1}>{thread.status === 'auto_replied' ? 'Auto-replied to ' : 'Pending: '}{thread.broker_email}</Text>
                     <Text style={s.activitySub} numberOfLines={1}>{thread.subject}</Text>
                   </View>
-                  <ChevronRight size={14} color="#52525B" />
+                  <ChevronRight size={14} color="#82828E" />
                 </Pressable>
               ))}
             </View>
@@ -282,7 +282,7 @@ const s = StyleSheet.create({
   bellDot: { position: 'absolute', top: 0, right: 0, backgroundColor: '#EF4444', borderRadius: 10, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 2, borderColor: 'rgba(0,0,0,0.8)' },
   bellDotText: { color: '#fff', fontSize: 9, fontWeight: '800' },
   noGpsOverlay: { position: 'absolute', left: 40, right: 40, alignItems: 'center', gap: 6, zIndex: 5 },
-  noGpsText: { fontSize: 13, color: '#71717A', textAlign: 'center' },
+  noGpsText: { fontSize: 13, color: '#94949F', textAlign: 'center' },
 
   // Bottom sheet
   sheet: { flex: 1, backgroundColor: '#09090B', borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24 },
@@ -314,11 +314,11 @@ const s = StyleSheet.create({
   countText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   emptyCard: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 28, alignItems: 'center', borderWidth: 0.5, borderColor: '#27272A', gap: 6 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: '#FAFAFA' },
-  emptyText: { fontSize: 13, color: '#52525B' },
+  emptyText: { fontSize: 13, color: '#82828E' },
   activityRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
   activityDot: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   activityText: { fontSize: 14, fontWeight: '600', color: '#E4E4E7' },
-  activitySub: { fontSize: 12, color: '#52525B', marginTop: 2 },
+  activitySub: { fontSize: 12, color: '#82828E', marginTop: 2 },
   quickGrid: { gap: 8, marginTop: 4 },
   quickItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#1E1E22', borderRadius: 14, padding: 14, borderWidth: 0.5, borderColor: '#27272A' },
   quickIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },

@@ -271,7 +271,7 @@ const s = StyleSheet.create({
   // Delivered banner
   deliveredBanner: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 20, marginBottom: 8, backgroundColor: 'rgba(16,185,129,0.08)', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: 'rgba(16,185,129,0.2)' },
   deliveredTitle: { fontSize: 16, fontWeight: '700', color: '#10B981' },
-  deliveredSub: { fontSize: 13, color: '#71717A', marginTop: 2 },
+  deliveredSub: { fontSize: 13, color: '#94949F', marginTop: 2 },
 
   section: { paddingHorizontal: 20, marginBottom: 20 },
   sectionTitle: { fontSize: 11, fontWeight: '700', color: '#A1A1AA', letterSpacing: 1.5, marginBottom: 10 },
@@ -282,12 +282,12 @@ const s = StyleSheet.create({
   routeMarker: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   routeType: { fontSize: 10, fontWeight: '700', color: '#A1A1AA', letterSpacing: 1 },
   routeAddr: { fontSize: 16, fontWeight: '600', color: '#FAFAFA', marginTop: 3 },
-  routeTime: { fontSize: 13, color: '#71717A', marginTop: 2 },
+  routeTime: { fontSize: 13, color: '#94949F', marginTop: 2 },
   routeDivider: { height: 1, backgroundColor: '#27272A', marginHorizontal: 16, marginVertical: 4 },
   navigateBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 16, marginBottom: 12, paddingVertical: 12, borderRadius: 12, borderWidth: 1 },
   navigateBtnText: { fontSize: 15, fontWeight: '700' },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
-  infoLabel: { fontSize: 14, color: '#71717A', flex: 1 },
+  infoLabel: { fontSize: 14, color: '#94949F', flex: 1 },
   infoValue: { fontSize: 15, fontWeight: '600', color: '#FAFAFA' },
   instructionCard: { flexDirection: 'row', gap: 12, backgroundColor: 'rgba(245,158,11,0.06)', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: 'rgba(245,158,11,0.15)' },
   instructionText: { fontSize: 14, color: '#D4D4D8', flex: 1, lineHeight: 22 },

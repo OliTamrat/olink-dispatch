@@ -74,5 +74,5 @@ const s = StyleSheet.create({
   sectionCard: { backgroundColor: '#1E1E22', borderRadius: 14, padding: 18, marginBottom: 10, borderWidth: 0.5, borderColor: '#27272A' },
   sectionHeading: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', marginBottom: 10 },
   sectionBody: { fontSize: 14, color: '#A1A1AA', lineHeight: 22 },
-  footer: { fontSize: 12, color: '#71717A', textAlign: 'center', marginTop: 20, lineHeight: 18 },
+  footer: { fontSize: 12, color: '#94949F', textAlign: 'center', marginTop: 20, lineHeight: 18 },
 })

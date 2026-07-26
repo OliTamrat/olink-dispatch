@@ -73,6 +73,11 @@ export interface Load {
   rate: number | null;
   commodity: string | null;
   weight_lbs: number | null;
+  equipment_type: string | null;
+  miles: number | null;
+  pickup_number: string | null;
+  delivery_number: string | null;
+  temperature_f: number | null;
   driver_name: string | null;
   driver_id: string | null;
   driver_instructions: string | null;

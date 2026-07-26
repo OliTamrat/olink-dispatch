@@ -35,7 +35,7 @@ export default function SettingsScreen() {
             <Globe size={20} color="#A1A1AA" />
             <Text style={s.label}>{t('account.language')}</Text>
             <Text style={s.value}>English</Text>
-            <ChevronRight size={16} color="#71717A" />
+            <ChevronRight size={16} color="#94949F" />
           </Pressable>
           <View style={s.divider} />
           <View style={s.row}>
@@ -63,19 +63,19 @@ export default function SettingsScreen() {
           <Pressable style={s.row} onPress={() => { Haptics.selectionAsync(); router.push('/account/notifications') }}>
             <Bell size={20} color="#A1A1AA" />
             <Text style={s.label}>{t('settings.notifications')}</Text>
-            <ChevronRight size={16} color="#71717A" />
+            <ChevronRight size={16} color="#94949F" />
           </Pressable>
           <View style={s.divider} />
           <Pressable style={s.row} onPress={() => { Haptics.selectionAsync(); router.push('/account/gps') }}>
             <MapPin size={20} color="#A1A1AA" />
             <Text style={s.label}>{t('settings.gpsLocation')}</Text>
-            <ChevronRight size={16} color="#71717A" />
+            <ChevronRight size={16} color="#94949F" />
           </Pressable>
           <View style={s.divider} />
           <Pressable style={s.row} onPress={() => { Haptics.selectionAsync(); router.push({ pathname: '/account/legal', params: { type: 'privacy' } }) }}>
             <Shield size={20} color="#A1A1AA" />
             <Text style={s.label}>{t('settings.privacyPolicy')}</Text>
-            <ChevronRight size={16} color="#71717A" />
+            <ChevronRight size={16} color="#94949F" />
           </Pressable>
         </View>
 
@@ -111,5 +111,5 @@ const s = StyleSheet.create({
   value: { fontSize: 15, color: '#A1A1AA', marginRight: 4 },
   deleteBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(239,68,68,0.08)', borderRadius: 16, paddingVertical: 18, borderWidth: 0.5, borderColor: 'rgba(239,68,68,0.2)' },
   deleteText: { fontSize: 16, fontWeight: '700', color: '#EF4444' },
-  version: { fontSize: 13, color: '#71717A', textAlign: 'center', marginTop: 28, lineHeight: 20 },
+  version: { fontSize: 13, color: '#94949F', textAlign: 'center', marginTop: 28, lineHeight: 20 },
 })

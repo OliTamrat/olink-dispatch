@@ -49,7 +49,7 @@ function LoadCardInner({ load, onPress }: LoadCardProps) {
 
         <View style={s.connector}>
           <View style={s.connLine} />
-          <ArrowRight size={10} color="#52525B" />
+          <ArrowRight size={10} color="#82828E" />
         </View>
 
         <View style={s.routeRow}>
@@ -77,7 +77,7 @@ function LoadCardInner({ load, onPress }: LoadCardProps) {
           </View>
         )}
         {load.commodity ? <Text style={s.commodity}>{load.commodity}</Text> : null}
-        {onPress ? <ChevronRight size={16} color="#52525B" /> : null}
+        {onPress ? <ChevronRight size={16} color="#82828E" /> : null}
       </View>
     </Pressable>
   );
@@ -101,14 +101,14 @@ const s = StyleSheet.create({
   headerLeft: { flex: 1 },
   headerRight: { alignItems: 'flex-end', gap: 6 },
   loadNumber: { fontSize: 18, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3 },
-  broker: { fontSize: 13, color: '#71717A', marginTop: 2 },
+  broker: { fontSize: 13, color: '#94949F', marginTop: 2 },
   rate: { fontSize: 22, fontWeight: '800', color: '#10B981', letterSpacing: -0.5 },
   routeCard: { backgroundColor: '#09090B', borderRadius: 12, padding: 12, marginBottom: 12 },
   routeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dot: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  routeLabel: { fontSize: 9, fontWeight: '700', color: '#71717A', letterSpacing: 1 },
+  routeLabel: { fontSize: 9, fontWeight: '700', color: '#94949F', letterSpacing: 1 },
   routeText: { fontSize: 14, fontWeight: '600', color: '#E4E4E7', marginTop: 1 },
-  dateText: { fontSize: 12, color: '#52525B', fontWeight: '600' },
+  dateText: { fontSize: 12, color: '#82828E', fontWeight: '600' },
   connector: { flexDirection: 'row', alignItems: 'center', marginLeft: 14, paddingVertical: 3, gap: 6 },
   connLine: { width: 2, height: 14, backgroundColor: '#27272A', borderRadius: 1 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -129,7 +129,7 @@ const s = StyleSheet.create({
     borderRadius: 8,
   },
   unassignedText: { fontSize: 12, fontWeight: '600', color: '#EF4444' },
-  commodity: { fontSize: 12, color: '#52525B', flex: 1 },
+  commodity: { fontSize: 12, color: '#82828E', flex: 1 },
 });
 
 export default React.memo(LoadCardInner);

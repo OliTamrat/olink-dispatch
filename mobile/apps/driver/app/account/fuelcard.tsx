@@ -141,12 +141,12 @@ export default function FuelCardScreen() {
 
             <Text style={s.formLabel}>{t('fuelcard.cardNumber')}</Text>
             <TextInput value={form.number} onChangeText={v => setForm({ ...form, number: v })}
-              placeholder={t('fuelcard.enterOrScan')} placeholderTextColor="#71717A"
+              placeholder={t('fuelcard.enterOrScan')} placeholderTextColor="#94949F"
               keyboardType="number-pad" style={s.input} />
 
             <Text style={s.formLabel}>{t('fuelcard.cardName')}</Text>
             <TextInput value={form.name} onChangeText={v => setForm({ ...form, name: v })}
-              placeholder={t('fuelcard.cardNamePlaceholder')} placeholderTextColor="#71717A" style={s.input} />
+              placeholder={t('fuelcard.cardNamePlaceholder')} placeholderTextColor="#94949F" style={s.input} />
 
             <Pressable onPress={addCard} style={s.saveBtn}>
               <Check size={18} color="#000" />
@@ -159,7 +159,7 @@ export default function FuelCardScreen() {
         <Text style={s.sectionTitle}>{t('fuelcard.yourFuelCards')}</Text>
         {cards.length === 0 ? (
           <View style={s.empty}>
-            <View style={s.emptyIcon}><CreditCard size={32} color="#71717A" strokeWidth={1.5} /></View>
+            <View style={s.emptyIcon}><CreditCard size={32} color="#94949F" strokeWidth={1.5} /></View>
             <Text style={s.emptyTitle}>{t('fuelcard.noFuelCards')}</Text>
             <Text style={s.emptySub}>{t('fuelcard.addFleetCard')}</Text>
           </View>
@@ -225,7 +225,7 @@ const s = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 40, gap: 10 },
   emptyIcon: { width: 64, height: 64, borderRadius: 20, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   emptyTitle: { fontSize: 17, fontWeight: '600', color: '#A1A1AA' },
-  emptySub: { fontSize: 14, color: '#71717A' },
+  emptySub: { fontSize: 14, color: '#94949F' },
 
   // Card items
   cardItem: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, marginBottom: 10, borderWidth: 0.5, borderColor: '#27272A' },
