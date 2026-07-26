@@ -2,7 +2,7 @@ import { toast } from '../../src/components/Toast';
 import i18n, { setLanguage } from '../../src/i18n';
 import { colors } from '../../src/constants/theme';
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Alert, TextInput, Modal, Platform, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Alert, TextInput, Modal, Platform, Linking, KeyboardAvoidingView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -217,25 +217,38 @@ export default function ActivityScreen() {
     return hrs < 24 ? `${hrs}h` : `${Math.floor(hrs / 24)}d`;
   };
 
-  const tabs: { key: Section; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { key: 'inbox', label: 'Inbox', icon: <Mail size={14} color={section === 'inbox' ? colors.white : colors.textMuted} />, badge: inbox.filter((t) => t.status === 'awaiting_approval').length },
-    { key: 'approvals', label: 'Approvals', icon: <CheckCircle size={14} color={section === 'approvals' ? colors.white : colors.textMuted} />, badge: approvals.length },
-    { key: 'settlements', label: 'Payroll', icon: <DollarSign size={14} color={section === 'settlements' ? colors.white : colors.textMuted} /> },
-    { key: 'settings', label: 'Settings', icon: <Settings size={14} color={section === 'settings' ? colors.white : colors.textMuted} /> },
+  const tabs: { key: Section; label: string; Icon: typeof Mail; badge?: number }[] = [
+    { key: 'inbox', label: 'Inbox', Icon: Mail, badge: inbox.filter((t) => t.status === 'awaiting_approval').length },
+    { key: 'approvals', label: 'Approvals', Icon: CheckCircle, badge: approvals.length },
+    { key: 'settlements', label: 'Payroll', Icon: DollarSign },
+    { key: 'settings', label: 'Settings', Icon: Settings },
   ];
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
       <Text style={s.title}>More</Text>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabScroll} contentContainerStyle={s.tabContent}>
-        {tabs.map((t) => (
-          <Pressable key={t.key} style={[s.tab, section === t.key && s.tabActive]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSection(t.key); }}>
-            {t.icon}<Text style={[s.tabText, section === t.key && s.tabTextActive]}>{t.label}</Text>
-            {t.badge && t.badge > 0 ? <View style={s.tabBadge}><Text style={s.tabBadgeText}>{t.badge}</Text></View> : null}
-          </Pressable>
-        ))}
-      </ScrollView>
+      {/* Section switcher — four equal, obviously-tappable cards */}
+      <View style={s.tabRow}>
+        {tabs.map((t) => {
+          const active = section === t.key;
+          return (
+            <Pressable
+              key={t.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              style={({ pressed }) => [s.tab, active && s.tabActive, pressed && { opacity: 0.85 }]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSection(t.key); }}
+            >
+              <t.Icon size={19} color={active ? colors.white : colors.textSecondary} />
+              <Text style={[s.tabText, active && s.tabTextActive]}>{t.label}</Text>
+              {t.badge && t.badge > 0 ? (
+                <View style={s.tabBadge}><Text style={s.tabBadgeText}>{t.badge}</Text></View>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </View>
 
       <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />} showsVerticalScrollIndicator={false}>
 
@@ -512,7 +525,7 @@ export default function ActivityScreen() {
 
       {/* ═══ GENERATE PAYROLL MODAL ═══ */}
       <Modal visible={showPayroll} animationType="slide" transparent>
-        <View style={s.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.modalOverlay}>
           <View style={s.modalContent}>
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Generate Payroll</Text>
@@ -636,7 +649,7 @@ export default function ActivityScreen() {
               )}
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* ═══ SETTLEMENT DETAIL MODAL ═══ */}
@@ -743,7 +756,7 @@ export default function ActivityScreen() {
 
       {/* ═══ EDIT CARRIER MODAL ═══ */}
       <Modal visible={showEditCarrier} animationType="slide" transparent>
-        <View style={s.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.modalOverlay}>
           <View style={s.modalContent}>
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>Edit Company</Text>
@@ -793,7 +806,7 @@ export default function ActivityScreen() {
               <Text style={s.createBtnText}>{saving ? 'Saving...' : 'Save Changes'}</Text>
             </Pressable>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -804,11 +817,12 @@ const s = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5, paddingHorizontal: 20, marginTop: 8, marginBottom: 16 },
   tabScroll: { flexGrow: 0, marginBottom: 14, minHeight: 52 },
   tabContent: { paddingHorizontal: 20, paddingRight: 40, gap: 8, alignItems: 'center' },
-  tab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.card, borderWidth: 0.5, borderColor: colors.border },
+  tabRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, marginBottom: 14 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 13, borderRadius: 14, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   tabActive: { backgroundColor: colors.brand, borderColor: colors.brand },
-  tabText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
+  tabText: { fontSize: 12, fontWeight: '700', color: colors.textSecondary },
   tabTextActive: { color: colors.white },
-  tabBadge: { backgroundColor: colors.error, borderRadius: 8, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  tabBadge: { position: 'absolute', top: 6, right: 8, backgroundColor: colors.error, borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   tabBadgeText: { color: colors.white, fontSize: 10, fontWeight: '800' },
   content: { paddingHorizontal: 20, paddingBottom: 40 },
   empty: { alignItems: 'center', paddingVertical: 60, gap: 8 },

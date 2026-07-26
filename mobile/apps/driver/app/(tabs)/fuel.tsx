@@ -1,7 +1,7 @@
 import { toast } from '../../components/Toast';
 import { colors } from '../../lib/theme';
 import { useEffect, useState, useCallback } from 'react'
-import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl, TextInput, Switch } from 'react-native'
+import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl, TextInput, Switch, KeyboardAvoidingView, Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
@@ -65,7 +65,8 @@ export default function FuelScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 100 }}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 100 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.warning} />}>
 
         {/* Summary card — amber theme */}
@@ -222,6 +223,7 @@ export default function FuelScreen() {
           </View>
         ))}
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   )
 }

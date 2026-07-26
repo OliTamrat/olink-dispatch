@@ -81,9 +81,19 @@ export default function FleetScreen() {
       <View style={s.header}>
         <Text style={s.title}>Fleet</Text>
         <View style={s.statsRow}>
-          <View style={s.statChip}><View style={[s.statDot, { backgroundColor: colors.success }]} /><Text style={s.statText}>{available} available</Text></View>
-          <View style={s.statChip}><View style={[s.statDot, { backgroundColor: colors.info }]} /><Text style={s.statText}>{onLoad} on load</Text></View>
-          <View style={s.statChip}><Navigation size={10} color={colors.warning} /><Text style={s.statText}>{withGPS} GPS</Text></View>
+          {[
+            { label: 'Available', value: available, color: colors.success, Icon: Users },
+            { label: 'On Load', value: onLoad, color: colors.info, Icon: TruckIcon },
+            { label: 'GPS Active', value: withGPS, color: colors.warning, Icon: Navigation },
+          ].map((c) => (
+            <View key={c.label} style={s.statCard}>
+              <View style={[s.statIcon, { backgroundColor: `${c.color}18` }]}>
+                <c.Icon size={14} color={c.color} />
+              </View>
+              <Text style={s.statValue}>{c.value}</Text>
+              <Text style={s.statLabel}>{c.label}</Text>
+            </View>
+          ))}
         </View>
       </View>
       <View style={s.segmentWrap}>
@@ -140,10 +150,11 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 20, marginTop: 8, marginBottom: 12 },
   title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
-  statsRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  statChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.card, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 0.5, borderColor: colors.border },
-  statDot: { width: 6, height: 6, borderRadius: 3 },
-  statText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
+  statsRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  statCard: { flex: 1, alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, paddingVertical: 14, gap: 4, borderWidth: 0.5, borderColor: colors.border },
+  statIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  statValue: { fontSize: 22, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  statLabel: { fontSize: 11, fontWeight: '600', color: colors.textSecondary, letterSpacing: 0.2 },
   segmentWrap: { flexDirection: 'row', marginHorizontal: 20, backgroundColor: colors.surface, borderRadius: 12, padding: 3, marginBottom: 12, borderWidth: 0.5, borderColor: colors.border },
   segment: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10 },
   segmentActive: { backgroundColor: colors.brand },
