@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   View, Text, StyleSheet, FlatList, RefreshControl, Pressable, TextInput,
-  Modal, ActivityIndicator, ScrollView,
+  Modal, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -168,7 +168,10 @@ export default function LoadsScreen() {
       )}
 
       <Modal visible={showCreate} animationType="slide" transparent>
-        <View style={s.modalOverlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={s.modalOverlay}
+        >
           <View style={s.modalContent}>
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>{t('loads.createLoad')}</Text>
@@ -260,7 +263,7 @@ export default function LoadsScreen() {
               {creating ? <ActivityIndicator color={colors.white} /> : <Text style={s.createBtnText}>{t('loads.createLoad')}</Text>}
             </Pressable>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

@@ -3,8 +3,7 @@ import { colors } from '../../src/constants/theme';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, Pressable, ActivityIndicator,
-  Linking, Modal, Animated, Dimensions,
-} from 'react-native';
+  Linking, Modal, Animated, Dimensions, KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import * as SecureStore from 'expo-secure-store';
@@ -229,7 +228,8 @@ export default function FindLoadsScreen() {
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={s.header}>
           <View style={s.headerIcon}><Sparkles size={20} color={colors.brand} /></View>
@@ -477,6 +477,7 @@ export default function FindLoadsScreen() {
         )}
 
       </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Great rate toast — fixed at bottom, above tab bar */}
       <Animated.View style={[s.confetti, { opacity: confettiAnim, transform: [{ translateY: confettiAnim.interpolate({ inputRange: [0, 1], outputRange: [50, 0] }) }] }]} pointerEvents="none">

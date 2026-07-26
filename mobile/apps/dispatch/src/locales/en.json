@@ -20,11 +20,22 @@
     "title": "Loads",
     "total": "{{count}} total",
     "searchPlaceholder": "Search loads...",
-    "filters": { "all": "All", "booked": "Booked", "dispatched": "Dispatched", "in_transit": "In transit", "delivered": "Delivered" },
+    "filters": {
+      "all": "All",
+      "booked": "Booked",
+      "dispatched": "Dispatched",
+      "in_transit": "In transit",
+      "delivered": "Delivered"
+    },
     "empty": "No loads found",
     "emptyHint": "Try adjusting your filters",
     "createLoad": "Create Load",
-    "sections": { "route": "Route", "equipment": "Equipment & Freight", "rate": "Rate", "references": "Broker & References" },
+    "sections": {
+      "route": "Route",
+      "equipment": "Equipment & Freight",
+      "rate": "Rate",
+      "references": "Broker & References"
+    },
     "fields": {
       "pickup": "Pickup Location *",
       "delivery": "Delivery Location *",
@@ -46,5 +57,25 @@
       "createFailed": "Failed to create load."
     },
     "created": "Load created"
+  },
+  "onboarding": {
+    "skip": "Skip",
+    "next": "Next",
+    "getStarted": "Get Started",
+    "slide1Title": "Your fleet,\nat a glance",
+    "slide1Subtitle": "Olink's AI reads every broker email and turns your inbox into an action queue.",
+    "slide1Feature1": "AI drafts replies to broker emails",
+    "slide1Feature2": "Approve & send with one tap",
+    "slide1Feature3": "Live activity feed across your fleet",
+    "slide2Title": "Find loads\nin seconds",
+    "slide2Subtitle": "Search load boards in plain English and see the best-paying lanes first.",
+    "slide2Feature1": "Natural-language load search",
+    "slide2Feature2": "Ranked by rate per mile",
+    "slide2Feature3": "One-tap bid with an AI-drafted email",
+    "slide3Title": "Run the\nback office",
+    "slide3Subtitle": "Drivers, trucks, payroll and billing — managed from your pocket.",
+    "slide3Feature1": "Live GPS fleet map",
+    "slide3Feature2": "Call any driver in one tap",
+    "slide3Feature3": "Branded settlements & paystubs"
   }
 }

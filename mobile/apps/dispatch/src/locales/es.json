@@ -20,11 +20,22 @@
     "title": "Cargas",
     "total": "{{count}} en total",
     "searchPlaceholder": "Buscar cargas...",
-    "filters": { "all": "Todas", "booked": "Reservada", "dispatched": "Despachada", "in_transit": "En tránsito", "delivered": "Entregada" },
+    "filters": {
+      "all": "Todas",
+      "booked": "Reservada",
+      "dispatched": "Despachada",
+      "in_transit": "En tránsito",
+      "delivered": "Entregada"
+    },
     "empty": "No se encontraron cargas",
     "emptyHint": "Ajusta los filtros e intenta de nuevo",
     "createLoad": "Crear Carga",
-    "sections": { "route": "Ruta", "equipment": "Equipo y Carga", "rate": "Tarifa", "references": "Broker y Referencias" },
+    "sections": {
+      "route": "Ruta",
+      "equipment": "Equipo y Carga",
+      "rate": "Tarifa",
+      "references": "Broker y Referencias"
+    },
     "fields": {
       "pickup": "Lugar de Recogida *",
       "delivery": "Lugar de Entrega *",
@@ -46,5 +57,25 @@
       "createFailed": "No se pudo crear la carga."
     },
     "created": "Carga creada"
+  },
+  "onboarding": {
+    "skip": "Omitir",
+    "next": "Siguiente",
+    "getStarted": "Comenzar",
+    "slide1Title": "Tu flota,\nde un vistazo",
+    "slide1Subtitle": "La IA de Olink lee cada correo del broker y convierte tu bandeja en una cola de acciones.",
+    "slide1Feature1": "La IA redacta respuestas a los brokers",
+    "slide1Feature2": "Aprueba y envía con un toque",
+    "slide1Feature3": "Actividad de tu flota en vivo",
+    "slide2Title": "Encuentra cargas\nen segundos",
+    "slide2Subtitle": "Busca en los load boards en lenguaje natural y ve primero las rutas mejor pagadas.",
+    "slide2Feature1": "Búsqueda en lenguaje natural",
+    "slide2Feature2": "Ordenadas por tarifa por milla",
+    "slide2Feature3": "Oferta con un toque y correo de IA",
+    "slide3Title": "Administra la\noficina",
+    "slide3Subtitle": "Conductores, camiones, nómina y facturación — desde tu bolsillo.",
+    "slide3Feature1": "Mapa GPS de la flota en vivo",
+    "slide3Feature2": "Llama a cualquier conductor al instante",
+    "slide3Feature3": "Liquidaciones y recibos con tu marca"
   }
 }

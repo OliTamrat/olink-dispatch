@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { View, Text, StyleSheet, Pressable, ScrollView, Switch, Alert } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
+import Constants from 'expo-constants'
 import * as Haptics from 'expo-haptics'
 import { useTranslation } from 'react-i18next'
 import {
@@ -93,7 +94,7 @@ export default function SettingsScreen() {
           <Text style={s.deleteText}>{t('settings.deleteAccount')}</Text>
         </Pressable>
 
-        <Text style={s.version}>Olink Driver v1.0.0{'\n'}Build 6 - June 2026{'\n'}olinkgo.us</Text>
+        <Text style={s.version}>Olink Driver v{Constants.expoConfig?.version ?? '?'}{'\n'}olinkgo.us</Text>
       </ScrollView>
     </View>
   )

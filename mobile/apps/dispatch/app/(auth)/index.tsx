@@ -1,5 +1,9 @@
 import { toast } from '../../src/components/Toast';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
+import * as SecureStore from 'expo-secure-store';
+import Constants from 'expo-constants';
+import { ONBOARDING_KEY } from './onboarding';
 import {
   View,
   Text,
@@ -16,9 +20,17 @@ import { useAuth } from '../../src/services/AuthContext';
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // First launch → walk through onboarding before showing login.
+  useEffect(() => {
+    SecureStore.getItemAsync(ONBOARDING_KEY)
+      .then((v) => { if (!v) router.replace('/(auth)/onboarding'); })
+      .catch(() => {});
+  }, []);
 
   const handleLogin = async () => {
     const trimmedEmail = email.trim().toLowerCase();
@@ -105,7 +117,9 @@ export default function LoginScreen() {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.footer}>Olink Technologies PLC</Text>
+        <Text style={styles.footer}>
+          Olink Technologies PLC · v{Constants.expoConfig?.version ?? '?'}
+        </Text>
       </View>
     </KeyboardAvoidingView>
   );
