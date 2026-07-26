@@ -113,7 +113,21 @@ export function SwipeableRow({
         </View>
       )}
       <GestureDetector gesture={pan}>
-        <Animated.View style={[{ backgroundColor }, rowStyle]}>{children}</Animated.View>
+        <Animated.View
+          style={[{ backgroundColor }, rowStyle]}
+          // Swipe gestures are invisible to screen readers — expose the same
+          // actions through the accessibility actions menu.
+          accessibilityActions={[
+            ...(left ? [{ name: 'swipe-right', label: left.label }] : []),
+            ...(right ? [{ name: 'swipe-left', label: right.label }] : []),
+          ]}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === 'swipe-right') left?.onTrigger();
+            if (e.nativeEvent.actionName === 'swipe-left') right?.onTrigger();
+          }}
+        >
+          {children}
+        </Animated.View>
       </GestureDetector>
     </View>
   );

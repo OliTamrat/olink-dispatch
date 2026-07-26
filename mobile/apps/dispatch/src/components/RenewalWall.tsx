@@ -89,6 +89,8 @@ export default function RenewalWall() {
                   return (
                     <Pressable
                       key={opt}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
                       onPress={() => setBillingInterval(opt)}
                       style={[s.toggleBtn, active && s.toggleBtnActive]}
                     >
@@ -121,6 +123,9 @@ export default function RenewalWall() {
           {error && <Text style={s.error}>{error}</Text>}
 
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Renew subscription"
+            accessibilityState={{ disabled: busy || !sub.billing_enabled, busy }}
             onPress={renew}
             disabled={busy || !sub.billing_enabled}
             style={[s.cta, (busy || !sub.billing_enabled) && s.ctaDisabled]}

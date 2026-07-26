@@ -70,6 +70,8 @@ function DriverCardInner({ driver, onPress, onCall }: DriverCardProps) {
         {/* Actions */}
         {onCall && driver.phone ? (
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Call ${driver.full_name}`}
             style={({ pressed }) => [s.callBtn, pressed && { opacity: 0.7 }]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onCall(); }}
           >

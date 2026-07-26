@@ -68,6 +68,8 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardP
       {/* Actions */}
       <View style={s.actions}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Reject reply to ${item.subject}`}
           style={({ pressed }) => [s.rejectBtn, pressed && { opacity: 0.7 }]}
           onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onReject(); }}
         >
@@ -75,6 +77,8 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardP
           <Text style={s.rejectText}>Reject</Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Approve and send reply to ${item.subject}`}
           style={({ pressed }) => [s.approveBtn, pressed && { opacity: 0.85 }]}
           onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); onApprove(); }}
         >

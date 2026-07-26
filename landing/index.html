@@ -5,6 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Olink Dispatch — AI-Powered Dispatch for Independent Carriers</title>
   <meta name="description" content="Olink reads every broker email, drafts professional replies, tracks your drivers live, and runs payroll — automatically. Built for US trucking fleets." />
+  <link rel="canonical" href="https://olinkgo.us/" />
+  <meta name="theme-color" content="#050505" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%237c3aed'/%3E%3Cpath d='M5.5 9.5 6.6 6.6h10.8l1.1 2.9m-13 0h13m-13 0v6.7a.7.7 0 0 0 .7.7h.7m10.9-7.4v6.7a.7.7 0 0 1-.7.7h-.7m-8.8 0a1.5 1.5 0 1 0 3 0m5.8 0a1.5 1.5 0 1 0 3 0' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Olink Dispatch" />
+  <meta property="og:url" content="https://olinkgo.us/" />
+  <meta property="og:title" content="Olink Dispatch — AI-Powered Dispatch for Independent Carriers" />
+  <meta property="og:description" content="Olink reads every broker email, drafts professional replies, tracks your drivers live, and runs payroll — automatically. Built for US trucking fleets." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Olink Dispatch — AI-Powered Dispatch for Independent Carriers" />
+  <meta name="twitter:description" content="AI reads your broker emails, drafts replies, tracks drivers live, and runs payroll. Built for US trucking fleets." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Olink Dispatch",
+    "url": "https://olinkgo.us/",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "description": "AI-powered dispatch assistant for small US trucking fleets — reads broker emails, drafts replies, tracks drivers live, and runs payroll.",
+    "publisher": { "@type": "Organization", "name": "Olink Technologies" },
+    "offers": [
+      { "@type": "Offer", "name": "Starter", "price": "99", "priceCurrency": "USD" },
+      { "@type": "Offer", "name": "Growth", "price": "249", "priceCurrency": "USD" },
+      { "@type": "Offer", "name": "Enterprise", "price": "599", "priceCurrency": "USD" }
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital@1&display=swap" rel="stylesheet" />
@@ -154,6 +182,42 @@
       transition: color 0.2s; padding: 8px 0;
     }
     .nav-login:hover { color: var(--text); }
+
+    /* ─── MOBILE NAV ─── */
+    .nav-burger {
+      display: none;
+      background: none; border: none; cursor: pointer;
+      width: 40px; height: 40px; border-radius: 10px;
+      flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      transition: background 0.2s;
+    }
+    .nav-burger:hover { background: rgba(255,255,255,0.06); }
+    .nav-burger span {
+      display: block; width: 18px; height: 2px; border-radius: 2px;
+      background: var(--text); transition: transform 0.25s, opacity 0.2s;
+    }
+    .nav-burger[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .nav-burger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+    .nav-burger[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .mobile-menu {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 890;
+      padding: 84px 24px 28px;
+      background: rgba(5,5,5,0.96);
+      backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--border);
+      display: none; flex-direction: column; gap: 4px;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a {
+      font-size: 17px; font-weight: 500; color: var(--text-2);
+      padding: 13px 4px; border-bottom: 1px solid var(--border);
+      transition: color 0.2s;
+    }
+    .mobile-menu a:hover { color: var(--text); }
+    .mobile-menu .btn-purple {
+      color: #fff; border-bottom: none; text-align: center;
+      margin-top: 16px; padding: 14px 24px; font-size: 15px; font-weight: 600;
+    }
 
     /* ─── HERO ─── */
     .hero {
@@ -652,9 +716,9 @@
     .pricing-head h2 { margin-bottom: 14px; }
     .pricing-head p { font-size: 17px; color: var(--text-2); max-width: 400px; margin: 0 auto; }
     .billing-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 52px; }
-    .bill-lbl { font-size: 14px; color: var(--text-2); font-weight: 500; cursor: pointer; transition: color 0.2s; }
+    .bill-lbl { font-size: 14px; color: var(--text-2); font-weight: 500; cursor: pointer; transition: color 0.2s; background: none; border: none; font-family: inherit; padding: 0; }
     .bill-lbl.on { color: var(--text); }
-    .tgl { width: 40px; height: 22px; border-radius: 100px; background: var(--bg-3); border: 1px solid var(--border-hi); position: relative; cursor: pointer; }
+    .tgl { width: 40px; height: 22px; border-radius: 100px; background: var(--bg-3); border: 1px solid var(--border-hi); position: relative; cursor: pointer; padding: 0; }
     .tgl.on { background: var(--purple-dim); border-color: rgba(124,58,237,0.35); }
     .tgl-knob { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-3); transition: transform 0.2s, background 0.2s; }
     .tgl.on .tgl-knob { transform: translateX(18px); background: var(--purple-hi); }
@@ -711,7 +775,8 @@
     .faq-head p { font-size: 17px; color: var(--text-2); }
     .faq-row { border-bottom: 1px solid var(--border); }
     .faq-row:first-child { border-top: 1px solid var(--border); }
-    .faq-q { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; cursor: pointer; gap: 24px; user-select: none; }
+    .faq-q { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; cursor: pointer; gap: 24px; user-select: none; width: 100%; background: none; border: none; font: inherit; color: inherit; text-align: left; }
+    .faq-q:focus-visible, .tgl:focus-visible, .bill-lbl:focus-visible, .nav-burger:focus-visible { outline: 2px solid var(--purple-hi); outline-offset: 3px; border-radius: 6px; }
     .faq-q-text { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; color: var(--text); transition: color 0.2s; flex: 1; }
     .faq-q:hover .faq-q-text { color: rgba(255,255,255,0.8); }
     .faq-plus { font-size: 22px; font-weight: 300; color: var(--text-3); flex-shrink: 0; transition: transform 0.25s, color 0.2s; line-height: 1; }
@@ -979,6 +1044,7 @@
     @media (max-width: 960px) {
       nav { padding: 16px 20px; }
       .nav-links, .nav-login { display: none; }
+      .nav-burger { display: flex; }
       .feat-grid { grid-template-columns: 1fr 1fr; }
       .feat-card:nth-child(1),
       .feat-card:nth-child(5) { grid-column: span 2; }
@@ -1006,6 +1072,17 @@
       .hero-stats { border-radius: 12px; }
       .hs-item { padding: 12px 18px; }
     }
+
+    /* ─── REDUCED MOTION ─── */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      #cursor-glow { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -1028,14 +1105,26 @@
   </ul>
 
   <div class="nav-actions">
-    <a href="#" class="nav-login">Log in</a>
-    <a href="#pricing" class="btn-purple" style="font-size:13px;padding:9px 20px">Get started</a>
+    <a href="https://dispatch.olinkgo.us" class="nav-login">Log in</a>
+    <a href="https://dispatch.olinkgo.us/register" class="btn-purple" style="font-size:13px;padding:9px 20px">Get started</a>
+    <button class="nav-burger" id="nav-burger" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+      <span></span><span></span><span></span>
+    </button>
   </div>
 </nav>
 
+<div class="mobile-menu" id="mobile-menu">
+  <a href="#features">Features</a>
+  <a href="#showcase">Dashboard</a>
+  <a href="#pricing">Pricing</a>
+  <a href="#faq">FAQ</a>
+  <a href="https://dispatch.olinkgo.us">Log in</a>
+  <a href="https://dispatch.olinkgo.us/register" class="btn-purple">Get started free</a>
+</div>
+
 <!-- ─── HERO ─── -->
 <section class="hero">
-  <canvas id="truck-canvas"></canvas>
+  <canvas id="truck-canvas" aria-hidden="true"></canvas>
   <div class="hero-blob"></div>
   <div class="hero-grid"></div>
 
@@ -1052,7 +1141,7 @@
     </p>
 
     <div class="hero-btns">
-      <a href="#pricing" class="btn-purple">Start free — 14 days</a>
+      <a href="https://dispatch.olinkgo.us/register" class="btn-purple">Start free — 14 days</a>
       <a href="#showcase" class="btn-ghost">See the dashboard</a>
     </div>
 
@@ -1548,7 +1637,7 @@
     </div>
 
     <div style="text-align:center">
-      <a href="#pricing" class="btn-purple">Book a free demo</a>
+      <a href="mailto:support@olinkgo.us?subject=Olink%20Dispatch%20—%20demo%20request" class="btn-purple">Book a free demo</a>
     </div>
   </div>
 </section>
@@ -1655,69 +1744,68 @@
     </div>
 
     <div class="billing-row">
-      <span class="bill-lbl on" id="mo-lbl">Monthly</span>
-      <div class="tgl" id="tgl" onclick="toggleBill()"><div class="tgl-knob"></div></div>
-      <span class="bill-lbl" id="yr-lbl">Yearly</span>
-      <span class="save-tag">Save 20%</span>
+      <button type="button" class="bill-lbl on" id="mo-lbl">Monthly</button>
+      <button type="button" class="tgl" id="tgl" role="switch" aria-checked="false" aria-label="Bill yearly" onclick="toggleBill()"><div class="tgl-knob"></div></button>
+      <button type="button" class="bill-lbl" id="yr-lbl">Yearly</button>
+      <span class="save-tag">2 months free</span>
     </div>
 
     <div class="price-grid">
 
       <div class="price-card anim-up">
         <div class="price-tier">Starter</div>
-        <div class="price-amount"><sup>$</sup><span id="p-s">79</span></div>
-        <div class="price-unit">/month per truck</div>
-        <div class="price-cap">Up to 3 trucks</div>
-        <div class="price-desc">Perfect for owner-operators taking their first step into AI dispatch.</div>
+        <div class="price-amount"><sup>$</sup><span id="p-s">99</span></div>
+        <div class="price-unit" id="u-s">/month</div>
+        <div class="price-cap">1–5 trucks</div>
+        <div class="price-desc">Everything a small fleet needs to run AI dispatch.</div>
         <ul class="price-feats">
-          <li><span class="pf-on">✓</span>AI email classification + auto-reply</li>
-          <li><span class="pf-on">✓</span>Approval queue with drafted replies</li>
-          <li><span class="pf-on">✓</span>Live GPS tracking (Driver PWA)</li>
-          <li><span class="pf-on">✓</span>Load management dashboard</li>
-          <li><span class="pf-on">✓</span>Driver settlements &amp; payroll</li>
-          <li><span class="pf-off">✗</span>Rate negotiation counter-offers</li>
+          <li><span class="pf-on">✓</span>AI email triage + auto-replies</li>
+          <li><span class="pf-on">✓</span>Load offer drafts with rate analysis</li>
+          <li><span class="pf-on">✓</span>Driver PWA + SMS tracking</li>
+          <li><span class="pf-on">✓</span>Approval queue &amp; audit log</li>
+          <li><span class="pf-on">✓</span>Up to 5 trucks</li>
+          <li><span class="pf-off">✗</span>AI Load Finder (load board search)</li>
           <li><span class="pf-off">✗</span>ELD integrations</li>
           <li><span class="pf-off">✗</span>Priority support</li>
         </ul>
-        <a href="#" class="btn-ghost" style="text-align:center;display:block">Get started</a>
+        <a href="https://dispatch.olinkgo.us/register" class="btn-ghost" style="text-align:center;display:block">Get started</a>
       </div>
 
       <div class="price-card featured anim-up">
         <div class="featured-badge">Most Popular</div>
-        <div class="price-tier">Pro</div>
-        <div class="price-amount" style="color:var(--purple-hi)"><sup>$</sup><span id="p-p">99</span></div>
-        <div class="price-unit">/month per truck</div>
-        <div class="price-cap">Up to 15 trucks</div>
-        <div class="price-desc">For growing fleets that want every AI feature and full dispatch automation.</div>
+        <div class="price-tier">Growth</div>
+        <div class="price-amount" style="color:var(--purple-hi)"><sup>$</sup><span id="p-p">249</span></div>
+        <div class="price-unit" id="u-p">/month</div>
+        <div class="price-cap">6–20 trucks</div>
+        <div class="price-desc">Scale dispatch across a growing fleet.</div>
         <ul class="price-feats">
           <li><span class="pf-on">✓</span>Everything in Starter</li>
-          <li><span class="pf-on">✓</span>Rate negotiation counter-offers</li>
-          <li><span class="pf-on">✓</span>Lane rate history &amp; market intel</li>
-          <li><span class="pf-on">✓</span>ELD integrations (Samsara, Ezlogz)</li>
+          <li><span class="pf-on">✓</span>AI Load Finder (load board search)</li>
+          <li><span class="pf-on">✓</span>Lane history &amp; counter-offer intelligence</li>
+          <li><span class="pf-on">✓</span>Driver settlements &amp; payroll</li>
           <li><span class="pf-on">✓</span>Driver invite SMS flow</li>
           <li><span class="pf-on">✓</span>BOL photo capture in driver app</li>
-          <li><span class="pf-on">✓</span>Email notifications + webhooks</li>
-          <li><span class="pf-on">✓</span>Priority support</li>
+          <li><span class="pf-on">✓</span>Email notifications</li>
+          <li><span class="pf-on">✓</span>Up to 20 trucks</li>
         </ul>
-        <a href="#" class="btn-purple" style="text-align:center;display:block">Get started</a>
+        <a href="https://dispatch.olinkgo.us/register" class="btn-purple" style="text-align:center;display:block">Get started</a>
       </div>
 
       <div class="price-card anim-up">
-        <div class="price-tier">Fleet</div>
-        <div class="price-amount" style="font-size:34px;letter-spacing:-0.02em;padding-bottom:14px">Custom</div>
-        <div class="price-cap">16+ trucks · volume pricing</div>
-        <div class="price-desc">For mid-size carriers needing custom integrations and a dedicated support team.</div>
+        <div class="price-tier">Enterprise</div>
+        <div class="price-amount"><sup>$</sup><span id="p-e">599</span></div>
+        <div class="price-unit" id="u-e">/month</div>
+        <div class="price-cap">21+ trucks · unlimited</div>
+        <div class="price-desc">Full platform for established carriers.</div>
         <ul class="price-feats">
-          <li><span class="pf-on">✓</span>Everything in Pro</li>
-          <li><span class="pf-on">✓</span>Custom ELD / TMS integrations</li>
+          <li><span class="pf-on">✓</span>Everything in Growth</li>
+          <li><span class="pf-on">✓</span>ELD integrations (Motive, Samsara)</li>
+          <li><span class="pf-on">✓</span>Priority support &amp; onboarding</li>
+          <li><span class="pf-on">✓</span>Custom integrations</li>
           <li><span class="pf-on">✓</span>Dedicated account manager</li>
-          <li><span class="pf-on">✓</span>White-label driver app option</li>
-          <li><span class="pf-on">✓</span>SLA uptime guarantee</li>
-          <li><span class="pf-on">✓</span>Custom AI training on your lanes</li>
-          <li><span class="pf-on">✓</span>On-site onboarding available</li>
-          <li><span class="pf-on">✓</span>24/7 phone support</li>
+          <li><span class="pf-on">✓</span>Unlimited trucks</li>
         </ul>
-        <a href="mailto:dispatch@olinktech.com" class="btn-ghost" style="text-align:center;display:block">Contact sales</a>
+        <a href="mailto:support@olinkgo.us?subject=Olink%20Dispatch%20—%20Enterprise%20plan" class="btn-ghost" style="text-align:center;display:block">Contact sales</a>
       </div>
 
     </div>
@@ -1736,58 +1824,58 @@
 
     <div class="faq-list">
       <div class="faq-row open anim-up">
-        <div class="faq-q" onclick="toggleFaq(this)">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)" aria-expanded="false">
           <span class="faq-q-text">Will Olink ever auto-accept a load or commit to a rate?</span>
-          <span class="faq-plus">+</span>
-        </div>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
         <div class="faq-a">Never. This is a hard rule in the system. Olink's AI will never accept a rate, commit to a pickup date, or sign any document without your explicit one-tap approval. Every load offer draft goes into your queue first. The AI only auto-sends safe, non-committal responses — availability confirmations, info replies, check call acknowledgements.</div>
       </div>
 
       <div class="faq-row anim-up">
-        <div class="faq-q" onclick="toggleFaq(this)">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)" aria-expanded="false">
           <span class="faq-q-text">Do my drivers need to download an app from the store?</span>
-          <span class="faq-plus">+</span>
-        </div>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
         <div class="faq-a">No app store needed. Your driver gets an SMS invite with a link. They open it in Chrome or Safari, tap "Add to Home Screen," and the Olink Driver PWA is installed in under 2 minutes on any Android or iPhone. GPS tracking, load details, and BOL photo capture all work instantly.</div>
       </div>
 
       <div class="faq-row anim-up">
-        <div class="faq-q" onclick="toggleFaq(this)">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)" aria-expanded="false">
           <span class="faq-q-text">How does Olink decide what to auto-reply vs. hold for approval?</span>
-          <span class="faq-plus">+</span>
-        </div>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
         <div class="faq-a">Gemini AI classifies every email into one of five intents. Info requests, check calls, and document requests auto-reply in seconds — no money or commitment involved. Load offers and rate confirmations always go to your approval queue, no exceptions. You can see the AI classification tag on every thread in your inbox.</div>
       </div>
 
       <div class="faq-row anim-up">
-        <div class="faq-q" onclick="toggleFaq(this)">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)" aria-expanded="false">
           <span class="faq-q-text">What email providers does Olink support?</span>
-          <span class="faq-plus">+</span>
-        </div>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
         <div class="faq-a">Olink currently supports Gmail and Google Workspace. Connect in one click via the Settings page — we use the official Gmail API with read-and-send permissions only. Microsoft Outlook / Office 365 support is on the roadmap for Q3 2026.</div>
       </div>
 
       <div class="faq-row anim-up">
-        <div class="faq-q" onclick="toggleFaq(this)">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)" aria-expanded="false">
           <span class="faq-q-text">How is the 9% dispatch fee calculated in payroll?</span>
-          <span class="faq-plus">+</span>
-        </div>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
         <div class="faq-a">Olink pulls all delivered loads for the selected driver and date range, sums the gross revenue, and calculates 9% as the dispatch fee — itemized separately on the settlement sheet. You can add custom deductions (fuel advances, tolls, equipment charges) and the final net pay is calculated instantly.</div>
       </div>
 
       <div class="faq-row anim-up">
-        <div class="faq-q" onclick="toggleFaq(this)">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)" aria-expanded="false">
           <span class="faq-q-text">Can I try Olink before committing to a paid plan?</span>
-          <span class="faq-plus">+</span>
-        </div>
-        <div class="faq-a">Yes. All plans include a 14-day free trial with no credit card required. You get full Pro plan access during the trial. After 14 days you choose your plan or walk away — no charge.</div>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
+        <div class="faq-a">Yes. All plans include a 14-day free trial with no credit card required. You get full Growth plan access during the trial. After 14 days you choose your plan or walk away — no charge.</div>
       </div>
 
       <div class="faq-row anim-up">
-        <div class="faq-q" onclick="toggleFaq(this)">
+        <button type="button" class="faq-q" onclick="toggleFaq(this)" aria-expanded="false">
           <span class="faq-q-text">Is my broker email data secure?</span>
-          <span class="faq-plus">+</span>
-        </div>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
         <div class="faq-a">Your email data is processed in a dedicated tenant environment — never shared with other carriers. Google's Gemini API does not train on your data by default. All data is encrypted at rest and in transit. We are SOC2-aware and FMCSA-aligned in our data handling practices.</div>
       </div>
     </div>
@@ -1808,7 +1896,7 @@
         <h2>Are you <span class="serif">ready?</span></h2>
         <p>Join the carriers already running smarter with Olink Dispatch. This could be the start of something big for your fleet.</p>
         <div class="cta-btns">
-          <a href="#pricing" class="btn-purple">Get started free</a>
+          <a href="https://dispatch.olinkgo.us/register" class="btn-purple">Get started free</a>
           <a href="#pricing" class="btn-ghost-light">See plans</a>
         </div>
       </div>
@@ -1827,38 +1915,66 @@
     <a href="#showcase">Dashboard</a>
     <a href="#pricing">Pricing</a>
     <a href="#faq">FAQ</a>
-    <a href="mailto:dispatch@olinktech.com">Contact</a>
-    <a href="#">Privacy</a>
-    <a href="#">Terms</a>
+    <a href="mailto:support@olinkgo.us">Contact</a>
+    <a href="/support">Support</a>
+    <a href="/privacy">Privacy</a>
   </div>
   <div class="foot-copy">© 2026 Olink Technologies PLC</div>
 </footer>
 
 <script>
+  // ── Reduced motion (guards every JS-driven animation below)
+  const REDUCE_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   // ── Nav scroll
   const nav = document.getElementById('nav');
   window.addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 20), { passive: true });
 
-  // ── Billing toggle
+  // ── Mobile menu
+  const burger = document.getElementById('nav-burger');
+  const mobileMenu = document.getElementById('mobile-menu');
+  function setMenu(open) {
+    burger.setAttribute('aria-expanded', open);
+    burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    mobileMenu.classList.toggle('open', open);
+    if (open) nav.classList.add('scrolled');
+    else nav.classList.toggle('scrolled', scrollY > 20);
+  }
+  burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+  mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+
+  // ── Billing toggle — prices mirror api/src/services/plans.py (yearly = 10× monthly)
+  const PLAN_PRICES = { 'p-s': [99, 990], 'p-p': [249, 2490], 'p-e': [599, 5990] };
   let yearly = false;
   function toggleBill() {
     yearly = !yearly;
-    document.getElementById('tgl').classList.toggle('on', yearly);
+    const tgl = document.getElementById('tgl');
+    tgl.classList.toggle('on', yearly);
+    tgl.setAttribute('aria-checked', yearly);
     document.getElementById('mo-lbl').classList.toggle('on', !yearly);
     document.getElementById('yr-lbl').classList.toggle('on', yearly);
-    document.getElementById('p-s').textContent = yearly ? '63' : '79';
-    document.getElementById('p-p').textContent = yearly ? '79' : '99';
+    for (const [id, [mo, yr]] of Object.entries(PLAN_PRICES)) {
+      document.getElementById(id).textContent = yearly ? yr : mo;
+    }
+    ['u-s', 'u-p', 'u-e'].forEach(id => document.getElementById(id).textContent = yearly ? '/year' : '/month');
   }
   document.getElementById('mo-lbl').onclick = () => { if (yearly) toggleBill(); };
   document.getElementById('yr-lbl').onclick = () => { if (!yearly) toggleBill(); };
 
   // ── FAQ
+  function syncFaqAria() {
+    document.querySelectorAll('.faq-q').forEach(b =>
+      b.setAttribute('aria-expanded', b.parentElement.classList.contains('open')));
+  }
   function toggleFaq(el) {
     const row = el.parentElement;
     const open = row.classList.contains('open');
     document.querySelectorAll('.faq-row').forEach(r => r.classList.remove('open'));
     if (!open) row.classList.add('open');
+    syncFaqAria();
   }
+  syncFaqAria();
 
   // ── Smooth scroll
   document.querySelectorAll('a[href^="#"]').forEach(a => {
@@ -1911,7 +2027,7 @@
   }
 
   // ── FEATURE CARD TILT (3D mouse tracking)
-  document.querySelectorAll('.feat-card').forEach(card => {
+  if (!REDUCE_MOTION) document.querySelectorAll('.feat-card').forEach(card => {
     card.addEventListener('mousemove', e => {
       const r = card.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width  - 0.5;
@@ -2313,7 +2429,7 @@
 
     // ── MAIN LOOP ──
     function animate() {
-      requestAnimationFrame(animate);
+      if (!REDUCE_MOTION) requestAnimationFrame(animate);
       frame++;
       // Dark map background — makes the GPS animation visible
       ctx.fillStyle = 'rgba(3,2,9,0.97)';
@@ -2352,15 +2468,18 @@
   // ── CURSOR SPOTLIGHT
   const cursorGlow = document.getElementById('cursor-glow');
   let glowVisible = false;
-  document.addEventListener('mousemove', e => {
-    cursorGlow.style.left = e.clientX + 'px';
-    cursorGlow.style.top  = e.clientY + 'px';
-    if (!glowVisible) { cursorGlow.style.opacity = '1'; glowVisible = true; }
-  }, { passive: true });
-  document.addEventListener('mouseleave', () => { cursorGlow.style.opacity = '0'; glowVisible = false; });
+  if (!REDUCE_MOTION) {
+    document.addEventListener('mousemove', e => {
+      cursorGlow.style.left = e.clientX + 'px';
+      cursorGlow.style.top  = e.clientY + 'px';
+      if (!glowVisible) { cursorGlow.style.opacity = '1'; glowVisible = true; }
+    }, { passive: true });
+    document.addEventListener('mouseleave', () => { cursorGlow.style.opacity = '0'; glowVisible = false; });
+  }
 
   // ── HERO BLOB MOUSE PARALLAX
   (() => {
+    if (REDUCE_MOTION) return;
     const hero = document.querySelector('.hero');
     const blob = document.querySelector('.hero-blob');
     if (!hero || !blob) return;

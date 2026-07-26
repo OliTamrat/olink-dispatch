@@ -1,12 +1,11 @@
 import { useFonts } from 'expo-font'
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router'
+import { DarkTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect, useState } from 'react'
 import * as SecureStore from 'expo-secure-store'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import 'react-native-reanimated'
 
-import { useColorScheme } from '@/components/useColorScheme'
 import { registerForPushNotifications, setupNotificationListeners } from '@/lib/notifications'
 import { registerPushToken } from '@/lib/api'
 import { initSentry } from '@/lib/sentry'
@@ -45,7 +44,6 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme()
   const router = useRouter()
   const segments = useSegments()
   const [checked, setChecked] = useState(false)
@@ -82,7 +80,7 @@ function RootLayoutNav() {
   }, [])
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={DarkTheme}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
