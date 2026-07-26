@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useState, useEffect } from 'react'
 import { View, Text, StyleSheet, Pressable } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -28,7 +29,7 @@ export default function LanguageScreen() {
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color="#FAFAFA" />
+          <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={s.title}>{t('account.language')}</Text>
         <View style={{ width: 44 }} />
@@ -38,12 +39,12 @@ export default function LanguageScreen() {
         {LANGUAGES.map((lang, i) => (
           <Pressable key={lang.code} onPress={() => selectLang(lang.code)}
             style={[s.row, i > 0 && s.divider]}>
-            <Globe size={20} color="#A1A1AA" />
+            <Globe size={20} color={colors.textSecondary} />
             <View style={{ flex: 1 }}>
               <Text style={s.label}>{lang.label}</Text>
               <Text style={s.native}>{lang.native}</Text>
             </View>
-            {selected === lang.code && <Check size={20} color="#7c3aed" />}
+            {selected === lang.code && <Check size={20} color={colors.brand} />}
           </Pressable>
         ))}
       </View>
@@ -56,14 +57,14 @@ export default function LanguageScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B', paddingHorizontal: 16 },
+  root: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 16 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  card: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A', marginTop: 16 },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  card: { backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border, marginTop: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
-  divider: { borderTopWidth: 0.5, borderTopColor: '#27272A' },
-  label: { fontSize: 16, fontWeight: '600', color: '#FAFAFA' },
-  native: { fontSize: 13, color: '#A1A1AA', marginTop: 2 },
-  hint: { fontSize: 14, color: '#94949F', textAlign: 'center', marginTop: 24 },
+  divider: { borderTopWidth: 0.5, borderTopColor: colors.border },
+  label: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
+  native: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
+  hint: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 24 },
 })

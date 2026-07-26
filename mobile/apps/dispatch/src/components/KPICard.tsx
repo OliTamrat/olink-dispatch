@@ -1,3 +1,4 @@
+import { colors } from '../constants/theme';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 
@@ -29,11 +30,11 @@ function KPICardInner({ label, value, sub, icon, accentColor, onPress }: KPICard
 const s = StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: '#1E1E22',
+    backgroundColor: colors.card,
     borderRadius: 16,
     padding: 16,
     borderWidth: 0.5,
-    borderColor: '#27272A',
+    borderColor: colors.border,
     minWidth: 140,
   },
   iconWrap: {
@@ -47,19 +48,19 @@ const s = StyleSheet.create({
   value: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#FAFAFA',
+    color: colors.textPrimary,
     letterSpacing: -0.5,
   },
   label: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#A1A1AA',
+    color: colors.textSecondary,
     marginTop: 2,
     letterSpacing: 0.2,
   },
   sub: {
     fontSize: 11,
-    color: '#82828E',
+    color: colors.textTertiary,
     marginTop: 2,
     fontWeight: '500',
   },

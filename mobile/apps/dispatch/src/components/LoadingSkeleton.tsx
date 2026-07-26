@@ -1,3 +1,4 @@
+import { colors } from '../constants/theme';
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Animated } from 'react-native';
 
@@ -16,7 +17,7 @@ function Shimmer({ width, height, radius = 12, style }: { width: number | string
   }, []);
 
   return (
-    <Animated.View style={[{ width: width as number, height, borderRadius: radius, backgroundColor: '#27272A', opacity }, style]} />
+    <Animated.View style={[{ width: width as number, height, borderRadius: radius, backgroundColor: colors.border, opacity }, style]} />
   );
 }
 
@@ -55,7 +56,7 @@ export function MapSkeleton({ height = 220 }: { height?: number }) {
 
 const s = StyleSheet.create({
   kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
-  kpiCard: { flex: 1, backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A' },
-  card: { backgroundColor: '#1E1E22', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: '#27272A', marginBottom: 12 },
+  kpiCard: { flex: 1, backgroundColor: colors.card, borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: colors.border },
+  card: { backgroundColor: colors.card, borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: colors.border, marginBottom: 12 },
   list: { gap: 0 },
 });

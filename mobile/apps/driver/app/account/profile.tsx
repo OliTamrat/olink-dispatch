@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, ScrollView, Pressable, Image, Alert } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -12,7 +13,7 @@ import { saveProfilePhoto, loadProfilePhoto } from '@/lib/photo'
 function Row({ icon: Icon, label, value }: { icon: any; label: string; value: string }) {
   return (
     <View style={s.row}>
-      <Icon size={18} color="#94949F" />
+      <Icon size={18} color={colors.textMuted} />
       <View style={{ flex: 1 }}>
         <Text style={s.rowLabel}>{label}</Text>
         <Text style={s.rowValue}>{value}</Text>
@@ -73,14 +74,14 @@ export default function ProfileScreen() {
 
   const name = profile?.full_name || 'Driver'
   const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-  const statusColor = profile?.status === 'available' ? '#10B981' : profile?.status === 'on_load' ? '#3B82F6' : '#94949F'
+  const statusColor = profile?.status === 'available' ? colors.success : profile?.status === 'on_load' ? colors.info : colors.textMuted
   const statusLabel = profile?.status === 'available' ? t('profile.available') : profile?.status === 'on_load' ? t('profile.onLoad') : t('profile.offDuty')
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color="#FAFAFA" />
+          <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={s.title}>{t('profile.title')}</Text>
         <View style={{ width: 44 }} />
@@ -99,7 +100,7 @@ export default function ProfileScreen() {
             )}
             <View style={[s.photoRing, { borderColor: statusColor }]} />
             <View style={s.cameraBtnLg}>
-              <Camera size={16} color="#fff" />
+              <Camera size={16} color={colors.white} />
             </View>
           </Pressable>
           <Text style={s.profileName}>{name}</Text>
@@ -127,35 +128,35 @@ export default function ProfileScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
 
   // Photo section
   photoSection: { alignItems: 'center', paddingVertical: 28, gap: 12 },
   photoWrap: { position: 'relative', width: 110, height: 110 },
   photo: { width: 104, height: 104, borderRadius: 52, marginTop: 3, marginLeft: 3 },
   photoPlaceholder: { width: 104, height: 104, borderRadius: 52, backgroundColor: 'rgba(124,58,237,0.15)', alignItems: 'center', justifyContent: 'center', marginTop: 3, marginLeft: 3 },
-  photoInitials: { fontSize: 40, fontWeight: '800', color: '#7c3aed' },
-  photoRing: { position: 'absolute', top: 0, left: 0, width: 110, height: 110, borderRadius: 55, borderWidth: 3, borderColor: '#10B981' },
+  photoInitials: { fontSize: 40, fontWeight: '800', color: colors.brand },
+  photoRing: { position: 'absolute', top: 0, left: 0, width: 110, height: 110, borderRadius: 55, borderWidth: 3, borderColor: colors.success },
   cameraBtnLg: {
     position: 'absolute', bottom: 2, right: 2, width: 34, height: 34, borderRadius: 17,
-    backgroundColor: '#7c3aed', alignItems: 'center', justifyContent: 'center',
-    borderWidth: 3, borderColor: '#09090B',
-    shadowColor: '#7c3aed', shadowOpacity: 0.4, shadowRadius: 8, elevation: 4,
+    backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 3, borderColor: colors.bg,
+    shadowColor: colors.brand, shadowOpacity: 0.4, shadowRadius: 8, elevation: 4,
   },
-  profileName: { fontSize: 28, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5 },
+  profileName: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusText: { fontSize: 14, fontWeight: '600' },
 
   // Info card
-  card: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A', marginBottom: 16 },
+  card: { backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border, marginBottom: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
-  rowLabel: { fontSize: 13, color: '#A1A1AA', fontWeight: '600', letterSpacing: 0.3 },
-  rowValue: { fontSize: 16, color: '#FAFAFA', fontWeight: '600', marginTop: 2 },
-  divider: { height: 0.5, backgroundColor: '#27272A', marginLeft: 50 },
+  rowLabel: { fontSize: 13, color: colors.textSecondary, fontWeight: '600', letterSpacing: 0.3 },
+  rowValue: { fontSize: 16, color: colors.textPrimary, fontWeight: '600', marginTop: 2 },
+  divider: { height: 0.5, backgroundColor: colors.border, marginLeft: 50 },
 
-  hint: { fontSize: 13, color: '#94949F', textAlign: 'center', lineHeight: 18, paddingHorizontal: 20 },
+  hint: { fontSize: 13, color: colors.textMuted, textAlign: 'center', lineHeight: 18, paddingHorizontal: 20 },
 })

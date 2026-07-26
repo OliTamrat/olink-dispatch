@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useState } from 'react'
 import {
   View, Text, TextInput, Pressable, StyleSheet,
@@ -42,7 +43,7 @@ export default function LoginScreen() {
         <View style={s.heroSection}>
           <View style={s.logoRow}>
             <View style={s.logo}>
-              <Truck size={32} color="#fff" strokeWidth={1.5} />
+              <Truck size={32} color={colors.white} strokeWidth={1.5} />
             </View>
           </View>
           <Text style={s.appName}>{t('auth.appName')}</Text>
@@ -51,15 +52,15 @@ export default function LoginScreen() {
           {/* Trust badges */}
           <View style={s.badges}>
             <View style={s.badge}>
-              <Shield size={14} color="#10B981" />
+              <Shield size={14} color={colors.success} />
               <Text style={s.badgeText}>Secure</Text>
             </View>
             <View style={s.badge}>
-              <Zap size={14} color="#F59E0B" />
+              <Zap size={14} color={colors.warning} />
               <Text style={s.badgeText}>Real-time</Text>
             </View>
             <View style={s.badge}>
-              <Truck size={14} color="#7c3aed" />
+              <Truck size={14} color={colors.brand} />
               <Text style={s.badgeText}>Built for truckers</Text>
             </View>
           </View>
@@ -74,7 +75,7 @@ export default function LoginScreen() {
               value={phone}
               onChangeText={setPhone}
               placeholder="+1 (202) 555-0100"
-              placeholderTextColor="#94949F"
+              placeholderTextColor={colors.textMuted}
               keyboardType="phone-pad"
               autoComplete="tel"
               textContentType="telephoneNumber"
@@ -93,7 +94,7 @@ export default function LoginScreen() {
             ]}
           >
             {loading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.white} />
             ) : (
               <Text style={s.buttonText}>{t('auth.sendCode')}</Text>
             )}
@@ -116,37 +117,37 @@ export default function LoginScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#09090B' },
+  container: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 24 },
   heroSection: { alignItems: 'center' },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
   logo: {
     width: 72, height: 72, borderRadius: 22,
-    backgroundColor: '#7c3aed', alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#7c3aed', shadowOpacity: 0.5, shadowRadius: 24, elevation: 12,
+    backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center',
+    shadowColor: colors.brand, shadowOpacity: 0.5, shadowRadius: 24, elevation: 12,
   },
-  appName: { fontSize: 36, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5 },
-  tagline: { fontSize: 16, color: '#A1A1AA', marginTop: 8, textAlign: 'center', lineHeight: 24 },
+  appName: { fontSize: 36, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
+  tagline: { fontSize: 16, color: colors.textSecondary, marginTop: 8, textAlign: 'center', lineHeight: 24 },
   badges: { flexDirection: 'row', gap: 10, marginTop: 24 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#1E1E22', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 0.5, borderColor: '#27272A' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 0.5, borderColor: colors.border },
   badgeText: { fontSize: 12, fontWeight: '600', color: '#D4D4D8' },
   formSection: { gap: 16 },
-  formTitle: { fontSize: 20, fontWeight: '700', color: '#FAFAFA', marginBottom: 4 },
-  label: { fontSize: 13, fontWeight: '600', color: '#A1A1AA', marginBottom: 8, letterSpacing: 0.3 },
+  formTitle: { fontSize: 20, fontWeight: '700', color: colors.textPrimary, marginBottom: 4 },
+  label: { fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 8, letterSpacing: 0.3 },
   input: {
     height: 56, borderRadius: 16, paddingHorizontal: 20,
-    fontSize: 18, color: '#FAFAFA', fontWeight: '500',
-    backgroundColor: '#1E1E22', borderWidth: 1.5, borderColor: '#27272A',
+    fontSize: 18, color: colors.textPrimary, fontWeight: '500',
+    backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.border,
   },
-  error: { fontSize: 14, color: '#EF4444', textAlign: 'center' },
+  error: { fontSize: 14, color: colors.error, textAlign: 'center' },
   button: {
-    height: 56, borderRadius: 16, backgroundColor: '#7c3aed',
+    height: 56, borderRadius: 16, backgroundColor: colors.brand,
     alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#7c3aed', shadowOpacity: 0.4, shadowRadius: 16, elevation: 8,
+    shadowColor: colors.brand, shadowOpacity: 0.4, shadowRadius: 16, elevation: 8,
   },
-  buttonText: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  buttonText: { fontSize: 17, fontWeight: '700', color: colors.white },
   footer: { alignItems: 'center', gap: 8 },
-  footerText: { fontSize: 12, color: '#94949F', textAlign: 'center', lineHeight: 18 },
-  footerLink: { color: '#7c3aed', fontWeight: '600' },
-  footerBrand: { fontSize: 11, color: '#94949F', fontWeight: '600', letterSpacing: 0.5 },
+  footerText: { fontSize: 12, color: colors.textMuted, textAlign: 'center', lineHeight: 18 },
+  footerLink: { color: colors.brand, fontWeight: '600' },
+  footerBrand: { fontSize: 11, color: colors.textMuted, fontWeight: '600', letterSpacing: 0.5 },
 })

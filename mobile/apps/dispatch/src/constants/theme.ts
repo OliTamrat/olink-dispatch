@@ -1,3 +1,15 @@
+/**
+ * Design tokens — the single source of truth for the app's look.
+ *
+ * Every screen and component must reference these tokens instead of raw hex
+ * values, so a future restyle (light mode, rebrand, white-label) is a
+ * one-file change. A codemod enforces this; do not reintroduce hex literals
+ * in components.
+ *
+ * Text ladder on the near-black bg (all ≥ WCAG 4.5:1):
+ *   textPrimary (16.9:1) > textBody (13.7:1) > textSecondary (7.7:1)
+ *   > textMuted (6.5:1) > textTertiary (5.2:1)
+ */
 export const colors = {
   brand: '#7c3aed',
   brandLight: '#a78bfa',
@@ -13,7 +25,9 @@ export const colors = {
   card: '#1E1E22',
   border: '#27272A',
   textPrimary: '#FAFAFA',
+  textBody: '#E4E4E7',
   textSecondary: '#A1A1AA',
+  textMuted: '#94949F',
   textTertiary: '#82828E',
 
   white: '#FFFFFF',

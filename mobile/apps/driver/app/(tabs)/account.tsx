@@ -1,3 +1,5 @@
+import { toast } from '../../components/Toast';
+import { colors } from '../../lib/theme';
 import { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, Pressable, Alert, ScrollView, RefreshControl, Linking, Image } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -41,7 +43,7 @@ export default function AccountScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
     if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Please allow photo access to set your profile picture.')
+      toast.info('Permission needed: ' + 'Please allow photo access to set your profile picture.')
       return
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -71,12 +73,12 @@ export default function AccountScreen() {
   const name = profile?.full_name || 'Driver'
   const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
   const statusLabel = profile?.status === 'available' ? 'Available' : profile?.status === 'on_load' ? 'On Load' : 'Off Duty'
-  const statusColor = profile?.status === 'available' ? '#10B981' : profile?.status === 'on_load' ? '#3B82F6' : '#94949F'
+  const statusColor = profile?.status === 'available' ? colors.success : profile?.status === 'on_load' ? colors.info : colors.textMuted
 
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={{ paddingBottom: 100 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7c3aed" />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}>
 
         {/* Profile header — Uber style with photo */}
         <Pressable
@@ -95,7 +97,7 @@ export default function AccountScreen() {
             <View style={[s.avatarRing, { borderColor: statusColor }]} />
             {/* Camera button overlay */}
             <Pressable onPress={pickPhoto} style={s.cameraBtn} hitSlop={8}>
-              <Camera size={12} color="#fff" />
+              <Camera size={12} color={colors.white} />
             </Pressable>
             {/* Status badge below photo */}
             <View style={[s.statusBadge, { backgroundColor: statusColor }]}>
@@ -106,15 +108,15 @@ export default function AccountScreen() {
             <Text style={s.name}>{name}</Text>
             {profile?.phone && <Text style={s.phone}>{profile.phone}</Text>}
           </View>
-          <ChevronRight size={20} color="#94949F" />
+          <ChevronRight size={20} color={colors.textMuted} />
         </Pressable>
 
         {/* Quick action buttons — 3 in a row like Uber */}
         <View style={s.quickActions}>
           {[
-            { icon: HelpCircle, label: t('common.help'), color: '#A1A1AA', route: '/account/help' },
-            { icon: Shield, label: t('account.safety'), color: '#A1A1AA', route: '/account/safety' },
-            { icon: Settings, label: t('account.settings'), color: '#A1A1AA', route: '/account/settings' },
+            { icon: HelpCircle, label: t('common.help'), color: colors.textSecondary, route: '/account/help' },
+            { icon: Shield, label: t('account.safety'), color: colors.textSecondary, route: '/account/safety' },
+            { icon: Settings, label: t('account.settings'), color: colors.textSecondary, route: '/account/settings' },
           ].map(item => (
             <Pressable key={item.label} style={s.quickBtn}
               onPress={() => { Haptics.selectionAsync(); if (item.route) router.push(item.route as any) }}>
@@ -192,7 +194,7 @@ export default function AccountScreen() {
 
         {/* Sign out */}
         <Pressable onPress={handleLogout} style={s.signOut}>
-          <LogOut size={16} color="#EF4444" />
+          <LogOut size={16} color={colors.error} />
           <Text style={s.signOutText}>{t('common.signOut')}</Text>
         </Pressable>
 
@@ -208,71 +210,71 @@ function MenuItem({ icon: Icon, label, subtitle, value, onPress, isLast }: {
   return (
     <Pressable onPress={onPress} style={[s.menuItem, !isLast && s.menuBorder]}>
       <View style={s.menuIconWrap}>
-        <Icon size={20} color="#A1A1AA" />
+        <Icon size={20} color={colors.textSecondary} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.menuLabel}>{label}</Text>
         {subtitle && <Text style={s.menuSub}>{subtitle}</Text>}
       </View>
       {value && <Text style={s.menuValue}>{value}</Text>}
-      <ChevronRight size={16} color="#94949F" />
+      <ChevronRight size={16} color={colors.textMuted} />
     </Pressable>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
 
   // Profile card — matches Uber
   profileCard: {
-    marginHorizontal: 16, marginTop: 16, marginBottom: 16, backgroundColor: '#1E1E22', borderRadius: 16,
+    marginHorizontal: 16, marginTop: 16, marginBottom: 16, backgroundColor: colors.card, borderRadius: 16,
     padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16,
-    borderWidth: 0.5, borderColor: '#27272A',
+    borderWidth: 0.5, borderColor: colors.border,
   },
   avatarWrap: { position: 'relative', width: 76, height: 76 },
   avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(124,58,237,0.15)', alignItems: 'center', justifyContent: 'center' },
   avatarImage: { width: 72, height: 72, borderRadius: 36 },
-  avatarRing: { position: 'absolute', top: -2, left: -2, width: 76, height: 76, borderRadius: 38, borderWidth: 2.5, borderColor: '#10B981' },
-  avatarText: { fontSize: 28, fontWeight: '800', color: '#7c3aed' },
+  avatarRing: { position: 'absolute', top: -2, left: -2, width: 76, height: 76, borderRadius: 38, borderWidth: 2.5, borderColor: colors.success },
+  avatarText: { fontSize: 28, fontWeight: '800', color: colors.brand },
   cameraBtn: {
     position: 'absolute', bottom: 0, right: -2, width: 26, height: 26, borderRadius: 13,
-    backgroundColor: '#7c3aed', alignItems: 'center', justifyContent: 'center',
-    borderWidth: 2, borderColor: '#1E1E22',
+    backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 2, borderColor: colors.card,
   },
   statusBadge: {
     position: 'absolute', bottom: -4, left: '50%', marginLeft: -28,
     paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10,
-    borderWidth: 2, borderColor: '#1E1E22',
+    borderWidth: 2, borderColor: colors.card,
   },
-  statusBadgeText: { fontSize: 9, fontWeight: '700', color: '#fff', letterSpacing: 0.3 },
-  name: { fontSize: 24, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3 },
-  phone: { fontSize: 14, color: '#A1A1AA', marginTop: 2 },
+  statusBadgeText: { fontSize: 9, fontWeight: '700', color: colors.white, letterSpacing: 0.3 },
+  name: { fontSize: 24, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
+  phone: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
 
   // Quick actions — matches Uber's 3-button row
   quickActions: { flexDirection: 'row', paddingHorizontal: 16, gap: 10, marginBottom: 24 },
-  quickBtn: { flex: 1, alignItems: 'center', gap: 8, backgroundColor: '#1E1E22', borderRadius: 14, paddingVertical: 16, borderWidth: 0.5, borderColor: '#27272A' },
-  quickIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#27272A', alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontSize: 13, fontWeight: '600', color: '#FAFAFA' },
+  quickBtn: { flex: 1, alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 14, paddingVertical: 16, borderWidth: 0.5, borderColor: colors.border },
+  quickIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  quickLabel: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
 
   // Sections
   section: { paddingHorizontal: 16, marginBottom: 20 },
-  sectionHeader: { fontSize: 20, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.3, marginBottom: 12 },
+  sectionHeader: { fontSize: 20, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3, marginBottom: 12 },
 
   // Menu
-  menuCard: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A' },
+  menuCard: { backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 16 },
-  menuBorder: { borderBottomWidth: 0.5, borderBottomColor: '#27272A' },
-  menuIconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#27272A', alignItems: 'center', justifyContent: 'center' },
-  menuLabel: { fontSize: 16, color: '#FAFAFA', fontWeight: '600' },
-  menuSub: { fontSize: 13, color: '#A1A1AA', marginTop: 1 },
-  menuValue: { fontSize: 14, color: '#A1A1AA', fontWeight: '600' },
+  menuBorder: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  menuIconWrap: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  menuLabel: { fontSize: 16, color: colors.textPrimary, fontWeight: '600' },
+  menuSub: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
+  menuValue: { fontSize: 14, color: colors.textSecondary, fontWeight: '600' },
 
   // Sign out
   signOut: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    marginHorizontal: 16, marginTop: 8, backgroundColor: '#1E1E22', borderRadius: 14, paddingVertical: 16,
-    borderWidth: 0.5, borderColor: '#27272A',
+    marginHorizontal: 16, marginTop: 8, backgroundColor: colors.card, borderRadius: 14, paddingVertical: 16,
+    borderWidth: 0.5, borderColor: colors.border,
   },
-  signOutText: { fontSize: 16, color: '#EF4444', fontWeight: '700' },
-  version: { fontSize: 12, color: '#94949F', textAlign: 'center', marginTop: 20, lineHeight: 18 },
+  signOutText: { fontSize: 16, color: colors.error, fontWeight: '700' },
+  version: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 20, lineHeight: 18 },
 })

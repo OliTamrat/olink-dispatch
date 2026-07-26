@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -9,7 +10,7 @@ import { getDriverProfile, type DriverProfile } from '@/lib/api'
 function Row({ icon: Icon, label, value, valueColor }: { icon: any; label: string; value: string; valueColor?: string }) {
   return (
     <View style={s.row}>
-      <Icon size={18} color="#94949F" />
+      <Icon size={18} color={colors.textMuted} />
       <View style={{ flex: 1 }}>
         <Text style={s.rowLabel}>{label}</Text>
         <Text style={[s.rowValue, valueColor ? { color: valueColor } : {}]}>{value}</Text>
@@ -34,7 +35,7 @@ export default function CdlScreen() {
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color="#FAFAFA" />
+          <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={s.title}>{t('cdl.title')}</Text>
         <View style={{ width: 44 }} />
@@ -44,7 +45,7 @@ export default function CdlScreen() {
         {/* CDL card */}
         <View style={s.cdlCard}>
           <View style={s.cdlIcon}>
-            <IdCard size={32} color="#7c3aed" />
+            <IdCard size={32} color={colors.brand} />
           </View>
           <Text style={s.cdlTitle}>{t('cdl.commercialLicense')}</Text>
           {profile?.cdl_number ? (
@@ -64,22 +65,22 @@ export default function CdlScreen() {
               icon={isExpired ? AlertTriangle : Calendar}
               label={t('cdl.expirationDate')}
               value={expiryDate ? expiryDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '--'}
-              valueColor={isExpired ? '#EF4444' : daysUntilExpiry && daysUntilExpiry < 90 ? '#F59E0B' : undefined}
+              valueColor={isExpired ? colors.error : daysUntilExpiry && daysUntilExpiry < 90 ? colors.warning : undefined}
             />
           </View>
         )}
 
         {isExpired && (
           <View style={s.warningCard}>
-            <AlertTriangle size={18} color="#EF4444" />
+            <AlertTriangle size={18} color={colors.error} />
             <Text style={s.warningText}>{t('cdl.cdlExpired')}</Text>
           </View>
         )}
 
         {daysUntilExpiry !== null && daysUntilExpiry > 0 && daysUntilExpiry < 90 && (
           <View style={[s.warningCard, { backgroundColor: 'rgba(245,158,11,0.08)', borderColor: 'rgba(245,158,11,0.2)' }]}>
-            <AlertTriangle size={18} color="#F59E0B" />
-            <Text style={[s.warningText, { color: '#F59E0B' }]}>
+            <AlertTriangle size={18} color={colors.warning} />
+            <Text style={[s.warningText, { color: colors.warning }]}>
               {t('cdl.cdlExpiresSoon', { days: daysUntilExpiry })}
             </Text>
           </View>
@@ -90,20 +91,20 @@ export default function CdlScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  cdlCard: { alignItems: 'center', paddingVertical: 36, gap: 12, backgroundColor: '#1E1E22', borderRadius: 20, marginBottom: 20, borderWidth: 0.5, borderColor: '#27272A' },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  cdlCard: { alignItems: 'center', paddingVertical: 36, gap: 12, backgroundColor: colors.card, borderRadius: 20, marginBottom: 20, borderWidth: 0.5, borderColor: colors.border },
   cdlIcon: { width: 72, height: 72, borderRadius: 22, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
-  cdlTitle: { fontSize: 14, color: '#A1A1AA', fontWeight: '600', letterSpacing: 0.3 },
-  cdlNumber: { fontSize: 28, fontWeight: '800', color: '#FAFAFA', letterSpacing: 1 },
-  noCdl: { fontSize: 16, color: '#94949F' },
-  card: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A', marginBottom: 16 },
+  cdlTitle: { fontSize: 14, color: colors.textSecondary, fontWeight: '600', letterSpacing: 0.3 },
+  cdlNumber: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: 1 },
+  noCdl: { fontSize: 16, color: colors.textMuted },
+  card: { backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border, marginBottom: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
-  rowLabel: { fontSize: 13, color: '#A1A1AA', fontWeight: '600', letterSpacing: 0.3 },
-  rowValue: { fontSize: 16, color: '#FAFAFA', fontWeight: '600', marginTop: 2 },
-  divider: { height: 0.5, backgroundColor: '#27272A', marginLeft: 50 },
+  rowLabel: { fontSize: 13, color: colors.textSecondary, fontWeight: '600', letterSpacing: 0.3 },
+  rowValue: { fontSize: 16, color: colors.textPrimary, fontWeight: '600', marginTop: 2 },
+  divider: { height: 0.5, backgroundColor: colors.border, marginLeft: 50 },
   warningCard: { flexDirection: 'row', gap: 12, backgroundColor: 'rgba(239,68,68,0.08)', borderRadius: 14, padding: 16, borderWidth: 0.5, borderColor: 'rgba(239,68,68,0.2)' },
-  warningText: { fontSize: 14, color: '#EF4444', flex: 1, lineHeight: 20 },
+  warningText: { fontSize: 14, color: colors.error, flex: 1, lineHeight: 20 },
 })

@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useState } from 'react'
 import { View, Text, StyleSheet, Pressable, ScrollView, Alert } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -57,7 +58,7 @@ export default function InsuranceScreen() {
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color="#FAFAFA" />
+          <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={s.title}>{t('insurance.title')}</Text>
         <View style={{ width: 44 }} />
@@ -65,7 +66,7 @@ export default function InsuranceScreen() {
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60 }}>
         <View style={s.heroCard}>
-          <Shield size={36} color="#7c3aed" />
+          <Shield size={36} color={colors.brand} />
           <Text style={s.heroTitle}>{t('insurance.keepDocsCurrent')}</Text>
           <Text style={s.heroSub}>{t('insurance.uploadPhotos')}</Text>
         </View>
@@ -74,15 +75,15 @@ export default function InsuranceScreen() {
         {docs.map((doc, i) => (
           <Pressable key={doc.name} onPress={() => uploadDoc(i)} style={s.docCard}>
             <View style={[s.docIcon, { backgroundColor: doc.uploaded ? 'rgba(16,185,129,0.1)' : 'rgba(113,113,122,0.1)' }]}>
-              {doc.uploaded ? <FileText size={20} color="#10B981" /> : <Plus size={20} color="#94949F" />}
+              {doc.uploaded ? <FileText size={20} color={colors.success} /> : <Plus size={20} color={colors.textMuted} />}
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.docName}>{doc.name}</Text>
-              <Text style={[s.docStatus, { color: doc.uploaded ? '#10B981' : '#A1A1AA' }]}>
+              <Text style={[s.docStatus, { color: doc.uploaded ? colors.success : colors.textSecondary }]}>
                 {doc.uploaded ? t('insurance.uploaded') : t('insurance.tapToUpload')}
               </Text>
             </View>
-            <Camera size={18} color="#A1A1AA" />
+            <Camera size={18} color={colors.textSecondary} />
           </Pressable>
         ))}
       </ScrollView>
@@ -91,16 +92,16 @@ export default function InsuranceScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  heroCard: { alignItems: 'center', gap: 12, backgroundColor: '#1E1E22', borderRadius: 20, padding: 28, marginTop: 16, marginBottom: 20, borderWidth: 0.5, borderColor: '#27272A' },
-  heroTitle: { fontSize: 18, fontWeight: '700', color: '#FAFAFA', textAlign: 'center' },
-  heroSub: { fontSize: 14, color: '#A1A1AA', textAlign: 'center', lineHeight: 20 },
-  sectionTitle: { fontSize: 11, fontWeight: '700', color: '#A1A1AA', letterSpacing: 1.5, marginBottom: 10 },
-  docCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#1E1E22', borderRadius: 14, padding: 16, marginBottom: 8, borderWidth: 0.5, borderColor: '#27272A' },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  heroCard: { alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, padding: 28, marginTop: 16, marginBottom: 20, borderWidth: 0.5, borderColor: colors.border },
+  heroTitle: { fontSize: 18, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
+  heroSub: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20 },
+  sectionTitle: { fontSize: 11, fontWeight: '700', color: colors.textSecondary, letterSpacing: 1.5, marginBottom: 10 },
+  docCard: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 14, padding: 16, marginBottom: 8, borderWidth: 0.5, borderColor: colors.border },
   docIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  docName: { fontSize: 15, fontWeight: '600', color: '#FAFAFA' },
+  docName: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
   docStatus: { fontSize: 13, marginTop: 2 },
 })

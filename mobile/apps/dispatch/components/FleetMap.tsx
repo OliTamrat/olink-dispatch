@@ -33,7 +33,7 @@ const US_CENTER: Region = {
 function statusColor(status: string): string {
   if (status === 'available') return colors.success
   if (status === 'on_load') return colors.info
-  return '#94949F'
+  return colors.textMuted
 }
 
 function hasCoords(d: FleetDriver): d is FleetDriver & { lat: number; lng: number } {

@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { View, Text, StyleSheet, Pressable, ScrollView, Linking, Alert } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
@@ -22,7 +23,7 @@ export default function SafetyScreen() {
     <View style={[s.root, { paddingTop: insets.top }]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color="#FAFAFA" />
+          <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={s.title}>{t('safety.title')}</Text>
         <View style={{ width: 44 }} />
@@ -32,7 +33,7 @@ export default function SafetyScreen() {
         {/* Emergency */}
         <Pressable onPress={emergencyCall} style={s.emergencyCard}>
           <View style={s.emergencyIcon}>
-            <Phone size={28} color="#fff" />
+            <Phone size={28} color={colors.white} />
           </View>
           <Text style={s.emergencyTitle}>{t('safety.emergencyCall')}</Text>
           <Text style={s.emergencySub}>{t('safety.emergencyTap')}</Text>
@@ -43,24 +44,24 @@ export default function SafetyScreen() {
         <View style={s.card}>
           <Pressable style={s.contactRow} onPress={() => Linking.openURL('tel:+12029458518')}>
             <View style={[s.contactIcon, { backgroundColor: 'rgba(16,185,129,0.12)' }]}>
-              <Phone size={18} color="#10B981" />
+              <Phone size={18} color={colors.success} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.contactLabel}>{t('safety.dispatchOffice')}</Text>
               <Text style={s.contactSub}>{t('safety.available247')}</Text>
             </View>
-            <ChevronRight size={16} color="#94949F" />
+            <ChevronRight size={16} color={colors.textMuted} />
           </Pressable>
           <View style={s.divider} />
           <Pressable style={s.contactRow} onPress={() => Linking.openURL('tel:18003684357')}>
             <View style={[s.contactIcon, { backgroundColor: 'rgba(59,130,246,0.12)' }]}>
-              <Shield size={18} color="#3B82F6" />
+              <Shield size={18} color={colors.info} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.contactLabel}>{t('safety.fmcsaHotline')}</Text>
               <Text style={s.contactSub}>1-800-DOT-HELP</Text>
             </View>
-            <ChevronRight size={16} color="#94949F" />
+            <ChevronRight size={16} color={colors.textMuted} />
           </Pressable>
         </View>
 
@@ -74,7 +75,7 @@ export default function SafetyScreen() {
         ].map((item, i) => (
           <View key={i} style={s.tipCard}>
             <View style={s.tipIcon}>
-              <item.icon size={20} color="#7c3aed" />
+              <item.icon size={20} color={colors.brand} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.tipTitle}>{item.title}</Text>
@@ -88,23 +89,23 @@ export default function SafetyScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#09090B' },
+  root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: '#FAFAFA' },
-  emergencyCard: { alignItems: 'center', gap: 12, backgroundColor: '#EF4444', borderRadius: 20, padding: 28, marginTop: 8, marginBottom: 24 },
+  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
+  emergencyCard: { alignItems: 'center', gap: 12, backgroundColor: colors.error, borderRadius: 20, padding: 28, marginTop: 8, marginBottom: 24 },
   emergencyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(0,0,0,0.2)', alignItems: 'center', justifyContent: 'center' },
-  emergencyTitle: { fontSize: 20, fontWeight: '800', color: '#fff' },
+  emergencyTitle: { fontSize: 20, fontWeight: '800', color: colors.white },
   emergencySub: { fontSize: 14, color: 'rgba(255,255,255,0.8)', textAlign: 'center' },
-  sectionTitle: { fontSize: 11, fontWeight: '700', color: '#A1A1AA', letterSpacing: 1.5, marginBottom: 10 },
-  card: { backgroundColor: '#1E1E22', borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: '#27272A' },
+  sectionTitle: { fontSize: 11, fontWeight: '700', color: colors.textSecondary, letterSpacing: 1.5, marginBottom: 10 },
+  card: { backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 },
   contactIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  contactLabel: { fontSize: 16, fontWeight: '600', color: '#FAFAFA' },
-  contactSub: { fontSize: 14, color: '#A1A1AA', marginTop: 2 },
-  divider: { height: 0.5, backgroundColor: '#27272A', marginLeft: 72 },
-  tipCard: { flexDirection: 'row', gap: 14, backgroundColor: '#1E1E22', borderRadius: 16, padding: 18, marginBottom: 10, borderWidth: 0.5, borderColor: '#27272A' },
+  contactLabel: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
+  contactSub: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
+  divider: { height: 0.5, backgroundColor: colors.border, marginLeft: 72 },
+  tipCard: { flexDirection: 'row', gap: 14, backgroundColor: colors.card, borderRadius: 16, padding: 18, marginBottom: 10, borderWidth: 0.5, borderColor: colors.border },
   tipIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(124,58,237,0.1)', alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  tipTitle: { fontSize: 16, fontWeight: '700', color: '#FAFAFA', marginBottom: 6 },
+  tipTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginBottom: 6 },
   tipBody: { fontSize: 14, color: '#D4D4D8', lineHeight: 22 },
 })

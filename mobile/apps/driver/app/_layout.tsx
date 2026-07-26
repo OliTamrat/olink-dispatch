@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import 'react-native-reanimated'
 
 import { registerForPushNotifications, setupNotificationListeners } from '@/lib/notifications'
+import { Toaster } from '@/components/Toast'
 import { registerPushToken } from '@/lib/api'
 import { initSentry } from '@/lib/sentry'
 import '@/lib/i18n'
@@ -87,6 +88,7 @@ function RootLayoutNav() {
         <Stack.Screen name="load/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="account" options={{ animation: 'slide_from_right' }} />
       </Stack>
+      <Toaster />
     </ThemeProvider>
   )
 }

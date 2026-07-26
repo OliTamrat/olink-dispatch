@@ -1,3 +1,4 @@
+import { colors } from '../constants/theme';
 /**
  * SwipeableRow — gesture-first list row with revealable left/right actions.
  * Ported from monorepo packages/ui with inlined theme tokens.
@@ -100,7 +101,7 @@ export function SwipeableRow({
         <View style={[styles.panel, styles.panelLeft, { backgroundColor: left.color, borderRadius }]}>
           <Animated.View style={[styles.panelInner, leftPanelStyle]}>
             {left.icon}
-            <Text style={[styles.panelLabel, { color: left.tint ?? '#fff' }]}>{left.label}</Text>
+            <Text style={[styles.panelLabel, { color: left.tint ?? colors.white }]}>{left.label}</Text>
           </Animated.View>
         </View>
       )}
@@ -108,7 +109,7 @@ export function SwipeableRow({
         <View style={[styles.panel, styles.panelRight, { backgroundColor: right.color, borderRadius }]}>
           <Animated.View style={[styles.panelInner, rightPanelStyle]}>
             {right.icon}
-            <Text style={[styles.panelLabel, { color: right.tint ?? '#fff' }]}>{right.label}</Text>
+            <Text style={[styles.panelLabel, { color: right.tint ?? colors.white }]}>{right.label}</Text>
           </Animated.View>
         </View>
       )}

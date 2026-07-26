@@ -1,0 +1,50 @@
+{
+  "tabs": {
+    "command": "Dashboard",
+    "findLoads": "Find Loads",
+    "loads": "Loads",
+    "fleet": "Fleet",
+    "more": "More"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "save": "Save",
+    "error": "Error",
+    "retry": "Retry",
+    "search": "Search",
+    "loading": "Loading...",
+    "unassigned": "Unassigned"
+  },
+  "loads": {
+    "title": "Loads",
+    "total": "{{count}} total",
+    "searchPlaceholder": "Search loads...",
+    "filters": { "all": "All", "booked": "Booked", "dispatched": "Dispatched", "in_transit": "In transit", "delivered": "Delivered" },
+    "empty": "No loads found",
+    "emptyHint": "Try adjusting your filters",
+    "createLoad": "Create Load",
+    "sections": { "route": "Route", "equipment": "Equipment & Freight", "rate": "Rate", "references": "Broker & References" },
+    "fields": {
+      "pickup": "Pickup Location *",
+      "delivery": "Delivery Location *",
+      "equipment": "Equipment",
+      "temp": "Temp (°F)",
+      "commodity": "Commodity",
+      "weight": "Weight (lbs)",
+      "rate": "Rate ($)",
+      "miles": "Miles",
+      "broker": "Broker",
+      "loadNumber": "Load # (Broker Ref)",
+      "puNumber": "PU #",
+      "delNumber": "DEL #"
+    },
+    "validation": {
+      "locationsRequired": "Pickup and delivery locations are required.",
+      "invalidRate": "Please enter a valid rate greater than 0.",
+      "rateTooHigh": "Rate seems too high. Please check the amount.",
+      "createFailed": "Failed to create load."
+    },
+    "created": "Load created"
+  }
+}

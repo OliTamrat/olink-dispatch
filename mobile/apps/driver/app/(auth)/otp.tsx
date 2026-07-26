@@ -1,3 +1,4 @@
+import { colors } from '../../lib/theme';
 import { useState, useRef, useEffect } from 'react'
 import {
   View, Text, TextInput, Pressable, StyleSheet,
@@ -69,12 +70,12 @@ export default function OtpScreen() {
               style={[
                 styles.codeBox,
                 {
-                  borderColor: verified ? '#10B981' : code.length === i ? '#7c3aed' : '#27272A',
-                  backgroundColor: verified ? 'rgba(16,185,129,0.1)' : '#18181B',
+                  borderColor: verified ? colors.success : code.length === i ? colors.brand : colors.border,
+                  backgroundColor: verified ? 'rgba(16,185,129,0.1)' : colors.surface,
                 },
               ]}
             >
-              <Text style={[styles.codeDigit, { color: verified ? '#10B981' : '#FAFAFA' }]}>
+              <Text style={[styles.codeDigit, { color: verified ? colors.success : colors.textPrimary }]}>
                 {code[i] || ''}
               </Text>
             </View>
@@ -94,7 +95,7 @@ export default function OtpScreen() {
 
         {verified && (
           <View style={styles.verifiedWrap}>
-            <CheckCircle size={36} color="#10B981" />
+            <CheckCircle size={36} color={colors.success} />
             <Text style={styles.verifiedText}>{t('auth.verified')}</Text>
           </View>
         )}
@@ -111,25 +112,25 @@ export default function OtpScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#09090B' },
+  container: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1, paddingHorizontal: 24 },
   back: {
     width: 44, height: 44, borderRadius: 14,
-    backgroundColor: '#18181B', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center',
     marginBottom: 32,
   },
-  backText: { fontSize: 24, color: '#FAFAFA', marginTop: -2 },
-  title: { fontSize: 28, fontWeight: '800', color: '#FAFAFA', letterSpacing: -0.5, marginBottom: 8 },
-  subtitle: { fontSize: 15, color: '#A1A1AA', marginBottom: 32 },
+  backText: { fontSize: 24, color: colors.textPrimary, marginTop: -2 },
+  title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5, marginBottom: 8 },
+  subtitle: { fontSize: 15, color: colors.textSecondary, marginBottom: 32 },
   codeRow: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 24 },
   codeBox: {
     width: 50, height: 60, borderRadius: 14,
     borderWidth: 2, alignItems: 'center', justifyContent: 'center',
   },
   codeDigit: { fontSize: 26, fontWeight: '700' },
-  error: { fontSize: 14, color: '#EF4444', textAlign: 'center', marginBottom: 16 },
+  error: { fontSize: 14, color: colors.error, textAlign: 'center', marginBottom: 16 },
   verifiedWrap: { alignItems: 'center', gap: 8, marginTop: 16 },
-  verifiedText: { fontSize: 18, fontWeight: '700', color: '#10B981' },
+  verifiedText: { fontSize: 18, fontWeight: '700', color: colors.success },
   resend: { alignSelf: 'center', marginTop: 48 },
-  resendText: { fontSize: 16, color: '#7c3aed', fontWeight: '600' },
+  resendText: { fontSize: 16, color: colors.brand, fontWeight: '600' },
 })

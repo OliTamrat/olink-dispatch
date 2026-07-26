@@ -1,3 +1,4 @@
+import { colors } from '../constants/theme';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -9,7 +10,6 @@ import {
   Linking,
 } from 'react-native';
 import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react-native';
-import { colors } from '../constants/theme';
 import { getSubscription, startCheckout } from '../services/operator';
 import type { Subscription } from '../types';
 
@@ -131,9 +131,9 @@ export default function RenewalWall() {
             style={[s.cta, (busy || !sub.billing_enabled) && s.ctaDisabled]}
           >
             {busy ? (
-              <ActivityIndicator color="#fff" size="small" />
+              <ActivityIndicator color={colors.white} size="small" />
             ) : (
-              <RefreshCw size={16} color="#fff" />
+              <RefreshCw size={16} color={colors.white} />
             )}
             <Text style={s.ctaTxt}>{busy ? 'Starting checkout…' : 'Renew subscription'}</Text>
           </Pressable>
@@ -217,7 +217,7 @@ const s = StyleSheet.create({
     color: colors.textSecondary,
   },
   toggleTxtActive: {
-    color: '#fff',
+    color: colors.white,
   },
   priceRow: {
     marginBottom: 4,
@@ -260,7 +260,7 @@ const s = StyleSheet.create({
     opacity: 0.6,
   },
   ctaTxt: {
-    color: '#fff',
+    color: colors.white,
     fontSize: 15,
     fontWeight: '700',
   },

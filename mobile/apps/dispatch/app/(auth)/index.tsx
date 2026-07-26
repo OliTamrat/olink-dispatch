@@ -1,3 +1,4 @@
+import { toast } from '../../src/components/Toast';
 import React, { useState } from 'react';
 import {
   View,
@@ -7,7 +8,6 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { Truck } from 'lucide-react-native';
@@ -23,15 +23,15 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail || !password) {
-      Alert.alert('Error', 'Please enter email and password');
+      toast.error('Please enter email and password');
       return;
     }
     if (!trimmedEmail.includes('@')) {
-      Alert.alert('Error', 'Please enter a valid email address');
+      toast.error('Please enter a valid email address');
       return;
     }
     if (password.length < 6) {
-      Alert.alert('Error', 'Password must be at least 6 characters');
+      toast.error('Password must be at least 6 characters');
       return;
     }
     setLoading(true);
@@ -48,7 +48,7 @@ export default function LoginScreen() {
       } else if (!axiosErr.response) {
         msg = 'Network error. Please check your connection.';
       }
-      Alert.alert('Login Failed', msg);
+      toast.error('Login Failed: ' + msg);
     } finally {
       setLoading(false);
     }
