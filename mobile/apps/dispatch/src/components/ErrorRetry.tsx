@@ -15,7 +15,7 @@ export default function ErrorRetry({ message, onRetry, isNetwork }: ErrorRetryPr
       <Icon size={28} color="#EF4444" />
       <Text style={s.title}>{isNetwork ? 'No Connection' : 'Something went wrong'}</Text>
       <Text style={s.message}>{message || (isNetwork ? 'Check your internet connection and try again.' : 'Failed to load data. Please try again.')}</Text>
-      <Pressable style={({ pressed }) => [s.retryBtn, pressed && { opacity: 0.8 }]} onPress={onRetry}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Retry" style={({ pressed }) => [s.retryBtn, pressed && { opacity: 0.8 }]} onPress={onRetry}>
         <RefreshCw size={14} color="#fff" />
         <Text style={s.retryText}>Retry</Text>
       </Pressable>

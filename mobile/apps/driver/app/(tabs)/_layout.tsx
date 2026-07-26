@@ -1,20 +1,19 @@
 import { Tabs } from 'expo-router'
-import { useColorScheme } from '@/components/useColorScheme'
 import { MapPin, Package, Fuel, DollarSign, User } from 'lucide-react-native'
 
+// The app is dark-only (every screen is styled on the dark palette), so the
+// tab bar must not follow the OS scheme — a light-mode phone used to get a
+// white tab bar under black screens.
 export default function TabLayout() {
-  const colorScheme = useColorScheme()
-  const isDark = colorScheme === 'dark'
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: isDark ? '#a78bfa' : '#7c3aed',
-        tabBarInactiveTintColor: isDark ? '#52525b' : '#9CA3AF',
+        tabBarActiveTintColor: '#a78bfa',
+        tabBarInactiveTintColor: '#52525b',
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: isDark ? '#09090B' : '#FFFFFF',
-          borderTopColor: isDark ? '#27272A' : '#E5E7EB',
+          backgroundColor: '#09090B',
+          borderTopColor: '#27272A',
           borderTopWidth: 0.5,
           height: 85,
           paddingTop: 8,

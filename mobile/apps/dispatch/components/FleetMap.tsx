@@ -9,9 +9,9 @@
  * android.config.googleMaps.apiKey in app.json.
  */
 
-import { View, Text, useColorScheme } from 'react-native'
+import { View, Text } from 'react-native'
 import MapView, { Marker, PROVIDER_DEFAULT, type Region } from 'react-native-maps'
-import { palette, typography, spacing, light, dark } from '@olink/ui'
+import { colors, typography, spacing } from '../src/constants/theme'
 
 export interface FleetDriver {
   id: string
@@ -31,8 +31,8 @@ const US_CENTER: Region = {
 }
 
 function statusColor(status: string): string {
-  if (status === 'available') return palette.success
-  if (status === 'on_load') return palette.info
+  if (status === 'available') return colors.success
+  if (status === 'on_load') return colors.info
   return '#71717a'
 }
 
@@ -67,12 +67,10 @@ interface FleetMapProps {
 }
 
 export function FleetMap({ drivers, height, borderRadius = 0 }: FleetMapProps) {
-  const scheme = useColorScheme()
-  const t = scheme === 'dark' ? dark : light
   const located = drivers.filter(hasCoords)
 
   return (
-    <View style={{ height, borderRadius, overflow: 'hidden', backgroundColor: t.surface }}>
+    <View style={{ height, borderRadius, overflow: 'hidden', backgroundColor: colors.surface }}>
       <MapView
         provider={PROVIDER_DEFAULT}
         style={{ flex: 1 }}
@@ -80,7 +78,7 @@ export function FleetMap({ drivers, height, borderRadius = 0 }: FleetMapProps) {
         showsCompass={false}
         toolbarEnabled={false}
         loadingEnabled
-        loadingBackgroundColor={t.surface}
+        loadingBackgroundColor={colors.surface}
       >
         {located.map((d) => (
           <Marker
@@ -104,7 +102,7 @@ export function FleetMap({ drivers, height, borderRadius = 0 }: FleetMapProps) {
             alignItems: 'center',
           }}
         >
-          <Text style={{ ...typography.caption1, color: t.textTertiary, textAlign: 'center' }}>
+          <Text style={{ ...typography.caption, color: colors.textTertiary, textAlign: 'center' }}>
             No GPS pings yet — drivers appear here once they share location
           </Text>
         </View>
