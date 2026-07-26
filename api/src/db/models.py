@@ -386,6 +386,11 @@ class Load(Base):
     rate: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     commodity: Mapped[str | None] = mapped_column(Text)
     weight_lbs: Mapped[int | None] = mapped_column(Integer)
+    equipment_type: Mapped[str | None] = mapped_column(Text)   # dry_van, reefer, flatbed…
+    miles: Mapped[int | None] = mapped_column(Integer)
+    pickup_number: Mapped[str | None] = mapped_column(Text)    # broker PU reference
+    delivery_number: Mapped[str | None] = mapped_column(Text)  # broker DEL reference
+    temperature_f: Mapped[int | None] = mapped_column(Integer)  # reefer set-point
     driver_instructions: Mapped[str | None] = mapped_column(Text)
     special_requirements: Mapped[str | None] = mapped_column(Text)
     assigned_driver_id: Mapped[uuid.UUID | None] = mapped_column(
