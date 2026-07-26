@@ -6,10 +6,12 @@ name: EAS Build (mobile)
 #   1. Actions tab → Run workflow → pick app / platform / profile.
 #   2. Push a tag named  eas/<platform>-<profile>-<app>[-anything]
 #      e.g.  git tag eas/android-preview-both-1 && git push origin --tags
-#      The optional trailing "-anything" keeps tag names unique between runs.
-#      (This path exists so agents with contents-write but no actions-write
-#      permission can launch builds; a tag push is just as deliberate as a
-#      button click.)
+#   3. Create a branch named  eas-trigger/<platform>-<profile>-<app>[-anything]
+#      (works via the GitHub API's create-ref endpoint, so agents whose only
+#      write permission is contents can launch builds; the workflow deletes
+#      the trigger branch when it finishes). The trailing "-anything" keeps
+#      ref names unique between runs. All three paths are equally deliberate —
+#      ordinary branch pushes never consume Expo build credits.
 #
 # Required repo secret:
 #   EXPO_TOKEN — Expo access token (Expo dashboard → Account → Access Tokens)
@@ -37,6 +39,10 @@ on:
         default: preview
   push:
     tags: ['eas/**']
+    branches: ['eas-trigger/**']
+
+permissions:
+  contents: write   # lets the cleanup step delete the eas-trigger/* branch
 
 jobs:
   build:
@@ -55,8 +61,10 @@ jobs:
             echo "platform=${{ github.event.inputs.platform }}" >> "$GITHUB_OUTPUT"
             echo "profile=${{ github.event.inputs.profile }}" >> "$GITHUB_OUTPUT"
           else
-            # Tag form: eas/<platform>-<profile>-<app>[-anything]
+            # Ref form: eas/<platform>-<profile>-<app>[-anything] (tag)
+            #        or eas-trigger/<platform>-<profile>-<app>[-anything] (branch)
             SPEC="${GITHUB_REF#refs/tags/eas/}"
+            SPEC="${SPEC#refs/heads/eas-trigger/}"
             PLATFORM=$(echo "$SPEC" | cut -d- -f1)
             PROFILE=$(echo "$SPEC" | cut -d- -f2)
             APP=$(echo "$SPEC" | cut -d- -f3)
@@ -102,3 +110,12 @@ jobs:
         if: steps.gate.outputs.skip != 'true'
         working-directory: mobile/apps/${{ matrix.app }}
         run: eas build --non-interactive --no-wait --platform ${{ steps.params.outputs.platform }} --profile ${{ steps.params.outputs.profile }}
+      - name: Clean up trigger branch
+        # One matrix job (dispatch) deletes the ephemeral eas-trigger/* branch,
+        # even when the build submission failed.
+        if: always() && startsWith(github.ref, 'refs/heads/eas-trigger/') && matrix.app == 'dispatch'
+        run: |
+          curl -sS -X DELETE \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "${{ github.api_url }}/repos/${{ github.repository }}/git/refs/${GITHUB_REF#refs/}" || true
