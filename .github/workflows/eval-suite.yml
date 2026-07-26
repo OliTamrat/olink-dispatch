@@ -27,6 +27,11 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://x:x@localhost:5432/x
       SUPABASE_URL: https://example.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: dummy
+      # The secrets context is not allowed in step `if:` expressions — an
+      # `if: secrets.X` made this whole workflow file invalid, so every push
+      # spawned an instant 0-second failed run. Surface the secret through
+      # env and gate steps on the env context instead.
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -42,13 +47,11 @@ jobs:
 
       # Full eval: only when GEMINI_API_KEY secret is available
       - name: Run full eval suite
-        if: ${{ secrets.GEMINI_API_KEY != '' }}
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        if: env.GEMINI_API_KEY != ''
         run: uv run evals/run.py --output evals/results/
 
       - name: Upload eval results
-        if: ${{ secrets.GEMINI_API_KEY != '' && always() }}
+        if: always() && env.GEMINI_API_KEY != ''
         uses: actions/upload-artifact@v4
         with:
           name: eval-results-${{ github.sha }}
