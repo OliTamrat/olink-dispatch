@@ -27,8 +27,8 @@
   --border:    39 39 42;
   --subtle:    63 63 70;
   --t-primary: 250 250 250;
-  --t-muted:   212 212 216;
-  --t-subtle:  161 161 170;
+  --t-muted:   228 228 231;
+  --t-subtle:  189 189 198;
 }
 
 * { box-sizing: border-box; }
