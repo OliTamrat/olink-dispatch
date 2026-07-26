@@ -6,12 +6,17 @@ rate decisions), the broker's pickup/delivery reference numbers (gate checks
 fail without them), and a reefer set-point. All nullable — existing loads and
 the email-extraction pipeline are unaffected.
 
+IF NOT EXISTS guards: the prod loads table already carried a hand-added
+"miles" column (created outside alembic via the SQL editor), which made the
+plain add_column fail with DuplicateColumn and roll the whole migration
+back. This revision has never successfully applied anywhere, so making it
+idempotent is safe.
+
 Revision ID: 0025
 Revises: 0024
 Create Date: 2026-07-26
 """
 
-import sqlalchemy as sa
 from alembic import op
 
 revision = "0025"
@@ -19,18 +24,20 @@ down_revision = "0024"
 branch_labels = None
 depends_on = None
 
+_COLUMNS = [
+    ("equipment_type", "text"),
+    ("miles", "integer"),
+    ("pickup_number", "text"),
+    ("delivery_number", "text"),
+    ("temperature_f", "integer"),
+]
+
 
 def upgrade() -> None:
-    op.add_column("loads", sa.Column("equipment_type", sa.Text(), nullable=True))
-    op.add_column("loads", sa.Column("miles", sa.Integer(), nullable=True))
-    op.add_column("loads", sa.Column("pickup_number", sa.Text(), nullable=True))
-    op.add_column("loads", sa.Column("delivery_number", sa.Text(), nullable=True))
-    op.add_column("loads", sa.Column("temperature_f", sa.Integer(), nullable=True))
+    for name, ddl_type in _COLUMNS:
+        op.execute(f"alter table loads add column if not exists {name} {ddl_type}")
 
 
 def downgrade() -> None:
-    op.drop_column("loads", "temperature_f")
-    op.drop_column("loads", "delivery_number")
-    op.drop_column("loads", "pickup_number")
-    op.drop_column("loads", "miles")
-    op.drop_column("loads", "equipment_type")
+    for name, _ in reversed(_COLUMNS):
+        op.execute(f"alter table loads drop column if exists {name}")
