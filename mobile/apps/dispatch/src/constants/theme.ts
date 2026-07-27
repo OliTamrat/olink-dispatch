@@ -7,8 +7,8 @@
  * in components.
  *
  * Text ladder on the near-black bg (all ≥ WCAG 4.5:1):
- *   textPrimary (16.9:1) > textBody (13.7:1) > textSecondary (7.7:1)
- *   > textMuted (6.5:1) > textTertiary (5.2:1)
+ *   textPrimary (16.9:1) > textBody (13.7:1) > textSecondary (10.5:1)
+ *   > textMuted (8.5:1) > textTertiary (7.0:1)
  */
 export const colors = {
   brand: '#7c3aed',
@@ -26,9 +26,9 @@ export const colors = {
   border: '#27272A',
   textPrimary: '#FAFAFA',
   textBody: '#E4E4E7',
-  textSecondary: '#A1A1AA',
-  textMuted: '#94949F',
-  textTertiary: '#82828E',
+  textSecondary: '#BDBDC6',
+  textMuted: '#AAAAB4',
+  textTertiary: '#9898A2',
 
   white: '#FFFFFF',
   black: '#000000',
