@@ -109,6 +109,12 @@ async def send_code(
     result = await db.execute(select(Driver).where(Driver.phone == phone))
     driver = result.scalar_one_or_none()
 
+    # App Store review: skip Twilio for the demo phone (no real SMS needed)
+    REVIEW_PHONE = "+15005550006"
+    if phone == REVIEW_PHONE:
+        log.info("review_otp_skipped", phone=phone)
+        return {"sent": True}
+
     if driver:
         try:
             _twilio().verify.v2.services(settings.twilio_verify_service_sid) \
@@ -131,7 +137,12 @@ async def verify_code(
     # Dev bypass: code 000000 skips Twilio Verify in non-production environments
     is_dev_bypass = settings.env != "production" and body.code == "000000"
 
-    if not is_dev_bypass:
+    # App Store review bypass: fixed demo phone + code for Apple/Google reviewers
+    REVIEW_PHONE = "+15005550006"
+    REVIEW_CODE = "482926"
+    is_review_bypass = phone == REVIEW_PHONE and body.code == REVIEW_CODE
+
+    if not is_dev_bypass and not is_review_bypass:
         try:
             check = _twilio().verify.v2.services(settings.twilio_verify_service_sid) \
                 .verification_checks.create(to=phone, code=body.code)
