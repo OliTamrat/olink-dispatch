@@ -20,7 +20,8 @@
     "production": {
       "ios": {
         "appleId": "thatismysweetangel@hotmail.com",
-        "appleTeamId": "VMU339WDA5"
+        "appleTeamId": "VMU339WDA5",
+        "ascAppId": "6785361186"
       }
     }
   }
