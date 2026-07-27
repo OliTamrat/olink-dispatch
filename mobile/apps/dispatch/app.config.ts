@@ -55,5 +55,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     API_BASE_URL: process.env.API_BASE_URL || 'https://olink-dispatch-api-77787515848.us-east1.run.app',
     TRIMBLE_API_KEY: process.env.TRIMBLE_API_KEY || '',
   },
+  runtimeVersion: {
+    policy: 'appVersion',
+  },
+  updates: {
+    url: 'https://u.expo.dev/db36fddc-fae1-4833-bedc-3352abab768c',
+    fallbackToCacheTimeout: 5000,
+  },
   owner: 'olink',
 });

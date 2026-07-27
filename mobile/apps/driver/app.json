@@ -68,6 +68,13 @@
     "experiments": {
       "typedRoutes": true
     },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2cee8e0a-944f-4cd0-af73-77d637968934",
+      "fallbackToCacheTimeout": 5000
+    },
     "owner": "olink",
     "extra": {
       "router": {},
