@@ -15,5 +15,13 @@
       "ios": { "autoIncrement": true },
       "android": { "autoIncrement": true, "buildType": "app-bundle" }
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appleId": "thatismysweetangel@hotmail.com",
+        "appleTeamId": "VMU339WDA5"
+      }
+    }
   }
 }
