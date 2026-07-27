@@ -536,6 +536,81 @@ async def update_load_status(
     return {"ok": True, "updated": True, "load_id": str(load.id), "load_status": load_status}
 
 
+def _serialize_load(load: Load) -> dict[str, Any]:
+    """Shared serializer for driver-facing load responses."""
+    return {
+        "id": str(load.id),
+        "load_number": load.load_number,
+        "broker_name": load.broker_name,
+        "broker_email": load.broker_email,
+        "broker_phone": getattr(load, "broker_phone", None),
+        "pickup_location": load.pickup_location,
+        "pickup_time": load.pickup_time.isoformat() if load.pickup_time else None,
+        "delivery_location": load.delivery_location,
+        "delivery_time": load.delivery_time.isoformat() if load.delivery_time else None,
+        "commodity": load.commodity,
+        "weight_lbs": load.weight_lbs,
+        "rate": float(load.rate) if load.rate else None,
+        "miles": getattr(load, "miles", None),
+        "status": load.status,
+        "driver_instructions": load.driver_instructions,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Load history (completed/delivered) — MUST be before /loads/{load_id}
+# ---------------------------------------------------------------------------
+
+
+@router.get("/loads/history")
+async def get_load_history(
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Return all delivered/cancelled loads for this driver, newest first."""
+    driver, _ = current
+
+    result = await db.execute(
+        select(Load)
+        .where(Load.assigned_driver_id == driver.id)
+        .where(Load.status.in_({"delivered", "cancelled"}))
+        .order_by(Load.updated_at.desc())
+        .limit(50)
+    )
+    loads = result.scalars().all()
+    return [_serialize_load(ld) for ld in loads]
+
+
+# ---------------------------------------------------------------------------
+# Load by ID
+# ---------------------------------------------------------------------------
+
+
+@router.get("/loads/{load_id}")
+async def get_load_by_id(
+    load_id: str,
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Return a specific load by ID (active or delivered), scoped to this driver."""
+    driver, _ = current
+    try:
+        uid = uuid.UUID(load_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid load ID")
+
+    result = await db.execute(
+        select(Load)
+        .where(Load.id == uid)
+        .where(Load.assigned_driver_id == driver.id)
+    )
+    load = result.scalar_one_or_none()
+    if not load:
+        raise HTTPException(status_code=404, detail="Load not found")
+
+    return {"load": _serialize_load(load)}
+
+
 # ---------------------------------------------------------------------------
 # Current load
 # ---------------------------------------------------------------------------
@@ -561,22 +636,7 @@ async def get_current_load(
     if not load:
         return {"load": None}
 
-    return {
-        "load": {
-            "id": str(load.id),
-            "load_number": load.load_number,
-            "broker_name": load.broker_name,
-            "broker_email": load.broker_email,
-            "pickup_location": load.pickup_location,
-            "pickup_time": load.pickup_time.isoformat() if load.pickup_time else None,
-            "delivery_location": load.delivery_location,
-            "delivery_time": load.delivery_time.isoformat() if load.delivery_time else None,
-            "commodity": load.commodity,
-            "weight_lbs": load.weight_lbs,
-            "status": load.status,
-            "driver_instructions": load.driver_instructions,
-        }
-    }
+    return {"load": _serialize_load(load)}
 
 
 # ---------------------------------------------------------------------------
