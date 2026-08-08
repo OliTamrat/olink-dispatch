@@ -86,7 +86,21 @@ export default function HomePage() {
   const lastPos  = useRef<GeolocationPosition | null>(null)
 
   useEffect(() => {
-    if (!localStorage.getItem('driver_token')) { router.replace('/login'); return }
+    const tk = localStorage.getItem('driver_token')
+    if (!tk) { router.replace('/login'); return }
+
+    // Auto-refresh token if it expires within 3 days
+    try {
+      const payload = JSON.parse(atob(tk.split('.')[1]))
+      const expiresIn = (payload.exp ?? 0) * 1000 - Date.now()
+      const THREE_DAYS = 3 * 24 * 60 * 60 * 1000
+      if (expiresIn < THREE_DAYS) {
+        api.refreshToken()
+          .then(r => localStorage.setItem('driver_token', r.access_token))
+          .catch(() => {}) // if refresh fails, existing token still works until actual expiry
+      }
+    } catch { /**/ }
+
     try {
       const info = JSON.parse(localStorage.getItem('driver_info') ?? '{}')
       const n: string = info.full_name ?? ''
@@ -133,10 +147,15 @@ export default function HomePage() {
 
   useEffect(() => {
     startGps()
+    // Send GPS immediately on login (don't wait for first interval tick)
+    const initialPing = setTimeout(() => {
+      if (lastPos.current) sendPing(lastPos.current)
+    }, 3000) // 3s delay to let watchPosition acquire a fix
     timerId.current = setInterval(() => {
       if (lastPos.current) sendPing(lastPos.current)
     }, GPS_INTERVAL)
     return () => {
+      clearTimeout(initialPing)
       if (watchId.current != null) navigator.geolocation.clearWatch(watchId.current)
       if (timerId.current) clearInterval(timerId.current)
     }

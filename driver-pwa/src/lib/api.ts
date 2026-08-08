@@ -42,6 +42,9 @@ export const api = {
       { method: 'POST', body: JSON.stringify({ phone, code }) }
     ),
 
+  refreshToken: () =>
+    req<{ access_token: string }>('/driver/auth/refresh', { method: 'POST' }),
+
   me: () => req<DriverProfile>('/driver/me'),
 
   updateLocation: (loc: LocationPayload) =>

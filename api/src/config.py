@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     operator_phone: str = ""
     operator_email: str = ""
     operator_notify_cc: str = ""  # comma-separated extra notification recipients
-    app_base_url: str = "http://localhost:8000"
+    app_base_url: str = "https://dispatch.olinkgo.us"  # operator dashboard — used in notification email links
     cron_secret: str = ""  # shared secret for /gmail/watch/renew-all cron endpoint
     resend_api_key: str = ""  # Resend API key — resend.com
     resend_from_email: str = "dispatch@olinkgo.us"  # verified sender domain in Resend
@@ -96,7 +96,7 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------------ #
     lb123_api_key: str = ""       # 123Loadboard API key (free, no integration fees)
     jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
-    jwt_access_token_expire_hours: int = 24
+    jwt_access_token_expire_hours: int = 720  # 30 days — drivers shouldn't re-login daily
 
     # ------------------------------------------------------------------ #
     # Prompt & model versioning                                            #

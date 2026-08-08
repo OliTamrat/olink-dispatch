@@ -3,6 +3,7 @@
 Endpoints:
   POST /driver/auth/send-code   — send 6-digit OTP via Twilio Verify
   POST /driver/auth/verify      — verify OTP, return driver JWT
+  POST /driver/auth/refresh     — issue fresh JWT (called by PWA near expiry)
   GET  /driver/me               — current driver profile
   POST /driver/location         — GPS ping (writes driver_locations + upserts driver_current_location)
   POST /driver/status           — update driver duty status
@@ -168,6 +169,25 @@ async def verify_code(
         "full_name": driver.full_name,
         "preferred_language": driver.preferred_language or "en",
     }
+
+
+@router.post("/auth/refresh")
+async def refresh_token(
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    """Issue a fresh JWT for a driver whose current token is still valid.
+
+    Called by the PWA on app open when the token is near expiry.
+    """
+    driver, carrier_id = current
+    token = create_access_token(
+        user_id=driver.id,
+        carrier_id=carrier_id,
+        role="driver",
+    )
+    log.info("driver_token_refreshed", driver_id=str(driver.id))
+    return {"access_token": token}
 
 
 # ---------------------------------------------------------------------------
