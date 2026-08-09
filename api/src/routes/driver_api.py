@@ -297,7 +297,7 @@ async def update_location(
     source is always 'pwa' from this endpoint.
     """
     driver, carrier_id = current
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)  # DB col is TIMESTAMP WITHOUT TIME ZONE
 
     # Append to history table
     db.add(DriverLocation(
