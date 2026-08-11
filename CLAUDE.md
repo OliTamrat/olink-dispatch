@@ -2,6 +2,15 @@
 
 **Always read `HANDOVER.md` for full project context.** This file is the operational quick-reference.
 
+**Durable knowledge lives in `docs/` (OKM Phase 1 — see `docs/README.md`):**
+runbooks, per-integration failure modes, and `docs/decisions/` — ADRs recording
+*why* each load-bearing choice was made. Before re-deriving or re-litigating a
+design choice, check the ADR index. When a session makes a real decision, end
+it by appending an ADR. Checkable doc claims (the auto-reply allowlist, the
+advertised prices, ADR numbering) are enforced by
+`api/tests/test_docs_truth.py` — if you change `DEFAULT_AUTO_REPLY_INTENTS` or
+`src/services/plans.py`, that test names the prose to update.
+
 > **🚀 Going live? Read `GO_LIVE_TASK.md`** — the exact deploy + migrate + 3-gate verification runbook for a terminal agent with `gcloud`/prod-DB access. Sandbox agents can't run it (no gcloud/prod network/DB); the two scripts are `scripts/preflight.sh` (sandbox, already green) and `scripts/postdeploy_smoke.sh` (live-stack gates).
 
 ## What this project is

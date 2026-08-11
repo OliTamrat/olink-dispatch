@@ -1,0 +1,20 @@
+# Architecture Decision Records
+
+The *why* behind Olink Dispatch's load-bearing choices, distilled so it
+survives sessions and PR bodies. Append-only: reversed decisions get a new
+ADR naming what they supersede.
+
+| # | Decision |
+|---|---|
+| 0001 | Tool output is truth — agents never invent data |
+| 0002 | Auto-reply allowlist — three intents, everything else queues |
+| 0003 | No rate commitments — LoadAgent never accepts a dollar figure |
+| 0004 | Multi-tenancy by carrier_id, asserted by a test |
+| 0005 | Phone GPS is the location source, not ELD |
+| 0006 | Products never share repos |
+| 0007 | Register always creates trial; Stripe is the tier authority |
+| 0008 | Billing enforcement is opt-in per carrier |
+| 0009 | Driver routes are never billing-gated |
+| 0010 | Stripe webhook idempotency is claim-first |
+| 0011 | Expo SDK 56 pin — never downgrade |
+| 0012 | Design tokens are the single source of colour |
