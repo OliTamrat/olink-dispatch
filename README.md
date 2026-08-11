@@ -37,6 +37,7 @@ Built by **[Olink Technologies PLC](https://olinkgo.us)**.
 - [Security](#security)
 - [Pricing](#pricing)
 - [Roadmap](#roadmap)
+- [Documentation](#documentation)
 - [License](#license)
 
 ---
@@ -732,6 +733,20 @@ Olink Dispatch is multi-tenant from day one:
 - Mobile-native apps (iOS/Android)
 - Row-level security for enterprise tier
 - Real-time WebSocket dashboard updates
+
+---
+
+## Documentation
+
+`docs/` is this product's OKM (Olink Knowledge Management) tree —
+`overview.md`, `architecture.md`, `runbooks/`, `integrations/`, and
+`decisions/` (ADRs recording *why* each load-bearing choice was made, from
+the phone-GPS-not-ELD call to the auto-reply allowlist). Checkable claims
+there — the allowlist, advertised prices, ADR numbering — are graded against
+the actual code by `api/tests/test_docs_truth.py` in CI.
+
+All seven Olink products follow this same taxonomy and aggregate into one
+searchable portal at [`olink-knowledge`](https://github.com/OliTamrat/olink-knowledge).
 
 ---
 
