@@ -1,0 +1,94 @@
+/* Legal pages — palette and typography lifted from the landing "hall" zone.
+   Element+class selectors (0,1,1) intentionally outrank the Tailwind
+   utilities (0,1,0) already on the markup, so no JSX content changes.
+   Plus Jakarta Sans and JetBrains Mono are already loaded by globals.css. */
+
+.legal {
+  --l-0:#f2eee5;
+  --l-surface:#fbf8f1;
+  --l-ink:#14100c;
+  --l-ink2:#38312a;
+  --l-ink3:#575047;
+  --l-ink4:#7d766c;
+  --l-line:#dbd4c4;
+  --l-line2:#c6bda9;
+  --l-ember:#b8501f;
+
+  background: var(--l-0);
+  color: var(--l-ink2);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* header / footer bars */
+.legal header,
+.legal footer {
+  background: var(--l-0);
+  border-color: var(--l-line);
+}
+.legal header span { color: var(--l-ink); letter-spacing: -.024em; }
+.legal header a { color: var(--l-ink3); text-decoration: none; }
+.legal header a:hover { color: var(--l-ink); }
+.legal footer { color: var(--l-ink4); }
+
+/* type scale, matched to the landing */
+.legal h1 {
+  color: var(--l-ink);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1.06;
+  font-size: clamp(30px, 4.4vw, 46px);
+  text-wrap: balance;
+}
+.legal h2 {
+  color: var(--l-ink);
+  font-weight: 700;
+  letter-spacing: -.028em;
+  line-height: 1.2;
+  font-size: 20px;
+}
+.legal h3 {
+  color: var(--l-ink);
+  font-weight: 600;
+  letter-spacing: -.02em;
+  font-size: 16px;
+}
+.legal p,
+.legal li { color: var(--l-ink2); line-height: 1.75; }
+.legal li { margin-block: 2px; }
+.legal strong,
+.legal .font-semibold { color: var(--l-ink); font-weight: 600; }
+
+/* the "last updated" line reads as metadata, so set it like the page's other labels */
+.legal main > p:first-of-type {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--l-ink4);
+}
+
+/* links */
+.legal a.legal-link,
+.legal main a { color: var(--l-ember); text-decoration: none; font-weight: 500; }
+.legal a.legal-link:hover,
+.legal main a:hover { text-decoration: underline; }
+
+/* callout boxes */
+.legal .bg-white {
+  background: var(--l-surface);
+  border-color: var(--l-line2);
+  border-radius: 12px;
+}
+
+/* section rhythm — a hairline between clauses, like the landing's ruled lists */
+.legal main section + section {
+  border-top: 1px solid var(--l-line);
+  padding-top: 34px;
+}
+
+.legal a:focus-visible {
+  outline: 2px solid var(--l-ember);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
