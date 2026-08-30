@@ -1,4 +1,40 @@
-<title>Olink Lane</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Olink Dispatch — AI-Powered Dispatch for Independent Carriers</title>
+<meta name="description" content="Olink reads every broker email, drafts a professional reply in seconds, and queues load offers for your review. Live fleet map, driver app and settlements included. Built for US trucking fleets.">
+<link rel="canonical" href="https://olinkgo.us/">
+<meta name="theme-color" content="#0a0806">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23b8501f'/%3E%3Cpath d='M5.5 9.5 6.6 6.6h10.8l1.1 2.9m-13 0h13m-13 0v6.7a.7.7 0 0 0 .7.7h.7m10.9-7.4v6.7a.7.7 0 0 1-.7.7h-.7m-8.8 0a1.5 1.5 0 1 0 3 0m5.8 0a1.5 1.5 0 1 0 3 0' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Olink Dispatch">
+<meta property="og:url" content="https://olinkgo.us/">
+<meta property="og:title" content="Olink Dispatch — AI-Powered Dispatch for Independent Carriers">
+<meta property="og:description" content="Olink reads every broker email, drafts a professional reply in seconds, and queues load offers for your review. Built for US trucking fleets.">
+<meta property="og:image" content="https://olinkgo.us/assets/hero-still.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Olink Dispatch — AI-Powered Dispatch for Independent Carriers">
+<meta name="twitter:description" content="AI reads your broker emails, drafts replies, tracks drivers live, and runs payroll. Built for US trucking fleets.">
+<meta name="twitter:image" content="https://olinkgo.us/assets/hero-still.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Olink Dispatch",
+  "url": "https://olinkgo.us/",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web, iOS, Android",
+  "description": "AI-powered dispatch assistant for small US trucking fleets — reads broker emails, drafts replies, tracks drivers live, and runs payroll.",
+  "publisher": { "@type": "Organization", "name": "Olink Technologies PLC" },
+  "offers": [
+    { "@type": "Offer", "name": "Starter", "price": "99", "priceCurrency": "USD" },
+    { "@type": "Offer", "name": "Growth", "price": "249", "priceCurrency": "USD" },
+    { "@type": "Offer", "name": "Enterprise", "price": "599", "priceCurrency": "USD" }
+  ]
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -51,13 +87,45 @@ p{margin:0;text-wrap:pretty}
   position:fixed;inset:0;z-index:900;pointer-events:none;opacity:.05;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.anno{
-  position:fixed;left:0;right:0;top:0;z-index:950;background:rgba(10,8,6,.84);
-  backdrop-filter:blur(16px);border-bottom:1px solid var(--n-line);
-  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;
-  color:var(--n-ink3);padding:9px var(--pad);display:flex;gap:24px;flex-wrap:wrap;
+/* ── top bar — mono, translucent, hardens once you leave the hero ── */
+.topbar{
+  position:fixed;left:0;right:0;top:0;z-index:950;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:12px var(--pad) 12px var(--edge);
+  background:linear-gradient(to bottom,rgba(10,8,6,.66),transparent);
+  border-bottom:1px solid transparent;
+  transition:background .42s var(--out),border-color .42s var(--out);
 }
-.anno b{color:var(--ember-3);font-weight:400}
+.topbar.stuck{background:rgba(10,8,6,.88);backdrop-filter:blur(16px);border-bottom-color:var(--n-line)}
+.tb-brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.24em;
+  text-transform:uppercase;color:var(--n-ink)}
+.tb-brand svg{color:var(--ember-3);flex-shrink:0}
+.tb-nav{display:flex;align-items:center;gap:6px}
+.tb-link,.tb-cta{font-family:'JetBrains Mono',monospace;font-size:10px;
+  letter-spacing:.18em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+.tb-link{color:var(--n-ink3);padding:8px 12px;border-radius:8px;
+  transition:color .28s var(--out),background .28s var(--out)}
+.tb-link:hover{color:var(--n-ink);background:rgba(248,245,239,.07)}
+.tb-cta{color:var(--n-0);background:var(--n-ink);padding:9px 17px;border-radius:999px;
+  transition:transform .17s var(--out),box-shadow .32s var(--out)}
+.tb-cta:hover{box-shadow:0 12px 32px rgba(184,80,31,.34)}
+.tb-cta:active{transform:scale(.97)}
+@media(max-width:640px){.tb-link{display:none}.topbar{padding-left:var(--pad)}}
+
+/* anchor targets clear the fixed bar — nav links and waypoint clicks alike */
+#c1,#c2,#c3,#c4,#c5,#c6,#c7,#c8{scroll-margin-top:72px}
+
+/* skip link — keyboard users should not have to tab the whole lane */
+.skip{position:absolute;left:-9999px;top:0;z-index:999;background:var(--n-ink);color:var(--n-0);
+  padding:11px 18px;border-radius:0 0 10px 0;font-size:13px;font-weight:600;text-decoration:none}
+.skip:focus{left:0}
+
+/* ── real footer ── */
+footer .ft-brand{color:var(--n-ink2)}
+footer nav{display:flex;gap:20px;flex-wrap:wrap}
+footer a{color:var(--n-ink4);text-decoration:none;transition:color .28s var(--out)}
+footer a:hover{color:var(--n-ink2)}
 
 /* ── THE LANE — a live GPS strip, not a line ── */
 .lane-svg{position:fixed;left:0;top:0;width:var(--lane);height:100vh;z-index:60;pointer-events:none;color:var(--n-ink)}
@@ -124,7 +192,10 @@ p{margin:0;text-wrap:pretty}
 
 /* 1 · HERO — full bleed, content bottom, three columns of footer */
 .hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden;padding-bottom:clamp(40px,6vh,74px)}
-.hero-img{position:absolute;inset:-7% 0;background:url('assets/hero-still.jpg') center 44%/cover no-repeat;will-change:transform}
+/* the hero plays the real footage; the still is only the poster/fallback */
+.hero-media{position:absolute;inset:-7% 0;overflow:hidden;will-change:transform;
+  background:url('assets/hero-still.jpg') center 44%/cover no-repeat}
+.hero-media video{width:100%;height:100%;object-fit:cover;object-position:center 44%;display:block}
 .hero-veil{position:absolute;inset:0;background:
   linear-gradient(to top,var(--n-0) 2%,rgba(10,8,6,.82) 24%,rgba(10,8,6,.2) 60%,rgba(10,8,6,.52) 100%),
   linear-gradient(100deg,rgba(10,8,6,.9) 0%,rgba(10,8,6,.3) 50%,transparent 78%)}
@@ -514,14 +585,25 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
   .win-body{grid-template-columns:46px 1fr}
 }
 </style>
+</head>
+<body>
 
+<a class="skip" href="#c3">Skip to the product</a>
 <div class="grain" aria-hidden="true"></div>
 
-<div class="anno">
-  <span><b>PROTOTYPE</b> — drag the slider · approve a load · hover the window</span>
-  <span>Plus Jakarta Sans <b>kept</b></span>
-  <span>Stills from <b>your own hero video</b></span>
-</div>
+<header class="topbar" id="topbar">
+  <a class="tb-brand" href="/">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9.5 6.6 6.6h10.8l1.1 2.9m-13 0h13m-13 0v6.7a.7.7 0 0 0 .7.7h.7m10.9-7.4v6.7a.7.7 0 0 1-.7.7h-.7m-8.8 0a1.5 1.5 0 1 0 3 0m5.8 0a1.5 1.5 0 1 0 3 0"/></svg>
+    Olink Dispatch
+  </a>
+  <nav class="tb-nav" aria-label="Primary">
+    <a class="tb-link" href="#c3">Product</a>
+    <a class="tb-link" href="#c6">Pricing</a>
+    <a class="tb-link" href="#c7">FAQ</a>
+    <a class="tb-link" href="https://dispatch.olinkgo.us">Log in</a>
+    <a class="tb-cta" href="https://dispatch.olinkgo.us/register">Start free</a>
+  </nav>
+</header>
 
 <!-- the lane: one route, drawn by scroll -->
 <svg class="lane-svg" id="lane" aria-hidden="true">
@@ -542,8 +624,12 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 <!-- ══════ NIGHT ══════ -->
 <div class="night">
 
-<header class="hero" id="c1">
-  <div class="hero-img" data-par="0.16"></div>
+<section class="hero" id="c1">
+  <div class="hero-media" data-par="0.16">
+    <video id="hero-vid" poster="assets/hero-still.jpg" muted loop playsinline autoplay preload="auto" aria-hidden="true" tabindex="-1">
+      <source src="assets/hero-web.mp4" type="video/mp4">
+    </video>
+  </div>
   <div class="hero-veil"></div>
   <div class="mile" aria-hidden="true">
     <div class="mile-sign"><span class="mile-w">MILE</span><span class="mile-n" id="mile-n">0</span></div>
@@ -562,7 +648,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
       
     </div>
   </div>
-</header>
+</section>
 
 <section class="ledger" id="c2">
   <div class="ledger-row">
@@ -815,7 +901,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
         <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Document storage</li>
         <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>Full audit trail</li>
       </ul>
-      <a href="#c3" class="pill">Start free trial<i>
+      <a href="https://dispatch.olinkgo.us/register" class="pill">Start free trial<i>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
         <svg class="ghost" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
       </i></a>
@@ -867,7 +953,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
       <h2 class="rv" style="--d:60ms">Stop replying at midnight.</h2>
       <p class="rv" style="--d:120ms">Fourteen days free. No setup fee, no card, no contract. Your inbox is monitored within the hour.</p>
       <div class="rv" style="--d:180ms">
-        <a href="#c3" class="pill">Start free trial<i>
+        <a href="https://dispatch.olinkgo.us/register" class="pill">Start free trial<i>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
           <svg class="ghost" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
         </i></a>
@@ -880,7 +966,15 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
     </div>
   </div>
 </section>
-<footer><span>Olink Technologies · olinkgo.us</span><span>Prototype — not deployed</span></footer>
+<footer>
+  <span class="ft-brand">Olink Technologies PLC · olinkgo.us</span>
+  <nav aria-label="Footer">
+    <a href="/privacy">Privacy</a>
+    <a href="/support">Support</a>
+    <a href="mailto:support@olinkgo.us">support@olinkgo.us</a>
+    <a href="https://dispatch.olinkgo.us">Log in</a>
+  </nav>
+</footer>
 </div>
 
 <script>
@@ -1395,5 +1489,28 @@ function setPrice(){
   });
 }
 if(slider){slider.addEventListener('input',setPrice);setPrice()}
+
+/* ── top bar hardens once the hero is behind you ── */
+(function(){
+  var bar=$('#topbar'); if(!bar)return;
+  var q=false;
+  function upd(){bar.classList.toggle('stuck',scrollY>24);q=false}
+  addEventListener('scroll',function(){if(q)return;q=true;requestAnimationFrame(upd)},{passive:true});
+  upd();
+})();
+
+/* ── hero footage — the still is only ever the poster ──
+   Reduced motion holds the first frame; a refused autoplay or a missing
+   file falls back to the poster painted on .hero-media, never a black box. */
+(function(){
+  var v=$('#hero-vid'); if(!v)return;
+  if(reduce){v.removeAttribute('autoplay');v.pause();return}
+  v.addEventListener('error',function(){v.style.display='none'});
+  var p=v.play();
+  if(p&&p.catch)p.catch(function(){v.style.display='none'});
+})();
 })();
 </script>
+
+</body>
+</html>
