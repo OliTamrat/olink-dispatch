@@ -9,30 +9,85 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%237c3aed'/%3E%3Cpath d='M5.5 9.5 6.6 6.6h10.8l1.1 2.9m-13 0h13m-13 0v6.7a.7.7 0 0 0 .7.7h.7m10.9-7.4v6.7a.7.7 0 0 1-.7.7h-.7m-8.8 0a1.5 1.5 0 1 0 3 0m5.8 0a1.5 1.5 0 1 0 3 0' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
+/* Shares the landing page's "lane" palette and type — see index.html */
+:root{
+  --n-0:#0a0806; --n-1:#131009; --n-2:#1c1811;
+  --n-ink:#f8f5ef; --n-ink2:rgba(248,245,239,.84); --n-ink3:rgba(248,245,239,.68);
+  --n-ink4:rgba(248,245,239,.50); --n-line:rgba(248,245,239,.14); --n-line2:rgba(248,245,239,.26);
+  --ember:#b8501f; --ember-2:#d4652f; --ember-3:#eb8b5c;
+  --out:cubic-bezier(.22,1,.36,1);
+}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Inter',system-ui,-apple-system,sans-serif;color:#e4e4e7;background:#050505;line-height:1.7;padding:48px 20px;max-width:740px;margin:0 auto;font-size:15px}
-a{color:#7c3aed;text-decoration:none}
-a:hover{text-decoration:underline}
-h1{font-size:32px;font-weight:800;margin-bottom:6px;color:#f0f0f0;letter-spacing:-0.5px}
-h2{font-size:20px;font-weight:700;margin:36px 0 12px;color:#f0f0f0}
-h3{font-size:16px;font-weight:700;margin:20px 0 8px;color:#d4d4d8}
-p,li{margin-bottom:10px;color:#c8c8cf}
-ul{padding-left:24px}
-strong{color:#d4d4d8}
-.back{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#7c3aed;margin-bottom:32px}
-.back:hover{color:#9b72ef}
-.company{color:#9898a2;font-size:14px;margin-bottom:4px}
-.updated{color:#7a7a85;font-size:13px;margin-bottom:36px}
-table{width:100%;border-collapse:collapse;margin:16px 0}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.07);font-size:14px;color:#c8c8cf}
-th{font-weight:700;color:#d4d4d8;font-size:12px;text-transform:uppercase;letter-spacing:0.5px}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;color:var(--n-ink2);
+  background:var(--n-0);line-height:1.72;font-size:15px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:112px 24px 0}
+a{color:var(--ember-3);text-decoration:none;transition:color .28s var(--out)}
+a:hover{color:var(--ember-2);text-decoration:underline}
+h1{font-family:inherit;font-size:clamp(30px,4.4vw,44px);font-weight:700;margin-bottom:8px;
+  color:var(--n-ink);letter-spacing:-.038em;line-height:1.08;text-wrap:balance}
+h2{font-size:21px;font-weight:700;margin:44px 0 13px;color:var(--n-ink);letter-spacing:-.028em}
+h3{font-size:16px;font-weight:700;margin:24px 0 9px;color:var(--n-ink);letter-spacing:-.02em}
+p,li{margin-bottom:11px;color:var(--n-ink2)}
+ul{padding-left:22px}
+li::marker{color:var(--ember-3)}
+strong{color:var(--n-ink);font-weight:600}
+.company{font-family:'JetBrains Mono',monospace;color:var(--n-ink3);font-size:12px;
+  letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
+.updated{font-family:'JetBrains Mono',monospace;color:var(--n-ink4);font-size:11.5px;
+  letter-spacing:.12em;text-transform:uppercase;margin-bottom:42px;
+  padding-bottom:26px;border-bottom:1px solid var(--n-line)}
+table{width:100%;border-collapse:collapse;margin:18px 0;
+  border:1px solid var(--n-line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--n-line);
+  font-size:14px;color:var(--n-ink2)}
+tr:last-child td{border-bottom:0}
+th{font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--n-ink3);font-size:10px;
+  text-transform:uppercase;letter-spacing:.18em;background:var(--n-1)}
+
+/* top bar — mirrors the landing page */
+.topbar{position:fixed;left:0;right:0;top:0;z-index:950;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:12px clamp(20px,3.4vw,58px);
+  background:rgba(10,8,6,.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--n-line)}
+.tb-brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.24em;
+  text-transform:uppercase;color:var(--n-ink)}
+.tb-brand:hover{text-decoration:none;color:var(--n-ink)}
+.tb-brand svg{color:var(--ember-3);flex-shrink:0}
+.tb-nav{display:flex;align-items:center;gap:6px}
+.tb-link{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--n-ink3);text-decoration:none;padding:8px 12px;
+  border-radius:8px;white-space:nowrap;transition:color .28s var(--out),background .28s var(--out)}
+.tb-link:hover{color:var(--n-ink);background:rgba(248,245,239,.07);text-decoration:none}
+@media(max-width:560px){.tb-link.opt{display:none}}
+
+footer{margin-top:64px;padding:28px clamp(20px,3.4vw,58px);border-top:1px solid var(--n-line);
+  display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--n-ink4)}
+footer nav{display:flex;gap:20px;flex-wrap:wrap}
+footer a{color:var(--n-ink4)}
+footer a:hover{color:var(--n-ink2);text-decoration:none}
+a:focus-visible{outline:2px solid var(--ember-2);outline-offset:4px;border-radius:6px}
 </style>
 </head>
 <body>
 
-<a href="/" class="back"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Back to Olink Dispatch</a>
+<header class="topbar">
+  <a class="tb-brand" href="/">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9.5 6.6 6.6h10.8l1.1 2.9m-13 0h13m-13 0v6.7a.7.7 0 0 0 .7.7h.7m10.9-7.4v6.7a.7.7 0 0 1-.7.7h-.7m-8.8 0a1.5 1.5 0 1 0 3 0m5.8 0a1.5 1.5 0 1 0 3 0"/></svg>
+    Olink Dispatch
+  </a>
+  <nav class="tb-nav" aria-label="Primary">
+    <a class="tb-link opt" href="/support">Support</a>
+    <a class="tb-link" href="/">Back to site</a>
+  </nav>
+</header>
+
+<main class="wrap">
 
 <h1>Privacy Policy</h1>
 <div class="company">Olink Technologies PLC — Olink Dispatch</div>
@@ -140,6 +195,17 @@ th{font-weight:700;color:#d4d4d8;font-size:12px;text-transform:uppercase;letter-
 Email: <a href="mailto:support@olinkgo.us">support@olinkgo.us</a><br>
 Website: <a href="https://olinkgo.us">olinkgo.us</a>
 </p>
+
+</main>
+
+<footer>
+  <span>Olink Technologies PLC · olinkgo.us</span>
+  <nav aria-label="Footer">
+    <a href="/">Home</a>
+    <a href="/support">Support</a>
+    <a href="mailto:support@olinkgo.us">support@olinkgo.us</a>
+  </nav>
+</footer>
 
 </body>
 </html>
