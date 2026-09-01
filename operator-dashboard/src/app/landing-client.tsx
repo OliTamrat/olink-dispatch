@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Truck } from 'lucide-react'
 import { initLanding } from './landing-motion'
 import './landing.css'
 
@@ -69,7 +70,7 @@ export default function LandingClient() {
         <div className="mroad-strip">
           <i className="mroad-done" id="mroad-done"></i>
           <span className="mroad-rig" id="mroad-rig">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5.5 9.5 6.6 6.6h10.8l1.1 2.9m-13 0h13m-13 0v6.7a.7.7 0 0 0 .7.7h.7m10.9-7.4v6.7a.7.7 0 0 1-.7.7h-.7m-8.8 0a1.5 1.5 0 1 0 3 0m5.8 0a1.5 1.5 0 1 0 3 0"/></svg>
+            <Truck size={16} strokeWidth={1.9} aria-hidden="true" />
           </span>
         </div>
         <div className="mroad-meta"><b id="mroad-mi">0</b> mi · <span id="mroad-state">Parked</span></div>
