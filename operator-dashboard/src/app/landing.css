@@ -670,7 +670,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
   .pin-veil{background:linear-gradient(180deg,rgba(10,8,6,.9),rgba(10,8,6,.8) 34%,rgba(10,8,6,.93))}
   /* the step number is a marker on the dashed route, not a black patch on the photo */
   .pstep-n{display:flex;justify-content:center;width:46px;padding:5px 0;
-    background:rgba(10,8,6,.72);border:1px solid var(--n-line);border-radius:9px;backdrop-filter:blur(3px)}
+    background:rgba(10,8,6,.93);border:1px solid var(--n-line);border-radius:9px;backdrop-filter:blur(3px)}
   .psteps::before{left:30px}
 }
 
@@ -755,4 +755,109 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
   .sign{margin-bottom:14px}
   .exit-chips{margin-bottom:14px}
   .exit-note{max-width:none;font-size:13px}
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+   PHONE LAYER — motion
+   The desktop page is driven by a route: a rig runs down the left
+   gutter, the passage pins, packets travel the yard. None of that
+   survives at 390px, so it is rebuilt here rather than dropped.
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── the route, moved to the bottom edge where a phone has room ── */
+.mroad{display:none}
+@media(max-width:900px){
+  .mroad{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:830;
+    align-items:center;gap:12px;padding:9px var(--pad) calc(9px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top,rgba(10,8,6,.96),rgba(10,8,6,.88));
+    backdrop-filter:blur(14px);border-top:1px solid var(--n-line);
+    opacity:0;transform:translateY(100%);pointer-events:none;
+    transition:opacity .5s var(--out),transform .5s var(--out),background .5s var(--out),border-color .5s var(--out);
+  }
+  .mroad.show{opacity:1;transform:none}
+  .nav.light ~ .mroad{
+    background:linear-gradient(to top,rgba(242,238,229,.97),rgba(242,238,229,.9));
+    border-top-color:var(--h-line);
+  }
+  .mroad-strip{
+    position:relative;flex:1;height:12px;border-radius:2px;
+    background:
+      repeating-linear-gradient(90deg,#e8b64c 0 7px,transparent 7px 18px) center/100% 1.1px no-repeat,
+      #211d18;
+    box-shadow:inset 0 0 0 1px rgba(248,245,239,.14);
+  }
+  .nav.light ~ .mroad .mroad-strip{background:
+      repeating-linear-gradient(90deg,#c9a34e 0 7px,transparent 7px 18px) center/100% 1.1px no-repeat,
+      #39332c}
+  /* the stretch already driven */
+  .mroad-done{
+    position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:2px;
+    background:var(--ember-2);transform:scaleX(0);transform-origin:left;
+    box-shadow:0 0 14px rgba(235,139,92,.45);
+  }
+  .mroad-rig{
+    position:absolute;left:0;top:50%;margin-top:-11px;width:22px;height:22px;border-radius:7px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--ember);color:#fffdf7;transform:translateX(-50%);
+    box-shadow:0 3px 10px rgba(0,0,0,.45);transition:left .1s linear;
+  }
+  .mroad-rig.rev{transform:translateX(-50%) scaleX(-1)}
+  .mroad-meta{
+    font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--n-ink3);white-space:nowrap;flex-shrink:0;
+  }
+  .nav.light ~ .mroad .mroad-meta{color:var(--h-ink3)}
+  .mroad-meta b{font-weight:400;color:var(--ember-3);font-variant-numeric:tabular-nums}
+  .nav.light ~ .mroad .mroad-meta b{color:var(--ember)}
+  .mroad.parked .mroad-meta{opacity:.72}
+  /* the bar sits over the last line of the page — give the footer its space back */
+  footer{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+}
+
+@media(max-width:860px){
+  /* ── the passage: steps light up as they pass, route draws behind them ── */
+  .pstep{opacity:.68;transition:opacity .55s var(--out)}
+  .pstep.on{opacity:1}
+  .pstep-n{transition:color .5s var(--out),background .5s var(--out),border-color .5s var(--out)}
+  .pstep.on .pstep-n{
+    color:var(--ember-2);background:rgba(184,80,31,.2);border-color:rgba(212,101,47,.6);
+    box-shadow:0 0 0 4px rgba(184,80,31,.1);
+  }
+  .psteps::after{
+    content:"";position:absolute;left:30px;top:26px;width:1.6px;border-radius:2px;
+    height:calc(var(--pdraw,0) * (100% - 52px));background:var(--ember-2);
+    box-shadow:0 0 10px rgba(235,139,92,.5);
+  }
+  .pin-prog{bottom:16px}
+
+  /* ── the rule: packets run the road into each card, and the sign lights up ── */
+  .exit::after{
+    content:"";position:absolute;left:50%;top:-30px;width:9px;height:9px;margin-left:-4.5px;
+    border-radius:50%;background:#1c5f37;box-shadow:0 0 0 3px rgba(28,95,55,.15);opacity:0;
+  }
+  .ex-hold::after{background:var(--ember);box-shadow:0 0 0 3px rgba(184,80,31,.15)}
+  .exit.in::after{animation:runin 2.8s var(--out) infinite}
+  .ex-hold.in::after{animation-delay:1.4s}
+  @keyframes runin{
+    0%{transform:translateY(-2px);opacity:0}
+    14%{opacity:1}
+    70%{transform:translateY(28px);opacity:1}
+    84%,100%{transform:translateY(28px);opacity:0}
+  }
+  .exit.in .sign{animation:arrive 2.8s var(--out) infinite}
+  .ex-hold.in .sign{animation-delay:1.4s}
+  @keyframes arrive{
+    0%,64%{box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.85),0 8px 20px -8px rgba(40,24,10,.5)}
+    76%{box-shadow:inset 0 0 0 1.6px #fff,0 0 0 5px rgba(255,255,255,.6),0 12px 26px -8px rgba(40,24,10,.6)}
+    100%{box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.85),0 8px 20px -8px rgba(40,24,10,.5)}
+  }
+  /* the gate is the thing doing the sorting — let it read as live */
+  .gate{animation:gatebeat 2.8s var(--out) infinite}
+  @keyframes gatebeat{
+    0%,72%{box-shadow:0 14px 32px -10px rgba(40,24,10,.6)}
+    80%{box-shadow:0 14px 32px -10px rgba(40,24,10,.6),0 0 0 6px rgba(184,80,31,.12)}
+    100%{box-shadow:0 14px 32px -10px rgba(40,24,10,.6)}
+  }
 }

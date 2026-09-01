@@ -177,6 +177,8 @@ export function initLanding() {
   
   /* ── rig physics: ease toward the scroll target, then park ── */
   var targetP=0,curP=0,lastP=0,shownAng=0,parked=true,stillMs=0,lastT=0,hudShown=false;
+  var mroad=$('#mroad'),mDone=$('#mroad-done'),mRig=$('#mroad-rig'),mMi=$('#mroad-mi'),mState=$('#mroad-state');
+  var mroadShown=false,mParked=true;
   
   function shortestTurn(from,to){
     var diff=((to-from+540)%360)-180; return from+diff;
@@ -184,14 +186,28 @@ export function initLanding() {
   
   function laneFrame(now){
     var dt=Math.min(now-(lastT||now),60); lastT=now;
+    /* one set of physics, two vehicles: the lane rig on a desktop, the
+       bottom-edge road on a phone. */
+    curP += (targetP-curP)*0.085;                   /* momentum */
+    var vel=curP-lastP; lastP=curP;
+    var moving=Math.abs(vel)>0.00022;
+    stillMs = moving ? 0 : stillMs+dt;
+    var nowParked = stillMs>220;
+    var clamped=Math.min(Math.max(curP,0),1);
+
+    if(mroad){
+      if(!mroadShown&&curP>0.004){mroad.classList.add('show');mroadShown=true}
+      if(mDone) mDone.style.transform='scaleX('+clamped.toFixed(4)+')';
+      if(mRig){ mRig.style.left=(clamped*100).toFixed(2)+'%'; mRig.classList.toggle('rev',vel<-0.00022) }
+      if(mMi)   mMi.textContent=Math.round(clamped*TRIP);
+      if(nowParked!==mParked){
+        mroad.classList.toggle('parked',nowParked);
+        if(mState) mState.textContent=nowParked?'Parked':'En route';
+        mParked=nowParked;
+      }
+    }
+
     if(routeEl&&rigEl&&routeLen){
-      curP += (targetP-curP)*0.085;                 /* momentum */
-      var vel=curP-lastP; lastP=curP;
-      var moving=Math.abs(vel)>0.00022;
-      stillMs = moving ? 0 : stillMs+dt;
-      var nowParked = stillMs>220;
-  
-      var clamped=Math.min(Math.max(curP,0),1);
       var at=routeEl.getPointAtLength(routeLen*clamped);
       var ahead=routeEl.getPointAtLength(Math.min(routeLen*clamped+6,routeLen));
       var tangent=Math.atan2(ahead.y-at.y,ahead.x-at.x)*180/Math.PI+90;
@@ -224,6 +240,7 @@ export function initLanding() {
   requestAnimationFrame(laneFrame);
   
   var pars=$$('[data-par]'),pinOuter=$('#c4'),pinBar=$('#pin-bar'),psteps=$$('.pstep');
+  var pstepsBox=$('#psteps'),phone=matchMedia('(max-width:860px)');
   var nav=$('#nav');
   var secs=CH.map(function(c){return document.getElementById(c[0])});
   var hall=$('.hall'),ticking=false;
@@ -260,7 +277,20 @@ export function initLanding() {
           var mid=(r.top+r.height/2-innerHeight/2)/innerHeight;
           el.style.transform='translate3d(0,'+(mid*parseFloat(el.dataset.par)*100).toFixed(2)+'px,0)';
         });
-        if(pinOuter){
+        if(phone.matches){
+          /* the section cannot pin on a phone, so the steps light up as they
+             pass the reading line and the route draws itself between them */
+          if(pstepsBox){
+            var br=pstepsBox.getBoundingClientRect();
+            var span=br.height||1;
+            var dp=Math.min(Math.max((innerHeight*0.68-br.top)/span,0),1);
+            pstepsBox.style.setProperty('--pdraw',dp.toFixed(3));
+            if(pinBar)pinBar.style.transform='scaleX('+dp+')';
+            var act=0;
+            psteps.forEach(function(el,i){ if(el.getBoundingClientRect().top<=innerHeight*0.56) act=i });
+            psteps.forEach(function(el,i){el.classList.toggle('on',i===act)});
+          }
+        } else if(pinOuter){
           var pr=pinOuter.getBoundingClientRect(),total=pinOuter.offsetHeight-innerHeight;
           var pp=Math.min(Math.max(-pr.top/total,0),1);
           if(pinBar)pinBar.style.transform='scaleX('+pp+')';
