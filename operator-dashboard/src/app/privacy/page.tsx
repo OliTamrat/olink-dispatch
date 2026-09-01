@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import '../legal.css'
 import { Truck, ArrowLeft } from 'lucide-react'
 
 export const metadata = {
@@ -9,14 +10,13 @@ export const metadata = {
 export default function PrivacyPage() {
   return (
     <div
-      className="min-h-screen"
-      style={{ background: '#fafafa', fontFamily: "'Inter', system-ui, sans-serif" }}
+      className="legal min-h-screen"
     >
       {/* Header */}
       <header className="border-b border-gray-200 bg-white">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#0a0908' }}>
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#b8501f' }}>
               <Truck size={15} color="white" />
             </div>
             <span className="text-[14px] font-bold text-gray-900">Olink Dispatch</span>
@@ -129,7 +129,7 @@ export default function PrivacyPage() {
                 href="https://developers.google.com/terms/api-services-user-data-policy"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-purple-600 hover:underline"
+                className="legal-link"
               >
                 Google API Services User Data Policy
               </a>
@@ -209,8 +209,8 @@ export default function PrivacyPage() {
             <p>If you have questions about this Privacy Policy or our data practices, contact us at:</p>
             <div className="mt-3 bg-white border border-gray-200 rounded-lg p-5">
               <p className="font-semibold text-gray-900">Olink Technologies PLC</p>
-              <p className="mt-1">Website: <a href="https://olinkgo.us" className="text-purple-600 hover:underline">olinkgo.us</a></p>
-              <p>Email: <a href="mailto:support@olinkgo.us" className="text-purple-600 hover:underline">support@olinkgo.us</a></p>
+              <p className="mt-1">Website: <a href="https://olinkgo.us" className="legal-link">olinkgo.us</a></p>
+              <p>Email: <a href="mailto:support@olinkgo.us" className="legal-link">support@olinkgo.us</a></p>
             </div>
           </section>
 
