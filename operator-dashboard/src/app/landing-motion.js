@@ -592,6 +592,15 @@ export function initLanding() {
   }
   if(slider){slider.addEventListener('input',setPrice);setPrice()}
 
+  /* the yard road only carries traffic while the section is on screen */
+  (function(){
+    var y=$('.yard'); if(!y||!('IntersectionObserver' in window)) return;
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){y.classList.toggle('rolling',e.isIntersecting)});
+    },{rootMargin:'0px 0px -12% 0px'});
+    io.observe(y);
+  })();
+
   return () => {
     stopped = true
     _t.forEach(id => { window.clearTimeout(id); window.clearInterval(id) })

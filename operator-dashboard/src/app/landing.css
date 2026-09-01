@@ -864,3 +864,93 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
     100%{box-shadow:0 14px 32px -10px rgba(40,24,10,.6)}
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════
+   THE RULE, on a phone — a road with two signed exits.
+   Two stacked white cards said nothing. The desktop composition is a
+   fork in a highway, so the phone gets the same road turned vertical:
+   asphalt down the gutter, ramps peeling into each card, guide signs
+   mounted over the card edge like the real thing.
+
+   Geometry, once, so the pieces meet:
+     road   12 → 26px   (14 wide, centre 19)
+     ramp   26 → 44px   (18 wide)
+     card   44px →      (yard padding-left)
+   ═══════════════════════════════════════════════════════════ */
+@media(max-width:860px){
+  .yard{position:relative;display:block;padding:140px 0 0 44px;min-height:0}
+
+  /* the asphalt */
+  .yard::before{
+    content:"";position:absolute;left:12px;top:74px;bottom:22px;width:14px;border-radius:3px;
+    background:
+      repeating-linear-gradient(180deg,#e8b64c 0 9px,transparent 9px 22px) center/1.2px 100% no-repeat,
+      linear-gradient(90deg,#1b1712,#2b251e 45%,#211c16);
+    box-shadow:0 0 0 1px var(--h-line2),inset 1px 0 0 rgba(248,245,239,.06);
+  }
+  /* traffic on it */
+  .yard::after{
+    content:"";position:absolute;left:19px;width:8px;height:8px;margin-left:-4px;border-radius:50%;
+    background:#fffdf7;box-shadow:0 0 0 2px rgba(20,16,12,.6),0 0 10px rgba(255,255,255,.3);
+    top:74px;opacity:0;
+  }
+  .yard.rolling::after{animation:ydrive 5.2s linear infinite}
+  @keyframes ydrive{
+    0%{top:74px;opacity:0}
+    6%{opacity:1}
+    92%{opacity:1}
+    100%{top:calc(100% - 30px);opacity:0}
+  }
+
+  /* the weigh station straddles the head of the road */
+  .gate{
+    position:absolute!important;left:19px!important;top:8px!important;
+    transform:translateX(-50%)!important;
+    width:56px;height:56px;border-radius:16px;margin:0;
+    animation:gatebeat 5.2s var(--out) infinite;
+  }
+  .gate-t{font-size:11px}
+  .gate-s{font-size:7px}
+  .gate-lbl{
+    position:absolute!important;left:62px!important;top:20px!important;transform:none!important;
+    margin:0;padding:0;text-align:left;white-space:normal;max-width:210px;line-height:1.8;
+  }
+
+  /* each exit is a card the ramp runs into, sign mounted on its edge */
+  .yard .exit{margin:0 0 32px;padding:30px 16px 20px}
+  .yard .exit:last-child{margin-bottom:0}
+  .sign{position:absolute;top:-16px;left:14px;margin:0;z-index:3}
+
+  /* the ramp off the road */
+  .exit::before{
+    content:"";position:absolute;left:-18px;top:-2px;width:20px;height:12px;
+    border-radius:0 2px 2px 0;
+    background:
+      repeating-linear-gradient(90deg,#e8b64c 0 6px,transparent 6px 14px) center/100% 1.1px no-repeat,
+      linear-gradient(180deg,#2b251e,#1b1712);
+    box-shadow:0 0 0 1px var(--h-line2);
+  }
+  /* the packet that takes it */
+  .exit::after{
+    content:"";position:absolute;left:-16px;top:0;width:8px;height:8px;margin:0;border-radius:50%;
+    background:#1c5f37;box-shadow:0 0 0 2px rgba(20,16,12,.55);opacity:0;
+  }
+  .ex-hold::after{background:var(--ember)}
+  .yard.rolling .exit::after{animation:yramp 5.2s linear infinite}
+  .yard.rolling .ex-hold::after{animation-delay:2.1s}
+  @keyframes yramp{
+    0%,24%{transform:translateX(0);opacity:0}
+    28%{opacity:1}
+    40%{transform:translateX(16px);opacity:1}
+    46%,100%{transform:translateX(16px);opacity:0}
+  }
+  /* the sign lights as its packet lands — 40% of the cycle, where the ramp ends */
+  .yard.rolling .exit .sign{animation:landed 5.2s var(--out) infinite}
+  .yard.rolling .ex-hold .sign{animation-delay:2.1s}
+  @keyframes landed{
+    0%,36%{box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.85),0 8px 20px -8px rgba(40,24,10,.5)}
+    43%{box-shadow:inset 0 0 0 1.6px #fff,0 0 0 6px rgba(255,255,255,.6),0 12px 28px -8px rgba(40,24,10,.62)}
+    58%,100%{box-shadow:inset 0 0 0 1.6px rgba(255,255,255,.85),0 8px 20px -8px rgba(40,24,10,.5)}
+  }
+}

@@ -29,7 +29,7 @@ export default function LandingClient() {
       
       <nav className="nav" id="nav">
         <a className="nav-brand" href="#c1">
-          <span className="nav-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fffdf7" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M5.5 9.5 6.6 6.6h10.8l1.1 2.9m-13 0h13m-13 0v6.7a.7.7 0 0 0 .7.7h.7m10.9-7.4v6.7a.7.7 0 0 1-.7.7h-.7m-8.8 0a1.5 1.5 0 1 0 3 0m5.8 0a1.5 1.5 0 1 0 3 0"/></svg></span>
+          <span className="nav-mark"><Truck size={15} color="#fffdf7" /></span>
           Olink Dispatch
         </a>
         <div className="nav-links">
