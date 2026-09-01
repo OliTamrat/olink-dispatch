@@ -402,7 +402,9 @@ p{margin:0;text-wrap:pretty}
 
 @media(max-width:860px){
   .pin-in{grid-template-columns:1fr;gap:40px}
-  .pin-outer{height:auto}.pin{position:static;height:auto;padding:80px 0}
+  /* unpinned but still the containing block — a static parent does not clip
+     the parallax photo, which washed a bright band above the section */
+  .pin-outer{height:auto}.pin{position:relative;height:auto;padding:80px 0}
   .pstep{opacity:1;position:relative;padding-left:8px}
   .psteps{position:relative}
   .psteps::before{content:"";position:absolute;left:23px;top:26px;bottom:26px;width:1.2px;
@@ -546,7 +548,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .rv{opacity:1;transform:none}
-  .pin-outer{height:auto}.pin{position:static;height:auto;padding:90px 0}.pstep{opacity:1}
+  .pin-outer{height:auto}.pin{position:relative;height:auto;padding:90px 0}.pstep{opacity:1}
 }
 @media (max-width:1080px){
   .prod-stage,.cost-grid,.split-head,.prod-top,.cta-in{grid-template-columns:1fr}
@@ -558,7 +560,6 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
   .cta-side{border-left:0;border-top:1px solid var(--n-line);padding-left:0;padding-top:22px}
 }
 @media (max-width:760px){
-  .hero-vid{display:none}
   .ledger-row{grid-template-columns:1fr 1fr;gap:26px 0}
   .lcell{padding:18px clamp(14px,4vw,24px);border-bottom:1px solid var(--n-line)}
   .faq-grid,.fleet-list,.pc-feats{grid-template-columns:1fr}
@@ -689,4 +690,69 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 @media(max-width:560px){
   /* the bar keeps one job — the trial. Sign in lives in the sheet. */
   .nav-in{display:none}
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+   PHONE LAYER — round two
+   The sections that were still laid out like a shrunken desktop:
+   the product demo, the rule, and the quote plate.
+   ═══════════════════════════════════════════════════════════ */
+
+@media(max-width:760px){
+  /* ── ledger: one card language across the page — 16px radius, even gaps ── */
+  .ledger{padding-top:clamp(44px,7vh,72px);padding-bottom:clamp(44px,7vh,72px)}
+  .ledger-row{grid-template-columns:1fr 1fr;gap:12px}
+  .lcell{padding:18px 16px;border-radius:16px;border-bottom:1px solid var(--n-line)}
+  .lcell-top{margin-bottom:13px}
+  .lcell .num{font-size:clamp(24px,7.4vw,32px)}
+  .lcell-s{font-size:12px;line-height:1.55}
+
+  /* ── product: the window is the point, so give it the room ── */
+  .prod{padding-top:clamp(52px,8vh,80px);padding-bottom:clamp(52px,8vh,80px)}
+  .prod-top{margin-bottom:20px}
+  .frail-note{margin:14px 0 15px;min-height:2.9em}
+  /* the icon rail duplicates the tab strip on a phone — drop it, keep the width */
+  .sidebar{display:none}
+  .win-body{grid-template-columns:1fr;min-height:390px}
+  .view{padding:16px 14px}
+  /* a row is dot + text, with the tag or the buttons on their own line */
+  .row{grid-template-columns:9px minmax(0,1fr);row-gap:10px;align-items:start;padding:14px 13px}
+  .row em{margin-top:5px}
+  .row>*:nth-child(3){grid-column:2;justify-self:start}
+  .row-f{font-size:13px}
+  .map{height:210px}
+
+  /* ── quote: the plate and the words, stacked. No half-on sticker. ── */
+  .quote{padding-top:clamp(52px,8vh,80px);padding-bottom:clamp(52px,8vh,80px)}
+  .quote-grid{gap:0}
+  .quote-img{aspect-ratio:4/3;border-radius:16px}
+  .quote-body{
+    margin-top:14px;padding:22px 20px;border-radius:16px;
+    background:#fffdf7;border:1px solid var(--h-line2);
+    box-shadow:0 16px 38px -26px rgba(56,36,16,.45);
+  }
+  blockquote{font-size:clamp(20px,5.6vw,27px);max-width:none}
+  .who{margin-top:22px;padding-top:18px;max-width:none}
+}
+
+@media(max-width:860px){
+  /* ── the rule: each exit becomes a card the road runs into ── */
+  .split{padding-top:clamp(52px,8vh,84px);padding-bottom:clamp(52px,8vh,84px)}
+  .split-head{margin-bottom:30px}
+  .gate{margin-top:4px}
+  .gate-lbl{margin-top:12px;padding-bottom:0}
+  .yard .exit{
+    position:relative;width:100%;margin-top:30px;padding:20px 18px;
+    background:#fffdf7;border:1px solid var(--h-line2);border-radius:16px;
+    box-shadow:0 16px 38px -26px rgba(56,36,16,.45);
+  }
+  /* the connector now lands on a card edge instead of floating in space */
+  .exit::before{
+    top:-30px;height:30px;width:11px;
+    background:repeating-linear-gradient(180deg,#c9a34e 0 6px,transparent 6px 15px) center/1.2px 100% no-repeat;
+  }
+  .sign{margin-bottom:14px}
+  .exit-chips{margin-bottom:14px}
+  .exit-note{max-width:none;font-size:13px}
 }

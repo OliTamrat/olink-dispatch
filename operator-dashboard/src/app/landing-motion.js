@@ -20,13 +20,14 @@ export function initLanding() {
   var $=function(s,r){return (r||document).querySelector(s)};
   var $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
   
-  /* hero clip: only fetched on a screen big enough to be worth 1.1MB.
-     The poster still is already painted underneath, so phones lose nothing. */
+  /* hero clip: plays on phones too, gated on the connection rather than width.
+     The poster still stays put if the fetch is slow or autoplay is refused. */
   (function(){
     var v=document.querySelector('.hero-vid');
     if(!v) return;
     v.muted=true;   /* React does not emit the muted attribute on SSR output */
-    if(innerWidth<768||(navigator.connection&&navigator.connection.saveData)) return;
+    var c=navigator.connection;
+    if(c&&(c.saveData||/^(slow-)?2g$/.test(c.effectiveType||''))) return;
     v.addEventListener('loadeddata',function(){v.classList.add('on')},{once:true});
     v.src=v.getAttribute('data-src');
     var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){});
