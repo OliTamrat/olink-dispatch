@@ -8,7 +8,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { Mail, CheckCircle, DollarSign, Settings, LogOut, ChevronRight, Clock, Edit3, Send, X, Plus, User, Calendar, FileText, TruckIcon, Printer, Share2, Download, Pencil, CreditCard, RefreshCw } from 'lucide-react-native';
+import { Receipt, Mail, CheckCircle, DollarSign, Settings, LogOut, ChevronRight, Clock, Edit3, Send, X, Plus, User, Calendar, FileText, TruckIcon, Printer, Share2, Download, Pencil, CreditCard, RefreshCw } from 'lucide-react-native';
 import ApprovalCard from '../../src/components/ApprovalCard';
 import StatusBadge from '../../src/components/StatusBadge';
 import { ListSkeleton } from '../../src/components/LoadingSkeleton';
@@ -220,6 +220,11 @@ export default function ActivityScreen() {
   const [suggestion, setSuggestion] = useState<{
     driver_name: string; loads: { id: string; route: string; pickDate: string; delDate: string; amount: number }[];
     deductions: { id: string; label: string; amount: number }[]; gross_pay: number; net_pay: number; load_count: number;
+    // Per-driver dispatch fee and real fleet-card fuel, computed server-side.
+    dispatch_fee?: number; dispatch_fee_rate?: number | null; total_expenses?: number;
+    fuel?: { total: number; gallons: number; count: number };
+    // e.g. a driver with no commission rate on file, so no fee was applied.
+    warnings?: string[];
   } | null>(null);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -517,6 +522,22 @@ export default function ActivityScreen() {
         {/* ═══ SETTINGS ═══ */}
         {section === 'settings' && (
           <>
+            {/* Recurring deductions — the amounts settlements actually use. */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/deductions')}
+              style={({ pressed }) => [s.settingsCard, { flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.7 }]}
+            >
+              <Receipt size={18} color={colors.brandLight} />
+              <View style={{ flex: 1 }}>
+                <Text style={s.cardTitle}>Recurring Deductions</Text>
+                <Text style={{ fontSize: 12, color: colors.textTertiary, marginTop: 2 }}>
+                  Fixed weekly charges taken off every settlement
+                </Text>
+              </View>
+              <ChevronRight size={16} color={colors.textTertiary} />
+            </Pressable>
+
             <View style={s.settingsCard}>
               <Text style={[s.cardTitle, { marginBottom: 12 }]}>Language / Idioma</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -720,6 +741,21 @@ export default function ActivityScreen() {
                     <Text style={s.paystubDriver}>{suggestion.driver_name}</Text>
                     <Text style={s.paystubPeriod}>{periodStart} → {periodEnd}</Text>
                   </View>
+
+                  {/* Anything the settlement could not compute — e.g. a driver
+                      with no commission rate, so no dispatch fee was charged.
+                      Shown rather than silently omitting the line. */}
+                  {Array.isArray(suggestion.warnings) && suggestion.warnings.length > 0 && (
+                    <View style={{
+                      backgroundColor: 'rgba(245,158,11,0.08)',
+                      borderColor: 'rgba(245,158,11,0.28)',
+                      borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 12,
+                    }}>
+                      {suggestion.warnings.map((w: string, i: number) => (
+                        <Text key={i} style={{ fontSize: 12, lineHeight: 18, color: colors.warning }}>{w}</Text>
+                      ))}
+                    </View>
+                  )}
 
                   {/* Loads */}
                   <Text style={s.paystubSection}>Loads ({suggestion.load_count})</Text>

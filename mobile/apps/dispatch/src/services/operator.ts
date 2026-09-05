@@ -237,3 +237,37 @@ export const createSettlement = (body: {
 // Get single settlement
 export const getSettlement = (id: string) =>
   api.get<Settlement>(`/operator/settlements/${id}`).then((r) => r.data);
+
+// ── Recurring settlement deductions ─────────────────────────────────────────
+// The carrier's real fixed weekly charges. Settlements read these instead of
+// generating figures, so this is the only place the amounts can be set.
+export interface RecurringDeduction {
+  id: string;
+  driver_id: string | null;
+  label: string;
+  amount: number;
+  active: boolean;
+  scope: 'carrier' | 'driver';
+}
+
+export const getRecurringDeductions = (driverId?: string) =>
+  api
+    .get<RecurringDeduction[]>('/operator/recurring-deductions', {
+      params: driverId ? { driver_id: driverId } : undefined,
+    })
+    .then((r) => r.data);
+
+export const createRecurringDeduction = (body: {
+  label: string;
+  amount: number;
+  driver_id?: string | null;
+  active?: boolean;
+}) => api.post<RecurringDeduction>('/operator/recurring-deductions', body).then((r) => r.data);
+
+export const updateRecurringDeduction = (
+  id: string,
+  body: { label?: string; amount?: number; active?: boolean },
+) => api.patch<RecurringDeduction>(`/operator/recurring-deductions/${id}`, body).then((r) => r.data);
+
+export const deleteRecurringDeduction = (id: string) =>
+  api.delete(`/operator/recurring-deductions/${id}`).then((r) => r.data);
