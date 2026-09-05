@@ -752,7 +752,7 @@ function SettlementCard({
           className="flex-1 flex items-center justify-center gap-1.5 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised text-[11px] rounded transition-colors">
           <ChevronRight size={12} /> Edit
         </button>
-        <button onClick={onDelete}
+        <button onClick={onDelete} aria-label="Delete settlement"
           className="px-3 py-2 border border-border text-t-subtle hover:text-red-400 hover:border-red-400/40 rounded transition-colors">
           <Trash2 size={12} />
         </button>
@@ -766,14 +766,26 @@ function SettlementCard({
 function FormPanel({ open, onClose, title, children }: {
   open: boolean; onClose: () => void; title: string; children: React.ReactNode
 }) {
+  // Escape closes the panel. Without it the only way out is a mouse click on the
+  // backdrop or the X, which strands anyone working from the keyboard.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
   if (!open) return null
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-[9998]" onClick={onClose} />
-      <div className="fixed right-0 top-0 h-screen w-[620px] bg-surface border-l border-border z-[9999] flex flex-col shadow-2xl">
+      <button type="button" aria-label="Close panel" tabIndex={-1}
+        className="fixed inset-0 bg-black/50 z-[9998] cursor-default" onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-label={title}
+        className="fixed right-0 top-0 h-screen w-[620px] bg-surface border-l border-border z-[9999] flex flex-col shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <p className="text-[14px] font-bold text-t-primary">{title}</p>
-          <button onClick={onClose} className="text-t-subtle hover:text-t-primary transition-colors">
+          <button onClick={onClose} aria-label="Close panel"
+            className="text-t-subtle hover:text-t-primary transition-colors">
             <X size={18} />
           </button>
         </div>

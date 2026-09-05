@@ -58,6 +58,9 @@ export default function SlideOut({
       {/* Panel */}
       <div
         ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         className={cn(
           'fixed top-0 right-0 h-full bg-surface border-l border-border z-[9999] flex flex-col shadow-2xl',
           'transition-transform duration-300 ease-[cubic-bezier(.32,.72,0,1)]',
@@ -73,6 +76,7 @@ export default function SlideOut({
           </div>
           <button
             onClick={onClose}
+            aria-label="Close panel"
             className="p-1.5 rounded hover:bg-raised text-t-subtle hover:text-t-primary transition-colors -mt-0.5 -mr-0.5"
           >
             <X size={15} />
