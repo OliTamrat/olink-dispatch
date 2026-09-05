@@ -13,6 +13,7 @@ Auth: Bearer JWT — obtain via POST /auth/token.
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -21,7 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from fastapi.responses import RedirectResponse
 from google_auth_oauthlib.flow import Flow  # type: ignore[import-untyped]
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agents.classifier import classify_email
@@ -51,6 +52,7 @@ from src.db.models import (
     Load,
     LoadDocument,
     Truck,
+    RecurringDeduction,
 )
 from src.db.session import get_db
 from src.integrations import stripe_client
@@ -58,6 +60,7 @@ from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.services.metrics import compute_metrics_range, get_metrics_summary
 from src.services.plans import is_valid_tier, plan_for_tier
+from src.services.settlement import build_breakdown, resolve_recurring
 from src.services.subscription import access_blocked, days_remaining, normalize_interval
 
 log = structlog.get_logger()
@@ -1230,9 +1233,173 @@ def _settlement_out(s: DriverSettlement) -> dict[str, Any]:
     }
 
 
-# Dispatch fee is a percentage of gross linehaul revenue and always comes off
-# gross before any expense line.
-DISPATCH_FEE_RATE = 0.09
+# ---------------------------------------------------------------------------
+# Recurring settlement deductions — the operator's real fixed weekly charges
+# ---------------------------------------------------------------------------
+
+
+class RecurringDeductionIn(BaseModel):
+    label: str
+    amount: float
+    driver_id: str | None = None   # None = applies to every driver on the carrier
+    active: bool = True
+
+
+class RecurringDeductionUpdate(BaseModel):
+    label: str | None = None
+    amount: float | None = None
+    active: bool | None = None
+
+
+def _serialize_recurring(d: RecurringDeduction) -> dict[str, Any]:
+    return {
+        "id": str(d.id),
+        "driver_id": str(d.driver_id) if d.driver_id else None,
+        "label": d.label,
+        "amount": float(d.amount),
+        "active": d.active,
+        "scope": "driver" if d.driver_id else "carrier",
+    }
+
+
+@router.get("/recurring-deductions")
+async def list_recurring_deductions(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+    driver_id: str | None = None,
+) -> list[dict[str, Any]]:
+    """List the carrier's recurring deductions.
+
+    With driver_id, returns what actually applies to that driver: the
+    carrier-wide rows plus their own. Without it, returns everything so the
+    settings screen can manage the full set.
+    """
+    _, carrier_uuid = current
+
+    stmt = select(RecurringDeduction).where(
+        RecurringDeduction.carrier_id == carrier_uuid
+    )
+    if driver_id:
+        try:
+            did = uuid.UUID(driver_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid driver_id") from exc
+        stmt = stmt.where(
+            or_(
+                RecurringDeduction.driver_id.is_(None),
+                RecurringDeduction.driver_id == did,
+            )
+        )
+    result = await db.execute(stmt.order_by(RecurringDeduction.label))
+    return [_serialize_recurring(d) for d in result.scalars().all()]
+
+
+@router.post("/recurring-deductions")
+async def create_recurring_deduction(
+    body: RecurringDeductionIn,
+    current: CurrentUser,
+    _sub: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Add a fixed weekly charge the carrier recovers from settlements."""
+    _, carrier_uuid = current
+
+    if body.amount < 0:
+        raise HTTPException(status_code=400, detail="Amount cannot be negative")
+    label = body.label.strip()
+    if not label:
+        raise HTTPException(status_code=400, detail="Label is required")
+
+    driver_uuid = None
+    if body.driver_id:
+        try:
+            driver_uuid = uuid.UUID(body.driver_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid driver_id") from exc
+        # Never let one carrier attach a deduction to another carrier's driver.
+        owned = await db.execute(
+            select(Driver.id).where(
+                Driver.id == driver_uuid, Driver.carrier_id == carrier_uuid
+            )
+        )
+        if not owned.scalar_one_or_none():
+            raise HTTPException(status_code=404, detail="Driver not found")
+
+    row = RecurringDeduction(
+        carrier_id=carrier_uuid,
+        driver_id=driver_uuid,
+        label=label,
+        amount=Decimal(str(round(body.amount, 2))),
+        active=body.active,
+    )
+    db.add(row)
+    await db.commit()
+    await db.refresh(row)
+    log.info("recurring_deduction_created", carrier_id=str(carrier_uuid), label=label)
+    return _serialize_recurring(row)
+
+
+@router.patch("/recurring-deductions/{deduction_id}")
+async def update_recurring_deduction(
+    deduction_id: uuid.UUID,
+    body: RecurringDeductionUpdate,
+    current: CurrentUser,
+    _sub: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Edit a recurring deduction's label, amount, or active flag."""
+    _, carrier_uuid = current
+
+    result = await db.execute(
+        select(RecurringDeduction).where(
+            RecurringDeduction.id == deduction_id,
+            RecurringDeduction.carrier_id == carrier_uuid,
+        )
+    )
+    row = result.scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Deduction not found")
+
+    if body.label is not None:
+        label = body.label.strip()
+        if not label:
+            raise HTTPException(status_code=400, detail="Label is required")
+        row.label = label
+    if body.amount is not None:
+        if body.amount < 0:
+            raise HTTPException(status_code=400, detail="Amount cannot be negative")
+        row.amount = Decimal(str(round(body.amount, 2)))
+    if body.active is not None:
+        row.active = body.active
+
+    await db.commit()
+    await db.refresh(row)
+    return _serialize_recurring(row)
+
+
+@router.delete("/recurring-deductions/{deduction_id}")
+async def delete_recurring_deduction(
+    deduction_id: uuid.UUID,
+    current: CurrentUser,
+    _sub: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    """Remove a recurring deduction."""
+    _, carrier_uuid = current
+
+    result = await db.execute(
+        select(RecurringDeduction).where(
+            RecurringDeduction.id == deduction_id,
+            RecurringDeduction.carrier_id == carrier_uuid,
+        )
+    )
+    row = result.scalar_one_or_none()
+    if not row:
+        raise HTTPException(status_code=404, detail="Deduction not found")
+
+    await db.delete(row)
+    await db.commit()
+    return {"status": "deleted"}
 
 
 @router.get("/settlements/suggest")
@@ -1243,12 +1410,12 @@ async def suggest_settlement(
     current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """Auto-build a settlement from DB loads for the driver+period, with AI deduction suggestions."""
-    import json as _json
-    from datetime import date as _date
+    """Auto-build a settlement for a driver and period from carrier data.
 
-    from google import genai
-    from google.genai import types as gtypes
+    Loads, fuel, the dispatch fee rate and the recurring expenses all come from
+    the database. Nothing on a settlement is model-generated.
+    """
+    from datetime import date as _date
 
     _, carrier_uuid = current
     start = _date.fromisoformat(period_start)
@@ -1327,81 +1494,45 @@ async def suggest_settlement(
         for f in fuel_txns
     ]
 
-    # Ask Gemini to suggest deductions
-    deductions: list[dict[str, Any]] = []
-    if settings.gemini_api_key:
-        try:
-            client = genai.Client(api_key=settings.gemini_api_key)
-            prompt = (
-                f"A truck driver earned ${gross:,.2f} gross for {load_count} load(s) this week. "
-                f"Suggest realistic standard trucking deductions for their settlement statement. "
-                f"Return ONLY a valid JSON array of objects with keys 'label' and 'amount' (number). "
-                f"Example: [{{'label':'Dispatch Fee (9%)','amount':726}},{{'label':'Fuel','amount':1200}},{{'label':'Logbook','amount':35}}]. "
-                f"Rules: logbook $35/week. "
-                f"Do NOT include a dispatch fee — it is computed from gross. "
-                f"Do NOT include a fuel deduction — actual fuel is taken from "
-                f"the carrier's fleet card records. Both are added separately. "
-                f"Round amounts to nearest dollar. Return only deductions that apply."
-            )
-            resp = await client.aio.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=prompt,
-                config=gtypes.GenerateContentConfig(
-                    temperature=0.1,
-                    response_mime_type="application/json",
-                ),
-            )
-            raw = _json.loads(resp.text or "[]")
-            deductions = [
-                {"id": f"ai_{j + 1}", "label": str(d["label"]), "amount": float(d["amount"])}
-                for j, d in enumerate(raw)
-            ]
-        except Exception as e:
-            log.warning("suggest_deductions_error", error=str(e))
-
-    # Fallback expenses if Gemini is unavailable or empty. The dispatch fee and
-    # fuel are deliberately absent here — both are computed below.
-    if not deductions:
-        deductions = [
-            {"id": "d3", "label": "Logbook", "amount": 35},
-        ]
-
-    # The settlement is assembled in a fixed order: the dispatch fee comes off
-    # gross first, then every expense follows. Neither the dispatch fee nor fuel
-    # is left to the model — the fee is a percentage of gross, and fuel is the
-    # carrier's actual fleet-card spend — so any line the model returns for
-    # either is dropped before they are added back deterministically.
-    expenses = [
-        d
-        for d in deductions
-        if "dispatch fee" not in str(d["label"]).lower()
-        and "fuel" not in str(d["label"]).lower()
-    ]
-
-    dispatch_fee = round(gross * DISPATCH_FEE_RATE, 2)
-    ordered: list[dict[str, Any]] = [
-        {
-            "id": "dispatch_fee",
-            "label": f"Dispatch Fee ({DISPATCH_FEE_RATE:.0%} of gross)",
-            "amount": dispatch_fee,
-        }
-    ]
-    if fuel_total > 0:
-        ordered.append(
-            {
-                "id": "fuel_actual",
-                "label": (
-                    f"Fuel — fleet card ({len(fuel_lines)} purchase(s), "
-                    f"{fuel_gallons:,.1f} gal)"
-                ),
-                "amount": fuel_total,
-            }
+    # Deductions come from carrier data only. Rule 5 of the project guidelines is
+    # that agents never invent driver, carrier or load values, and a settlement is
+    # the last place a guess belongs — an invented line is money taken off a real
+    # person's pay. The arithmetic lives in services.settlement so it can be unit
+    # tested without a database.
+    rec_res = await db.execute(
+        select(RecurringDeduction).where(
+            RecurringDeduction.carrier_id == carrier_uuid,
+            RecurringDeduction.active.is_(True),
+            or_(
+                RecurringDeduction.driver_id.is_(None),
+                RecurringDeduction.driver_id == uuid.UUID(driver_id),
+            ),
         )
-    ordered.extend(expenses)
-    deductions = ordered
+    )
+    recurring_rows = [
+        {
+            "id": str(r.id),
+            "label": r.label,
+            "amount": float(r.amount),
+            "driver_id": str(r.driver_id) if r.driver_id else None,
+            "scope": "driver" if r.driver_id else "carrier",
+        }
+        for r in rec_res.scalars().all()
+    ]
 
-    total_expenses = round(sum(d["amount"] for d in expenses), 2)
-    net = round(gross - dispatch_fee - fuel_total - total_expenses, 2)
+    breakdown = build_breakdown(
+        gross=gross,
+        commission_rate=driver.commission_rate,
+        fuel_total=fuel_total,
+        fuel_count=len(fuel_lines),
+        fuel_gallons=fuel_gallons,
+        recurring=resolve_recurring(recurring_rows),
+    )
+    deductions = breakdown.deductions
+    dispatch_fee = breakdown.dispatch_fee
+    total_expenses = breakdown.total_expenses
+    warnings = breakdown.warnings
+    net = breakdown.net_pay
 
     return {
         "driver_name":  driver.full_name,
@@ -1412,9 +1543,11 @@ async def suggest_settlement(
         "deductions":   deductions,
         "gross_pay":     gross,
         "dispatch_fee":  dispatch_fee,
+        "dispatch_fee_rate": breakdown.dispatch_fee_rate,
         "total_expenses": total_expenses,
         "net_pay":       net,
         "load_count":    load_count,
+        "warnings":      warnings,
         "fuel": {
             "total":   fuel_total,
             "gallons": fuel_gallons,

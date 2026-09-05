@@ -27,6 +27,7 @@ from src.db.models import (
     EmailThread,
     FuelTransaction,
     Load,
+    RecurringDeduction,
     Truck,
     User,
     UserRole,
@@ -230,8 +231,9 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
         driver.cdl_number = "D9481725"
         driver.cdl_state = "MD"
         driver.cdl_expiry = (now + timedelta(days=540)).date()
-    if driver.commission_rate is None:
-        driver.commission_rate = Decimal("28.00")
+    # 9% dispatch fee. Set unconditionally: an earlier version of this seed wrote
+    # 28%, which is not a real dispatch rate, and that value is still on the row.
+    driver.commission_rate = Decimal("9.00")
     await db.flush()
 
     # A second driver so the Dispatch fleet list is not a single row.
@@ -248,7 +250,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
             cdl_number="D5512908",
             cdl_state="MD",
             cdl_expiry=(now + timedelta(days=700)).date(),
-            commission_rate=Decimal("26.00"),
+            commission_rate=Decimal("7.00"),
         )
         db.add(second_driver)
         created.append("driver:second")
@@ -409,10 +411,10 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
                  "pick": -15, "del": -13, "amount": 3120.00},
             ],
             "deductions": [
-                {"label": "Dispatch fee (28%)", "amount": 1419.60},
+                {"label": "Dispatch fee (9%)", "amount": 456.30},
                 {"label": "Fuel advance", "amount": 420.00},
             ],
-            "gross": 5070.00, "net": 3230.40,
+            "gross": 5070.00, "net": 4193.70,
             "note": "Demo pay statement 1",
         },
         {
@@ -422,9 +424,9 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
                  "pick": -22, "del": -21, "amount": 1740.00},
             ],
             "deductions": [
-                {"label": "Dispatch fee (28%)", "amount": 487.20},
+                {"label": "Dispatch fee (9%)", "amount": 156.60},
             ],
-            "gross": 1740.00, "net": 1252.80,
+            "gross": 1740.00, "net": 1583.40,
             "note": "Demo pay statement 2",
         },
     ]
@@ -485,6 +487,37 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
             )
         )
         created.append("settlement:" + tag)
+
+    # ------------------------------------------------ recurring deductions
+    # Real configured charges, so the demo settlement is built from carrier data
+    # rather than anything generated.
+    recurring_specs = [
+        ("Trailer Rental", "300.00"),
+        ("Occupational Accident Insurance", "40.00"),
+        ("Physical Damage Insurance", "150.00"),
+        ("Maintenance Escrow", "150.00"),
+        ("Logbook / ELD", "35.00"),
+    ]
+    for label, amount in recurring_specs:
+        existing = await db.execute(
+            select(RecurringDeduction).where(
+                RecurringDeduction.carrier_id == carrier.id,
+                RecurringDeduction.driver_id.is_(None),
+                RecurringDeduction.label == label,
+            )
+        )
+        if existing.scalar_one_or_none():
+            continue
+        db.add(
+            RecurringDeduction(
+                carrier_id=carrier.id,
+                driver_id=None,
+                label=label,
+                amount=Decimal(amount),
+                active=True,
+            )
+        )
+        created.append("recurring:" + label)
 
     # ------------------------------------------------------------------ fuel
     fuel_specs = [

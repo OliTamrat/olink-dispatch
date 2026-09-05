@@ -1403,3 +1403,39 @@ class SmsSendLog(Base):
     twilio_sid: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="sent")
     sent_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+# =========================================================================== #
+# Recurring settlement deductions                                              #
+# =========================================================================== #
+
+
+class RecurringDeduction(Base):
+    """A fixed weekly charge the carrier recovers from a driver's settlement.
+
+    Trailer rental, occupational accident insurance, maintenance escrow and the
+    like: real amounts the operator configures once, rather than a figure guessed
+    per settlement. A row with driver_id NULL applies to every driver on the
+    carrier; a row naming a driver applies only to them and overrides the
+    carrier-wide row sharing its label.
+    """
+
+    __tablename__ = "recurring_deductions"
+    __table_args__ = (
+        Index("idx_recurring_deduction_carrier", "carrier_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    # NULL = applies to every driver on this carrier.
+    driver_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("drivers.id", ondelete="CASCADE")
+    )
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        server_default=func.now(), onupdate=func.now()
+    )
