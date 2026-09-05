@@ -8,7 +8,7 @@
     "scheme": "olink-driver",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "us.olinkgo.driver",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false

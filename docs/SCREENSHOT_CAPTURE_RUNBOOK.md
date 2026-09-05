@@ -29,23 +29,19 @@ Required simulator devices (install via Xcode > Settings > Components if missing
 | Device | Screen | Required size | Needed for |
 |---|---|---|---|
 | iPhone 17 Pro Max (or 16 Pro Max) | 6.9" | 1320x2868 | **Required by Apple** |
-| iPad Pro 13-inch (M4) | 13" | 2064x2752 | Only if `supportsTablet: true` stays on |
+| ~~iPad Pro 13-inch~~ | — | — | Not needed — `supportsTablet` is now `false` |
 
 Apple accepts the 6.9" set as the single required iPhone size — it auto-scales down to
 smaller iPhones. You do NOT need 6.5"/5.5" sets any more.
 
-## 1. Decide on iPad support FIRST
+## 1. iPad support is OFF — iPhone screenshots only
 
-Both apps currently ship `ios.supportsTablet: true`:
-- `mobile/apps/driver/app.json`
-- `mobile/apps/dispatch/app.config.ts`
+Both apps now ship `ios.supportsTablet: false`, so App Store Connect asks for the
+6.9" iPhone set only. Neither app has an iPad-tuned layout, and claiming iPad
+compatibility would have meant a full iPad screenshot set plus App Review judging
+a layout that does not exist. iPad can be added in a later version.
 
-That makes the listing iPad-compatible, which means App Store Connect will
-**require a full iPad screenshot set** and App Review will judge the iPad layout.
-Neither app has an iPad-tuned layout.
-
-Recommended: set `supportsTablet: false` in both, iPhone-only listings, no iPad
-screenshots needed. If you want iPad later it can be added in a future version.
+You therefore need **one** device: iPhone 17 Pro Max (or 16 Pro Max), 1320x2868.
 
 ## 2. Boot the simulator
 

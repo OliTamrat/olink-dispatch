@@ -10,7 +10,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'dark',
   scheme: 'olink-dispatch',
   ios: {
-    supportsTablet: true,
+    supportsTablet: false,
     bundleIdentifier: 'us.olinkgo.dispatch',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
