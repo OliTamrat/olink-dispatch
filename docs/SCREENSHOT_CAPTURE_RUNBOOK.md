@@ -75,7 +75,7 @@ npx expo run:ios --device "iPhone 17 Pro Max"
 Log in with the review demo accounts:
 
 - **Driver**  — phone `+15005550006`, OTP `482926`
-- **Dispatch** — `nehmtrucking@gmail.com` / `NehimDispatch2026!`
+- **Dispatch** — `review@olinkgo.us` / `OlinkReview2026!`
 
 ## 4. Capture
 

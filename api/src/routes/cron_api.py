@@ -16,14 +16,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.config import settings
 from sqlalchemy import select
 
+from src.auth.jwt import hash_password
 from src.db.models import (
+    ApprovalQueue,
     Carrier,
     Driver,
     DriverCurrentLocation,
     DriverSettlement,
+    EmailMessage,
+    EmailThread,
     FuelTransaction,
     Load,
     Truck,
+    User,
+    UserRole,
 )
 from src.db.session import get_db
 from src.services.billing import run_subscription_expiry_check
@@ -110,13 +116,26 @@ async def subscription_expire_check(
 
 
 # =========================================================================== #
-# App Store review demo data                                                   #
+# App Store review demo tenant                                                 #
 # =========================================================================== #
+#
+# Apple and Google reviewers must be able to exercise both apps without ever
+# touching a real customer's data. Everything below lives on its own carrier —
+# a sandbox tenant — so a reviewer poking at loads, settlements or approvals
+# cannot mutate the production pilot.
+#
+# Review credentials (also recorded in docs/APP_STORE_SUBMISSION_FORM.html):
+#   Driver app    phone +15005550006, OTP 482926
+#   Dispatch app  review@olinkgo.us / OlinkReview2026!
 
+REVIEW_CARRIER_NAME = "Olink Demo Freight"
+REVIEW_OPERATOR_EMAIL = "review@olinkgo.us"
+REVIEW_OPERATOR_PASSWORD = "OlinkReview2026!"
 REVIEW_PHONE = "+15005550006"
 REVIEW_TRUCK_UNIT = "REV-100"
 REVIEW_LOAD_PREFIX = "REV-"
 REVIEW_FUEL_TXN_PREFIX = "REV-FUEL-"
+REVIEW_THREAD_PREFIX = "REV-THREAD-"
 
 
 def _utcnow() -> datetime:
@@ -124,43 +143,72 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-@router.post("/seed-review-driver")
-async def seed_review_driver(
-    x_cron_secret: str = Header(alias="X-Cron-Secret"),
-    db: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
-    """Create and populate the App Store review demo driver (idempotent).
+async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
+    """Build the self-contained review tenant. Idempotent — safe to re-run.
 
-    A reviewer who logs in must SEE something. An account with empty Loads, Pay
-    and Fuel tabs reads as an incomplete app and draws a Guideline 2.1 rejection,
-    so this seeds a full, believable dataset rather than just the driver row.
-
-    Everything created here is synthetic and prefixed so it stays distinguishable
-    from the carrier's real records:
-      - loads  -> load_number starts with "REV-"
-      - fuel   -> external_txn_id starts with "REV-FUEL-"
-      - truck  -> unit_number "REV-100"
-
-    Safe to re-run: every entity is looked up before it is created, and all dates
-    are relative to now so the demo data never goes stale.
-
-    Call after deploy:
-      curl -X POST <api-url>/cron/seed-review-driver
-        -H "X-Cron-Secret: <secret>" -H "Content-Length: 0"
+    Every entity is looked up before it is created, so re-running tops up only
+    what is missing. All dates are relative to now, so the demo never goes stale.
     """
-    _require_cron_secret(x_cron_secret)
-
     now = _utcnow()
     created: list[str] = []
 
+    # --------------------------------------------------------------- carrier
     carrier_result = await db.execute(
-        select(Carrier).where(Carrier.contact_email == "nehmtrucking@gmail.com")
+        select(Carrier).where(Carrier.contact_email == REVIEW_OPERATOR_EMAIL)
     )
     carrier = carrier_result.scalar_one_or_none()
     if not carrier:
-        raise HTTPException(status_code=404, detail="Nehm Trucking carrier not found")
+        carrier = Carrier(
+            name=REVIEW_CARRIER_NAME,
+            mc_number="MC-000000",
+            dot_number="0000000",
+            contact_email=REVIEW_OPERATOR_EMAIL,
+            contact_phone="+12027515309",
+            address="1 Demo Way, Baltimore, MD 21201",
+            subscription_tier="trial",
+            # Never let a billing cron lock a reviewer out mid-review.
+            subscription_status="active",
+            subscription_enforced=False,
+            timezone="America/New_York",
+            fleet_size_estimate=2,
+        )
+        db.add(carrier)
+        created.append("carrier")
+        await db.flush()
 
-    # ---------------------------------------------------------------- driver
+    # -------------------------------------------------------- operator login
+    user_result = await db.execute(
+        select(User).where(User.email == REVIEW_OPERATOR_EMAIL)
+    )
+    user = user_result.scalar_one_or_none()
+    if not user:
+        user = User(
+            email=REVIEW_OPERATOR_EMAIL,
+            full_name="App Review",
+            phone="+12027515309",
+            hashed_password=hash_password(REVIEW_OPERATOR_PASSWORD),
+            is_active=True,
+        )
+        db.add(user)
+        created.append("operator_user")
+        await db.flush()
+    else:
+        # Keep the documented password working even if it was rotated by hand.
+        user.hashed_password = hash_password(REVIEW_OPERATOR_PASSWORD)
+        user.is_active = True
+
+    role_result = await db.execute(
+        select(UserRole).where(
+            UserRole.user_id == user.id,
+            UserRole.carrier_id == carrier.id,
+            UserRole.role == "owner",
+        )
+    )
+    if not role_result.scalar_one_or_none():
+        db.add(UserRole(user_id=user.id, carrier_id=carrier.id, role="owner"))
+        created.append("operator_role")
+
+    # --------------------------------------------------------------- drivers
     driver_result = await db.execute(select(Driver).where(Driver.phone == REVIEW_PHONE))
     driver = driver_result.scalar_one_or_none()
     if not driver:
@@ -172,9 +220,11 @@ async def seed_review_driver(
         )
         db.add(driver)
         created.append("driver")
+    elif driver.carrier_id != carrier.id:
+        # Older seeds parked this driver on the live pilot tenant. Move it.
+        driver.carrier_id = carrier.id
+        created.append("driver_moved_to_demo_carrier")
 
-    # Fill the profile fields the Account tab renders. Only blanks are filled, so
-    # re-running never clobbers anything edited by hand.
     driver.status = "on_load"
     if not driver.cdl_number:
         driver.cdl_number = "D9481725"
@@ -184,7 +234,27 @@ async def seed_review_driver(
         driver.commission_rate = Decimal("28.00")
     await db.flush()
 
-    # ----------------------------------------------------------------- truck
+    # A second driver so the Dispatch fleet list is not a single row.
+    second_phone = "+15005550007"
+    second_result = await db.execute(select(Driver).where(Driver.phone == second_phone))
+    second_driver = second_result.scalar_one_or_none()
+    if not second_driver:
+        second_driver = Driver(
+            carrier_id=carrier.id,
+            full_name="Marcus Bell",
+            phone=second_phone,
+            preferred_language="en",
+            status="available",
+            cdl_number="D5512908",
+            cdl_state="MD",
+            cdl_expiry=(now + timedelta(days=700)).date(),
+            commission_rate=Decimal("26.00"),
+        )
+        db.add(second_driver)
+        created.append("driver:second")
+        await db.flush()
+
+    # ---------------------------------------------------------------- trucks
     truck_result = await db.execute(
         select(Truck).where(
             Truck.carrier_id == carrier.id, Truck.unit_number == REVIEW_TRUCK_UNIT
@@ -208,63 +278,61 @@ async def seed_review_driver(
         created.append("truck")
         await db.flush()
 
+    truck2_result = await db.execute(
+        select(Truck).where(
+            Truck.carrier_id == carrier.id, Truck.unit_number == "REV-101"
+        )
+    )
+    if not truck2_result.scalar_one_or_none():
+        db.add(
+            Truck(
+                carrier_id=carrier.id,
+                unit_number="REV-101",
+                year=2020,
+                make="Volvo",
+                model="VNL 760",
+                plate="TRK4417",
+                plate_state="MD",
+                trailer_type="reefer",
+                gross_weight_lbs=80000,
+                current_driver_id=second_driver.id,
+            )
+        )
+        created.append("truck:second")
+
     # ----------------------------------------------------------------- loads
-    # The in_transit load drives the Home tab; the delivered ones fill history.
+    # The in_transit load drives the Driver Home tab; delivered ones fill history.
     load_specs = [
         {
-            "suffix": "1001",
-            "status": "in_transit",
+            "suffix": "1001", "status": "in_transit",
             "broker_name": "Midwest Freight Partners",
-            "pickup_location": "Baltimore, MD",
-            "delivery_location": "Columbus, OH",
-            "pickup_days": -1,
-            "delivery_days": 1,
-            "rate": "2850.00",
-            "commodity": "Palletized Dry Goods",
-            "weight_lbs": 24500,
-            "miles": 412,
+            "pickup_location": "Baltimore, MD", "delivery_location": "Columbus, OH",
+            "pickup_days": -1, "delivery_days": 1, "rate": "2850.00",
+            "commodity": "Palletized Dry Goods", "weight_lbs": 24500, "miles": 412,
             "instructions": "Dock 14. Check in at the guard shack with the PU number.",
         },
         {
-            "suffix": "0994",
-            "status": "delivered",
+            "suffix": "0994", "status": "delivered",
             "broker_name": "Atlantic Logistics Group",
-            "pickup_location": "Richmond, VA",
-            "delivery_location": "Charlotte, NC",
-            "pickup_days": -9,
-            "delivery_days": -8,
-            "rate": "1950.00",
-            "commodity": "Packaged Beverages",
-            "weight_lbs": 31000,
-            "miles": 291,
+            "pickup_location": "Richmond, VA", "delivery_location": "Charlotte, NC",
+            "pickup_days": -9, "delivery_days": -8, "rate": "1950.00",
+            "commodity": "Packaged Beverages", "weight_lbs": 31000, "miles": 291,
             "instructions": "No overnight parking on site.",
         },
         {
-            "suffix": "0987",
-            "status": "delivered",
+            "suffix": "0987", "status": "delivered",
             "broker_name": "Summit Transport Brokers",
-            "pickup_location": "Harrisburg, PA",
-            "delivery_location": "Boston, MA",
-            "pickup_days": -15,
-            "delivery_days": -13,
-            "rate": "3120.00",
-            "commodity": "Retail Fixtures",
-            "weight_lbs": 19800,
-            "miles": 468,
+            "pickup_location": "Harrisburg, PA", "delivery_location": "Boston, MA",
+            "pickup_days": -15, "delivery_days": -13, "rate": "3120.00",
+            "commodity": "Retail Fixtures", "weight_lbs": 19800, "miles": 468,
             "instructions": "Appointment delivery, do not arrive early.",
         },
         {
-            "suffix": "0981",
-            "status": "delivered",
+            "suffix": "0981", "status": "delivered",
             "broker_name": "Midwest Freight Partners",
-            "pickup_location": "Baltimore, MD",
-            "delivery_location": "Pittsburgh, PA",
-            "pickup_days": -22,
-            "delivery_days": -21,
-            "rate": "1740.00",
-            "commodity": "Building Materials",
-            "weight_lbs": 27400,
-            "miles": 248,
+            "pickup_location": "Baltimore, MD", "delivery_location": "Pittsburgh, PA",
+            "pickup_days": -22, "delivery_days": -21, "rate": "1740.00",
+            "commodity": "Building Materials", "weight_lbs": 27400, "miles": 248,
             "instructions": "Tarps not required.",
         },
     ]
@@ -302,12 +370,38 @@ async def seed_review_driver(
         )
         created.append("load:" + load_number)
 
+    # An offered load gives the Dispatch operator something to act on.
+    offered_number = REVIEW_LOAD_PREFIX + "1002"
+    offered_existing = await db.execute(
+        select(Load).where(
+            Load.carrier_id == carrier.id, Load.load_number == offered_number
+        )
+    )
+    if not offered_existing.scalar_one_or_none():
+        db.add(
+            Load(
+                carrier_id=carrier.id,
+                load_number=offered_number,
+                broker_name="Keystone Freight Solutions",
+                broker_email="dispatch@keystone-demo.example",
+                status="offered",
+                pickup_location="Columbus, OH",
+                delivery_location="Indianapolis, IN",
+                pickup_time=now + timedelta(days=2),
+                delivery_time=now + timedelta(days=3),
+                rate=Decimal("1425.00"),
+                commodity="Consumer Electronics",
+                weight_lbs=16200,
+                equipment_type="dry_van",
+                miles=176,
+            )
+        )
+        created.append("load:" + offered_number)
+
     # ----------------------------------------------------------- settlements
     settlement_specs = [
         {
-            "start_days": -14,
-            "end_days": -8,
-            "status": "paid",
+            "start_days": -14, "end_days": -8, "status": "paid",
             "loads": [
                 {"route": "Richmond, VA to Charlotte, NC",
                  "pick": -9, "del": -8, "amount": 1950.00},
@@ -318,13 +412,10 @@ async def seed_review_driver(
                 {"label": "Dispatch fee (28%)", "amount": 1419.60},
                 {"label": "Fuel advance", "amount": 420.00},
             ],
-            "gross": 5070.00,
-            "net": 3230.40,
+            "gross": 5070.00, "net": 3230.40,
         },
         {
-            "start_days": -28,
-            "end_days": -22,
-            "status": "paid",
+            "start_days": -28, "end_days": -22, "status": "paid",
             "loads": [
                 {"route": "Baltimore, MD to Pittsburgh, PA",
                  "pick": -22, "del": -21, "amount": 1740.00},
@@ -332,8 +423,7 @@ async def seed_review_driver(
             "deductions": [
                 {"label": "Dispatch fee (28%)", "amount": 487.20},
             ],
-            "gross": 1740.00,
-            "net": 1252.80,
+            "gross": 1740.00, "net": 1252.80,
         },
     ]
 
@@ -420,49 +510,183 @@ async def seed_review_driver(
         )
         created.append("fuel:" + txn_id)
 
-    # -------------------------------------------------------------- location
-    # Puts the review driver on the Dispatch fleet map instead of a blank pin list.
-    # Columbus, OH matches the active load's destination.
-    loc_result = await db.execute(
-        select(DriverCurrentLocation).where(
-            DriverCurrentLocation.driver_id == driver.id
+    # ------------------------------------------------------------- locations
+    # Puts both drivers on the Dispatch fleet map instead of a blank pin list.
+    for drv, lat, lng, status_val, heading, speed in (
+        (driver, 39.9612, -82.9988, "loaded", 271.0, 62.0),      # Columbus, OH
+        (second_driver, 39.2904, -76.6122, "empty", 0.0, 0.0),   # Baltimore, MD
+    ):
+        loc_result = await db.execute(
+            select(DriverCurrentLocation).where(
+                DriverCurrentLocation.driver_id == drv.id
+            )
         )
-    )
-    location = loc_result.scalar_one_or_none()
-    if not location:
-        location = DriverCurrentLocation(
-            driver_id=driver.id,
+        location = loc_result.scalar_one_or_none()
+        if not location:
+            location = DriverCurrentLocation(
+                driver_id=drv.id,
+                carrier_id=carrier.id,
+                lat=lat,
+                lng=lng,
+                source="pwa",
+                recorded_at=now,
+            )
+            db.add(location)
+            created.append("location:" + drv.full_name)
+        location.carrier_id = carrier.id
+        location.lat = lat
+        location.lng = lng
+        location.heading = heading
+        location.speed_mph = speed
+        location.load_status = status_val
+        location.source = "pwa"
+        location.recorded_at = now
+
+    # ------------------------------------------------- inbox + approval queue
+    # Drives the Dispatch Activity tab and the Command approval cards.
+    thread_specs = [
+        {
+            "suffix": "01",
+            "broker_email": "dispatch@keystone-demo.example",
+            "subject": "Load available: Columbus OH to Indianapolis IN",
+            "intent": "load_offer",
+            "status": "awaiting_approval",
+            "confidence": 0.94,
+            "hours_ago": 3,
+            "body": (
+                "Good morning,\n\n"
+                "We have a dry van load ready for pickup in Columbus, OH moving to "
+                "Indianapolis, IN. 16,200 lbs of consumer electronics, 176 miles, "
+                "offering $1,425 all-in.\n\n"
+                "Let me know if you have a truck available.\n\n"
+                "Keystone Freight Solutions"
+            ),
+            "draft": (
+                "Hello,\n\n"
+                "Thank you for the offer on the Columbus to Indianapolis lane. We do "
+                "have a truck coming open in that area and can cover this load at "
+                "$1,425 all-in as quoted.\n\n"
+                "Please send the rate confirmation and we will dispatch the driver.\n\n"
+                "Best regards,\n"
+                "Olink Demo Freight Dispatch"
+            ),
+            "action_summary": "Accept load offer at asking rate ($1,425)",
+        },
+        {
+            "suffix": "02",
+            "broker_email": "ops@midwest-demo.example",
+            "subject": "Check call: REV-1001 Baltimore to Columbus",
+            "intent": "check_call",
+            "status": "auto_replied",
+            "confidence": 0.98,
+            "hours_ago": 8,
+            "body": (
+                "Hi, can you give me an update on load REV-1001? Customer is asking "
+                "for an ETA into Columbus.\n\nThanks,\nMidwest Freight Partners"
+            ),
+            "draft": None,
+            "action_summary": None,
+        },
+    ]
+
+    for spec in thread_specs:
+        provider_id = REVIEW_THREAD_PREFIX + spec["suffix"]
+        existing = await db.execute(
+            select(EmailThread).where(EmailThread.provider_thread_id == provider_id)
+        )
+        if existing.scalar_one_or_none():
+            continue
+        sent_at = now - timedelta(hours=spec["hours_ago"])
+        thread = EmailThread(
             carrier_id=carrier.id,
-            lat=39.9612,
-            lng=-82.9988,
-            source="pwa",
-            recorded_at=now,
+            provider_thread_id=provider_id,
+            broker_email=spec["broker_email"],
+            subject=spec["subject"],
+            intent=spec["intent"],
+            classifier_confidence=spec["confidence"],
+            status=spec["status"],
+            last_message_at=sent_at,
         )
-        db.add(location)
-        created.append("location")
-    location.lat = 39.9612
-    location.lng = -82.9988
-    location.heading = 271.0
-    location.speed_mph = 62.0
-    location.load_status = "loaded"
-    location.source = "pwa"
-    location.recorded_at = now
+        db.add(thread)
+        await db.flush()
+        db.add(
+            EmailMessage(
+                thread_id=thread.id,
+                gmail_message_id="REV-MSG-" + spec["suffix"],
+                direction="inbound",
+                from_addr=spec["broker_email"],
+                to_addr=REVIEW_OPERATOR_EMAIL,
+                subject=spec["subject"],
+                body_text=spec["body"],
+                sent_at=sent_at,
+                processing_status="classified",
+            )
+        )
+        if spec["draft"]:
+            db.add(
+                ApprovalQueue(
+                    thread_id=thread.id,
+                    draft_reply=spec["draft"],
+                    action_summary=spec["action_summary"],
+                    context_json={"load_number": offered_number, "rate": 1425.00},
+                )
+            )
+            created.append("approval:" + provider_id)
+        created.append("thread:" + provider_id)
 
     await db.commit()
 
     log.info(
-        "review_driver_seeded",
-        driver_id=str(driver.id),
+        "review_tenant_seeded",
         carrier_id=str(carrier.id),
+        driver_id=str(driver.id),
+        user_id=str(user.id),
         created_count=len(created),
     )
     return {
         "status": "ok",
+        "carrier_id": str(carrier.id),
         "driver_id": str(driver.id),
+        "operator_user_id": str(user.id),
         "created": created,
         "message": (
-            "Review driver already fully seeded"
+            "Review tenant already fully seeded"
             if not created
             else "Seeded " + str(len(created)) + " review record(s)"
         ),
     }
+
+
+@router.post("/seed-review-tenant")
+async def seed_review_tenant(
+    x_cron_secret: str = Header(alias="X-Cron-Secret"),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Create the self-contained App Store review tenant (idempotent).
+
+    Builds a sandbox carrier that holds BOTH reviewer accounts, so neither the
+    Apple reviewer nor anyone holding the published demo credentials can read or
+    mutate a real customer's loads, settlements or broker email.
+
+    Seeds: carrier, operator login, two drivers, two tractors, five loads, two
+    settlements, four fuel transactions, live GPS for both drivers, and two
+    broker email threads (one queued for approval).
+
+      curl -X POST <api-url>/cron/seed-review-tenant
+        -H "X-Cron-Secret: <secret>" -H "Content-Length: 0"
+    """
+    _require_cron_secret(x_cron_secret)
+    return await _seed_review_tenant(db)
+
+
+@router.post("/seed-review-driver")
+async def seed_review_driver(
+    x_cron_secret: str = Header(alias="X-Cron-Secret"),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Deprecated alias for /seed-review-tenant.
+
+    Kept because this path is what the existing deploy notes tell you to curl.
+    """
+    _require_cron_secret(x_cron_secret)
+    return await _seed_review_tenant(db)
