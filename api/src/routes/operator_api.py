@@ -1230,6 +1230,11 @@ def _settlement_out(s: DriverSettlement) -> dict[str, Any]:
     }
 
 
+# Dispatch fee is a percentage of gross linehaul revenue and always comes off
+# gross before any expense line.
+DISPATCH_FEE_RATE = 0.09
+
+
 @router.get("/settlements/suggest")
 async def suggest_settlement(
     driver_id: str,
@@ -1332,9 +1337,10 @@ async def suggest_settlement(
                 f"Suggest realistic standard trucking deductions for their settlement statement. "
                 f"Return ONLY a valid JSON array of objects with keys 'label' and 'amount' (number). "
                 f"Example: [{{'label':'Dispatch Fee (9%)','amount':726}},{{'label':'Fuel','amount':1200}},{{'label':'Logbook','amount':35}}]. "
-                f"Rules: dispatch fee is 9% of gross; logbook $35/week. "
+                f"Rules: logbook $35/week. "
+                f"Do NOT include a dispatch fee — it is computed from gross. "
                 f"Do NOT include a fuel deduction — actual fuel is taken from "
-                f"the carrier's fleet card records and added separately. "
+                f"the carrier's fleet card records. Both are added separately. "
                 f"Round amounts to nearest dollar. Return only deductions that apply."
             )
             resp = await client.aio.models.generate_content(
@@ -1353,19 +1359,35 @@ async def suggest_settlement(
         except Exception as e:
             log.warning("suggest_deductions_error", error=str(e))
 
-    # Fallback deductions if Gemini unavailable or empty
+    # Fallback expenses if Gemini is unavailable or empty. The dispatch fee and
+    # fuel are deliberately absent here — both are computed below.
     if not deductions:
         deductions = [
-            {"id": "d1", "label": "Dispatch Fee (9%)", "amount": round(gross * 0.09)},
-            {"id": "d3", "label": "Logbook",           "amount": 35},
+            {"id": "d3", "label": "Logbook", "amount": 35},
         ]
 
-    # Drop any fuel line the model produced anyway, then lead with the real one,
-    # so fuel is never both guessed and charged.
-    deductions = [d for d in deductions if "fuel" not in str(d["label"]).lower()]
+    # The settlement is assembled in a fixed order: the dispatch fee comes off
+    # gross first, then every expense follows. Neither the dispatch fee nor fuel
+    # is left to the model — the fee is a percentage of gross, and fuel is the
+    # carrier's actual fleet-card spend — so any line the model returns for
+    # either is dropped before they are added back deterministically.
+    expenses = [
+        d
+        for d in deductions
+        if "dispatch fee" not in str(d["label"]).lower()
+        and "fuel" not in str(d["label"]).lower()
+    ]
+
+    dispatch_fee = round(gross * DISPATCH_FEE_RATE, 2)
+    ordered: list[dict[str, Any]] = [
+        {
+            "id": "dispatch_fee",
+            "label": f"Dispatch Fee ({DISPATCH_FEE_RATE:.0%} of gross)",
+            "amount": dispatch_fee,
+        }
+    ]
     if fuel_total > 0:
-        deductions.insert(
-            0,
+        ordered.append(
             {
                 "id": "fuel_actual",
                 "label": (
@@ -1373,10 +1395,13 @@ async def suggest_settlement(
                     f"{fuel_gallons:,.1f} gal)"
                 ),
                 "amount": fuel_total,
-            },
+            }
         )
+    ordered.extend(expenses)
+    deductions = ordered
 
-    net = gross - sum(d["amount"] for d in deductions)
+    total_expenses = round(sum(d["amount"] for d in expenses), 2)
+    net = round(gross - dispatch_fee - fuel_total - total_expenses, 2)
 
     return {
         "driver_name":  driver.full_name,
@@ -1385,9 +1410,11 @@ async def suggest_settlement(
         "period_end":   period_end,
         "loads":        load_lines,
         "deductions":   deductions,
-        "gross_pay":    gross,
-        "net_pay":      net,
-        "load_count":   load_count,
+        "gross_pay":     gross,
+        "dispatch_fee":  dispatch_fee,
+        "total_expenses": total_expenses,
+        "net_pay":       net,
+        "load_count":    load_count,
         "fuel": {
             "total":   fuel_total,
             "gallons": fuel_gallons,
