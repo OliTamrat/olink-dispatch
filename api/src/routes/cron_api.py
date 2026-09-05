@@ -413,6 +413,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
                 {"label": "Fuel advance", "amount": 420.00},
             ],
             "gross": 5070.00, "net": 3230.40,
+            "note": "Demo pay statement 1",
         },
         {
             "start_days": -28, "end_days": -22, "status": "paid",
@@ -424,20 +425,38 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
                 {"label": "Dispatch fee (28%)", "amount": 487.20},
             ],
             "gross": 1740.00, "net": 1252.80,
+            "note": "Demo pay statement 2",
         },
     ]
 
+    # Settlements need a note tag as their idempotency key. Keying on a period
+    # timestamp does not work: the periods are derived from `now`, so they shift
+    # on every run and each call appends another copy. Pull the driver's existing
+    # settlements once, then reconcile against the tag.
+    existing_result = await db.execute(
+        select(DriverSettlement).where(DriverSettlement.driver_id == driver.id)
+    )
+    existing_settlements = list(existing_result.scalars().all())
+
     for spec in settlement_specs:
+        tag = spec["note"]
+        matches = [
+            row
+            for row in existing_settlements
+            if row.notes == tag
+            or (not row.notes and float(row.gross_pay or 0) == spec["gross"])
+        ]
+        if matches:
+            # Backfill the tag onto rows written before it existed, and collapse
+            # any duplicates an earlier run left behind.
+            matches[0].notes = tag
+            for dupe in matches[1:]:
+                await db.delete(dupe)
+                created.append("settlement_duplicate_removed")
+            continue
+
         period_start = now + timedelta(days=spec["start_days"])
         period_end = now + timedelta(days=spec["end_days"])
-        existing = await db.execute(
-            select(DriverSettlement).where(
-                DriverSettlement.driver_id == driver.id,
-                DriverSettlement.period_start == period_start,
-            )
-        )
-        if existing.scalar_one_or_none():
-            continue
         loads_payload = [
             {
                 "route": item["route"],
@@ -462,9 +481,10 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
                 gross_pay=spec["gross"],
                 net_pay=spec["net"],
                 status=spec["status"],
+                notes=tag,
             )
         )
-        created.append("settlement:" + period_end.date().isoformat())
+        created.append("settlement:" + tag)
 
     # ------------------------------------------------------------------ fuel
     fuel_specs = [
