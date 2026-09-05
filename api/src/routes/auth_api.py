@@ -19,6 +19,7 @@ from src.auth.deps import CurrentUser
 from src.auth.jwt import create_access_token, hash_password, verify_password
 from src.db.models import Carrier, User, UserRole
 from src.db.session import get_db
+from src.middleware.ratelimit import RateLimit
 from src.services.plans import is_valid_tier
 
 log = structlog.get_logger()
@@ -51,7 +52,12 @@ class RegisterBody(BaseModel):
     subscription_tier: str = "trial"
 
 
-@router.post("/token", response_model=TokenResponse)
+@router.post(
+    "/token",
+    response_model=TokenResponse,
+    # Caps password guessing.
+    dependencies=[Depends(RateLimit("login", times=10, seconds=300))],
+)
 async def login(
     form: OAuth2PasswordRequestForm = Depends(),
     db: AsyncSession = Depends(get_db),

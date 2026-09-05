@@ -32,6 +32,7 @@ from src.db.models import DeviceToken, Driver, DriverCurrentLocation, DriverLoca
 from src.db.session import get_db
 from src.integrations import storage
 from src.utils.time import utcnow
+from src.middleware.ratelimit import RateLimit
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -97,7 +98,11 @@ def _normalize_phone(raw: str) -> str:
     return raw if raw.startswith("+") else f"+{digits}"
 
 
-@router.post("/auth/send-code")
+@router.post(
+    "/auth/send-code",
+    # Each call bills a Twilio Verify SMS to an unauthenticated caller.
+    dependencies=[Depends(RateLimit("otp_send", times=5, seconds=300))],
+)
 async def send_code(
     body: SendCodeRequest,
     db: AsyncSession = Depends(get_db),
@@ -128,7 +133,11 @@ async def send_code(
     return {"sent": True}
 
 
-@router.post("/auth/verify")
+@router.post(
+    "/auth/verify",
+    # Caps OTP guessing.
+    dependencies=[Depends(RateLimit("otp_verify", times=10, seconds=300))],
+)
 async def verify_code(
     body: VerifyCodeRequest,
     db: AsyncSession = Depends(get_db),
