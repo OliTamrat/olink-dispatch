@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     google_application_credentials: str = ""
     gemini_api_key: str = ""
     maps_api_key: str = ""
+    trimble_api_key: str = ""   # PC*MILER truck routing — server-side only
 
     # Gmail OAuth
     gmail_client_id: str = ""

@@ -56,6 +56,7 @@ from src.db.models import (
 )
 from src.db.session import get_db
 from src.integrations import stripe_client
+from src.integrations.trimble import get_truck_route
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.services.metrics import compute_metrics_range, get_metrics_summary
@@ -1232,6 +1233,29 @@ def _settlement_out(s: DriverSettlement) -> dict[str, Any]:
         "created_at": s.created_at.isoformat() if s.created_at else None,
         "updated_at": s.updated_at.isoformat() if s.updated_at else None,
     }
+
+
+# ---------------------------------------------------------------------------
+# Truck routing — proxied so the Trimble key never ships inside the app
+# ---------------------------------------------------------------------------
+
+
+@router.get("/route")
+async def truck_route(
+    origin: str,
+    destination: str,
+    current: CurrentUser,
+    load_rate: float | None = None,
+) -> dict[str, Any]:
+    """Truck-legal route between two places, for the load detail screen.
+
+    The mobile app used to call Trimble directly with a key baked into the
+    bundle, which anyone could extract and spend against. The key now stays in
+    Secret Manager and this route sits behind the operator's JWT.
+    """
+    _ = current
+    route = await get_truck_route(origin, destination, load_rate)
+    return {"route": route}
 
 
 # ---------------------------------------------------------------------------

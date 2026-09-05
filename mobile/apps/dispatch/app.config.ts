@@ -53,7 +53,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     // Runtime config — read via Constants.expoConfig.extra
     API_BASE_URL: process.env.API_BASE_URL || 'https://olink-dispatch-api-77787515848.us-east1.run.app',
-    TRIMBLE_API_KEY: process.env.TRIMBLE_API_KEY || '',
+    // No third-party API keys here. Anything in `extra` ships inside the bundle
+    // and can be read out of the IPA; Trimble routing is proxied by the backend.
   },
   runtimeVersion: {
     policy: 'appVersion',
