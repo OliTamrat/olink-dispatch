@@ -321,14 +321,16 @@ async def get_driver_fuel_card_charges(
 
     if period_start:
         try:
-            ps = datetime.combine(date.fromisoformat(period_start), datetime.min.time(), tzinfo=UTC)
+            # Naive bounds — transacted_at is TIMESTAMP WITHOUT TIME ZONE, and
+            # asyncpg rejects an aware datetime bound against it.
+            ps = datetime.combine(date.fromisoformat(period_start), datetime.min.time())
             stmt = stmt.where(FuelTransaction.transacted_at >= ps)
         except ValueError:
             pass
 
     if period_end:
         try:
-            pe = datetime.combine(date.fromisoformat(period_end), datetime.max.time().replace(microsecond=0), tzinfo=UTC)
+            pe = datetime.combine(date.fromisoformat(period_end), datetime.max.time().replace(microsecond=0))
             stmt = stmt.where(FuelTransaction.transacted_at <= pe)
         except ValueError:
             pass
@@ -1290,6 +1292,36 @@ async def suggest_settlement(
     gross      = sum(ld["amount"] for ld in load_lines)
     load_count = len(load_lines)
 
+    # Real fleet-card fuel for this driver and period. This is money the carrier
+    # already fronted, so it is recovered from the settlement. Fuel the driver
+    # bought on their own card is deliberately excluded — it was never the
+    # carrier's money to take back.
+    fuel_res = await db.execute(
+        select(FuelTransaction)
+        .where(
+            FuelTransaction.carrier_id == carrier_uuid,
+            FuelTransaction.driver_id == uuid.UUID(driver_id),
+            FuelTransaction.fleet_card.is_(True),
+            FuelTransaction.transacted_at >= start_dt,
+            FuelTransaction.transacted_at <= end_dt,
+        )
+        .order_by(FuelTransaction.transacted_at)
+    )
+    fuel_txns = fuel_res.scalars().all()
+    fuel_total = round(sum(float(f.amount or 0) for f in fuel_txns), 2)
+    fuel_gallons = round(sum(float(f.gallons or 0) for f in fuel_txns), 3)
+    fuel_lines = [
+        {
+            "id": f.id,
+            "date": f.transacted_at.date().isoformat() if f.transacted_at else None,
+            "station": f.location_name,
+            "gallons": float(f.gallons or 0),
+            "price_per_gallon": float(f.price_per_gallon or 0),
+            "amount": float(f.amount or 0),
+        }
+        for f in fuel_txns
+    ]
+
     # Ask Gemini to suggest deductions
     deductions: list[dict[str, Any]] = []
     if settings.gemini_api_key:
@@ -1300,7 +1332,9 @@ async def suggest_settlement(
                 f"Suggest realistic standard trucking deductions for their settlement statement. "
                 f"Return ONLY a valid JSON array of objects with keys 'label' and 'amount' (number). "
                 f"Example: [{{'label':'Dispatch Fee (9%)','amount':726}},{{'label':'Fuel','amount':1200}},{{'label':'Logbook','amount':35}}]. "
-                f"Rules: dispatch fee is 9% of gross; fuel ~$400-600 per load; logbook $35/week. "
+                f"Rules: dispatch fee is 9% of gross; logbook $35/week. "
+                f"Do NOT include a fuel deduction — actual fuel is taken from "
+                f"the carrier's fleet card records and added separately. "
                 f"Round amounts to nearest dollar. Return only deductions that apply."
             )
             resp = await client.aio.models.generate_content(
@@ -1323,9 +1357,24 @@ async def suggest_settlement(
     if not deductions:
         deductions = [
             {"id": "d1", "label": "Dispatch Fee (9%)", "amount": round(gross * 0.09)},
-            {"id": "d2", "label": "Fuel",              "amount": load_count * 500},
             {"id": "d3", "label": "Logbook",           "amount": 35},
         ]
+
+    # Drop any fuel line the model produced anyway, then lead with the real one,
+    # so fuel is never both guessed and charged.
+    deductions = [d for d in deductions if "fuel" not in str(d["label"]).lower()]
+    if fuel_total > 0:
+        deductions.insert(
+            0,
+            {
+                "id": "fuel_actual",
+                "label": (
+                    f"Fuel — fleet card ({len(fuel_lines)} purchase(s), "
+                    f"{fuel_gallons:,.1f} gal)"
+                ),
+                "amount": fuel_total,
+            },
+        )
 
     net = gross - sum(d["amount"] for d in deductions)
 
@@ -1339,6 +1388,12 @@ async def suggest_settlement(
         "gross_pay":    gross,
         "net_pay":      net,
         "load_count":   load_count,
+        "fuel": {
+            "total":   fuel_total,
+            "gallons": fuel_gallons,
+            "count":   len(fuel_lines),
+            "entries": fuel_lines,
+        },
     }
 
 
