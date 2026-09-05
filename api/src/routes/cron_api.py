@@ -256,6 +256,12 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
         created.append("driver:second")
         await db.flush()
 
+    # 7% — a deliberately different rate from the first driver, because dispatch
+    # rates vary by seniority. Set unconditionally: an earlier version of this
+    # seed wrote 26%, which is not a real dispatch rate.
+    second_driver.commission_rate = Decimal("7.00")
+    await db.flush()
+
     # ---------------------------------------------------------------- trucks
     truck_result = await db.execute(
         select(Truck).where(
