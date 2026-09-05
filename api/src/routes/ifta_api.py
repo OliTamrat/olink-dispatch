@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.deps import CurrentUser
 from src.db.models import (
+    Driver,
     DriverStateMileage,
     FuelTransaction,
     IftaReturn,
@@ -73,6 +74,21 @@ class StateLineItem(BaseModel):
     tax_due: float
 
 
+class IftaReadiness(BaseModel):
+    """Whether the inputs exist to trust the numbers above.
+
+    A quarter with no mileage and no published rates still computes cleanly and
+    returns $0 due. That is not a filing — it is an empty form, and filing it
+    would misreport. Callers must surface `blockers` rather than the total.
+    """
+
+    complete: bool
+    has_mileage: bool
+    has_fuel: bool
+    states_missing_rates: list[str]
+    blockers: list[str]
+
+
 class IftaCalculation(BaseModel):
     quarter: str
     deadline: str
@@ -81,6 +97,7 @@ class IftaCalculation(BaseModel):
     fleet_mpg: float
     net_tax_due: float
     states: list[StateLineItem]
+    readiness: IftaReadiness
 
 
 class ReturnOut(BaseModel):
@@ -176,6 +193,34 @@ async def calculate_ifta(
             tax_due=tax_due,
         ))
 
+    # A clean $0 is indistinguishable from a correct $0 unless the gaps are
+    # named, so say exactly which inputs are missing.
+    missing_rates = sorted(st for st in all_states if st not in rates)
+    blockers: list[str] = []
+    if not miles_by_state:
+        blockers.append(
+            f"No state mileage recorded for {q}. Miles per state drive the whole "
+            f"calculation — without them every line reads zero."
+        )
+    if not fuel_by_state:
+        blockers.append(
+            f"No fuel purchases with a state recorded for {q}."
+        )
+    if missing_rates:
+        blockers.append(
+            "No published tax rate on file for: "
+            + ", ".join(missing_rates)
+            + f". Enter the {q} rates from iftach.org before filing."
+        )
+
+    readiness = IftaReadiness(
+        complete=not blockers,
+        has_mileage=bool(miles_by_state),
+        has_fuel=bool(fuel_by_state),
+        states_missing_rates=missing_rates,
+        blockers=blockers,
+    )
+
     return IftaCalculation(
         quarter=q,
         deadline=_quarter_deadline(q),
@@ -184,6 +229,7 @@ async def calculate_ifta(
         fleet_mpg=fleet_mpg,
         net_tax_due=round(net_tax_total, 2),
         states=line_items,
+        readiness=readiness,
     )
 
 
@@ -209,6 +255,18 @@ async def create_return(
     existing = existing_q.scalar_one_or_none()
 
     items = [s.model_dump() for s in calc.states]
+
+    # Filing is a legal declaration. A quarter with no mileage or no published
+    # rates computes to $0 and would submit cleanly, so refuse rather than let
+    # an empty form go out under the carrier's name.
+    if body.status == "filed" and not calc.readiness.complete:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Cannot file an incomplete return: "
+                + " ".join(calc.readiness.blockers)
+            ),
+        )
 
     if existing:
         existing.status = body.status
@@ -310,3 +368,177 @@ async def get_return(
         created_at=r.created_at.isoformat(),
         filed_at=r.filed_at.isoformat() if r.filed_at else None,
     )
+
+
+# ---------------------------------------------------------------------------
+# Reference data — the inputs the calculation cannot invent
+# ---------------------------------------------------------------------------
+
+
+class TaxRateIn(BaseModel):
+    quarter: str
+    state: str
+    diesel_rate: float
+    surcharge: float = 0.0
+
+
+@router.get("/ifta/tax-rates")
+async def list_tax_rates(
+    current: CurrentUser,
+    quarter: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Published per-state diesel rates on file, optionally for one quarter.
+
+    Rates are set by each jurisdiction and published quarterly at iftach.org.
+    They are reference data, not carrier data, so they are not tenant-scoped —
+    but only an authenticated operator can read them.
+    """
+    _ = current
+    stmt = select(IftaTaxRate)
+    if quarter:
+        stmt = stmt.where(IftaTaxRate.quarter == quarter)
+    result = await db.execute(stmt.order_by(IftaTaxRate.quarter, IftaTaxRate.state))
+    return [
+        {
+            "quarter": r.quarter,
+            "state": r.state,
+            "diesel_rate": float(r.diesel_rate),
+            "surcharge": float(r.surcharge),
+        }
+        for r in result.scalars().all()
+    ]
+
+
+@router.put("/ifta/tax-rates")
+async def upsert_tax_rate(
+    body: TaxRateIn,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Record a published rate for a state and quarter.
+
+    Deliberately manual. These figures come from the jurisdictions and are wrong
+    if guessed — a wrong rate produces a wrong tax filing — so nothing here
+    derives or defaults them.
+    """
+    _ = current
+    state = body.state.strip().upper()
+    if len(state) != 2:
+        raise HTTPException(status_code=400, detail="State must be a 2-letter code")
+    if body.diesel_rate < 0 or body.surcharge < 0:
+        raise HTTPException(status_code=400, detail="Rates cannot be negative")
+
+    existing = await db.execute(
+        select(IftaTaxRate).where(
+            IftaTaxRate.quarter == body.quarter, IftaTaxRate.state == state
+        )
+    )
+    row = existing.scalar_one_or_none()
+    if row:
+        row.diesel_rate = Decimal(str(body.diesel_rate))
+        row.surcharge = Decimal(str(body.surcharge))
+    else:
+        row = IftaTaxRate(
+            quarter=body.quarter,
+            state=state,
+            diesel_rate=Decimal(str(body.diesel_rate)),
+            surcharge=Decimal(str(body.surcharge)),
+        )
+        db.add(row)
+    await db.commit()
+    log.info("ifta_rate_saved", quarter=body.quarter, state=state)
+    return {"quarter": body.quarter, "state": state, "diesel_rate": body.diesel_rate,
+            "surcharge": body.surcharge}
+
+
+class StateMileageIn(BaseModel):
+    driver_id: str
+    quarter: str
+    state: str
+    miles: float
+    truck_id: str | None = None
+
+
+@router.get("/ifta/mileage")
+async def list_state_mileage(
+    current: CurrentUser,
+    quarter: str | None = None,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Per-driver, per-state miles recorded for a quarter."""
+    _, carrier_id = current
+    stmt = select(DriverStateMileage).where(DriverStateMileage.carrier_id == carrier_id)
+    if quarter:
+        stmt = stmt.where(DriverStateMileage.quarter == quarter)
+    result = await db.execute(
+        stmt.order_by(DriverStateMileage.quarter, DriverStateMileage.state)
+    )
+    return [
+        {
+            "id": str(r.id),
+            "driver_id": str(r.driver_id),
+            "quarter": r.quarter,
+            "state": r.state,
+            "miles": float(r.miles),
+        }
+        for r in result.scalars().all()
+    ]
+
+
+@router.put("/ifta/mileage")
+async def upsert_state_mileage(
+    body: StateMileageIn,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Record miles a driver ran in one state during a quarter.
+
+    Nothing writes this table automatically yet. IFTA mileage is an auditable
+    record, and deriving it from GPS breadcrumbs would produce an estimate that
+    looks like a measurement, so it is entered rather than inferred until a
+    trip-log source exists.
+    """
+    _, carrier_id = current
+    state = body.state.strip().upper()
+    if len(state) != 2:
+        raise HTTPException(status_code=400, detail="State must be a 2-letter code")
+    if body.miles < 0:
+        raise HTTPException(status_code=400, detail="Miles cannot be negative")
+
+    try:
+        driver_uuid = uuid.UUID(body.driver_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid driver_id") from None
+
+    owned = await db.execute(
+        select(Driver.id).where(Driver.id == driver_uuid, Driver.carrier_id == carrier_id)
+    )
+    if not owned.scalar_one_or_none():
+        raise HTTPException(status_code=404, detail="Driver not found")
+
+    existing = await db.execute(
+        select(DriverStateMileage).where(
+            DriverStateMileage.carrier_id == carrier_id,
+            DriverStateMileage.driver_id == driver_uuid,
+            DriverStateMileage.quarter == body.quarter,
+            DriverStateMileage.state == state,
+        )
+    )
+    row = existing.scalar_one_or_none()
+    if row:
+        row.miles = Decimal(str(round(body.miles, 2)))
+    else:
+        row = DriverStateMileage(
+            carrier_id=carrier_id,
+            driver_id=driver_uuid,
+            truck_id=uuid.UUID(body.truck_id) if body.truck_id else None,
+            quarter=body.quarter,
+            state=state,
+            miles=Decimal(str(round(body.miles, 2))),
+        )
+        db.add(row)
+    await db.commit()
+    log.info("ifta_mileage_saved", quarter=body.quarter, state=state)
+    return {"driver_id": body.driver_id, "quarter": body.quarter, "state": state,
+            "miles": round(body.miles, 2)}
