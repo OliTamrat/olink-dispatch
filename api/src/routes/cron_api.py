@@ -502,6 +502,17 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
          "city": "Frederick", "state": "MD", "odo": "408950.0"},
     ]
 
+    # Drop anything that is not one of the seeded rows — test fills and entries a
+    # reviewer created while poking at the app. Keeps the demo tenant at a known
+    # state on every run. Scoped to the review driver, so real data is untouched.
+    stray_result = await db.execute(
+        select(FuelTransaction).where(FuelTransaction.driver_id == driver.id)
+    )
+    for stray in stray_result.scalars().all():
+        if not (stray.external_txn_id or "").startswith(REVIEW_FUEL_TXN_PREFIX):
+            await db.delete(stray)
+            created.append("fuel_stray_removed")
+
     for spec in fuel_specs:
         txn_id = REVIEW_FUEL_TXN_PREFIX + spec["suffix"]
         existing = await db.execute(
