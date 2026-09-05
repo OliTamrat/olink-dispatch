@@ -1,15 +1,16 @@
 'use client'
 
-import { Bell, Lock, Users, Zap, Globe, Check, User, Shield, Plus, Mail, Eye, EyeOff, X, Link2, Link2Off, Loader2, CreditCard, RefreshCw } from 'lucide-react'
+import { Bell, Lock, Users, Zap, Globe, Check, User, Shield, Plus, Mail, Eye, EyeOff, X, Link2, Link2Off, Loader2, CreditCard, RefreshCw, Receipt, Trash2, AlertTriangle } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { cn } from '@/lib/utils'
-import { api, type Subscription } from '@/lib/api'
+import { api, type Subscription, type RecurringDeduction, type ApiDriver } from '@/lib/api'
 
-type Tab = 'account' | 'notifications' | 'ai' | 'carrier' | 'billing'
+type Tab = 'account' | 'notifications' | 'ai' | 'carrier' | 'billing' | 'deductions'
 
 const TABS: { key: Tab; label: string; icon: React.ElementType }[] = [
   { key: 'account',       label: 'Account',       icon: User       },
   { key: 'billing',       label: 'Billing',        icon: CreditCard },
+  { key: 'deductions',    label: 'Deductions',     icon: Receipt    },
   { key: 'notifications', label: 'Notifications',  icon: Bell       },
   { key: 'ai',            label: 'AI Pipeline',    icon: Zap        },
   { key: 'carrier',       label: 'Carrier',        icon: Globe      },
@@ -111,6 +112,16 @@ const STATUS_COLOR: Record<string, string> = {
 
 export default function SettingsPage() {
   const [tab, setTab]         = useState<Tab>('account')
+
+  // ── Recurring deductions ──
+  const [deds, setDeds]             = useState<RecurringDeduction[]>([])
+  const [dedDrivers, setDedDrivers] = useState<ApiDriver[]>([])
+  const [dedLoading, setDedLoading] = useState(false)
+  const [dedError, setDedError]     = useState<string | null>(null)
+  const [dedBusy, setDedBusy]       = useState<string | null>(null)
+  const [newLabel, setNewLabel]     = useState('')
+  const [newAmount, setNewAmount]   = useState('')
+  const [newScope, setNewScope]     = useState<string>('')   // '' = all drivers
   const [notifs, setNotifs]   = useState({ email: true, approvals: true, idleAlert: false, dailyDigest: true })
   const [autoReply, setAutoReply] = useState(true)
 
@@ -211,6 +222,51 @@ export default function SettingsPage() {
       phone: newPhone.trim() || '—', status: newRole === 'driver' ? 'available' : 'active',
     }])
     setNewName(''); setNewPhone(''); setShowAddMember(false)
+  }
+
+  useEffect(() => {
+    if (tab !== 'deductions' || deds.length > 0 || dedLoading) return
+    setDedLoading(true)
+    Promise.all([api.recurringDeductions.list(), api.drivers()])
+      .then(([d, drv]) => { setDeds(d); setDedDrivers(drv); setDedError(null) })
+      .catch(e => setDedError((e as Error).message))
+      .finally(() => setDedLoading(false))
+  }, [tab, deds.length, dedLoading])
+
+  async function addDeduction() {
+    const label = newLabel.trim()
+    const amount = Number(newAmount)
+    if (!label || !Number.isFinite(amount) || amount < 0) return
+    setDedBusy('new')
+    try {
+      const created = await api.recurringDeductions.create({
+        label, amount, driver_id: newScope || null,
+      })
+      setDeds(d => [...d, created].sort((a, b) => a.label.localeCompare(b.label)))
+      setNewLabel(''); setNewAmount(''); setNewScope('')
+      setDedError(null)
+    } catch (e) { setDedError((e as Error).message) }
+    finally { setDedBusy(null) }
+  }
+
+  async function saveDeduction(id: string, patch: { label?: string; amount?: number; active?: boolean }) {
+    setDedBusy(id)
+    try {
+      const updated = await api.recurringDeductions.update(id, patch)
+      setDeds(d => d.map(x => (x.id === id ? updated : x)))
+      setDedError(null)
+    } catch (e) { setDedError((e as Error).message) }
+    finally { setDedBusy(null) }
+  }
+
+  async function removeDeduction(id: string) {
+    setDedBusy(id)
+    try {
+      await api.recurringDeductions.remove(id)
+      setDeds(d => d.filter(x => x.id !== id))
+      setDedError(null)
+    } catch (e) { setDedError((e as Error).message) }
+    finally { setDedBusy(null) }
   }
 
   return (
@@ -536,6 +592,174 @@ export default function SettingsPage() {
             </>)}
 
             {/* ── Notifications ── */}
+            {/* ── Recurring deductions ── */}
+            {tab === 'deductions' && (<>
+              <Card
+                title="Recurring deductions"
+                subtitle="Fixed weekly charges recovered from every settlement"
+              >
+                <div className="px-6 py-5 space-y-4">
+                  <p className="text-[13px] text-t-muted leading-relaxed">
+                    These are the real amounts your settlements use. The dispatch fee comes
+                    off gross first at each driver&apos;s own rate, then actual fleet-card fuel,
+                    then the charges below. Nothing on a settlement is estimated &mdash; if a
+                    charge is not listed here, it is not deducted.
+                  </p>
+
+                  {dedError && (
+                    <div className="flex items-start gap-2 rounded-md border border-critical/30 bg-critical/10 px-3 py-2.5">
+                      <AlertTriangle size={14} className="text-critical mt-0.5 shrink-0" />
+                      <p className="text-[13px] text-critical">{dedError}</p>
+                    </div>
+                  )}
+
+                  {dedLoading ? (
+                    <div className="flex items-center gap-2 py-6 text-t-muted text-[13px]">
+                      <Loader2 size={14} className="animate-spin" /> Loading deductions&hellip;
+                    </div>
+                  ) : deds.length === 0 ? (
+                    <div className="rounded-md border border-dashed border-border px-4 py-8 text-center">
+                      <Receipt size={20} className="mx-auto text-t-subtle mb-2" />
+                      <p className="text-[13px] text-t-muted">No recurring deductions yet.</p>
+                      <p className="text-xs text-t-subtle mt-1">
+                        Settlements will apply only the dispatch fee and fuel until you add some.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="rounded-md border border-border overflow-hidden">
+                      <table className="w-full text-[13px]">
+                        <thead>
+                          <tr className="bg-raised text-t-subtle text-xs">
+                            <th className="text-left font-medium px-3 py-2">Charge</th>
+                            <th className="text-left font-medium px-3 py-2 w-32">Applies to</th>
+                            <th className="text-right font-medium px-3 py-2 w-28">Amount</th>
+                            <th className="text-center font-medium px-3 py-2 w-20">Active</th>
+                            <th className="w-10" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {deds.map(d => {
+                            const drv = dedDrivers.find(x => x.id === d.driver_id)
+                            const busy = dedBusy === d.id
+                            return (
+                              <tr key={d.id} className="border-t border-border">
+                                <td className="px-3 py-2">
+                                  <input
+                                    defaultValue={d.label}
+                                    onBlur={e => {
+                                      const v = e.target.value.trim()
+                                      if (v && v !== d.label) saveDeduction(d.id, { label: v })
+                                    }}
+                                    aria-label={`Charge name for ${d.label}`}
+                                    className="w-full bg-transparent text-t-primary outline-none focus:bg-raised rounded px-1.5 py-1"
+                                  />
+                                </td>
+                                <td className="px-3 py-2">
+                                  <span className={cn(
+                                    'inline-block px-2 py-0.5 rounded text-xs border',
+                                    d.scope === 'driver'
+                                      ? 'bg-cyan/10 text-cyan border-cyan/30'
+                                      : 'bg-raised text-t-muted border-border'
+                                  )}>
+                                    {d.scope === 'driver' ? (drv?.full_name ?? 'One driver') : 'All drivers'}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-2 text-right">
+                                  <span className="text-t-subtle">$</span>
+                                  <input
+                                    type="number" min="0" step="0.01"
+                                    defaultValue={d.amount}
+                                    onBlur={e => {
+                                      const v = Number(e.target.value)
+                                      if (Number.isFinite(v) && v >= 0 && v !== d.amount) {
+                                        saveDeduction(d.id, { amount: v })
+                                      }
+                                    }}
+                                    aria-label={`Amount for ${d.label}`}
+                                    className="w-20 bg-transparent text-t-primary text-right outline-none focus:bg-raised rounded px-1.5 py-1"
+                                  />
+                                </td>
+                                <td className="px-3 py-2 text-center">
+                                  <Toggle on={d.active} onToggle={() => saveDeduction(d.id, { active: !d.active })} />
+                                </td>
+                                <td className="px-3 py-2 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => removeDeduction(d.id)}
+                                    disabled={busy}
+                                    aria-label={`Remove ${d.label}`}
+                                    className="text-t-subtle hover:text-critical transition-colors disabled:opacity-40"
+                                  >
+                                    {busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                                  </button>
+                                </td>
+                              </tr>
+                            )
+                          })}
+                          <tr className="border-t border-border bg-raised/50">
+                            <td className="px-3 py-2 text-t-muted font-medium">Total per settlement</td>
+                            <td />
+                            <td className="px-3 py-2 text-right text-t-primary font-semibold">
+                              ${deds.filter(d => d.active).reduce((t, d) => t + d.amount, 0).toFixed(2)}
+                            </td>
+                            <td colSpan={2} />
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </Card>
+
+              <Card title="Add a charge" subtitle="Applies from the next settlement onward">
+                <div className="px-6 py-5">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="flex-1 min-w-[180px]">
+                      <label htmlFor="ded-label" className="block text-xs text-t-muted mb-1.5">Charge name</label>
+                      <input
+                        id="ded-label" value={newLabel} onChange={e => setNewLabel(e.target.value)}
+                        placeholder="Trailer rental"
+                        className="w-full bg-raised border border-border rounded-md px-3 py-2 text-[13px] text-t-primary outline-none focus:border-cyan"
+                      />
+                    </div>
+                    <div className="w-32">
+                      <label htmlFor="ded-amount" className="block text-xs text-t-muted mb-1.5">Amount ($)</label>
+                      <input
+                        id="ded-amount" type="number" min="0" step="0.01"
+                        value={newAmount} onChange={e => setNewAmount(e.target.value)}
+                        placeholder="0.00"
+                        className="w-full bg-raised border border-border rounded-md px-3 py-2 text-[13px] text-t-primary outline-none focus:border-cyan"
+                      />
+                    </div>
+                    <div className="w-48">
+                      <label htmlFor="ded-scope" className="block text-xs text-t-muted mb-1.5">Applies to</label>
+                      <select
+                        id="ded-scope" value={newScope} onChange={e => setNewScope(e.target.value)}
+                        className="w-full bg-raised border border-border rounded-md px-3 py-2 text-[13px] text-t-primary outline-none focus:border-cyan"
+                      >
+                        <option value="">All drivers</option>
+                        {dedDrivers.map(d => (
+                          <option key={d.id} value={d.id}>{d.full_name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="button" onClick={addDeduction}
+                      disabled={!newLabel.trim() || newAmount === '' || dedBusy === 'new'}
+                      className="flex items-center gap-1.5 bg-cyan text-black rounded-md px-4 py-2 text-[13px] font-medium disabled:opacity-40 hover:bg-cyan/90 transition-colors"
+                    >
+                      {dedBusy === 'new' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+                      Add
+                    </button>
+                  </div>
+                  <p className="text-xs text-t-subtle mt-3">
+                    A charge set for one driver replaces the all-drivers charge with the same
+                    name, so you can put a single driver on different terms.
+                  </p>
+                </div>
+              </Card>
+            </>)}
+
             {tab === 'notifications' && (
               <Card title="Notifications" subtitle="Choose what alerts you receive">
                 <div className="divide-y divide-border/50">

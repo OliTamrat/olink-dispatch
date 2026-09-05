@@ -181,6 +181,25 @@ export const api = {
     suggest: (driver_id: string, period_start: string, period_end: string) =>
       req<SettlementSuggestion>(`/operator/settlements/suggest?driver_id=${driver_id}&period_start=${period_start}&period_end=${period_end}`),
   },
+
+  // Recurring deductions — the carrier's real fixed weekly charges. These
+  // replace the figures the settlement builder used to generate.
+  recurringDeductions: {
+    list: (driver_id?: string) =>
+      req<RecurringDeduction[]>(
+        `/operator/recurring-deductions${driver_id ? `?driver_id=${driver_id}` : ''}`
+      ),
+    create: (body: { label: string; amount: number; driver_id?: string | null; active?: boolean }) =>
+      req<RecurringDeduction>('/operator/recurring-deductions', {
+        method: 'POST', body: JSON.stringify(body),
+      }),
+    update: (id: string, body: { label?: string; amount?: number; active?: boolean }) =>
+      req<RecurringDeduction>(`/operator/recurring-deductions/${id}`, {
+        method: 'PATCH', body: JSON.stringify(body),
+      }),
+    remove: (id: string) =>
+      req<{ status: string }>(`/operator/recurring-deductions/${id}`, { method: 'DELETE' }),
+  },
 }
 
 export interface Thread {
@@ -407,6 +426,25 @@ export interface SettlementDeduction {
   amount: number
 }
 
+export interface RecurringDeduction {
+  id: string
+  driver_id: string | null
+  label: string
+  amount: number
+  active: boolean
+  /** 'carrier' applies to every driver; 'driver' overrides it for one. */
+  scope: 'carrier' | 'driver'
+}
+
+export interface SettlementFuelEntry {
+  id: number
+  date: string | null
+  station: string | null
+  gallons: number
+  price_per_gallon: number
+  amount: number
+}
+
 export interface SettlementSuggestion {
   driver_name: string
   driver_phone: string
@@ -415,8 +453,22 @@ export interface SettlementSuggestion {
   loads: SettlementLoad[]
   deductions: SettlementDeduction[]
   gross_pay: number
+  /** Computed from the driver's own commission_rate — not a house default. */
+  dispatch_fee: number
+  /** Percentage actually used, or null when the driver has no rate on file. */
+  dispatch_fee_rate: number | null
+  total_expenses: number
   net_pay: number
   load_count: number
+  /** Real fleet-card fuel for the period, itemised. */
+  fuel: {
+    total: number
+    gallons: number
+    count: number
+    entries: SettlementFuelEntry[]
+  }
+  /** Things the operator must act on, e.g. a driver with no commission rate. */
+  warnings: string[]
 }
 
 export interface ApiStats {

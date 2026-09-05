@@ -278,13 +278,14 @@ function SettlementForm({
   const [autoFilling, setAutoFilling] = useState(false)
   const [fuelCard, setFuelCard] = useState<{ total: number; count: number } | null>(null)
   const [fuelCardAdded, setFuelCardAdded] = useState(false)
+  const [warnings, setWarnings] = useState<string[]>([])
 
   const set = (k: keyof typeof form, v: unknown) => setForm(f => ({ ...f, [k]: v }))
 
   // If driver selected from dropdown, autofill name/phone + fetch fleet card charges
   function selectDriver(driverId: string) {
     setSelectedDriverId(driverId)
-    setFuelCard(null); setFuelCardAdded(false)
+    setFuelCard(null); setFuelCardAdded(false); setWarnings([])
     const d = drivers.find(d => d.id === driverId)
     if (d) {
       setForm(f => ({ ...f, driverName: d.full_name, driverPhone: d.phone }))
@@ -339,6 +340,13 @@ function SettlementForm({
         loads:       suggestion.loads.length > 0 ? suggestion.loads : f.loads,
         deductions:  suggestion.deductions.length > 0 ? suggestion.deductions : f.deductions,
       }))
+      setWarnings(suggestion.warnings ?? [])
+      // The suggestion already carries actual fleet-card fuel as its own line.
+      // Adding it again from the Fleet Card card would charge the driver twice.
+      if ((suggestion.fuel?.total ?? 0) > 0) {
+        setFuelCard({ total: suggestion.fuel.total, count: suggestion.fuel.count })
+        setFuelCardAdded(true)
+      }
     } catch (e) {
       alert(`Auto-fill failed: ${(e as Error).message}`)
     } finally {
@@ -498,6 +506,18 @@ function SettlementForm({
             <span className="font-mono font-bold text-available text-[14px]">{fmtMoney(gross)}</span>
           </div>
         </div>
+
+        {/* Anything the settlement could not compute — e.g. a driver with no
+            commission rate on file, so no dispatch fee was charged. Shown rather
+            than silently substituting a default rate. */}
+        {warnings.length > 0 && (
+          <div className="rounded-lg border px-3 py-2.5 mb-3"
+            style={{ background: 'rgba(217,119,6,0.06)', borderColor: 'rgba(217,119,6,0.25)' }}>
+            {warnings.map((w, i) => (
+              <p key={i} className="text-[12px] leading-relaxed" style={{ color: '#B45309' }}>{w}</p>
+            ))}
+          </div>
+        )}
 
         {/* Fleet Card Charges — auto-fetched when driver is selected */}
         {fuelCard && !fuelCardAdded && (
