@@ -5,10 +5,13 @@ Parses driver location/status updates via Gemini, writes to driver_locations +
 driver_current_location, and replies to the driver confirming receipt.
 """
 
+import hmac
 import json
+from base64 import b64encode
+from hashlib import sha1
 
 import structlog
-from fastapi import APIRouter, Depends, Form, Response
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
 from google import genai
 from google.genai import types
 from sqlalchemy import func, select, text
@@ -52,6 +55,61 @@ If a city/state is mentioned but no coordinates, set location_text and leave lat
 _VALID_LOAD_STATUSES = frozenset({"empty", "loaded", "at_pickup", "at_delivery"})
 
 
+def _twilio_signature(url: str, params: dict[str, str], auth_token: str) -> str:
+    """Recompute Twilio's X-Twilio-Signature for a form-encoded POST.
+
+    Twilio's scheme: concatenate the full request URL with every POST parameter
+    sorted by key, as key immediately followed by value, then HMAC-SHA1 with the
+    account auth token and base64 the digest.
+    """
+    payload = url + "".join(k + params[k] for k in sorted(params))
+    digest = hmac.new(auth_token.encode(), payload.encode("utf-8"), sha1).digest()
+    return b64encode(digest).decode()
+
+
+async def _require_twilio_signature(request: Request) -> None:
+    """Reject anything that Twilio did not sign.
+
+    Without this the endpoint is an unauthenticated write: anyone who knows a
+    driver's number can text STOP on their behalf and cut them off from dispatch
+    SMS, push a fabricated GPS position into their location history, or burn
+    Gemini spend one request at a time. Fails closed when the auth token is
+    unset, matching the cron secret's behaviour.
+    """
+    expected_token = settings.twilio_auth_token
+    if not expected_token:
+        log.error("twilio_signature_unconfigured")
+        raise HTTPException(status_code=503, detail="Webhook not configured")
+
+    provided = request.headers.get("X-Twilio-Signature", "")
+    if not provided:
+        log.warning("twilio_signature_missing", path=request.url.path)
+        raise HTTPException(status_code=403, detail="Invalid signature")
+
+    form = await request.form()
+    params = {k: str(v) for k, v in form.items()}
+
+    # Twilio signs the URL it was configured with. Behind Cloud Run the inbound
+    # scheme is http, so rebuild the public https URL rather than trusting
+    # request.url, and accept either host form.
+    forwarded_proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    candidates = {
+        str(request.url),
+        f"{forwarded_proto}://{request.url.netloc}{request.url.path}",
+    }
+    if request.url.query:
+        candidates.add(
+            f"{forwarded_proto}://{request.url.netloc}{request.url.path}?{request.url.query}"
+        )
+
+    for url in candidates:
+        if hmac.compare_digest(_twilio_signature(url, params, expected_token), provided):
+            return
+
+    log.warning("twilio_signature_invalid", path=request.url.path)
+    raise HTTPException(status_code=403, detail="Invalid signature")
+
+
 def _normalize_phone(raw: str) -> str:
     """Return last 10 digits of a phone string (strips country code, dashes, etc.)."""
     digits = "".join(c for c in raw if c.isdigit())
@@ -82,6 +140,7 @@ async def _parse_sms(body: str) -> dict:  # type: ignore[type-arg]
 
 @router.post("/twilio/sms")
 async def twilio_sms(
+    request: Request,
     From: str = Form(...),
     Body: str = Form(...),
     MessageSid: str = Form(...),
@@ -94,6 +153,8 @@ async def twilio_sms(
     geocode if needed → append driver_locations + upsert driver_current_location →
     audit log → reply.
     """
+    await _require_twilio_signature(request)
+
     log.info("sms_received", from_number=From, message_sid=MessageSid, body=Body)
 
     # ---- Phase 6: STOP / HELP / START keyword handling (runs FIRST) ----
