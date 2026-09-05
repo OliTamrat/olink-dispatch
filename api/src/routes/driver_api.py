@@ -420,7 +420,9 @@ async def create_fuel_entry(
         odometer_miles=body.odometer_miles,
         fleet_card=body.fleet_card,
         fuel_type="diesel",
-        transacted_at=datetime(txn_date.year, txn_date.month, txn_date.day, tzinfo=timezone.utc),
+        # Naive UTC — the ORM column is TIMESTAMP WITHOUT TIME ZONE, and asyncpg
+        # rejects an aware datetime bound to it.
+        transacted_at=datetime(txn_date.year, txn_date.month, txn_date.day),
     )
     db.add(txn)
     await db.commit()
