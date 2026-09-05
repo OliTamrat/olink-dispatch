@@ -182,6 +182,21 @@ export const api = {
       req<SettlementSuggestion>(`/operator/settlements/suggest?driver_id=${driver_id}&period_start=${period_start}&period_end=${period_end}`),
   },
 
+  // IFTA — quarterly fuel tax. `readiness` says whether the inputs exist; a
+  // $0 total with blockers is an empty form, not a finished return.
+  ifta: {
+    calculate: (quarter?: string) =>
+      req<IftaCalculation>(`/operator/ifta/calculate${quarter ? `?quarter=${quarter}` : ''}`),
+    taxRates: (quarter?: string) =>
+      req<IftaTaxRate[]>(`/operator/ifta/tax-rates${quarter ? `?quarter=${quarter}` : ''}`),
+    saveTaxRate: (body: { quarter: string; state: string; diesel_rate: number; surcharge?: number }) =>
+      req<IftaTaxRate>('/operator/ifta/tax-rates', { method: 'PUT', body: JSON.stringify(body) }),
+    mileage: (quarter?: string) =>
+      req<IftaMileage[]>(`/operator/ifta/mileage${quarter ? `?quarter=${quarter}` : ''}`),
+    saveMileage: (body: { driver_id: string; quarter: string; state: string; miles: number }) =>
+      req<IftaMileage>('/operator/ifta/mileage', { method: 'PUT', body: JSON.stringify(body) }),
+  },
+
   // Recurring deductions — the carrier's real fixed weekly charges. These
   // replace the figures the settlement builder used to generate.
   recurringDeductions: {
@@ -424,6 +439,50 @@ export interface SettlementDeduction {
   id: string
   label: string
   amount: number
+}
+
+export interface IftaTaxRate {
+  quarter: string
+  state: string
+  diesel_rate: number
+  surcharge: number
+}
+
+export interface IftaMileage {
+  id?: string
+  driver_id: string
+  quarter: string
+  state: string
+  miles: number
+}
+
+export interface IftaStateLine {
+  state: string
+  miles: number
+  gallons_consumed: number
+  gallons_purchased: number
+  net_taxable_gallons: number
+  tax_rate: number
+  surcharge: number
+  tax_due: number
+}
+
+export interface IftaCalculation {
+  quarter: string
+  deadline: string
+  total_miles: number
+  total_gallons: number
+  fleet_mpg: number
+  net_tax_due: number
+  states: IftaStateLine[]
+  /** Whether the inputs exist to trust the total above. */
+  readiness: {
+    complete: boolean
+    has_mileage: boolean
+    has_fuel: boolean
+    states_missing_rates: string[]
+    blockers: string[]
+  }
 }
 
 export interface RecurringDeduction {
