@@ -8,7 +8,7 @@ Endpoints:
 """
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -26,6 +26,7 @@ from src.db.models import (
     IftaTaxRate,
 )
 from src.db.session import get_db
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 
@@ -217,7 +218,7 @@ async def create_return(
         existing.net_tax_due = Decimal(str(calc.net_tax_due))
         existing.line_items = items
         if body.status == "filed":
-            existing.filed_at = datetime.now(timezone.utc)
+            existing.filed_at = utcnow()
         ret = existing
     else:
         ret = IftaReturn(
@@ -229,7 +230,7 @@ async def create_return(
             fleet_mpg=Decimal(str(calc.fleet_mpg)),
             net_tax_due=Decimal(str(calc.net_tax_due)),
             line_items=items,
-            filed_at=datetime.now(timezone.utc) if body.status == "filed" else None,
+            filed_at=utcnow() if body.status == "filed" else None,
         )
         db.add(ret)
 

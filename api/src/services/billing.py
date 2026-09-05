@@ -7,7 +7,7 @@ audits every transition, and sends best-effort renewal emails via Resend.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -24,6 +24,7 @@ from src.services.subscription import (
     next_period_end,
     normalize_interval,
 )
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 
@@ -36,7 +37,7 @@ async def run_subscription_expiry_check(
     Idempotent (only touches active+expired rows), so it's safe to run monthly
     or daily. Audits each transition and emails the carrier to renew.
     """
-    now = now or datetime.now(UTC)
+    now = now or utcnow()
 
     result = await db.execute(
         select(Carrier).where(
@@ -90,7 +91,7 @@ async def renew_subscription(
     the source of truth for what was actually paid for), updates the carrier's
     plan so a client can't pay for a cheaper tier yet keep a richer one.
     """
-    now = now or datetime.now(UTC)
+    now = now or utcnow()
     resolved_interval = normalize_interval(interval or carrier.subscription_interval)
     new_end = period_end or next_period_end(
         carrier.subscription_current_period_end, now, resolved_interval

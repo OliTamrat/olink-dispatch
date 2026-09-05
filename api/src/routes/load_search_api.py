@@ -9,7 +9,7 @@ Endpoints:
 """
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -21,7 +21,6 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.deps import ActiveSubscription, CurrentUser
-from src.config import settings
 from src.db.models import (
     Carrier,
     Driver,
@@ -30,6 +29,7 @@ from src.db.models import (
     LoadSearchProfile,
 )
 from src.db.session import get_db
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 
@@ -337,7 +337,7 @@ async def search_loads(
                 ai_score=Decimal(str(ai_score)),
                 ai_verdict=ai_verdict,
                 status="new",
-                expires_at=datetime.now(timezone.utc) + timedelta(hours=24),
+                expires_at=utcnow() + timedelta(hours=24),
             )
             db.add(cache_entry)
             sources.add("warp")
@@ -430,7 +430,7 @@ async def search_bid(
         bid_rate=Decimal(str(body.bid_rate)) if body.bid_rate else cached.rate,
         email_draft=email_draft,
         email_sent=body.send_immediately,
-        sent_at=datetime.now(timezone.utc) if body.send_immediately else None,
+        sent_at=utcnow() if body.send_immediately else None,
     )
     db.add(bid)
     await db.commit()
@@ -460,7 +460,7 @@ async def search_results(
         q = q.where(LoadBoardCache.status == status)
 
     # Only show results from last 24h
-    q = q.where(LoadBoardCache.fetched_at >= datetime.now(timezone.utc) - timedelta(hours=24))
+    q = q.where(LoadBoardCache.fetched_at >= utcnow() - timedelta(hours=24))
     q = q.limit(50)
 
     result = await db.execute(q)

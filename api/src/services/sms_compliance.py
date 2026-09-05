@@ -5,7 +5,6 @@ Phase 6 trust hardening: every outbound SMS to a driver must pass through
 """
 
 import uuid
-from datetime import datetime, timedelta, timezone
 
 import structlog
 from sqlalchemy import func, select, text
@@ -13,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import settings
 from src.db.models import Driver, SmsSendLog
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 
@@ -40,7 +40,7 @@ async def record_consent(db: AsyncSession, driver_id: uuid.UUID, consent_languag
     if driver is None:
         log.warning("sms_consent_driver_not_found", driver_id=str(driver_id))
         return
-    driver.sms_consent_at = datetime.now(timezone.utc)
+    driver.sms_consent_at = utcnow()
     driver.sms_consent_language = consent_language
     driver.sms_opted_out = False
     driver.sms_opted_out_at = None
@@ -67,7 +67,7 @@ async def handle_opt_out(db: AsyncSession, driver_phone: str) -> bool:
         log.warning("sms_opt_out_driver_not_found", phone=driver_phone)
         return False
     driver.sms_opted_out = True
-    driver.sms_opted_out_at = datetime.now(timezone.utc)
+    driver.sms_opted_out_at = utcnow()
     await db.flush()
     log.info("sms_opt_out", driver_id=str(driver.id), phone=driver_phone)
     return True
@@ -94,7 +94,7 @@ async def handle_opt_in(db: AsyncSession, driver_phone: str) -> bool:
     driver.sms_opted_out_at = None
     # Treat opt-in as implicit consent if they never consented before
     if driver.sms_consent_at is None:
-        driver.sms_consent_at = datetime.now(timezone.utc)
+        driver.sms_consent_at = utcnow()
         driver.sms_consent_language = "Implicit consent via START keyword"
     await db.flush()
     log.info("sms_opt_in", driver_id=str(driver.id), phone=driver_phone)
@@ -116,7 +116,7 @@ async def check_sms_rate_limit(
                          If None, uses the global settings default.
     """
     max_per_day = carrier_sms_cap if carrier_sms_cap is not None else settings.sms_max_per_driver_per_day
-    now = datetime.now(timezone.utc)
+    now = utcnow()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
     # Count today's SMS for this driver
@@ -139,11 +139,9 @@ async def check_sms_rate_limit(
     )
     last_sent = last_result.scalar_one_or_none()
     if last_sent is not None:
-        # Ensure last_sent is offset-aware for comparison
-        if last_sent.tzinfo is None:
-            elapsed = (now.replace(tzinfo=None) - last_sent).total_seconds()
-        else:
-            elapsed = (now - last_sent).total_seconds()
+        # Both are naive UTC now; tolerate a stored aware value just in case.
+        other = last_sent.replace(tzinfo=None) if last_sent.tzinfo else last_sent
+        elapsed = (now - other).total_seconds()
         if elapsed < settings.sms_cooldown_seconds:
             remaining = int(settings.sms_cooldown_seconds - elapsed)
             return False, f"SMS cooldown active ({remaining}s remaining)"

@@ -15,11 +15,11 @@ OTP: Twilio Verify service (no in-memory store needed — Twilio manages state).
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,6 +31,7 @@ from src.config import settings
 from src.db.models import DeviceToken, Driver, DriverCurrentLocation, DriverLocation, DriverSettlement, FuelTransaction, Load, Truck
 from src.db.session import get_db
 from src.integrations import storage
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -297,7 +298,7 @@ async def update_location(
     source is always 'pwa' from this endpoint.
     """
     driver, carrier_id = current
-    now = datetime.now(timezone.utc).replace(tzinfo=None)  # DB col is TIMESTAMP WITHOUT TIME ZONE
+    now = utcnow()
 
     # Append to history table
     db.add(DriverLocation(

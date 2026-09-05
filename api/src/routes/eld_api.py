@@ -31,6 +31,7 @@ from src.auth.deps import CurrentUser
 from src.db.models import Carrier, Driver, DriverCurrentLocation, DriverLocation, EldEvent
 from src.db.session import get_db
 from src.services.encryption import encrypt_json
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 
@@ -341,7 +342,7 @@ async def eld_sync(
                 if not driver:
                     continue
 
-                now = datetime.now(timezone.utc)
+                now = utcnow()
                 recorded_at = loc.get("recorded_at") or now
 
                 # Append to location history
@@ -415,7 +416,7 @@ async def eld_sync(
                         "shift_remaining_min": hos.get("shift_remaining_min"),
                         "cycle_remaining_min": hos.get("cycle_remaining_min"),
                     },
-                    event_at=datetime.now(timezone.utc),
+                    event_at=utcnow(),
                 ))
                 updated_hos += 1
         except Exception as e:

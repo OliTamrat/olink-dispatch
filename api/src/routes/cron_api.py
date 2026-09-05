@@ -5,7 +5,7 @@ Protected by X-Cron-Secret header, same pattern as gmail_watch.py.
 """
 
 import hmac
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -36,6 +36,7 @@ from src.db.session import get_db
 from src.services.billing import run_subscription_expiry_check
 from src.services.cost_monitor import run_cost_check_all
 from src.services.drift_monitor import run_drift_check_all
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -139,9 +140,6 @@ REVIEW_FUEL_TXN_PREFIX = "REV-FUEL-"
 REVIEW_THREAD_PREFIX = "REV-THREAD-"
 
 
-def _utcnow() -> datetime:
-    """Naive UTC, matching the ORM's timezone-less DateTime columns."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
@@ -150,7 +148,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
     Every entity is looked up before it is created, so re-running tops up only
     what is missing. All dates are relative to now, so the demo never goes stale.
     """
-    now = _utcnow()
+    now = utcnow()
     created: list[str] = []
 
     # --------------------------------------------------------------- carrier

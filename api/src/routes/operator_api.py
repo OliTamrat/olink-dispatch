@@ -12,7 +12,7 @@ Auth: Bearer JWT — obtain via POST /auth/token.
 """
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -62,6 +62,7 @@ from src.services.metrics import compute_metrics_range, get_metrics_summary
 from src.services.plans import is_valid_tier, plan_for_tier
 from src.services.settlement import build_breakdown, resolve_recurring
 from src.services.subscription import access_blocked, days_remaining, normalize_interval
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -496,7 +497,7 @@ async def _record_decision(
     operator_id: str,
 ) -> None:
     aq.decision = decision
-    aq.decided_at = datetime.now(UTC).replace(tzinfo=None)
+    aq.decided_at = utcnow()
     aq.decided_by = operator_id
 
     db.add(AuditLog(
@@ -1651,7 +1652,7 @@ async def update_settlement(
     s.net_pay = body.net_pay
     s.status = body.status
     s.notes = body.notes
-    s.updated_at = datetime.now(UTC).replace(tzinfo=None)
+    s.updated_at = utcnow()
     await db.commit()
     await db.refresh(s)
     return _settlement_out(s)
@@ -2288,7 +2289,7 @@ async def resolve_failed_email(
         return {"status": "already_resolved", "id": failed.id}
 
     failed.resolved = True
-    failed.resolved_at = datetime.now(UTC)
+    failed.resolved_at = utcnow()
     await db.commit()
 
     return {"status": "resolved", "id": failed.id}
@@ -2409,7 +2410,7 @@ async def get_subscription(
     """Current carrier's subscription status — powers the billing UI + renew prompt."""
     _, carrier_uuid = current
     carrier = await _current_carrier(carrier_uuid, db)
-    now = datetime.now(UTC)
+    now = utcnow()
     return {
         "tier": carrier.subscription_tier,
         "status": carrier.subscription_status,

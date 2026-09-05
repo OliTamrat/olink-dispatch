@@ -6,7 +6,6 @@ driver_current_location, and replies to the driver confirming receipt.
 """
 
 import json
-from datetime import UTC, datetime
 
 import structlog
 from fastapi import APIRouter, Depends, Form, Response
@@ -20,6 +19,7 @@ from src.config import settings
 from src.db.models import AuditLog, Driver, DriverCurrentLocation, DriverLocation
 from src.db.session import get_db
 from src.integrations.maps import geocode
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -171,7 +171,7 @@ async def twilio_sms(
         return _twiml_reply(_REPLIES.get(driver.preferred_language, _REPLIES["en"]))
 
     db_load_status: str | None = load_status if load_status in _VALID_LOAD_STATUSES else None
-    recorded_at = datetime.now(UTC).replace(tzinfo=None)  # DB col is TIMESTAMP WITHOUT TIME ZONE
+    recorded_at = utcnow()
 
     # 4. Append row to location history (always — for audit trail)
     db.add(
