@@ -436,6 +436,37 @@ function SettlementForm({
           </button>
         )}
 
+        {/* Paystub header — mirrors the Dispatch app's Settlement Statement card:
+            20px/800 title over a 2px violet rule, avatar, driver, truck chip. */}
+        <div className="pb-4 mb-1" style={{ borderBottom: '2px solid #7c3aed' }}>
+          <p className="text-[20px] font-extrabold text-t-primary" style={{ letterSpacing: '-0.3px' }}>
+            Settlement Statement
+          </p>
+          <div className="flex items-center gap-2.5 mt-2">
+            <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+              style={{ background: 'rgba(124,58,237,0.12)' }}>
+              <span className="text-[13px] font-extrabold" style={{ color: '#a78bfa' }}>
+                {(form.driverName || '?').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+              </span>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[16px] font-bold text-t-primary truncate">
+                {form.driverName || 'Select a driver'}
+              </p>
+              <p className="text-[12px] text-t-subtle truncate">
+                {form.driverPhone || '—'}
+                {form.periodStart && form.periodEnd ? ` · ${form.periodStart} → ${form.periodEnd}` : ''}
+              </p>
+            </div>
+            {form.truckUnit && (
+              <span className="ml-auto inline-flex items-center gap-1 px-2 py-[3px] rounded-md text-[11px] font-semibold shrink-0"
+                style={{ background: 'rgba(124,58,237,0.10)', color: '#a78bfa' }}>
+                {form.truckUnit}
+              </span>
+            )}
+          </div>
+        </div>
+
         {/* Pay period */}
         <div>
           <label className={labelCls}>Pay Period</label>
@@ -463,12 +494,36 @@ function SettlementForm({
               </div>
             ))}
           </div>
+          {/* Quick periods — same three the mobile app offers */}
+          <div className="flex gap-2 mt-2">
+            {([
+              { l: 'This Week', back: 6,  endOffset: 0 },
+              { l: 'Last Week', back: 6,  endOffset: 7 },
+              { l: 'Bi-Weekly', back: 13, endOffset: 0 },
+            ] as const).map(q => (
+              <button
+                key={q.l} type="button"
+                onClick={() => {
+                  const fmt = (d: Date) => d.toISOString().slice(0, 10)
+                  const end = new Date(Date.now() - q.endOffset * 86400000)
+                  const start = new Date(end.getTime() - q.back * 86400000)
+                  set('periodStart', fmt(start))
+                  set('periodEnd', fmt(end))
+                }}
+                className="flex-1 py-1.5 rounded-md border border-border text-[11px] font-medium text-t-muted hover:text-t-primary hover:bg-raised transition-colors"
+              >
+                {q.l}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Load lines */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className={labelCls + ' mb-0'}>Loads Hauled</label>
+            <label className="text-[14px] font-extrabold text-t-secondary mb-0" style={{ letterSpacing: '0.3px' }}>
+              Loads ({form.loads.length})
+            </label>
             <button onClick={addLoad}
               className="flex items-center gap-1 text-[11px] text-cyan hover:text-cyan/80 transition-colors">
               <Plus size={12} /> Add load
@@ -555,7 +610,9 @@ function SettlementForm({
         {/* Deductions */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className={labelCls + ' mb-0'}>Deductions</label>
+            <label className="text-[14px] font-extrabold text-t-secondary mb-0" style={{ letterSpacing: '0.3px' }}>
+              Deductions
+            </label>
             <button onClick={addDeduction}
               className="flex items-center gap-1 text-[11px] text-cyan hover:text-cyan/80 transition-colors">
               <Plus size={12} /> Add deduction
@@ -594,9 +651,12 @@ function SettlementForm({
               <span className="text-t-subtle">Deductions</span>
               <span className="font-mono text-red-400">({fmtMoney(totDed)})</span>
             </div>
-            <div className="flex justify-between items-baseline pt-3 border-t border-border mt-3">
-              <span className="text-[13px] font-bold text-t-primary">NET PAY</span>
-              <span className="font-mono font-bold text-2xl text-available">{fmtMoney(net)}</span>
+            {/* Net pay — the mobile app's emphasis: 28px, green, 2px green rule */}
+            <div className="flex justify-between items-baseline pt-3 mt-3"
+              style={{ borderTop: '2px solid var(--available, #10b981)' }}>
+              <span className="text-[15px] font-bold text-available">Net Pay</span>
+              <span className="font-mono font-extrabold text-available"
+                style={{ fontSize: '28px', letterSpacing: '-0.5px' }}>{fmtMoney(net)}</span>
             </div>
           </div>
         </div>
