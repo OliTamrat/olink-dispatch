@@ -1,6 +1,7 @@
 import { colors } from '../../lib/theme';
 import { useState } from 'react'
-import { View, Text, StyleSheet, Pressable, ScrollView, Alert } from 'react-native'
+import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
+import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'

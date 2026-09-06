@@ -4,7 +4,8 @@ import { colors } from '../constants/theme';
  * Ported from monorepo packages/ui with inlined theme tokens.
  */
 import { ReactNode } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import Text from './AppText';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,

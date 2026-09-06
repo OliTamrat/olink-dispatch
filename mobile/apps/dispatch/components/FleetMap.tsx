@@ -9,7 +9,8 @@
  * android.config.googleMaps.apiKey in app.json.
  */
 
-import { View, Text } from 'react-native'
+import { View } from 'react-native';
+import Text from '../src/components/AppText';
 import MapView, { Marker, PROVIDER_DEFAULT, type Region } from 'react-native-maps'
 import { colors, typography, spacing } from '../src/constants/theme'
 

@@ -1,14 +1,7 @@
 import { colors } from '../constants/theme';
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  Modal,
-  ActivityIndicator,
-  Linking,
-} from 'react-native';
+import { View, StyleSheet, Pressable, Modal, ActivityIndicator, Linking } from 'react-native';
+import Text from './AppText';
 import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { getSubscription, startCheckout } from '../services/operator';
 import type { Subscription } from '../types';

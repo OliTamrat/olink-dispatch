@@ -1,6 +1,7 @@
 import { colors } from '../../lib/theme';
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from 'react-native'
+import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
+import Text from '../../components/AppText';
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import MapView from 'react-native-maps'

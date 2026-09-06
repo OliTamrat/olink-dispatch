@@ -1,7 +1,8 @@
 import { toast } from '../../components/Toast';
 import { colors } from '../../lib/theme';
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { View, Text, StyleSheet, Pressable, Animated, Dimensions, Alert, ScrollView, RefreshControl } from 'react-native'
+import { View, StyleSheet, Pressable, Animated, Dimensions, Alert, ScrollView, RefreshControl } from 'react-native';
+import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import MapView from 'react-native-maps'

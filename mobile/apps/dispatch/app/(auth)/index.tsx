@@ -4,16 +4,8 @@ import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { ONBOARDING_KEY } from './onboarding';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
+import { View, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import Text from '../../src/components/AppText';
 import { Truck } from 'lucide-react-native';
 import { colors, radius, spacing } from '../../src/constants/theme';
 import { useAuth } from '../../src/services/AuthContext';

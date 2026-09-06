@@ -1,6 +1,7 @@
 import { colors } from '../constants/theme';
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
+import Text from './AppText';
 import { Phone, Navigation, ChevronRight } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import type { Driver } from '../types';

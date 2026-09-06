@@ -1,9 +1,8 @@
 import { toast } from '../../src/components/Toast';
 import { colors } from '../../src/constants/theme';
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, TextInput, Pressable, ActivityIndicator,
-  Linking, Modal, Animated, Dimensions, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, TextInput, Pressable, ActivityIndicator, Linking, Modal, Animated, Dimensions, KeyboardAvoidingView, Platform } from 'react-native';
+import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import * as SecureStore from 'expo-secure-store';

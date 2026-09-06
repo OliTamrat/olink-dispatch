@@ -12,6 +12,7 @@
     "build:prod": "eas build --profile production --platform all"
   },
   "dependencies": {
+    "@expo-google-fonts/ibm-plex-sans": "^0.4.1",
     "@expo-google-fonts/inter": "^0.4.2",
     "axios": "^1.18.0",
     "expo": "~56.0.12",

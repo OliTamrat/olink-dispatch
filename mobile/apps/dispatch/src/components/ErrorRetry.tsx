@@ -1,6 +1,7 @@
 import { colors } from '../constants/theme';
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
+import Text from './AppText';
 import { AlertTriangle, RefreshCw, WifiOff } from 'lucide-react-native';
 
 interface ErrorRetryProps {

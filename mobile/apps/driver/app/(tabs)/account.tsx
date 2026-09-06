@@ -1,7 +1,8 @@
 import { toast } from '../../components/Toast';
 import { colors } from '../../lib/theme';
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, Pressable, Alert, ScrollView, RefreshControl, Linking, Image } from 'react-native'
+import { View, StyleSheet, Pressable, Alert, ScrollView, RefreshControl, Linking, Image } from 'react-native';
+import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'

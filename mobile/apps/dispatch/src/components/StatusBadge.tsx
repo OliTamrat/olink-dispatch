@@ -1,6 +1,7 @@
 import { colors } from '../constants/theme';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import Text from './AppText';
 
 const STATUS_SCHEME: Record<string, { bg: string; text: string }> = {
   available: { bg: 'rgba(16,185,129,0.12)', text: colors.success },

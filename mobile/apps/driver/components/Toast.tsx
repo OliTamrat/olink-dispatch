@@ -7,7 +7,8 @@
  * The <Toaster /> host is mounted once in the root layout.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import Text from './AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react-native';

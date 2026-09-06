@@ -1,6 +1,7 @@
 import { colors } from '../../src/constants/theme';
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, RefreshControl, Pressable, Linking } from 'react-native';
+import { View, StyleSheet, FlatList, RefreshControl, Pressable, Linking } from 'react-native';
+import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
