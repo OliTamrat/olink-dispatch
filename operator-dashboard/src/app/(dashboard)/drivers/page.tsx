@@ -1,506 +1,419 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Truck, MapPin, Clock, Phone, Signal, Search, Mail, AlertTriangle, Send, Zap } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import SlideOut from '@/components/SlideOut'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Truck, Phone, MessageSquare, MapPin, AlertTriangle, Wifi, WifiOff, Radio,
+} from 'lucide-react'
 import { api, type ApiDriver } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import DataTable, { type Column } from '@/components/DataTable'
+import SlideOut from '@/components/SlideOut'
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+/**
+ * Fleet roster.
+ *
+ * Rebuilt from a three-across card grid. Cards read well at 8 drivers and fail
+ * at 80: they put a screen-height between one driver and the next, cannot be
+ * sorted, and gave every driver the same visual weight whether they were
+ * running fine or three days out of contact.
+ *
+ * The columns are the questions a dispatcher actually asks — who is free, who
+ * is out of contact, whose CDL is about to expire — and every one is a field
+ * the API already returned. The old page hardcoded `cdl: '—'`, `miles: 0` and
+ * `thisWeek: $0` on top of live data, and drew a sparkline seeded from a hash
+ * of the driver's id: seven bars of noise, per driver, that looked like a
+ * performance trend.
+ */
 
-type DriverStatus = 'on-load' | 'available' | 'idle' | 'off-duty'
+type DutyStatus = 'on-load' | 'available' | 'idle' | 'off-duty'
 
-interface Driver {
-  id: string
-  name: string
-  initials: string
-  phone: string
-  email: string
-  city: string
-  state: string
-  status: DriverStatus
-  load: string | null
-  loadRoute: string | null
-  eta: string | null
-  lastPing: string
-  rawLastPing: string | null
-  loadStatus: string | null
-  miles: number
-  color: string
-  cdl: string
-  equipment: string[]
-  joinDate: string
-  thisWeek: { loads: number; miles: number; revenue: string }
-  recentActivity: { time: string; text: string; type: 'load' | 'ping' | 'message' | 'alert' }[]
+const STATUS_META: Record<DutyStatus, { label: string; color: string }> = {
+  'on-load':   { label: 'On load',   color: '#3B82F6' },
+  available:   { label: 'Available', color: '#10B981' },
+  idle:        { label: 'Idle',      color: '#F59E0B' },
+  'off-duty':  { label: 'Off duty',  color: '#71717A' },
 }
 
-const STATUS_META: Record<DriverStatus, { label: string; color: string }> = {
-  'on-load':  { label: 'On Load',   color: '#3B82F6' },
-  available:  { label: 'Available', color: '#10B981' },
-  idle:       { label: 'Idle',      color: '#F59E0B' },
-  'off-duty': { label: 'Off Duty',  color: '#52525b' },
-}
-
-function toStatus(s: string): DriverStatus {
-  if (s === 'on_load')   return 'on-load'
-  if (s === 'off_duty')  return 'off-duty'
+function toStatus(s: string): DutyStatus {
+  if (s === 'on_load') return 'on-load'
+  if (s === 'off_duty') return 'off-duty'
   if (s === 'available') return 'available'
   return 'idle'
 }
 
-function apiToDriver(d: ApiDriver): Driver {
-  const status = toStatus(d.status)
-  const color = { 'on-load': '#3B82F6', available: '#10B981', idle: '#F59E0B', 'off-duty': '#52525b' }[status]
-  const initials = d.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-  return {
-    id: d.id, name: d.full_name, initials,
-    phone: d.phone, email: d.email ?? '',
-    city: '—', state: '', status,
-    load: null, loadRoute: null, eta: null,
-    lastPing: 'Unknown',
-    rawLastPing: d.last_ping ?? null,
-    loadStatus: d.load_status ?? null,
-    miles: 0, color, cdl: '—', equipment: ['Dry Van'], joinDate: '—',
-    thisWeek: { loads: 0, miles: 0, revenue: '$0' },
-    recentActivity: [],
-  }
+const DAY = 86_400_000
+
+/** Minutes since a timestamp, or null when there has never been one. */
+function minutesSince(iso: string | null): number | null {
+  if (!iso) return null
+  const t = Date.parse(iso)
+  return Number.isNaN(t) ? null : Math.floor((Date.now() - t) / 60_000)
 }
 
-// ── Shared visual components ──────────────────────────────────────────────────
-
-/** Deterministic sparkline values seeded from driver ID — consistent across renders */
-function seededSpark(id: string, n = 7): number[] {
-  const h = id.split('').reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 0x811c9dc5)
-  return Array.from({ length: n }, (_, i) => ((Math.imul(h ^ (i + 1), 0x9e3779b9) >>> 0) % 100) / 100)
+function relTime(mins: number | null): string {
+  if (mins === null) return 'Never'
+  if (mins < 1) return 'Just now'
+  if (mins < 60) return `${mins}m ago`
+  const h = Math.floor(mins / 60)
+  if (h < 24) return `${h}h ago`
+  return `${Math.floor(h / 24)}d ago`
 }
 
-function SparkBars({ values, color, h = 20 }: { values: number[]; color: string; h?: number }) {
-  const max = Math.max(...values, 0.01)
-  const w = 4, gap = 2, totalW = values.length * (w + gap) - gap
-  return (
-    <svg width={totalW} height={h} aria-hidden>
-      {values.map((v, i) => {
-        const bh = Math.max(3, (v / max) * h)
-        return <rect key={i} x={i * (w + gap)} y={h - bh} width={w} height={bh} rx={1.5}
-          fill={color} opacity={0.25 + 0.75 * (v / max)} />
-      })}
-    </svg>
-  )
+/** Days until a CDL expires; negative once it has. */
+function daysUntil(iso: string | null): number | null {
+  if (!iso) return null
+  const t = Date.parse(iso)
+  return Number.isNaN(t) ? null : Math.ceil((t - Date.now()) / DAY)
 }
 
-function PingFreshness({ iso }: { iso: string | null }) {
-  if (!iso) return <span className="text-[10px] font-mono text-t-subtle opacity-40">—</span>
-  const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000)
-  const label = mins < 1 ? 'now' : mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h`
-  const color = mins < 5 ? '#10B981' : mins < 30 ? '#F59E0B' : '#EF4444'
-  const pct = Math.max(5, 100 - Math.min(100, mins * 3))
-  return (
-    <div className="flex items-center gap-1.5">
-      <div className="relative w-10 h-1.5 bg-raised rounded-full overflow-hidden">
-        <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: color }} />
-      </div>
-      <span className="text-[10px] font-mono" style={{ color }}>{label}</span>
-    </div>
-  )
+/** A driver on duty whose last position is over two hours old is unaccounted for. */
+function gpsStale(d: ApiDriver): boolean {
+  if (d.status === 'off_duty') return false
+  const m = minutesSince(d.last_ping)
+  return m === null || m > 120
 }
 
-const LOAD_STEPS = ['empty', 'at_pickup', 'loaded', 'at_delivery'] as const
-const LOAD_COLORS: Record<string, string> = { empty: '#52525b', at_pickup: '#F59E0B', loaded: '#3B82F6', at_delivery: '#10B981' }
-
-function LoadPipeline({ status }: { status: string | null }) {
-  const idx = status ? LOAD_STEPS.indexOf(status as typeof LOAD_STEPS[number]) : 0
-  return (
-    <div className="flex items-center w-full">
-      {LOAD_STEPS.map((s, i) => (
-        <div key={s} className={cn('flex items-center', i < LOAD_STEPS.length - 1 && 'flex-1')}>
-          <div className="rounded-full flex-shrink-0 transition-all duration-500" style={{
-            width: i === idx ? 10 : 6, height: i === idx ? 10 : 6,
-            background: i <= idx ? LOAD_COLORS[s] : '#27272a',
-            boxShadow: i === idx ? `0 0 0 3px ${LOAD_COLORS[s]}35` : 'none',
-          }} />
-          {i < LOAD_STEPS.length - 1 && (
-            <div className="flex-1 mx-0.5 transition-all duration-500"
-              style={{ height: 2, borderRadius: 1, background: i < idx ? LOAD_COLORS[s] : '#27272a' }} />
-          )}
-        </div>
-      ))}
-    </div>
-  )
+function cdlExpiringSoon(d: ApiDriver): boolean {
+  const days = daysUntil(d.cdl_expiry)
+  return days !== null && days <= 30
 }
 
-function MiniRing({ pct, color, size = 36 }: { pct: number; color: string; size?: number }) {
-  const r = (size - 5) / 2
-  const circ = 2 * Math.PI * r
-  const dash = Math.min(Math.max(pct, 0), 100) / 100 * circ
-  return (
-    <svg width={size} height={size} aria-hidden>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#27272a" strokeWidth={2.5} />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={2.5}
-        strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        style={{ transition: 'stroke-dasharray 0.8s ease' }} />
-    </svg>
-  )
+function needsAttention(d: ApiDriver): boolean {
+  return gpsStale(d) || cdlExpiringSoon(d)
 }
 
-function StatusBadge({ status }: { status: DriverStatus }) {
-  const m = STATUS_META[status]
-  return (
-    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border shrink-0"
-      style={{ color: m.color, borderColor: `${m.color}40`, background: `${m.color}10` }}>
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: m.color }} />
-      {m.label}
-    </span>
-  )
+function initials(name: string): string {
+  return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
 }
-
-// ── Driver panel (slide-out) ───────────────────────────────────────────────────
-
-function DriverPanel({ driver }: { driver: Driver }) {
-  const [inviting, setInviting] = useState(false)
-  const [inviteSent, setInviteSent] = useState(false)
-
-  async function invite() {
-    setInviting(true)
-    try { await api.inviteDriver(driver.id); setInviteSent(true) }
-    catch { alert('Failed to send invite — check Twilio config.') }
-    finally { setInviting(false) }
-  }
-
-  return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="w-14 h-14 rounded-full border-2 flex items-center justify-center text-[15px] font-bold shrink-0"
-          style={{ borderColor: driver.color, color: driver.color, background: '#09090b' }}>
-          {driver.initials}
-        </div>
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <StatusBadge status={driver.status} />
-            <span className="text-[10px] font-mono text-t-subtle">{driver.id}</span>
-          </div>
-          <p className="text-[13px] text-t-subtle">{driver.cdl}</p>
-        </div>
-      </div>
-
-      <div className="bg-raised rounded-lg divide-y divide-border/50">
-        {[
-          { icon: Phone,  label: 'Phone',    value: driver.phone },
-          { icon: Mail,   label: 'Email',    value: driver.email },
-          { icon: MapPin, label: 'Location', value: `${driver.city}, ${driver.state}` },
-          { icon: Signal, label: 'Last Ping', value: driver.lastPing },
-        ].map(row => (
-          <div key={row.label} className="flex items-center gap-3 px-4 py-2.5">
-            <row.icon size={12} className="text-t-subtle shrink-0" />
-            <span className="text-[11px] text-t-subtle w-16 shrink-0">{row.label}</span>
-            <span className="text-[12px] text-t-muted">{row.value}</span>
-          </div>
-        ))}
-      </div>
-
-      {driver.load && (
-        <div className="bg-on-load/5 border border-on-load/20 rounded-lg p-4 space-y-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">Active Load</p>
-          <p className="text-[15px] font-bold text-cyan">{driver.load}</p>
-          <p className="text-[12px] text-t-muted">{driver.loadRoute}</p>
-          {driver.eta && (
-            <div className="flex items-center gap-1.5">
-              <Clock size={11} className="text-t-subtle" />
-              <span className="text-[12px] text-t-subtle">ETA:</span>
-              <span className="text-[12px] font-semibold text-t-primary">{driver.eta}</span>
-            </div>
-          )}
-          {driver.loadStatus && (
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-widest text-t-subtle mb-2">Progress</p>
-              <LoadPipeline status={driver.loadStatus} />
-            </div>
-          )}
-        </div>
-      )}
-
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-3">This Week</p>
-        <div className="grid grid-cols-3 gap-3">
-          {[
-            { label: 'Loads',   value: driver.thisWeek.loads },
-            { label: 'Miles',   value: driver.thisWeek.miles.toLocaleString() },
-            { label: 'Revenue', value: driver.thisWeek.revenue },
-          ].map(s => (
-            <div key={s.label} className="bg-card border border-border rounded-md px-3 py-2.5 text-center">
-              <p className="text-[18px] font-bold font-mono text-t-primary">{s.value}</p>
-              <p className="text-[10px] text-t-subtle mt-0.5">{s.label}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <div className="flex justify-between text-[11px] mb-1.5">
-          <span className="text-t-subtle font-bold uppercase tracking-wider">YTD Miles</span>
-          <span className="font-mono text-t-muted">{driver.miles.toLocaleString()} / 100,000</span>
-        </div>
-        <div className="h-2 bg-raised rounded-full overflow-hidden">
-          <div className="h-full rounded-full" style={{ width: `${Math.min(100, (driver.miles / 100000) * 100)}%`, background: driver.color }} />
-        </div>
-      </div>
-
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-2">Equipment</p>
-        <div className="flex gap-2 flex-wrap">
-          {driver.equipment.map(e => (
-            <span key={e} className="text-[11px] px-2.5 py-1 bg-raised border border-border rounded text-t-muted">{e}</span>
-          ))}
-        </div>
-      </div>
-
-      {driver.recentActivity.length > 0 && (
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-3">Recent Activity</p>
-          <div className="space-y-3">
-            {driver.recentActivity.map((a, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div className="w-5 h-5 rounded bg-raised border border-border flex items-center justify-center shrink-0 mt-0.5">
-                  {a.type === 'load'    && <Truck         size={11} className="text-cyan"     />}
-                  {a.type === 'ping'    && <Signal        size={11} className="text-t-subtle" />}
-                  {a.type === 'message' && <Mail          size={11} className="text-ai"       />}
-                  {a.type === 'alert'   && <AlertTriangle size={11} className="text-idle"     />}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[12px] text-t-muted leading-relaxed">{a.text}</p>
-                  <p className="text-[10px] text-t-subtle mt-0.5">{a.time}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="flex gap-2 pt-2 flex-wrap">
-        <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-black font-semibold rounded text-[12px] hover:bg-cyan-dim transition-colors">
-          <Phone size={12} /> Call
-        </button>
-        <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised rounded text-[12px] transition-colors">
-          <Mail size={12} /> Message
-        </button>
-        {driver.load && (
-          <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised rounded text-[12px] transition-colors">
-            <Truck size={12} /> View Load
-          </button>
-        )}
-      </div>
-
-      <button onClick={invite} disabled={inviting || inviteSent}
-        className="w-full flex items-center justify-center gap-2 py-2.5 rounded border border-ai/30 bg-ai/5 text-ai text-[12px] font-semibold hover:bg-ai/10 transition-colors disabled:opacity-50">
-        <Send size={12} />
-        {inviteSent ? 'Invite sent!' : inviting ? 'Sending…' : 'Invite to Driver App'}
-      </button>
-    </div>
-  )
-}
-
-// ── Page ─────────────────────────────────────────────────────────────────────
-
-type StatusFilter = 'all' | DriverStatus
 
 export default function DriversPage() {
-  const [search,       setSearch]       = useState('')
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [selected,     setSelected]     = useState<Driver | null>(null)
-  const [drivers,      setDrivers]      = useState<Driver[]>([])
+  const [drivers, setDrivers] = useState<ApiDriver[]>([])
+  const [loading, setLoading] = useState(true)
+  const [selected, setSelected] = useState<ApiDriver | null>(null)
+  const [dutyFilter, setDutyFilter] = useState<DutyStatus | 'all'>('all')
 
   useEffect(() => {
-    api.drivers().then(data => setDrivers(data.map(apiToDriver))).catch(() => {})
+    api.drivers()
+      .then(setDrivers)
+      .catch(() => {})
+      .finally(() => setLoading(false))
   }, [])
 
-  const filtered = drivers.filter(d => {
-    const matchSearch = d.name.toLowerCase().includes(search.toLowerCase())
-    const matchStatus = statusFilter === 'all' || d.status === statusFilter
-    return matchSearch && matchStatus
-  })
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: drivers.length }
+    for (const d of drivers) {
+      const k = toStatus(d.status)
+      c[k] = (c[k] ?? 0) + 1
+    }
+    return c
+  }, [drivers])
 
-  const counts = {
-    all:        drivers.length,
-    'on-load':  drivers.filter(d => d.status === 'on-load').length,
-    available:  drivers.filter(d => d.status === 'available').length,
-    idle:       drivers.filter(d => d.status === 'idle').length,
-    'off-duty': drivers.filter(d => d.status === 'off-duty').length,
-  }
+  const rows = useMemo(
+    () => (dutyFilter === 'all' ? drivers : drivers.filter(d => toStatus(d.status) === dutyFilter)),
+    [drivers, dutyFilter],
+  )
 
-  const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
-    { key: 'all',       label: 'All'       },
-    { key: 'on-load',   label: 'On Load'   },
+  const columns: Column<ApiDriver>[] = useMemo(() => [
+    {
+      key: 'name',
+      header: 'Driver',
+      sortValue: d => d.full_name,
+      render: d => {
+        const meta = STATUS_META[toStatus(d.status)]
+        return (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className="w-7 h-7 rounded-full border flex items-center justify-center text-[10px] font-bold shrink-0"
+              style={{ borderColor: meta.color, color: meta.color }}
+            >
+              {initials(d.full_name)}
+            </span>
+            <span className="truncate font-medium text-t-primary">{d.full_name}</span>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: 'w-28',
+      sortValue: d => STATUS_META[toStatus(d.status)].label,
+      render: d => {
+        const meta = STATUS_META[toStatus(d.status)]
+        return (
+          <span
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium"
+            style={{ background: `${meta.color}1A`, color: meta.color }}
+          >
+            <span className="w-1.5 h-1.5 rounded-full" style={{ background: meta.color }} />
+            {meta.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'ping',
+      header: 'Last seen',
+      width: 'w-32',
+      // Never-seen sorts as the worst, not as zero.
+      sortValue: d => minutesSince(d.last_ping) ?? Number.MAX_SAFE_INTEGER,
+      render: d => {
+        const mins = minutesSince(d.last_ping)
+        const stale = gpsStale(d)
+        const Icon = d.gps_source === 'sms' ? Radio : mins === null ? WifiOff : Wifi
+        return (
+          <span className={cn('inline-flex items-center gap-1.5', stale ? 'text-idle' : 'text-t-muted')}>
+            <Icon size={12} className="shrink-0" />
+            {relTime(mins)}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'source',
+      header: 'GPS',
+      width: 'w-24',
+      secondary: true,
+      sortValue: d => d.gps_source ?? 'none',
+      render: d => (
+        <span className="text-[12px] text-t-subtle">
+          {d.gps_source === 'pwa' ? 'Phone' : d.gps_source === 'sms' ? 'SMS' : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'cdl',
+      header: 'CDL',
+      width: 'w-40',
+      secondary: true,
+      sortValue: d => daysUntil(d.cdl_expiry) ?? Number.MAX_SAFE_INTEGER,
+      render: d => {
+        if (!d.cdl_number) return <span className="text-t-subtle">—</span>
+        const days = daysUntil(d.cdl_expiry)
+        const expired = days !== null && days < 0
+        const soon = days !== null && days >= 0 && days <= 30
+        return (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="font-mono text-[12px] text-t-muted">
+              {d.cdl_number}{d.cdl_state ? ` · ${d.cdl_state}` : ''}
+            </span>
+            {(expired || soon) && (
+              <span className={cn('text-[11px] font-medium', expired ? 'text-critical' : 'text-idle')}>
+                {expired ? 'expired' : `${days}d`}
+              </span>
+            )}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'rate',
+      header: 'Fee',
+      width: 'w-20',
+      numeric: true,
+      secondary: true,
+      sortValue: d => d.commission_rate ?? -1,
+      render: d => (
+        d.commission_rate != null
+          ? <span className="text-t-muted">{d.commission_rate}%</span>
+          : <span className="text-t-subtle">—</span>
+      ),
+    },
+    {
+      key: 'contact',
+      header: '',
+      width: 'w-20',
+      render: d => (
+        <div className="flex items-center gap-1 justify-end">
+          {d.phone && (
+            <>
+              <a
+                href={`tel:${d.phone}`}
+                onClick={e => e.stopPropagation()}
+                aria-label={`Call ${d.full_name}`}
+                className="p-1.5 rounded text-t-subtle hover:text-cyan hover:bg-raised transition-colors"
+              >
+                <Phone size={13} />
+              </a>
+              <a
+                href={`sms:${d.phone}`}
+                onClick={e => e.stopPropagation()}
+                aria-label={`Message ${d.full_name}`}
+                className="p-1.5 rounded text-t-subtle hover:text-cyan hover:bg-raised transition-colors"
+              >
+                <MessageSquare size={13} />
+              </a>
+            </>
+          )}
+        </div>
+      ),
+    },
+  ], [])
+
+  const FILTERS: { key: DutyStatus | 'all'; label: string }[] = [
+    { key: 'all', label: 'All' },
     { key: 'available', label: 'Available' },
-    { key: 'idle',      label: 'Idle'      },
-    { key: 'off-duty',  label: 'Off Duty'  },
+    { key: 'on-load', label: 'On load' },
+    { key: 'idle', label: 'Idle' },
+    { key: 'off-duty', label: 'Off duty' },
   ]
 
   return (
-    <>
-      <div className="flex flex-col h-[calc(100vh-48px)]">
-        {/* Toolbar */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-surface shrink-0 gap-3">
-          <div className="flex items-center gap-1">
-            {STATUS_FILTERS.map(f => (
-              <button key={f.key} onClick={() => setStatusFilter(f.key)}
-                className={cn('px-3 py-1.5 rounded text-[12px] font-medium transition-all',
-                  statusFilter === f.key ? 'bg-raised text-t-primary' : 'text-t-muted hover:text-t-primary hover:bg-raised')}>
-                {f.label}
-                <span className={cn('ml-1.5 text-[10px] font-mono', statusFilter === f.key ? 'text-cyan' : 'text-t-subtle')}>
-                  {counts[f.key]}
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2 bg-raised border border-border rounded px-3 py-1.5 w-52">
-            <Search size={12} className="text-t-subtle shrink-0" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search drivers…"
-              className="bg-transparent text-[12px] text-t-primary placeholder:text-t-subtle outline-none w-full" />
-          </div>
-        </div>
+    <div className="flex flex-col h-screen">
+      <header className="border-b border-border px-6 py-4 shrink-0">
+        <h1 className="text-[16px] font-semibold text-t-primary">Drivers</h1>
+        <p className="text-xs text-t-subtle mt-0.5">
+          {drivers.length} in the fleet · sorted so anything needing action sits on top
+        </p>
+      </header>
 
-        {/* Stats strip — mini rings showing fleet composition */}
-        <div className="grid grid-cols-4 divide-x divide-border border-b border-border bg-surface shrink-0">
-          {[
-            { label: 'Total Drivers', value: drivers.length,                     color: '#06B6D4', pct: 100 },
-            { label: 'On Load',       value: counts['on-load'],                   color: '#3B82F6',
-              pct: drivers.length > 0 ? (counts['on-load']  / drivers.length) * 100 : 0 },
-            { label: 'Available',     value: counts['available'],                  color: '#10B981',
-              pct: drivers.length > 0 ? (counts['available'] / drivers.length) * 100 : 0 },
-            { label: 'Idle / Off',    value: counts['idle'] + counts['off-duty'], color: '#F59E0B',
-              pct: drivers.length > 0 ? ((counts['idle'] + counts['off-duty']) / drivers.length) * 100 : 0 },
-          ].map(s => (
-            <div key={s.label} className="px-6 py-3 flex items-center gap-3">
-              <MiniRing pct={s.pct} color={s.color} size={36} />
-              <div>
-                <p className="text-[20px] font-bold font-mono leading-none" style={{ color: s.color }}>{s.value}</p>
-                <p className="text-[10px] text-t-subtle uppercase tracking-wider mt-1">{s.label}</p>
-              </div>
+      <div className="flex-1 min-h-0">
+        <DataTable
+          rows={rows}
+          columns={columns}
+          rowKey={d => d.id}
+          onRowClick={setSelected}
+          loading={loading}
+          searchText={d => `${d.full_name} ${d.phone ?? ''} ${d.cdl_number ?? ''} ${d.email ?? ''}`}
+          searchPlaceholder="Search name, phone, CDL…"
+          attention={needsAttention}
+          attentionLabel="need attention"
+          emptyTitle="No drivers match"
+          emptyHint="Clear the search or pick a different duty status."
+          toolbar={
+            <div className="flex items-center gap-1">
+              {FILTERS.map(f => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setDutyFilter(f.key)}
+                  aria-pressed={dutyFilter === f.key}
+                  className={cn(
+                    'px-2.5 py-1.5 rounded-md text-[12px] font-medium transition-colors',
+                    dutyFilter === f.key
+                      ? 'bg-cyan/15 text-cyan'
+                      : 'text-t-muted hover:text-t-primary hover:bg-raised',
+                  )}
+                >
+                  {f.label}
+                  {counts[f.key] != null && (
+                    <span className="ml-1.5 tabular-nums opacity-60">{counts[f.key]}</span>
+                  )}
+                </button>
+              ))}
             </div>
-          ))}
-        </div>
-
-        {/* Card grid */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-48 gap-3 text-t-subtle">
-              <Truck size={28} className="opacity-30" />
-              <p className="text-sm">No drivers match this filter</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filtered.map(d => {
-                const spark = seededSpark(d.id)
-                const isActive = d.status === 'on-load' || d.status === 'available'
-                const isPingFresh = d.rawLastPing
-                  ? (Date.now() - new Date(d.rawLastPing).getTime()) < 10 * 60_000
-                  : false
-
-                return (
-                  <button key={d.id} onClick={() => setSelected(d)}
-                    className="bg-card border border-border rounded-xl text-left cursor-pointer hover:shadow-xl hover:shadow-black/25 transition-all overflow-hidden hover:border-subtle group">
-
-                    {/* Status accent line */}
-                    <div className="h-[3px] w-full" style={{ background: d.color }} />
-
-                    <div className="p-4 space-y-3">
-                      {/* Header: avatar + name + status badge */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="relative shrink-0">
-                            {isActive && isPingFresh && (
-                              <div className="absolute inset-0 rounded-full"
-                                style={{ background: d.color, animation: 'olinkPing 2s cubic-bezier(0,0,0.2,1) infinite' }} />
-                            )}
-                            <div className="w-11 h-11 rounded-full border-2 flex items-center justify-center text-[12px] font-bold relative"
-                              style={{ borderColor: d.color, color: d.color, background: '#09090b' }}>
-                              {d.initials}
-                            </div>
-                            {isActive && isPingFresh && (
-                              <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-card flex items-center justify-center"
-                                style={{ background: '#10B981' }}>
-                                <Zap size={6} className="text-black" fill="black" />
-                              </div>
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-[14px] font-semibold text-t-primary leading-tight truncate">{d.name}</p>
-                            <p className="text-[10px] font-mono text-t-subtle mt-0.5">{d.cdl}</p>
-                          </div>
-                        </div>
-                        <StatusBadge status={d.status} />
-                      </div>
-
-                      {/* Location + ping freshness bar */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <MapPin size={11} className="text-t-subtle shrink-0" />
-                          <span className="text-[12px] text-t-muted truncate">{d.city}{d.state ? `, ${d.state}` : ''}</span>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Signal size={10} className="text-t-subtle" />
-                          <PingFreshness iso={d.rawLastPing} />
-                        </div>
-                      </div>
-
-                      {/* Load pipeline — on-load drivers only */}
-                      {d.status === 'on-load' && (
-                        <div className="bg-raised border border-border/60 rounded-lg px-3 py-2.5 space-y-2">
-                          <div className="flex items-center justify-between">
-                            {d.load && <span className="text-[11px] font-bold text-cyan">{d.load}</span>}
-                            {d.eta && (
-                              <div className="flex items-center gap-1">
-                                <Clock size={9} className="text-t-subtle" />
-                                <span className="text-[10px] font-mono text-t-subtle">ETA {d.eta}</span>
-                              </div>
-                            )}
-                          </div>
-                          {d.loadStatus && <LoadPipeline status={d.loadStatus} />}
-                          {d.loadRoute && <p className="text-[10px] text-t-subtle truncate">{d.loadRoute}</p>}
-                        </div>
-                      )}
-
-                      {/* Sparkbar trend + equipment chips */}
-                      <div className="flex items-end justify-between pt-0.5">
-                        <div>
-                          <p className="text-[8px] font-bold uppercase tracking-widest text-t-subtle mb-1.5 opacity-60">7-day trend</p>
-                          <SparkBars values={spark} color={d.color} h={20} />
-                        </div>
-                        <div className="flex gap-1 flex-wrap justify-end">
-                          {d.equipment.slice(0, 2).map(e => (
-                            <span key={e} className="text-[9px] px-1.5 py-0.5 bg-raised border border-border/70 rounded text-t-subtle">{e}</span>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* YTD miles bar */}
-                      <div className="pt-2 border-t border-border/40">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-[9px] text-t-subtle uppercase tracking-wider">YTD Miles</span>
-                          <span className="text-[10px] font-mono text-t-subtle">{d.miles.toLocaleString()}</span>
-                        </div>
-                        <div className="h-1.5 bg-raised rounded-full overflow-hidden">
-                          <div className="h-full rounded-full transition-all duration-700"
-                            style={{ width: `${Math.min(100, (d.miles / 3500) * 100)}%`, background: d.color }} />
-                        </div>
-                      </div>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
+          }
+        />
       </div>
 
       <SlideOut
-        open={selected !== null}
+        open={!!selected}
         onClose={() => setSelected(null)}
-        title={selected?.name ?? ''}
-        subtitle={selected ? `${selected.city}, ${selected.state} · ${selected.id}` : ''}
+        title={selected?.full_name ?? ''}
+        subtitle={selected ? STATUS_META[toStatus(selected.status)].label : undefined}
       >
-        {selected && <DriverPanel driver={selected} />}
+        {selected && <DriverDetail driver={selected} />}
       </SlideOut>
-    </>
+    </div>
+  )
+}
+
+function DriverDetail({ driver }: { driver: ApiDriver }) {
+  const mins = minutesSince(driver.last_ping)
+  const cdlDays = daysUntil(driver.cdl_expiry)
+
+  const rows: { label: string; value: React.ReactNode }[] = [
+    { label: 'Phone', value: driver.phone || '—' },
+    { label: 'Email', value: driver.email || '—' },
+    { label: 'Duty status', value: STATUS_META[toStatus(driver.status)].label },
+    { label: 'Load status', value: driver.load_status ?? '—' },
+    { label: 'Last position', value: `${relTime(mins)}${driver.gps_source ? ` · ${driver.gps_source === 'pwa' ? 'phone GPS' : 'SMS'}` : ''}` },
+    {
+      label: 'Coordinates',
+      value: driver.lat != null && driver.lng != null
+        ? `${driver.lat.toFixed(4)}, ${driver.lng.toFixed(4)}`
+        : 'No position reported',
+    },
+    { label: 'CDL', value: driver.cdl_number ? `${driver.cdl_number}${driver.cdl_state ? ` · ${driver.cdl_state}` : ''}` : '—' },
+    {
+      label: 'CDL expires',
+      value: driver.cdl_expiry
+        ? `${new Date(driver.cdl_expiry).toLocaleDateString()}${cdlDays !== null ? ` · ${cdlDays < 0 ? 'expired' : `${cdlDays} days`}` : ''}`
+        : '—',
+    },
+    { label: 'Dispatch fee', value: driver.commission_rate != null ? `${driver.commission_rate}%` : 'Not set' },
+    { label: 'ELD', value: driver.eld_provider ? driver.eld_provider.toUpperCase() : '—' },
+    { label: 'Language', value: driver.preferred_language === 'es' ? 'Spanish' : 'English' },
+  ]
+
+  return (
+    <div className="p-6 space-y-5">
+      {needsAttention(driver) && (
+        <div className="flex items-start gap-2 rounded-lg border border-idle/30 bg-idle/10 px-3 py-2.5">
+          <AlertTriangle size={14} className="text-idle mt-0.5 shrink-0" />
+          <div className="text-[13px] text-idle space-y-1">
+            {gpsStale(driver) && (
+              <p>No position for {relTime(mins).toLowerCase()} while on duty.</p>
+            )}
+            {cdlExpiringSoon(driver) && (
+              <p>
+                {cdlDays !== null && cdlDays < 0
+                  ? 'CDL has expired.'
+                  : `CDL expires in ${cdlDays} days.`}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        {driver.phone && (
+          <>
+            <a
+              href={`tel:${driver.phone}`}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md bg-cyan text-black text-[13px] font-medium hover:bg-cyan/90 transition-colors"
+            >
+              <Phone size={13} /> Call
+            </a>
+            <a
+              href={`sms:${driver.phone}`}
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md border border-border text-t-muted text-[13px] hover:text-t-primary hover:bg-raised transition-colors"
+            >
+              <MessageSquare size={13} /> Message
+            </a>
+          </>
+        )}
+        {driver.lat != null && driver.lng != null && (
+          <a
+            href={`https://www.google.com/maps?q=${driver.lat},${driver.lng}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-border text-t-muted text-[13px] hover:text-t-primary hover:bg-raised transition-colors"
+          >
+            <MapPin size={13} /> Map
+          </a>
+        )}
+      </div>
+
+      <dl className="rounded-lg border border-border overflow-hidden">
+        {rows.map((r, i) => (
+          <div
+            key={r.label}
+            className={cn(
+              'flex items-baseline justify-between gap-4 px-4 py-2.5 text-[13px]',
+              i > 0 && 'border-t border-border/60',
+            )}
+          >
+            <dt className="text-t-subtle shrink-0">{r.label}</dt>
+            <dd className="text-t-primary text-right">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <p className="text-[11px] text-t-subtle flex items-center gap-1.5">
+        <Truck size={11} />
+        Assigned loads and settlement history live on the Loads and Payroll pages.
+      </p>
+    </div>
   )
 }

@@ -243,6 +243,10 @@ export interface ApiDriver {
   lng: number | null
   load_status: string | null
   last_ping: string | null
+  /** 'pwa' = phone GPS, 'sms' = parsed from a text. Freshness differs sharply. */
+  gps_source: string | null
+  /** Per-driver dispatch fee percentage. */
+  commission_rate: number | null
 }
 
 export interface ThreadDetail extends Thread {
