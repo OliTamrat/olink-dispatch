@@ -76,7 +76,8 @@
 
     /* ─── TYPOGRAPHY ─── */
     .serif { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 400; }
-    h1, h2, h3 { font-family: 'Inter', sans-serif; font-weight: 800; letter-spacing: -0.03em; line-height: 1.06; color: var(--text); }
+    h1, h2, h3 { font-family: 'Inter', sans-serif; font-weight: 800; letter-spacing: -0.03em; line-height: 1.06; color: var(--text); text-wrap: balance; }
+    p { text-wrap: pretty; }
     h1 { font-size: clamp(44px, 6.5vw, 88px); }
     h2 { font-size: clamp(34px, 4.5vw, 62px); }
     h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
@@ -459,7 +460,7 @@
       border-bottom: 1px solid rgba(255,255,255,0.04);
     }
     .dash-tbl tr:last-child td { border-bottom: none; }
-    .td-num  { color: rgba(255,255,255,0.32) !important; font-family: 'Inter', monospace; }
+    .td-num  { color: rgba(255,255,255,0.32) !important; font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace; font-variant-numeric: tabular-nums; }
     .td-route{ color: rgba(255,255,255,0.8)  !important; }
     .td-rate { color: var(--green) !important; font-weight: 600; }
     .st {
@@ -776,7 +777,17 @@
     .faq-row { border-bottom: 1px solid var(--border); }
     .faq-row:first-child { border-top: 1px solid var(--border); }
     .faq-q { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; cursor: pointer; gap: 24px; user-select: none; width: 100%; background: none; border: none; font: inherit; color: inherit; text-align: left; }
-    .faq-q:focus-visible, .tgl:focus-visible, .bill-lbl:focus-visible, .nav-burger:focus-visible { outline: 2px solid var(--purple-hi); outline-offset: 3px; border-radius: 6px; }
+    a:focus-visible, button:focus-visible, [tabindex]:focus-visible,
+    .faq-q:focus-visible, .tgl:focus-visible, .bill-lbl:focus-visible, .nav-burger:focus-visible {
+      outline: 2px solid var(--purple-hi); outline-offset: 3px; border-radius: 6px;
+    }
+    .skip-link {
+      position: absolute; left: 12px; top: -60px; z-index: 999;
+      background: var(--bg-2); color: var(--text); border: 1px solid var(--border-hi);
+      padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600;
+      text-decoration: none; transition: top 0.2s ease;
+    }
+    .skip-link:focus { top: 12px; }
     .faq-q-text { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; color: var(--text); transition: color 0.2s; flex: 1; }
     .faq-q:hover .faq-q-text { color: rgba(255,255,255,0.8); }
     .faq-plus { font-size: 22px; font-weight: 300; color: var(--text-3); flex-shrink: 0; transition: transform 0.25s, color 0.2s; line-height: 1; }
@@ -1086,6 +1097,7 @@
   </style>
 </head>
 <body>
+<a class="skip-link" href="#features">Skip to content</a>
 <div id="cursor-glow"></div>
 
 <!-- ─── NAV ─── -->
@@ -1148,7 +1160,7 @@
     <div class="hero-stats">
       <div class="hs-item">
         <div class="hs-val purple">4s</div>
-        <div class="hs-lbl">AI response time</div>
+        <div class="hs-lbl">Avg. draft time</div>
       </div>
       <div class="hs-item">
         <div class="hs-val">38%</div>
@@ -1187,7 +1199,7 @@
       </div>
       <div>
         <div class="fc-title">AI reply sent</div>
-        <div class="fc-sub">Response time: 0.4 seconds</div>
+        <div class="fc-sub">Draft ready in 4.2 seconds</div>
       </div>
     </div>
 
@@ -1352,7 +1364,7 @@
     <div class="features-head">
       <span class="pill"><span class="pill-dot"></span>Features</span>
       <h2>Reasons you will <span class="serif">love</span> Olink.</h2>
-      <p>Once you try Olink Dispatch, you'll never manage broker emails manually again. Seriously.</p>
+      <p>Built for the parts of dispatch that eat the day — the inbox, the check calls, the Friday settlement run.</p>
     </div>
 
     <div class="feat-grid">
@@ -1365,7 +1377,7 @@
               <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg>
             </div>
             <h3>AI Email Classification</h3>
-            <p>Every broker email classified the moment it arrives — load offer, rate confirmation, info request — and handled automatically in under 30 seconds.</p>
+            <p>Every broker email classified the moment it arrives — load offer, rate confirmation, info request. Drafted in about four seconds, sent within thirty.</p>
           </div>
           <div class="feat-card-wide-right">
             <div class="feat-card-visual">
@@ -1615,7 +1627,7 @@
     <div class="how-head anim-up">
       <span class="pill"><span class="pill-dot"></span>Process</span>
       <h2>Your dispatch, <span class="serif">automated.</span></h2>
-      <p>Begin your AI dispatch journey in three effortless steps. No complex setup, no IT team required.</p>
+      <p>Three steps. No setup fees, no IT team, no forwarding rules to maintain.</p>
     </div>
 
     <div class="steps-row">
@@ -1687,7 +1699,7 @@
         <div class="benefit-item anim-up">
           <div class="benefit-num">01</div>
           <h3>Auto-reply to brokers instantly</h3>
-          <p>Info requests, availability checks, and check calls go out in under 30 seconds — no operator needed. Load offers always require your approval first.</p>
+          <p>Info requests, availability checks, and check calls go out automatically within 30 seconds of the email landing — no operator needed. Load offers always require your approval first.</p>
         </div>
         <div class="benefit-item anim-up">
           <div class="benefit-num">02</div>

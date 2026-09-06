@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1290px;height:2796px;overflow:hidden;font-family:'Inter',system-ui,sans-serif;background:#09090B;color:#FAFAFA}
+.notch{width:250px;height:70px;background:#000;border-radius:0 0 40px 40px;position:absolute;left:50%;transform:translateX(-50%);top:0}
+.status-bar{height:110px;display:flex;align-items:center;justify-content:space-between;padding:0 50px;font-size:32px;font-weight:600}
+.header{padding:20px 40px;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:52px;font-weight:800;letter-spacing:-1px}
+.add-btn{padding:14px 28px;background:#7c3aed;border-radius:14px;font-size:24px;font-weight:700;color:#fff}
+
+.filters{display:flex;gap:16px;padding:10px 40px 20px}
+.filter{padding:12px 24px;border-radius:12px;font-size:22px;font-weight:600;background:#18181B;color:#9898A2;border:1px solid #27272A}
+.filter-active{background:rgba(124,58,237,0.15);color:#7c3aed;border-color:rgba(124,58,237,0.3)}
+
+.load-card{margin:12px 40px;background:#18181B;border-radius:20px;padding:28px;border:1px solid #27272A}
+.load-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.load-id{font-size:22px;color:#9898A2;font-weight:600}
+.load-status{padding:8px 16px;border-radius:10px;font-size:18px;font-weight:700}
+.status-dispatched{background:rgba(59,130,246,0.15);color:#3B82F6}
+.status-transit{background:rgba(124,58,237,0.15);color:#a78bfa}
+.status-delivered{background:rgba(16,185,129,0.15);color:#10B981}
+.status-offered{background:rgba(245,158,11,0.15);color:#F59E0B}
+.load-route{margin-bottom:12px}
+.load-city{font-size:30px;font-weight:700}
+.load-arrow{font-size:24px;color:#9898A2;margin:4px 0}
+.load-city-dest{font-size:30px;font-weight:700;color:#BDBDC6}
+.load-footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid #27272A}
+.load-rate{font-size:32px;font-weight:800;color:#10B981}
+.load-driver{font-size:22px;color:#BDBDC6}
+.load-date{font-size:20px;color:#9898A2}
+
+.tab-bar{position:absolute;bottom:0;left:0;right:0;height:160px;background:#09090B;border-top:1px solid #27272A;display:flex;align-items:center;justify-content:space-around;padding:0 20px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:8px}
+.tab-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.tab-active .tab-icon{background:rgba(124,58,237,0.15)}
+.tab-label{font-size:22px;font-weight:600;color:#9898A2}
+.tab-active .tab-label{color:#7c3aed}
+.tab svg{width:28px;height:28px}
+</style>
+</head>
+<body>
+<div class="notch"></div>
+<div class="status-bar"><span>9:41</span><span></span></div>
+<div class="header"><h1>Loads</h1><div class="add-btn">+ Add Load</div></div>
+
+<div class="filters">
+  <div class="filter filter-active">All (16)</div>
+  <div class="filter">Active (8)</div>
+  <div class="filter">Delivered (6)</div>
+  <div class="filter">Offered (2)</div>
+</div>
+
+<div class="load-card">
+  <div class="load-top"><div class="load-id">LOAD-2026-0142</div><div class="load-status status-transit">In Transit</div></div>
+  <div class="load-route"><div class="load-city">Atlanta, GA</div><div class="load-arrow">↓</div><div class="load-city-dest">Nashville, TN</div></div>
+  <div class="load-footer"><div class="load-rate">$2,850</div><div class="load-driver">Mesfin T.</div><div class="load-date">Jul 26</div></div>
+</div>
+
+<div class="load-card">
+  <div class="load-top"><div class="load-id">LOAD-2026-0141</div><div class="load-status status-dispatched">Dispatched</div></div>
+  <div class="load-route"><div class="load-city">Dallas, TX</div><div class="load-arrow">↓</div><div class="load-city-dest">Houston, TX</div></div>
+  <div class="load-footer"><div class="load-rate">$1,450</div><div class="load-driver">Getu M.</div><div class="load-date">Jul 26</div></div>
+</div>
+
+<div class="load-card">
+  <div class="load-top"><div class="load-id">LOAD-2026-0140</div><div class="load-status status-delivered">Delivered</div></div>
+  <div class="load-route"><div class="load-city">Chicago, IL</div><div class="load-arrow">↓</div><div class="load-city-dest">Memphis, TN</div></div>
+  <div class="load-footer"><div class="load-rate">$3,100</div><div class="load-driver">Ayele K.</div><div class="load-date">Jul 25</div></div>
+</div>
+
+<div class="load-card">
+  <div class="load-top"><div class="load-id">LOAD-2026-0139</div><div class="load-status status-offered">Offered</div></div>
+  <div class="load-route"><div class="load-city">Charlotte, NC</div><div class="load-arrow">↓</div><div class="load-city-dest">Jacksonville, FL</div></div>
+  <div class="load-footer"><div class="load-rate">$2,200</div><div class="load-driver">Unassigned</div><div class="load-date">Jul 26</div></div>
+</div>
+
+<div class="load-card">
+  <div class="load-top"><div class="load-id">LOAD-2026-0138</div><div class="load-status status-delivered">Delivered</div></div>
+  <div class="load-route"><div class="load-city">Philadelphia, PA</div><div class="load-arrow">↓</div><div class="load-city-dest">Baltimore, MD</div></div>
+  <div class="load-footer"><div class="load-rate">$980</div><div class="load-driver">Sisay B.</div><div class="load-date">Jul 24</div></div>
+</div>
+
+<div class="tab-bar">
+  <div class="tab"><div class="tab-icon"><svg fill="none" stroke="#9898A2" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div><div class="tab-label">Command</div></div>
+  <div class="tab"><div class="tab-icon"><svg fill="none" stroke="#9898A2" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div><div class="tab-label">Find Loads</div></div>
+  <div class="tab tab-active"><div class="tab-icon"><svg fill="none" stroke="#7c3aed" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="m16 8 4 2v4l-4 2"/></svg></div><div class="tab-label">Loads</div></div>
+  <div class="tab"><div class="tab-icon"><svg fill="none" stroke="#9898A2" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><div class="tab-label">Fleet</div></div>
+  <div class="tab"><div class="tab-icon"><svg fill="none" stroke="#9898A2" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="tab-label">Activity</div></div>
+</div>
+</body>
+</html>

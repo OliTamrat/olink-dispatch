@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1290px;height:2796px;overflow:hidden;font-family:'Inter',system-ui,sans-serif;background:#09090B;color:#FAFAFA}
+.notch{width:250px;height:70px;background:#000;border-radius:0 0 40px 40px;position:absolute;left:50%;transform:translateX(-50%);top:0}
+.status-bar{height:110px;display:flex;align-items:center;justify-content:space-between;padding:0 50px;font-size:32px;font-weight:600}
+.header{padding:20px 40px;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:52px;font-weight:800;letter-spacing:-1px}
+.invite-btn{padding:14px 28px;background:#7c3aed;border-radius:14px;font-size:24px;font-weight:700;color:#fff}
+
+.driver-card{margin:16px 40px;background:#18181B;border-radius:20px;padding:28px;border:1px solid #27272A;display:flex;align-items:center;gap:24px}
+.avatar{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#fff}
+.av-green{background:#10B981}
+.av-purple{background:#7c3aed}
+.av-blue{background:#3B82F6}
+.av-amber{background:#F59E0B}
+.av-red{background:#EF4444}
+.driver-info{flex:1}
+.driver-name{font-size:30px;font-weight:700;margin-bottom:4px}
+.driver-phone{font-size:22px;color:#BDBDC6;margin-bottom:8px}
+.driver-meta{display:flex;gap:16px;align-items:center}
+.driver-status{padding:6px 14px;border-radius:8px;font-size:18px;font-weight:700}
+.ds-available{background:rgba(16,185,129,0.15);color:#10B981}
+.ds-onload{background:rgba(59,130,246,0.15);color:#3B82F6}
+.ds-offduty{background:rgba(161,161,170,0.15);color:#9898A2}
+.driver-truck{font-size:20px;color:#9898A2}
+.driver-load{font-size:20px;color:#BDBDC6;margin-top:6px}
+.chevron{color:#9898A2;font-size:28px}
+
+.section-title{padding:36px 40px 16px;font-size:30px;font-weight:700;color:#BDBDC6}
+
+.map{margin:0 40px;height:680px;background:linear-gradient(180deg,#0a1a0a 0%,#0a0f1a 100%);border-radius:20px;border:1px solid #27272A;position:relative;overflow:hidden}
+.map-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);background-size:60px 60px}
+.map-dot{position:absolute;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff}
+.d1{left:20%;top:35%;background:#10B981}
+.d2{left:60%;top:50%;background:#7c3aed}
+.d3{left:45%;top:20%;background:#3B82F6}
+.d4{left:75%;top:60%;background:#F59E0B}
+
+.tab-bar{position:absolute;bottom:0;left:0;right:0;height:160px;background:#09090B;border-top:1px solid #27272A;display:flex;align-items:center;justify-content:space-around;padding:0 20px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:8px}
+.tab-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.tab-active .tab-icon{background:rgba(124,58,237,0.15)}
+.tab-label{font-size:22px;font-weight:600;color:#9898A2}
+.tab-active .tab-label{color:#7c3aed}
+.tab svg{width:28px;height:28px}
+</style>
+</head>
+<body>
+<div class="notch"></div>
+<div class="status-bar"><span>9:41</span><span></span></div>
+<div class="header"><h1>Fleet</h1><div class="invite-btn">+ Invite</div></div>
+
+<div class="section-title">Live Map</div>
+<div class="map">
+  <div class="map-grid"></div>
+  <div class="map-dot d1">M</div>
+  <div class="map-dot d2">G</div>
+  <div class="map-dot d3">A</div>
+  <div class="map-dot d4">S</div>
+</div>
+
+<div class="section-title">Drivers (5)</div>
+
+<div class="driver-card">
+  <div class="avatar av-green">M</div>
+  <div class="driver-info">
+    <div class="driver-name">Mesfin Tebbeno</div>
+    <div class="driver-phone">+1 (202) 555-0180</div>
+    <div class="driver-meta"><div class="driver-status ds-onload">On Load</div><div class="driver-truck">Truck #180</div></div>
+    <div class="driver-load">Atlanta, GA → Nashville, TN</div>
+  </div>
+  <div class="chevron">›</div>
+</div>
+
+<div class="driver-card">
+  <div class="avatar av-purple">G</div>
+  <div class="driver-info">
+    <div class="driver-name">Getu Michael</div>
+    <div class="driver-phone">+1 (202) 555-1012</div>
+    <div class="driver-meta"><div class="driver-status ds-onload">On Load</div><div class="driver-truck">Truck #1012</div></div>
+    <div class="driver-load">Dallas, TX → Houston, TX</div>
+  </div>
+  <div class="chevron">›</div>
+</div>
+
+<div class="driver-card">
+  <div class="avatar av-blue">A</div>
+  <div class="driver-info">
+    <div class="driver-name">Ayele Kassaye</div>
+    <div class="driver-phone">+1 (202) 945-8518</div>
+    <div class="driver-meta"><div class="driver-status ds-available">Available</div><div class="driver-truck">Truck #1616</div></div>
+  </div>
+  <div class="chevron">›</div>
+</div>
+
+<div class="driver-card">
+  <div class="avatar av-amber">S</div>
+  <div class="driver-info">
+    <div class="driver-name">Sisay Beyene</div>
+    <div class="driver-phone">+1 (202) 555-0124</div>
+    <div class="driver-meta"><div class="driver-status ds-offduty">Off Duty</div><div class="driver-truck">Truck #124</div></div>
+  </div>
+  <div class="chevron">›</div>
+</div>
+
+<div class="tab-bar">
+  <div class="tab"><div class="tab-icon"><svg fill="none" stroke="#9898A2" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div><div class="tab-label">Command</div></div>
+  <div class="tab"><div class="tab-icon"><svg fill="none" stroke="#9898A2" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></div><div class="tab-label">Find Loads</div></div>
+  <div class="tab"><div class="tab-icon"><svg fill="none" stroke="#9898A2" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="m16 8 4 2v4l-4 2"/></svg></div><div class="tab-label">Loads</div></div>
+  <div class="tab tab-active"><div class="tab-icon"><svg fill="none" stroke="#7c3aed" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="tab-label">Fleet</div></div>
+  <div class="tab"><div class="tab-icon"><svg fill="none" stroke="#9898A2" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="tab-label">Activity</div></div>
+</div>
+</body>
+</html>
