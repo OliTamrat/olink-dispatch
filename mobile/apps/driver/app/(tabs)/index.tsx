@@ -1,5 +1,6 @@
 import { toast } from '../../components/Toast';
 import { colors, onColor } from '../../lib/theme';
+import HosClocks from '../../components/HosClocks';
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { View, StyleSheet, Pressable, Animated, Dimensions, Alert, ScrollView, RefreshControl } from 'react-native';
 import Text from '../../components/AppText';
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { useTranslation } from 'react-i18next'
-import { getCurrentLoad, updateLoadStatus, reportLocation, navigateTo, uploadPod, getDriverProfile, setDutyStatus, getLoadHistory, getSettlements, type DriverLoad } from '@/lib/api'
+import { getCurrentLoad, updateLoadStatus, reportLocation, navigateTo, uploadPod, getDriverProfile, setDutyStatus, getLoadHistory, getSettlements, getHos, type DriverLoad, type Hos } from '@/lib/api'
 import { STATUS_META, STATUS_ACTION, PIPELINE, PIPELINE_LABEL, getPipelineIndex } from '@/lib/loadStatus'
 import { cacheCurrentLoad, getCachedCurrentLoad } from '@/lib/cache'
 
@@ -31,6 +32,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [driverOnline, setDriverOnline] = useState(true)
   const [dutyBusy, setDutyBusy] = useState(false)
+  const [hos, setHos] = useState<Hos | null>(null)
   // These three cards showed '0 mi' / '0 loads' / '$0' as hardcoded literals,
   // in prime position, permanently. A waiting driver was being shown
   // fabricated zeros that read as a failing week. Derived from real history
@@ -70,6 +72,14 @@ export default function HomeScreen() {
   }, [])
 
   useEffect(() => { fetchLoad(); const i = setInterval(fetchLoad, 30000); return () => clearInterval(i) }, [fetchLoad])
+
+  // HOS clocks move in real time, so they are polled alongside the load.
+  useEffect(() => {
+    const pull = () => { getHos().then(setHos) }
+    pull()
+    const i = setInterval(pull, 60000)
+    return () => clearInterval(i)
+  }, [])
 
   // Week-to-date figures for the available/offline screen.
   useEffect(() => {
@@ -323,6 +333,10 @@ export default function HomeScreen() {
               </View>
             </View>
 
+            {/* HOS sits above the action button: whether the driver has hours
+                decides whether the next status change should happen at all. */}
+            <HosClocks hos={hos} />
+
             {/* Pipeline dots */}
             <View style={s.pipelineWrap}>
               <View style={s.pipeline}>
@@ -387,6 +401,8 @@ export default function HomeScreen() {
                 {driverOnline ? t('home.waitingForDispatch') : t('home.goOnlineToReceive')}
               </Text>
             </View>
+
+            <HosClocks hos={hos} />
 
             {/* Stats row — last 7 days, from delivered loads and settlements */}
             <Text style={s.statsCaption}>{t('home.last7Days', 'Last 7 days')}</Text>

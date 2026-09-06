@@ -331,5 +331,14 @@
     "in_transit": "En ruta",
     "at_delivery": "Entrega",
     "delivered": "Listo"
+  },
+  "hos": {
+    "title": "Horas de servicio",
+    "drive": "Conducción",
+    "shift": "Jornada",
+    "cycleLeft": "{{time}} restantes en el ciclo",
+    "violation": "Sin horas — no conduzca.",
+    "unavailable": "No disponible",
+    "notALog": "Olink no estima sus horas. Siga usando su ELD o bitácora."
   }
 }

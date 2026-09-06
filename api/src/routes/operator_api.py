@@ -43,6 +43,7 @@ from src.db.models import (
     Carrier,
     DeviceToken,
     Driver,
+    EldEvent,
     DriverCurrentLocation,
     DriverSettlement,
     EmailMessage,
@@ -61,6 +62,7 @@ from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.services.metrics import compute_metrics_range, get_metrics_summary
 from src.services.plans import is_valid_tier, plan_for_tier
+from src.services.hos import from_eld_payload, unavailable
 from src.services.settlement import build_breakdown, resolve_recurring
 from src.services.subscription import access_blocked, days_remaining, normalize_interval
 from src.utils.time import utcnow
@@ -1233,6 +1235,78 @@ def _settlement_out(s: DriverSettlement) -> dict[str, Any]:
         "created_at": s.created_at.isoformat() if s.created_at else None,
         "updated_at": s.updated_at.isoformat() if s.updated_at else None,
     }
+
+
+# ---------------------------------------------------------------------------
+# Hours of Service — fleet-wide
+# ---------------------------------------------------------------------------
+
+
+@router.get("/hos")
+async def fleet_hos(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """HOS clocks for every driver, worst-first.
+
+    A dispatcher assigning a load needs to know who has hours before they need
+    to know anything else about them. Drivers with no reading sort last rather
+    than looking healthy.
+    """
+    _, carrier_uuid = current
+
+    carrier_result = await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    carrier = carrier_result.scalar_one_or_none()
+    eld_connected = bool(carrier and getattr(carrier, "eld_provider_name", None))
+
+    drivers_result = await db.execute(
+        select(Driver).where(Driver.carrier_id == carrier_uuid).order_by(Driver.full_name)
+    )
+    drivers = drivers_result.scalars().all()
+    if not drivers:
+        return []
+
+    events: dict[str, EldEvent] = {}
+    if eld_connected:
+        # One query for the fleet; keep the newest duty_status per driver.
+        ev_result = await db.execute(
+            select(EldEvent)
+            .where(
+                EldEvent.carrier_id == carrier_uuid,
+                EldEvent.event_type == "duty_status",
+            )
+            .order_by(EldEvent.event_at.desc())
+            .limit(1000)
+        )
+        for ev in ev_result.scalars().all():
+            events.setdefault(str(ev.driver_id), ev)
+
+    now = utcnow()
+    out: list[dict[str, Any]] = []
+    for d in drivers:
+        if not eld_connected:
+            clocks = unavailable("No ELD connected.")
+        else:
+            ev = events.get(str(d.id))
+            if not ev:
+                clocks = unavailable("No HOS reading yet.")
+            elif (now - ev.event_at).total_seconds() / 60 > 60:
+                hours = int((now - ev.event_at).total_seconds() // 3600)
+                clocks = unavailable(f"Last reading {hours}h old.")
+            else:
+                clocks = from_eld_payload(
+                    ev.payload or {}, updated_at=ev.event_at, provider=ev.eld_provider
+                )
+        out.append({
+            "driver_id": str(d.id),
+            "driver_name": d.full_name,
+            "status": d.status,
+            **clocks.to_dict(),
+        })
+
+    rank = {"violation": 0, "critical": 1, "warning": 2, "ok": 3, "unknown": 4}
+    out.sort(key=lambda r: (rank.get(r["severity"], 5), r["driver_name"]))
+    return out
 
 
 # ---------------------------------------------------------------------------

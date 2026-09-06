@@ -331,5 +331,14 @@
     "in_transit": "Transit",
     "at_delivery": "Delivery",
     "delivered": "Done"
+  },
+  "hos": {
+    "title": "Hours of Service",
+    "drive": "Drive",
+    "shift": "Shift",
+    "cycleLeft": "{{time}} left this cycle",
+    "violation": "Out of hours — do not drive.",
+    "unavailable": "Not available",
+    "notALog": "Olink does not estimate your hours. Keep using your ELD or paper log."
   }
 }

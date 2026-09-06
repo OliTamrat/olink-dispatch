@@ -1,15 +1,15 @@
 import { colors } from '../../src/constants/theme';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { View, StyleSheet, FlatList, RefreshControl, Pressable, Linking } from 'react-native';
 import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Users, TruckIcon, Navigation } from 'lucide-react-native';
+import { Users, TruckIcon, Navigation, AlertTriangle } from 'lucide-react-native';
 import DriverCard from '../../src/components/DriverCard';
 import { ListSkeleton } from '../../src/components/LoadingSkeleton';
 import ErrorRetry from '../../src/components/ErrorRetry';
-import { getDrivers, getTrucks } from '../../src/services/operator';
+import { getDrivers, getTrucks, getFleetHos, type FleetHos } from '../../src/services/operator';
 import type { Driver, Truck } from '../../src/types';
 
 type Tab = 'drivers' | 'trucks';
@@ -53,7 +53,8 @@ export default function FleetScreen() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [d, t] = await Promise.all([getDrivers(), getTrucks()]);
+      const [d, t, h] = await Promise.all([getDrivers(), getTrucks(), getFleetHos().catch(() => [])]);
+      setHos(h);
       setDrivers(d); setTrucks(t); setError(false);
     } catch {
       if (initialLoading) setError(true);
@@ -67,11 +68,24 @@ export default function FleetScreen() {
   const onLoad = drivers.filter((d) => d.status === 'on_load').length;
   const withGPS = drivers.filter((d) => d.lat != null).length;
 
+  // HOS by driver id. A dispatcher deciding who takes the next load needs to
+  // know who legally can before anything else about them.
+  const [hos, setHos] = useState<FleetHos[]>([]);
+  const hosById = useMemo(
+    () => Object.fromEntries(hos.map((h) => [h.driver_id, h])),
+    [hos],
+  );
+  const outOfHours = useMemo(
+    () => hos.filter((h) => h.severity === 'violation' || h.severity === 'critical'),
+    [hos],
+  );
+
   const renderDriver = useCallback(({ item }: { item: Driver }) => (
     <DriverCard driver={item}
+      hos={hosById[item.id]}
       onPress={() => router.push(`/driver/${item.id}`)}
       onCall={item.phone ? () => Linking.openURL(`tel:${item.phone}`) : undefined} />
-  ), []);
+  ), [hosById]);
 
   const renderTruck = useCallback(({ item }: { item: Truck }) => (
     <MemoTruckCard truck={item} />
@@ -121,7 +135,21 @@ export default function FleetScreen() {
           data={drivers}
           renderItem={renderDriver}
           keyExtractor={(item) => item.id}
-          ListHeaderComponent={Header}
+          ListHeaderComponent={
+            <>
+              {Header}
+              {outOfHours.length > 0 && (
+                <View style={s.hosAlert}>
+                  <AlertTriangle size={14} color={colors.error} />
+                  <Text style={s.hosAlertText}>
+                    {outOfHours.length === 1
+                      ? `${outOfHours[0].driver_name} is out of hours or close to it`
+                      : `${outOfHours.length} drivers are out of hours or close to it`}
+                  </Text>
+                </View>
+              )}
+            </>
+          }
           ListEmptyComponent={<View style={s.empty}><Users size={28} color={colors.border} /><Text style={s.emptyTitle}>No drivers</Text></View>}
           contentContainerStyle={s.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
@@ -162,6 +190,13 @@ const s = StyleSheet.create({
   segmentText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
   segmentTextActive: { color: colors.white },
   list: { paddingHorizontal: 20, paddingBottom: 120 },
+  hosAlert: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: 'rgba(239,68,68,0.08)', borderWidth: 1,
+    borderColor: 'rgba(239,68,68,0.30)', borderRadius: 10,
+    paddingVertical: 10, paddingHorizontal: 12, marginBottom: 12,
+  },
+  hosAlertText: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.error },
   empty: { alignItems: 'center', paddingVertical: 60, gap: 8 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
   truckCard: { backgroundColor: colors.card, borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: colors.border, marginBottom: 10 },

@@ -271,3 +271,27 @@ export const updateRecurringDeduction = (
 
 export const deleteRecurringDeduction = (id: string) =>
   api.delete(`/operator/recurring-deductions/${id}`).then((r) => r.data);
+
+// ── Hours of Service ────────────────────────────────────────────────────────
+// Clocks come from a connected ELD or not at all. `source: 'none'` carries a
+// reason; nothing here estimates hours, because HOS is a federal record and a
+// driver dispatched on a guessed clock is the one who gets the violation.
+export interface FleetHos {
+  driver_id: string;
+  driver_name: string;
+  status: string;
+  source: 'eld' | 'none';
+  duty_status: string | null;
+  drive_remaining_min: number | null;
+  shift_remaining_min: number | null;
+  cycle_remaining_min: number | null;
+  updated_at: string | null;
+  reason: string | null;
+  severity: 'ok' | 'warning' | 'critical' | 'violation' | 'unknown';
+  can_drive: boolean | null;
+  limits: { drive_min: number; shift_min: number; break_min: number };
+}
+
+/** Worst-first: whoever is closest to running out sorts to the top. */
+export const getFleetHos = () =>
+  api.get<FleetHos[]>('/operator/hos').then((r) => r.data);

@@ -112,6 +112,27 @@ export const setDutyStatus = async (status: 'available' | 'off_duty'): Promise<v
   await getClient().post('/driver/status', { status })
 }
 
+/** Hours of Service clocks. `source: 'none'` means no ELD reading — never a guess. */
+export interface Hos {
+  source: 'eld' | 'none'
+  duty_status: string | null
+  drive_remaining_min: number | null
+  shift_remaining_min: number | null
+  cycle_remaining_min: number | null
+  break_remaining_min: number | null
+  updated_at: string | null
+  provider: string | null
+  reason: string | null
+  severity: 'ok' | 'warning' | 'critical' | 'violation' | 'unknown'
+  can_drive: boolean | null
+  limits: { drive_min: number; shift_min: number; break_min: number }
+}
+
+/** GET /driver/hos */
+export const getHos = async (): Promise<Hos | null> => {
+  try { return (await getClient().get('/driver/hos')).data } catch { return null }
+}
+
 /** GET /driver/me */
 export const getDriverProfile = async (): Promise<DriverProfile | null> => { try { return (await getClient().get('/driver/me')).data } catch { return null } }
 

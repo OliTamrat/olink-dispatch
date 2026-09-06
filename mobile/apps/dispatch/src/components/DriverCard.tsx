@@ -2,9 +2,10 @@ import { colors } from '../constants/theme';
 import React from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import Text from './AppText';
-import { Phone, Navigation, ChevronRight } from 'lucide-react-native';
+import { Phone, Navigation, ChevronRight, Clock } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import type { Driver } from '../types';
+import type { FleetHos } from '../services/operator';
 
 const STATUS_COLORS: Record<string, string> = {
   available: colors.success,
@@ -12,13 +13,23 @@ const STATUS_COLORS: Record<string, string> = {
   off_duty: colors.textMuted,
 };
 
+const HOS_COLOR: Record<string, string> = {
+  ok: colors.success,
+  warning: colors.warning,
+  critical: colors.error,
+  violation: colors.error,
+  unknown: colors.textTertiary,
+};
+
 interface DriverCardProps {
   driver: Driver;
+  /** HOS clocks, when an ELD is reporting. Absent means no reading — not zero. */
+  hos?: FleetHos;
   onPress?: () => void;
   onCall?: () => void;
 }
 
-function DriverCardInner({ driver, onPress, onCall }: DriverCardProps) {
+function DriverCardInner({ driver, hos, onPress, onCall }: DriverCardProps) {
   const initials = driver.full_name
     .split(' ')
     .map((w) => w[0])
@@ -53,6 +64,18 @@ function DriverCardInner({ driver, onPress, onCall }: DriverCardProps) {
             <Text style={[s.statusText, { color: statusColor }]}>
               {(driver.status || 'off duty').replace(/_/g, ' ')}
             </Text>
+            {/* Drive time left. Only rendered from a real ELD reading; a driver
+                with no reading shows nothing rather than a reassuring zero. */}
+            {hos?.source === 'eld' && hos.drive_remaining_min != null && (
+              <View style={[s.hosBadge, {
+                backgroundColor: `${HOS_COLOR[hos.severity] ?? colors.textMuted}1F`,
+              }]}>
+                <Clock size={9} color={HOS_COLOR[hos.severity] ?? colors.textMuted} />
+                <Text style={[s.hosText, { color: HOS_COLOR[hos.severity] ?? colors.textMuted }]}>
+                  {Math.floor(hos.drive_remaining_min / 60)}h {hos.drive_remaining_min % 60}m
+                </Text>
+              </View>
+            )}
             {hasGPS && pingMins != null && (
               <View style={s.gpsBadge}>
                 <Navigation size={9} color={pingMins < 15 ? colors.success : colors.warning} />
@@ -121,6 +144,11 @@ const s = StyleSheet.create({
   name: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.2 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   statusText: { fontSize: 13, fontWeight: '600', textTransform: 'capitalize' },
+  hosBadge: {
+    flexDirection: 'row', alignItems: 'center', gap: 3,
+    paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6,
+  },
+  hosText: { fontSize: 10, fontWeight: '700' },
   gpsBadge: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   gpsText: { fontSize: 11, fontWeight: '600' },
   loadStatus: { fontSize: 12, color: colors.textMuted, textTransform: 'capitalize' },

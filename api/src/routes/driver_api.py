@@ -35,12 +35,15 @@ from src.db.models import (
     DriverLocation,
     DriverSettlement,
     FuelTransaction,
+    Carrier,
+    EldEvent,
     Load,
     LoadDocument,
     Truck,
 )
 from src.db.session import get_db
 from src.integrations import storage
+from src.services.hos import HosClocks, from_eld_payload, unavailable
 from src.utils.time import utcnow
 from src.middleware.ratelimit import RateLimit
 
@@ -382,6 +385,67 @@ async def update_status(
     await db.commit()
     log.info("driver_status_updated", driver_id=str(driver.id), status=body.status)
     return {"ok": True, "status": body.status}
+
+
+
+
+# ---------------------------------------------------------------------------
+# Hours of Service
+# ---------------------------------------------------------------------------
+
+
+async def _latest_hos(db: AsyncSession, driver: Driver, carrier: Carrier | None) -> HosClocks:
+    """Most recent synced ELD duty-status event for a driver, as clocks.
+
+    Returns `unavailable(...)` rather than a guess when there is no ELD or no
+    reading. HOS is a federal record: an estimate rendered as a clock invites a
+    driver to keep rolling on a number nobody measured.
+    """
+    if carrier is not None and not getattr(carrier, "eld_provider_name", None):
+        return unavailable("No ELD connected. Connect one in Settings to see HOS.")
+
+    result = await db.execute(
+        select(EldEvent)
+        .where(
+            EldEvent.driver_id == driver.id,
+            EldEvent.event_type == "duty_status",
+        )
+        .order_by(EldEvent.event_at.desc())
+        .limit(1)
+    )
+    event = result.scalar_one_or_none()
+    if not event:
+        return unavailable("No HOS reading yet. Waiting for the first ELD sync.")
+
+    # A stale reading is worse than none: a driver's clocks move in real time,
+    # and yesterday's numbers look authoritative while being wrong.
+    age_min = (utcnow() - event.event_at).total_seconds() / 60
+    if age_min > 60:
+        hours = int(age_min // 60)
+        return unavailable(f"Last ELD reading is {hours}h old. Clocks may be out of date.")
+
+    return from_eld_payload(
+        event.payload or {},
+        updated_at=event.event_at,
+        provider=event.eld_provider,
+    )
+
+
+@router.get("/hos")
+async def driver_hos(
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """The driver's own hours-of-service clocks.
+
+    A home screen for a US truck driver without drive-time remaining is a fuel
+    gauge with no needle — but the needle has to be real, so this reports the
+    absence honestly when there is no ELD behind it.
+    """
+    driver, carrier_id = current
+    carrier_result = await db.execute(select(Carrier).where(Carrier.id == carrier_id))
+    clocks = await _latest_hos(db, driver, carrier_result.scalar_one_or_none())
+    return clocks.to_dict()
 
 
 # ---------------------------------------------------------------------------
