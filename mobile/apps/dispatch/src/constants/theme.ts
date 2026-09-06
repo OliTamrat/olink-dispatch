@@ -18,6 +18,8 @@ export const colors = {
   success: '#10B981',
   warning: '#F59E0B',
   error: '#EF4444',
+  // White on #EF4444 is 3.76:1 — below 4.5 for the small badge text.
+  errorStrong: '#C81E1E',   // white on this = 5.74:1
   info: '#3B82F6',
 
   bg: '#09090B',
@@ -62,3 +64,22 @@ export const typography = {
   footnote: { fontSize: 13, fontWeight: '400' as const },
   caption: { fontSize: 12, fontWeight: '400' as const },
 };
+
+/**
+ * Readable foreground for text sitting on a filled colour.
+ *
+ * White on the warning and success fills measured 2.15:1 and 2.54:1 — both
+ * below the 3:1 that large text requires, on the driver's primary action
+ * button. Picking the foreground from the background's luminance fixes the
+ * whole class rather than one button at a time.
+ */
+export function onColor(background: string): string {
+  const hex = background.replace('#', '');
+  const channel = (i: number) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+  // Contrast against near-black beats white above this point.
+  return luminance > 0.25 ? colors.black : colors.white;
+}

@@ -1,5 +1,5 @@
 import { toast } from '../../components/Toast';
-import { colors } from '../../lib/theme';
+import { colors, onColor } from '../../lib/theme';
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { View, StyleSheet, Pressable, Animated, Dimensions, Alert, ScrollView, RefreshControl } from 'react-native';
 import Text from '../../components/AppText';
@@ -215,7 +215,10 @@ export default function HomeScreen() {
         ) : load ? (
           <>
             {/* Load header — tap for details */}
-            <Pressable onPress={() => router.push(`/load/${load.id}`)} style={s.loadHeader}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('home.viewLoadDetails', 'View load details')}
+              onPress={() => router.push(`/load/${load.id}`)} style={s.loadHeader}>
               <View style={[s.loadStatusIcon, { backgroundColor: `${meta?.color ?? colors.brand}15` }]}>
                 <Truck size={20} color={meta?.color ?? colors.brand} />
               </View>
@@ -238,7 +241,10 @@ export default function HomeScreen() {
                   <Text style={s.routeAddr} numberOfLines={1}>{load.pickup_location || 'TBD'}</Text>
                 </View>
                 {load.pickup_location && (
-                  <Pressable onPress={() => navigateTo(load.pickup_location!)} style={s.navBtn} hitSlop={8}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('home.navigateToPickup', 'Navigate to pickup')}
+                    onPress={() => navigateTo(load.pickup_location!)} style={s.navBtn} hitSlop={8}>
                     <Navigation size={14} color={colors.success} />
                   </Pressable>
                 )}
@@ -263,7 +269,10 @@ export default function HomeScreen() {
                   <Text style={s.routeAddr} numberOfLines={1}>{load.delivery_location || 'TBD'}</Text>
                 </View>
                 {load.delivery_location && (
-                  <Pressable onPress={() => navigateTo(load.delivery_location!)} style={[s.navBtn, { borderColor: 'rgba(239,68,68,0.3)' }]} hitSlop={8}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('home.navigateToDelivery', 'Navigate to delivery')}
+                    onPress={() => navigateTo(load.delivery_location!)} style={[s.navBtn, { borderColor: 'rgba(239,68,68,0.3)' }]} hitSlop={8}>
                     <Navigation size={14} color={colors.error} />
                   </Pressable>
                 )}
@@ -296,8 +305,11 @@ export default function HomeScreen() {
             {/* Action button */}
             {action && load.status !== 'delivered' && (
               <Pressable onPress={handleStatusUpdate} disabled={updating}
+                accessibilityRole="button"
+                accessibilityLabel={action.label}
+                accessibilityState={{ disabled: updating }}
                 style={({ pressed }) => [s.actionBtn, { backgroundColor: action.color, opacity: updating ? 0.5 : pressed ? 0.85 : 1 }]}>
-                <Text style={s.actionText}>{action.label}</Text>
+                <Text style={[s.actionText, { color: onColor(action.color) }]}>{action.label}</Text>
               </Pressable>
             )}
 
@@ -323,7 +335,7 @@ export default function HomeScreen() {
             {/* Stats row */}
             <View style={s.statsRow}>
               {[
-                { label: 'Today', value: '0 mi', color: colors.brand },
+                { label: 'Today', value: '0 mi', color: colors.brandLight },
                 { label: 'Week', value: '0 loads', color: colors.info },
                 { label: 'Earned', value: '$0', color: colors.success },
               ].map(st => (
@@ -337,6 +349,9 @@ export default function HomeScreen() {
             {/* Go Online/Offline toggle */}
             <Animated.View style={{ transform: [{ scale: driverOnline ? 1 : pulseAnim }] }}>
               <Pressable
+                accessibilityRole="switch"
+                accessibilityState={{ checked: driverOnline }}
+                accessibilityLabel={driverOnline ? t('home.goOffline') : t('home.goOnline')}
                 onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); setDriverOnline(!driverOnline) }}
                 style={[s.goBtn, { backgroundColor: driverOnline ? colors.border : colors.brand }]}
               >
@@ -400,7 +415,9 @@ const s = StyleSheet.create({
 
   // Action
   actionBtn: { height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.4, shadowRadius: 16, elevation: 8 },
-  actionText: { fontSize: 17, fontWeight: '800', color: colors.white, letterSpacing: -0.3 },
+  // Colour comes from onColor(action.color) at the call site — white failed
+  // on the amber and green fills (2.15:1 and 2.54:1 against a 3:1 floor).
+  actionText: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
 
   // Delivered
   deliveredCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: 'rgba(16,185,129,0.1)', borderRadius: 16, padding: 18, borderWidth: 0.5, borderColor: 'rgba(16,185,129,0.3)' },

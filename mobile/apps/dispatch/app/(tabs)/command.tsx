@@ -156,7 +156,7 @@ export default function CommandScreen() {
           <Navigation size={11} color={driversWithGPS.length > 0 ? colors.success : colors.warning} />
           <Text style={s.mapBadgeText}>{driversWithGPS.length} driver{driversWithGPS.length !== 1 ? 's' : ''} live</Text>
         </View>
-        <Pressable style={s.bellBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/(tabs)/activity'); }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Notifications and inbox" style={s.bellBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/(tabs)/activity'); }}>
           <Bell size={18} color={colors.textPrimary} />
           {(stats?.approvals.pending ?? 0) > 0 && <View style={s.bellDot}><Text style={s.bellDotText}>{stats!.approvals.pending}</Text></View>}
         </Pressable>
@@ -173,7 +173,7 @@ export default function CommandScreen() {
       {/* ═══ BOTTOM SHEET ═══ */}
       <View style={s.sheet}>
         {/* Handle + expand/collapse */}
-        <Pressable style={s.sheetHandle} onPress={() => { setMapExpanded(!mapExpanded); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={mapExpanded ? 'Collapse map' : 'Expand map'} accessibilityState={{ expanded: mapExpanded }} style={s.sheetHandle} onPress={() => { setMapExpanded(!mapExpanded); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
           <View style={s.handleBar} />
           {mapExpanded ? <ChevronUp size={16} color={colors.textTertiary} /> : <ChevronDown size={16} color={colors.textTertiary} />}
         </Pressable>
@@ -190,7 +190,7 @@ export default function CommandScreen() {
           {/* Selected driver popup */}
           {selectedDriver && (
             <View style={s.driverPopup}>
-              <Pressable style={s.popupClose} onPress={() => setSelectedDriver(null)} hitSlop={8}><X size={14} color={colors.textSecondary} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close driver details" style={s.popupClose} onPress={() => setSelectedDriver(null)} hitSlop={8}><X size={14} color={colors.textSecondary} /></Pressable>
               <View style={s.popupRow}>
                 <View style={[s.popupAvatar, { borderColor: STATUS_COLOR[selectedDriver.status || 'off_duty'] }]}>
                   <Text style={s.popupInitials}>{selectedDriver.full_name.split(' ').map(w => w[0]).join('').slice(0, 2)}</Text>
@@ -205,11 +205,11 @@ export default function CommandScreen() {
               </View>
               <View style={s.popupActions}>
                 {selectedDriver.phone && (
-                  <Pressable style={({ pressed }) => [s.popupBtn, pressed && { opacity: 0.7 }]} onPress={() => Linking.openURL(`tel:${selectedDriver.phone}`)}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Call ${selectedDriver.full_name}`} style={({ pressed }) => [s.popupBtn, pressed && { opacity: 0.7 }]} onPress={() => Linking.openURL(`tel:${selectedDriver.phone}`)}>
                     <Phone size={14} color={colors.success} /><Text style={s.popupBtnLabel}>Call</Text>
                   </Pressable>
                 )}
-                <Pressable style={({ pressed }) => [s.popupBtn, { flex: 2, backgroundColor: colors.brand }, pressed && { opacity: 0.85 }]}
+                <Pressable accessibilityRole="button" accessibilityLabel={`View ${selectedDriver.full_name}'s profile`} style={({ pressed }) => [s.popupBtn, { flex: 2, backgroundColor: colors.brand }, pressed && { opacity: 0.85 }]}
                   onPress={() => { setSelectedDriver(null); router.push(`/driver/${selectedDriver.id}`); }}>
                   <Text style={[s.popupBtnLabel, { color: colors.white }]}>View Profile</Text><ChevronRight size={14} color={colors.white} />
                 </Pressable>
@@ -289,7 +289,7 @@ export default function CommandScreen() {
             <View style={s.section}>
               <View style={s.sectionHeader}><Zap size={16} color={colors.brand} /><Text style={s.sectionTitle}>AI Activity</Text></View>
               {inbox.slice(0, 3).map((thread) => (
-                <Pressable key={thread.id} style={({ pressed }) => [s.activityRow, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/thread/${thread.id}`)}>
+                <Pressable key={thread.id} accessibilityRole="button" accessibilityLabel={`Open thread with ${thread.broker_email}`} style={({ pressed }) => [s.activityRow, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/thread/${thread.id}`)}>
                   <View style={[s.activityDot, { backgroundColor: thread.status === 'auto_replied' ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)' }]}>
                     <Mail size={12} color={thread.status === 'auto_replied' ? colors.success : colors.warning} />
                   </View>
@@ -313,7 +313,7 @@ export default function CommandScreen() {
                 { label: 'Payroll', icon: DollarSign, color: colors.success, route: '/(tabs)/activity?tab=settlements' },
                 { label: 'Find Loads', icon: FileText, color: colors.warning, route: '/(tabs)/find-loads' },
               ].map((a) => (
-                <Pressable key={a.label} style={({ pressed }) => [s.quickItem, pressed && { opacity: 0.8 }]}
+                <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} style={({ pressed }) => [s.quickItem, pressed && { opacity: 0.8 }]}
                   onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push(a.route as never); }}>
                   <View style={[s.quickIcon, { backgroundColor: `${a.color}15` }]}><a.icon size={20} color={a.color} /></View>
                   <Text style={s.quickLabel}>{a.label}</Text>
@@ -339,7 +339,7 @@ const s = StyleSheet.create({
   mapBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.8)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20 },
   mapBadgeText: { fontSize: 12, color: colors.textBody, fontWeight: '600' },
   bellBtn: { position: 'relative', backgroundColor: 'rgba(0,0,0,0.8)', width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  bellDot: { position: 'absolute', top: 0, right: 0, backgroundColor: colors.error, borderRadius: 10, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 2, borderColor: 'rgba(0,0,0,0.8)' },
+  bellDot: { position: 'absolute', top: 0, right: 0, backgroundColor: colors.errorStrong, borderRadius: 10, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 2, borderColor: 'rgba(0,0,0,0.8)' },
   bellDotText: { color: colors.white, fontSize: 9, fontWeight: '800' },
   noGpsOverlay: { position: 'absolute', left: 40, right: 40, alignItems: 'center', gap: 6, zIndex: 5 },
   noGpsText: { fontSize: 13, color: colors.textMuted, textAlign: 'center' },
@@ -381,7 +381,7 @@ const s = StyleSheet.create({
   section: { marginTop: 20 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3, flex: 1 },
-  countBadge: { backgroundColor: colors.error, borderRadius: 10, minWidth: 24, height: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  countBadge: { backgroundColor: colors.errorStrong, borderRadius: 10, minWidth: 24, height: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   countText: { color: colors.white, fontSize: 12, fontWeight: '800' },
   emptyCard: { backgroundColor: colors.card, borderRadius: 16, padding: 28, alignItems: 'center', borderWidth: 0.5, borderColor: colors.border, gap: 6 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },

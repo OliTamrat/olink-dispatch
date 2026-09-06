@@ -15,6 +15,11 @@ interface KPICardProps {
 function KPICardInner({ label, value, sub, icon, accentColor, onPress }: KPICardProps) {
   return (
     <Pressable
+      // Without onPress this is not a control: it was still swallowing touches
+      // and announcing itself as a button that goes nowhere.
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={onPress ? `${label}: ${value}${sub ? `, ${sub}` : ''}` : undefined}
       style={({ pressed }) => [s.card, pressed && onPress && { opacity: 0.85 }]}
       onPress={onPress}
     >
