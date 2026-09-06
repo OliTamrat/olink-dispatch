@@ -47,14 +47,27 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Most dashboard traffic goes through the Next.js proxy route and never sees
+# CORS. The SSE stream is the exception: it is an EventSource opened straight
+# from the browser, so the production domain has to be listed here or real-time
+# push is silently blocked — which it was, because it never had been.
+#
+# `allow_origins` is an exact-match list. "https://*.vercel.app" matched nothing:
+# CORSMiddleware does no globbing, so preview deployments were failing too. The
+# pattern belongs in allow_origin_regex.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
         "http://localhost:3001",
-        "https://*.vercel.app",
-        "https://olink-dispatch.vercel.app",
+        "https://dispatch.olinkgo.us",
+        "https://olinkgo.us",
+        "https://www.olinkgo.us",
+        "https://driver.olinkgo.us",
+        "https://operator-dashboard-dun.vercel.app",
     ],
+    # Vercel preview deployments, which get a fresh hostname every build.
+    allow_origin_regex=r"https://[a-z0-9-]+\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
