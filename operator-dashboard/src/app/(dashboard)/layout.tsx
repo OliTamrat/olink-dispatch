@@ -21,16 +21,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     function checkMobile() { setIsMobile(window.innerWidth < 768) }
     checkMobile()
     window.addEventListener('resize', checkMobile)
-    // Escape closes the mobile navigation drawer.
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
+
+  // Escape closes the mobile navigation drawer.
   useEffect(() => {
     if (!sidebarOpen) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSidebarOpen(false) }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [sidebarOpen])
-
-  return () => window.removeEventListener('resize', checkMobile)
-  }, [])
 
   const sidebarW = isMobile ? 0 : (collapsed ? 60 : 220)
 
