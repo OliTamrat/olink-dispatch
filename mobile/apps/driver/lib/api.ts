@@ -101,6 +101,17 @@ export const reportLocation = async (lat: number, lng: number, heading?: number,
 
 // ── Profile ──
 
+/**
+ * Set the driver's duty status.
+ *
+ * The Home screen's Go Online/Offline toggle used to flip local state only, so
+ * a driver who went offline was still shown as available to dispatch — and the
+ * toggle reset to online on every launch.
+ */
+export const setDutyStatus = async (status: 'available' | 'off_duty'): Promise<void> => {
+  await getClient().post('/driver/status', { status })
+}
+
 /** GET /driver/me */
 export const getDriverProfile = async (): Promise<DriverProfile | null> => { try { return (await getClient().get('/driver/me')).data } catch { return null } }
 

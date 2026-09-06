@@ -6,6 +6,25 @@
 export const PIPELINE = ['dispatched', 'at_pickup', 'picked_up', 'in_transit', 'at_delivery', 'delivered'] as const
 export type LoadStatus = typeof PIPELINE[number]
 
+/**
+ * Short label per pipeline stage, for the dots on Home.
+ *
+ * Keyed off the stage rather than written as a positional list: the labels were
+ * a hand-written row of five under six dots, so `in_transit` had none and every
+ * label after the second sat under the wrong dot. Keying them means a stage
+ * cannot be added without a label.
+ *
+ * i18n keys are `pipeline.<stage>`; these are the English fallbacks.
+ */
+export const PIPELINE_LABEL: Record<LoadStatus, string> = {
+  dispatched:  'Dispatch',
+  at_pickup:   'Pickup',
+  picked_up:   'Loaded',
+  in_transit:  'Transit',
+  at_delivery: 'Delivery',
+  delivered:   'Done',
+}
+
 export const STATUS_META: Record<string, { label: string; color: string; description: string }> = {
   dispatched:  { label: 'Dispatched',   color: '#7c3aed', description: 'Load assigned — head to pickup' },
   at_pickup:   { label: 'At Pickup',    color: '#F59E0B', description: 'You are at the pickup location' },

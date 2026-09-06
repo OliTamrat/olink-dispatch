@@ -15,8 +15,8 @@ import {
 } from 'lucide-react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { useTranslation } from 'react-i18next'
-import { getCurrentLoad, updateLoadStatus, reportLocation, navigateTo, uploadPod, type DriverLoad } from '@/lib/api'
-import { STATUS_META, STATUS_ACTION, PIPELINE, getPipelineIndex } from '@/lib/loadStatus'
+import { getCurrentLoad, updateLoadStatus, reportLocation, navigateTo, uploadPod, getDriverProfile, setDutyStatus, getLoadHistory, getSettlements, type DriverLoad } from '@/lib/api'
+import { STATUS_META, STATUS_ACTION, PIPELINE, PIPELINE_LABEL, getPipelineIndex } from '@/lib/loadStatus'
 import { cacheCurrentLoad, getCachedCurrentLoad } from '@/lib/cache'
 
 const { height: SCREEN_H } = Dimensions.get('window')
@@ -30,6 +30,12 @@ export default function HomeScreen() {
   const [updating, setUpdating] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [driverOnline, setDriverOnline] = useState(true)
+  const [dutyBusy, setDutyBusy] = useState(false)
+  // These three cards showed '0 mi' / '0 loads' / '$0' as hardcoded literals,
+  // in prime position, permanently. A waiting driver was being shown
+  // fabricated zeros that read as a failing week. Derived from real history
+  // and settlements now, and null until they load rather than a fake zero.
+  const [stats, setStats] = useState<{ miles: number; loads: number; earned: number } | null>(null)
   const [uploadingPod, setUploadingPod] = useState(false)
   // A driver must be able to tell "no load assigned" from "the request failed".
   // Rendering the waiting state for both told drivers in dead zones they had no
@@ -65,6 +71,40 @@ export default function HomeScreen() {
 
   useEffect(() => { fetchLoad(); const i = setInterval(fetchLoad, 30000); return () => clearInterval(i) }, [fetchLoad])
 
+  // Week-to-date figures for the available/offline screen.
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([getLoadHistory(), getSettlements()]).then(([history, settlements]) => {
+      if (cancelled) return
+      const weekAgo = Date.now() - 7 * 86400000
+      const recent = history.filter((l) => {
+        const t = l.delivery_time ? Date.parse(l.delivery_time) : NaN
+        return !Number.isNaN(t) && t >= weekAgo
+      })
+      const earned = settlements
+        .filter((st) => {
+          const t = st.period_end ? Date.parse(st.period_end) : NaN
+          return !Number.isNaN(t) && t >= weekAgo
+        })
+        .reduce((sum, st) => sum + (st.net_pay || 0), 0)
+      setStats({
+        miles: recent.reduce((sum, l) => sum + (l.miles || 0), 0),
+        loads: recent.length,
+        earned,
+      })
+    })
+    return () => { cancelled = true }
+  }, [])
+
+  // Duty status lives on the server. Reading it on mount stops the toggle from
+  // resetting to "online" on every launch and telling the driver something
+  // dispatch does not believe.
+  useEffect(() => {
+    getDriverProfile().then((p) => {
+      if (p) setDriverOnline(p.status !== 'off_duty')
+    })
+  }, [])
+
   useEffect(() => {
     async function gps() {
       const { status } = await Location.requestForegroundPermissionsAsync()
@@ -76,9 +116,13 @@ export default function HomeScreen() {
     gps(); const i = setInterval(gps, 60000); return () => clearInterval(i)
   }, [])
 
-  // Pulse animation for Go Online button
+  // Pulse animation for the Go Online button.
+  // The loop ran while `driverOnline` was true, but the transform only binds
+  // pulseAnim when it is false — so the scale was pinned to 1 exactly when the
+  // loop ran, and frozen when it did not. It never animated. It should draw the
+  // eye toward getting back online, so it runs while offline and idle.
   useEffect(() => {
-    if (!load && driverOnline) {
+    if (!load && !driverOnline) {
       const anim = Animated.loop(
         Animated.sequence([
           Animated.timing(pulseAnim, { toValue: 1.06, duration: 1200, useNativeDriver: true }),
@@ -151,9 +195,9 @@ export default function HomeScreen() {
       return
     }
 
-    Alert.alert(action.label, `Are you sure you want to mark "${action.label}"?`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Confirm', style: 'default', onPress: () => executeStatusUpdate(action.driverStatus) },
+    Alert.alert(action.label, t('home.confirmStatus', 'Mark this load as {{status}}?', { status: action.label }), [
+      { text: t('common.cancel', 'Cancel'), style: 'cancel' },
+      { text: t('common.confirm', 'Confirm'), style: 'default', onPress: () => executeStatusUpdate(action.driverStatus) },
     ])
   }
 
@@ -223,7 +267,7 @@ export default function HomeScreen() {
                 <Truck size={20} color={meta?.color ?? colors.brand} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={s.loadNum}>{load.load_number || 'Active Load'}</Text>
+                <Text style={s.loadNum}>{load.load_number || t('home.activeLoad', 'Active Load')}</Text>
                 {meta && <Text style={[s.loadStatusText, { color: meta.color }]}>{meta.description}</Text>}
               </View>
               {load.rate != null && <Text style={s.rate}>${load.rate.toLocaleString()}</Text>}
@@ -293,12 +337,24 @@ export default function HomeScreen() {
                   </View>
                 ))}
               </View>
+              {/* One label per dot, in the same flex weights as the dot row, so
+                  they line up. Previously five hand-written labels sat under six
+                  dots with space-between, leaving in_transit unlabelled and
+                  every later label under the wrong dot. */}
               <View style={s.pipeLabels}>
-                <Text style={[s.pipeLabel, pIdx >= 0 && s.pipeLabelActive]}>Dispatch</Text>
-                <Text style={[s.pipeLabel, pIdx >= 1 && s.pipeLabelActive]}>Pickup</Text>
-                <Text style={[s.pipeLabel, pIdx >= 2 && s.pipeLabelActive]}>Loaded</Text>
-                <Text style={[s.pipeLabel, pIdx >= 4 && s.pipeLabelActive]}>Delivery</Text>
-                <Text style={[s.pipeLabel, pIdx >= 5 && s.pipeLabelActive]}>Done</Text>
+                {PIPELINE.map((st, i) => (
+                  <Text
+                    key={st}
+                    numberOfLines={1}
+                    style={[
+                      s.pipeLabel,
+                      { flex: i < PIPELINE.length - 1 ? 1 : 0 },
+                      i <= pIdx && s.pipeLabelActive,
+                    ]}
+                  >
+                    {t(`pipeline.${st}`, PIPELINE_LABEL[st])}
+                  </Text>
+                ))}
               </View>
             </View>
 
@@ -332,12 +388,13 @@ export default function HomeScreen() {
               </Text>
             </View>
 
-            {/* Stats row */}
+            {/* Stats row — last 7 days, from delivered loads and settlements */}
+            <Text style={s.statsCaption}>{t('home.last7Days', 'Last 7 days')}</Text>
             <View style={s.statsRow}>
               {[
-                { label: 'Today', value: '0 mi', color: colors.brandLight },
-                { label: 'Week', value: '0 loads', color: colors.info },
-                { label: 'Earned', value: '$0', color: colors.success },
+                { label: t('home.miles', 'Miles'), value: stats ? `${stats.miles.toLocaleString()}` : '—', color: colors.brandLight },
+                { label: t('home.loads', 'Loads'), value: stats ? `${stats.loads}` : '—', color: colors.info },
+                { label: t('home.earned', 'Earned'), value: stats ? `$${Math.round(stats.earned).toLocaleString()}` : '—', color: colors.success },
               ].map(st => (
                 <View key={st.label} style={s.stat}>
                   <Text style={[s.statV, { color: st.color }]}>{st.value}</Text>
@@ -347,12 +404,32 @@ export default function HomeScreen() {
             </View>
 
             {/* Go Online/Offline toggle */}
+            {/* Pulses only while offline, to draw the eye to the way back on.
+                The loop and the transform previously guarded on opposite
+                conditions, so it never animated at all. */}
             <Animated.View style={{ transform: [{ scale: driverOnline ? 1 : pulseAnim }] }}>
               <Pressable
                 accessibilityRole="switch"
                 accessibilityState={{ checked: driverOnline }}
                 accessibilityLabel={driverOnline ? t('home.goOffline') : t('home.goOnline')}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); setDriverOnline(!driverOnline) }}
+                disabled={dutyBusy}
+                onPress={async () => {
+                  if (dutyBusy) return
+                  const next = !driverOnline
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
+                  setDutyBusy(true)
+                  setDriverOnline(next)          // optimistic
+                  try {
+                    await setDutyStatus(next ? 'available' : 'off_duty')
+                  } catch {
+                    // Revert rather than leave the driver believing dispatch knows.
+                    setDriverOnline(!next)
+                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+                    toast.error(t('home.dutyFailed', 'Could not reach dispatch. Status unchanged.'))
+                  } finally {
+                    setDutyBusy(false)
+                  }
+                }}
                 style={[s.goBtn, { backgroundColor: driverOnline ? colors.border : colors.brand }]}
               >
                 <Power size={20} color={driverOnline ? colors.textSecondary : colors.white} />
@@ -410,7 +487,8 @@ const s = StyleSheet.create({
   pipelineWrap: { marginBottom: 14 },
   pipeline: { flexDirection: 'row', alignItems: 'center' },
   pipeLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
-  pipeLabel: { fontSize: 9, color: colors.textMuted, fontWeight: '600', letterSpacing: 0.3 },
+  // Was 9px at textMuted — unreadable through a windshield in daylight.
+  pipeLabel: { fontSize: 11, color: colors.textMuted, fontWeight: '600', letterSpacing: 0.3 },
   pipeLabelActive: { color: colors.brandLight },
 
   // Action
@@ -431,6 +509,7 @@ const s = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: 14, padding: 16, alignItems: 'center', borderWidth: 0.5, borderColor: colors.border },
   statV: { fontSize: 22, fontWeight: '700' },
+  statsCaption: { fontSize: 11, fontWeight: '600', color: colors.textTertiary, letterSpacing: 0.3, marginBottom: 8 },
   statL: { fontSize: 11, color: colors.textSecondary, marginTop: 4, fontWeight: '600' },
 
   goBtn: { height: 56, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },

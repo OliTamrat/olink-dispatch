@@ -49,7 +49,21 @@
     "completeDelivery": "Completar entrega",
     "podPrompt": "Deseas tomar una foto de comprobante de entrega?",
     "takePhoto": "Tomar foto",
-    "skip": "Omitir"
+    "skip": "Omitir",
+    "cameraRequired": "Se necesita acceso a la cámara para las fotos de prueba de entrega.",
+    "podSaved": "Prueba de entrega guardada",
+    "podFailed": "No se pudo subir la foto. Toca para reintentar.",
+    "dutyFailed": "No se pudo contactar a despacho. Estado sin cambios.",
+    "viewLoadDetails": "Ver detalles de la carga",
+    "navigateToPickup": "Navegar a la recogida",
+    "navigateToDelivery": "Navegar a la entrega",
+    "activeLoad": "Carga activa",
+    "offlineSynced": "Sin conexión — última sincronización hace {{mins}} min",
+    "offlineNoData": "Sin conexión — no se puede contactar a despacho",
+    "confirmStatus": "¿Marcar esta carga como {{status}}?",
+    "miles": "Millas",
+    "loads": "Cargas",
+    "last7Days": "Últimos 7 días"
   },
   "loads": {
     "title": "Cargas",
@@ -309,5 +323,13 @@
     "slide3Feature1": "Ganancias en tiempo real",
     "slide3Feature2": "Gestion de tarjetas de combustible",
     "slide3Feature3": "Exportacion de PDF de liquidacion"
+  },
+  "pipeline": {
+    "dispatched": "Despacho",
+    "at_pickup": "Recogida",
+    "picked_up": "Cargado",
+    "in_transit": "En ruta",
+    "at_delivery": "Entrega",
+    "delivered": "Listo"
   }
 }

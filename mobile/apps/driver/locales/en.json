@@ -49,7 +49,21 @@
     "completeDelivery": "Complete Delivery",
     "podPrompt": "Would you like to take a proof-of-delivery photo?",
     "takePhoto": "Take Photo",
-    "skip": "Skip"
+    "skip": "Skip",
+    "cameraRequired": "Camera access is needed for proof-of-delivery photos.",
+    "podSaved": "Proof of delivery saved",
+    "podFailed": "Could not upload the photo. Tap to try again.",
+    "dutyFailed": "Could not reach dispatch. Status unchanged.",
+    "viewLoadDetails": "View load details",
+    "navigateToPickup": "Navigate to pickup",
+    "navigateToDelivery": "Navigate to delivery",
+    "activeLoad": "Active Load",
+    "offlineSynced": "Offline — last synced {{mins}}m ago",
+    "offlineNoData": "Offline — cannot reach dispatch",
+    "confirmStatus": "Mark this load as {{status}}?",
+    "miles": "Miles",
+    "loads": "Loads",
+    "last7Days": "Last 7 days"
   },
   "loads": {
     "title": "Loads",
@@ -309,5 +323,13 @@
     "slide3Feature1": "Real-time earnings",
     "slide3Feature2": "Fuel card management",
     "slide3Feature3": "Settlement PDF export"
+  },
+  "pipeline": {
+    "dispatched": "Dispatch",
+    "at_pickup": "Pickup",
+    "picked_up": "Loaded",
+    "in_transit": "Transit",
+    "at_delivery": "Delivery",
+    "delivered": "Done"
   }
 }
