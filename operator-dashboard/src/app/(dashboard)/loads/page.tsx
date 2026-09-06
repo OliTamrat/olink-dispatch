@@ -68,6 +68,7 @@ function fmtBytes(b: number | null) {
 }
 
 function DocumentsModal({ loadId, onClose }: { loadId: string; onClose: (count?: number) => void }) {
+  useEscape(() => onClose())
   const [docs, setDocs] = useState<ApiLoadDocument[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -115,8 +116,10 @@ function DocumentsModal({ loadId, onClose }: { loadId: string; onClose: (count?:
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60" onClick={() => onClose(docs.length)} />
-      <div className="relative bg-surface border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[80vh]">
+      <button type="button" aria-label="Close dialog" tabIndex={-1}
+        className="absolute inset-0 bg-black/60 cursor-default" onClick={() => onClose(docs.length)} />
+      <div role="dialog" aria-modal="true" aria-label="Documents"
+        className="relative bg-surface border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[80vh]">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div>
@@ -205,6 +208,20 @@ function DocumentsModal({ loadId, onClose }: { loadId: string; onClose: (count?:
       </div>
     </div>
   )
+}
+
+/** Escape closes a dialog. Both dialogs below are centred overlays written
+ *  before components/Modal existed; they get the same keyboard contract until
+ *  they are folded into it. */
+function useEscape(onClose: () => void) {
+  // Held in a ref so an inline callback does not re-bind the listener each render.
+  const cb = useRef(onClose)
+  cb.current = onClose
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') cb.current() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 }
 
 function LoadPanel({ load }: { load: ApiLoad }) {
@@ -337,6 +354,7 @@ function LoadPanel({ load }: { load: ApiLoad }) {
 }
 
 function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: (load: ApiLoad) => void }) {
+  useEscape(onClose)
   const [drivers, setDrivers] = useState<ApiDriver[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -378,9 +396,11 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <button type="button" aria-label="Close dialog" tabIndex={-1}
+        className="absolute inset-0 bg-black/60 cursor-default" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
+        role="dialog" aria-modal="true" aria-label="Load"
         className="relative bg-surface border border-border rounded-xl shadow-2xl w-full max-w-xl flex flex-col max-h-[90vh]"
       >
         {/* Header */}

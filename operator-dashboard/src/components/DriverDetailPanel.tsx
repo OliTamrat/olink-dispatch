@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Modal from '@/components/Modal'
 import { Phone, MapPin, Signal, Clock, Truck, ShieldCheck, Radio, Check, Copy, X, Package } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { api, type ApiDriver, type ApiTruck, type ApiLoad } from '@/lib/api'
@@ -187,18 +188,8 @@ function AssignLoadModal({ driverId, driverName, onClose, onAssigned }: {
   }
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-surface border border-border rounded-xl w-[420px] max-h-[70vh] flex flex-col shadow-2xl">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div>
-            <p className="text-[14px] font-bold text-t-primary">Assign Load</p>
-            <p className="text-[11px] text-t-subtle mt-0.5">to {driverName}</p>
-          </div>
-          <button onClick={onClose} className="w-7 h-7 rounded-lg bg-raised flex items-center justify-center text-t-subtle hover:text-t-primary transition-colors">
-            <X size={14} />
-          </button>
-        </div>
+    <Modal open onClose={onClose} title="Assign Load" subtitle={`to ${driverName}`} width="w-[420px] max-w-[420px]">
+      <>
         {error && (
           <div className="mx-4 mt-3 px-3 py-2 bg-red-500/10 border border-red-500/30 rounded-lg text-[12px] text-red-400">
             {error}
@@ -244,8 +235,8 @@ function AssignLoadModal({ driverId, driverName, onClose, onAssigned }: {
             </button>
           ))}
         </div>
-      </div>
-    </div>
+      </>
+    </Modal>
   )
 }
 

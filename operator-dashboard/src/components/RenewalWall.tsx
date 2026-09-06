@@ -50,7 +50,11 @@ export default function RenewalWall() {
   }
 
   return (
-    <div className="fixed inset-0 z-[10001] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    // Deliberately not dismissible — a lapsed subscription must be resolved,
+    // so there is no Escape handler and no closable backdrop. It still has to
+    // announce itself as a dialog.
+    <div role="alertdialog" aria-modal="true" aria-label="Subscription required"
+      className="fixed inset-0 z-[10001] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-card border border-border rounded-2xl max-w-md w-full p-8 text-center shadow-2xl">
         <div className="w-14 h-14 rounded-full bg-idle/15 flex items-center justify-center mx-auto mb-4">
           <AlertTriangle size={26} className="text-idle" />
