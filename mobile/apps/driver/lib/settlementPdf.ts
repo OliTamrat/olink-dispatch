@@ -28,10 +28,10 @@ export async function generateSettlementPdf(
   const issued = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   const stmtNo = `D${Date.now().toString(36).toUpperCase()}`
 
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{font-family:-apple-system,'Segoe UI','Helvetica Neue',Arial,sans-serif;padding:0 34px 28px;color:#18181b;font-size:11.5px;line-height:1.45}
+body{font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;padding:0 34px 28px;color:#18181b;font-size:11.5px;line-height:1.45}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .strip{height:4px;background:linear-gradient(90deg,#4c1d95,#7c3aed);margin:0 -34px 22px}
 .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}

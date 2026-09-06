@@ -39,8 +39,10 @@ const config: Config = {
         critical:  "#EF4444",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "monospace"],
+        // Must match globals.css. `sans` previously named Inter, which was
+        // never loaded, so every font-sans utility silently fell back.
+        sans: ["IBM Plex Sans", "Segoe UI", "system-ui", "sans-serif"],
+        mono: ["IBM Plex Mono", "Consolas", "ui-monospace", "monospace"],
       },
       borderRadius: {
         sm: "4px",

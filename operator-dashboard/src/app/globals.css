@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -33,7 +33,9 @@
 
 * { box-sizing: border-box; }
 
-html { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Plus Jakarta Sans', 'Helvetica Neue', system-ui, sans-serif; }
+/* One face on every OS. Leading with SF Pro made the dashboard render
+   differently on macOS than on Windows, and left the downloaded webfont unused. */
+html { font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif; }
 
 body {
   background: rgb(var(--bg));
@@ -47,7 +49,7 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: rgb(var(--subtle)); }
 
 /* Leaflet */
-.leaflet-container { background: #000 !important; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif !important; }
+.leaflet-container { background: #000 !important; font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif !important; }
 .leaflet-control-attribution { font-size: 10px !important; opacity: 0.35 !important; background: transparent !important; }
 .leaflet-popup-content-wrapper {
   background: #18181b !important;

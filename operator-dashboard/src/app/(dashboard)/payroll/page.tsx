@@ -93,13 +93,14 @@ function printSettlement(s: Settlement, carrierName: string) {
   const html = `<!DOCTYPE html>
 <html>
 <head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <meta charset="utf-8">
 <title>Driver Settlement — ${s.driverName}</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   :root { --purple: #7c3aed; --purple-dark: #5b21b6; --ink: #18181b; --muted: #71717a; --faint: #a1a1aa; --line: #e4e4e7; --wash: #fafafa; }
-  body { font-family: 'Inter', 'Segoe UI', -apple-system, Arial, sans-serif; font-size: 10.5pt; color: var(--ink); background: #fff; max-width: 820px; margin: 0 auto; padding: 0 40px 32px; }
-  .num { text-align: right; font-variant-numeric: tabular-nums; font-family: 'SF Mono', 'Consolas', monospace; }
+  body { font-family: 'IBM Plex Sans','Segoe UI',system-ui,sans-serif; font-size: 10.5pt; color: var(--ink); background: #fff; max-width: 820px; margin: 0 auto; padding: 0 40px 32px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-family: 'IBM Plex Mono','Consolas',ui-monospace,monospace; }
 
   /* Brand strip + header */
   .brand-strip { height: 6px; background: linear-gradient(90deg, var(--purple-dark) 0%, var(--purple) 55%, #a78bfa 100%); margin: 0 -40px 26px; }
@@ -249,7 +250,7 @@ function printSettlement(s: Settlement, carrierName: string) {
 </body>
 </html>`
 
-  const printBar = `<div id="pbar" style="background:#111;color:#fff;padding:10px 20px;display:flex;gap:10px;align-items:center;font-family:sans-serif;border-bottom:1px solid #333;"><span style="flex:1;font-weight:700;font-size:13px;">Settlement Preview</span><button onclick="window.print()" style="padding:7px 16px;background:#555;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">🖨 Print</button><button onclick="window.print()" style="padding:7px 16px;background:#06b6d4;color:#000;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">⬇ Save as PDF</button><button onclick="window.close()" style="padding:7px 14px;background:#333;color:#aaa;border:none;border-radius:6px;cursor:pointer;font-size:12px;">✕</button></div>`
+  const printBar = `<div id="pbar" style="background:#111;color:#fff;padding:10px 20px;display:flex;gap:10px;align-items:center;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;border-bottom:1px solid #333;"><span style="flex:1;font-weight:700;font-size:13px;">Settlement Preview</span><button onclick="window.print()" style="padding:7px 16px;background:#555;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">Print</button><button onclick="window.print()" style="padding:7px 16px;background:#06b6d4;color:#000;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">Save as PDF</button><button onclick="window.close()" style="padding:7px 14px;background:#333;color:#aaa;border:none;border-radius:6px;cursor:pointer;font-size:12px;">Close</button></div>`
 
   const fullHtml = html.replace(
     '<style>',
