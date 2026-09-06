@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import {
-  Plus, Printer, Trash2, FileText, ChevronRight,
+  Plus, Printer, Trash2, FileText,
   X, Check, DollarSign, Truck, CalendarDays, Calendar, Sparkles, Loader2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import DataTable from '@/components/DataTable'
 import { api, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction } from '@/lib/api'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -689,80 +690,6 @@ function SettlementForm({
 
 // ── Paystub preview card ───────────────────────────────────────────────────────
 
-function SettlementCard({
-  s, onPrint, onEdit, onDelete,
-}: {
-  s: Settlement; onPrint: () => void; onEdit: () => void; onDelete: () => void
-}) {
-  const gross  = calcGross(s.loads)
-  const totDed = calcDeductions(s.deductions)
-  const net    = gross - totDed
-
-  return (
-    <div className="bg-card border border-border rounded-xl p-5 hover:border-border/70 transition-colors">
-      <div className="flex items-start justify-between mb-3">
-        <div>
-          <p className="text-[14px] font-bold text-t-primary">{s.driverName || 'Unnamed Driver'}</p>
-          <p className="text-[11px] text-t-subtle mt-0.5 flex items-center gap-1.5">
-            <Calendar size={10} />
-            {fmtDate(s.periodStart)} – {fmtDate(s.periodEnd)}
-          </p>
-          {s.truckUnit && (
-            <p className="text-[11px] text-t-subtle flex items-center gap-1.5 mt-0.5">
-              <Truck size={10} /> Unit #{s.truckUnit}
-            </p>
-          )}
-        </div>
-        <span className={cn(
-          'text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full border',
-          s.status === 'finalized'
-            ? 'text-available border-available/30 bg-available/10'
-            : 'text-amber-400 border-amber-400/30 bg-amber-400/10'
-        )}>
-          {s.status}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-3 gap-3 mb-4">
-        <div className="bg-raised rounded-lg px-3 py-2.5 text-center">
-          <p className="text-[10px] text-t-subtle mb-0.5">Gross</p>
-          <p className="text-[13px] font-bold font-mono text-t-muted">{fmtMoney(gross)}</p>
-        </div>
-        <div className="bg-raised rounded-lg px-3 py-2.5 text-center">
-          <p className="text-[10px] text-t-subtle mb-0.5">Deductions</p>
-          <p className="text-[13px] font-bold font-mono text-red-400">({fmtMoney(totDed)})</p>
-        </div>
-        <div className="bg-raised rounded-lg px-3 py-2.5 text-center">
-          <p className="text-[10px] text-t-subtle mb-0.5">Net Pay</p>
-          <p className="text-[13px] font-bold font-mono text-available">{fmtMoney(net)}</p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 text-[11px] text-t-subtle mb-4">
-        <FileText size={11} />
-        {s.loads.length} load{s.loads.length !== 1 ? 's' : ''} ·{' '}
-        {s.deductions.filter(d => d.amount > 0).length} deduction{s.deductions.filter(d => d.amount > 0).length !== 1 ? 's' : ''}
-      </div>
-
-      <div className="flex gap-2">
-        <button onClick={onPrint}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-cyan text-black text-[11px] font-bold rounded hover:opacity-90 transition-opacity">
-          <Printer size={12} /> Preview / Print
-        </button>
-        <button onClick={onEdit}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised text-[11px] rounded transition-colors">
-          <ChevronRight size={12} /> Edit
-        </button>
-        <button onClick={onDelete} aria-label="Delete settlement"
-          className="px-3 py-2 border border-border text-t-subtle hover:text-red-400 hover:border-red-400/40 rounded transition-colors">
-          <Trash2 size={12} />
-        </button>
-      </div>
-    </div>
-  )
-}
-
-// ── SlideOut (inline — avoids import dependency) ───────────────────────────────
 
 function FormPanel({ open, onClose, title, children }: {
   open: boolean; onClose: () => void; title: string; children: React.ReactNode
@@ -920,16 +847,126 @@ export default function PayrollPage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-4">
-            {settlements.map(s => (
-              <SettlementCard
-                key={s.id}
-                s={s}
-                onPrint={() => printSettlement(s, carrierName)}
-                onEdit={() => { setEditing(s); setShowForm(true) }}
-                onDelete={() => del(s.id)}
-              />
-            ))}
+          /* A three-across card grid meant one settlement per driver per week
+             filled the page and then some. A fleet of 100 produces 100 a week;
+             this has to be scannable and sortable by who has not been paid. */
+          <div className="border border-border rounded-xl overflow-hidden" style={{ height: 'calc(100vh - 260px)' }}>
+            <DataTable
+              rows={settlements}
+              rowKey={s => s.id}
+              onRowClick={s => { setEditing(s); setShowForm(true) }}
+              searchText={s => `${s.driverName} ${s.truckUnit} ${s.periodStart} ${s.periodEnd}`}
+              searchPlaceholder="Search driver, truck, period…"
+              attention={s => s.status === 'draft'}
+              attentionLabel="in draft"
+              emptyTitle="No settlements match"
+              emptyHint="Clear the search to see the full history."
+              columns={[
+                {
+                  key: 'driver',
+                  header: 'Driver',
+                  sortValue: s => s.driverName,
+                  render: s => (
+                    <div className="min-w-0">
+                      <p className="font-medium text-t-primary truncate">{s.driverName || '—'}</p>
+                      {s.truckUnit && <p className="text-[11px] text-t-subtle">Unit {s.truckUnit}</p>}
+                    </div>
+                  ),
+                },
+                {
+                  key: 'period',
+                  header: 'Period',
+                  width: 'w-44',
+                  sortValue: s => s.periodEnd || '',
+                  render: s => (
+                    <span className="text-t-muted text-[12px]">
+                      {s.periodStart || '—'} &rarr; {s.periodEnd || '—'}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'loads',
+                  header: 'Loads',
+                  width: 'w-20',
+                  numeric: true,
+                  sortValue: s => s.loads.length,
+                  render: s => <span className="text-t-muted">{s.loads.length}</span>,
+                },
+                {
+                  key: 'gross',
+                  header: 'Gross',
+                  width: 'w-28',
+                  numeric: true,
+                  secondary: true,
+                  sortValue: s => calcGross(s.loads),
+                  render: s => <span className="text-t-muted">{fmtMoney(calcGross(s.loads))}</span>,
+                },
+                {
+                  key: 'deductions',
+                  header: 'Deductions',
+                  width: 'w-28',
+                  numeric: true,
+                  secondary: true,
+                  sortValue: s => calcDeductions(s.deductions),
+                  render: s => (
+                    <span className="text-red-400">({fmtMoney(calcDeductions(s.deductions))})</span>
+                  ),
+                },
+                {
+                  key: 'net',
+                  header: 'Net pay',
+                  width: 'w-32',
+                  numeric: true,
+                  sortValue: s => calcGross(s.loads) - calcDeductions(s.deductions),
+                  render: s => (
+                    <span className="font-semibold text-available">
+                      {fmtMoney(calcGross(s.loads) - calcDeductions(s.deductions))}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'status',
+                  header: 'Status',
+                  width: 'w-24',
+                  sortValue: s => s.status,
+                  render: s => (
+                    <span className={cn(
+                      'inline-block px-2 py-0.5 rounded text-[11px] font-medium',
+                      s.status === 'finalized'
+                        ? 'bg-available/15 text-available'
+                        : 'bg-idle/15 text-idle',
+                    )}>
+                      {s.status === 'finalized' ? 'Finalized' : 'Draft'}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'actions',
+                  header: '',
+                  width: 'w-24',
+                  render: s => (
+                    <div className="flex items-center gap-0.5 justify-end">
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); printSettlement(s, carrierName) }}
+                        aria-label={`Print settlement for ${s.driverName}`}
+                        className="p-1.5 rounded text-t-subtle hover:text-cyan hover:bg-raised transition-colors"
+                      >
+                        <Printer size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); del(s.id) }}
+                        aria-label={`Delete settlement for ${s.driverName}`}
+                        className="p-1.5 rounded text-t-subtle hover:text-red-400 hover:bg-raised transition-colors"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
           </div>
         )}
 
