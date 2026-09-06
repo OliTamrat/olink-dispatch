@@ -57,7 +57,7 @@ from src.db.models import (
 )
 from src.db.session import get_db
 from src.integrations import stripe_client
-from src.integrations.trimble import get_truck_route
+from src.integrations.routing import get_truck_route, routing_provider
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.services.metrics import compute_metrics_range, get_metrics_summary
@@ -1310,7 +1310,7 @@ async def fleet_hos(
 
 
 # ---------------------------------------------------------------------------
-# Truck routing — proxied so the Trimble key never ships inside the app
+# Truck routing — proxied so the provider key never ships inside the app
 # ---------------------------------------------------------------------------
 
 
@@ -1326,10 +1326,30 @@ async def truck_route(
     The mobile app used to call Trimble directly with a key baked into the
     bundle, which anyone could extract and spend against. The key now stays in
     Secret Manager and this route sits behind the operator's JWT.
+
+    Trimble was never issued a key, so OpenRouteService serves this now. When
+    no provider is configured the response carries a `reason` instead of a
+    silent null — and never a car route, which for a 13'6" trailer is a
+    bridge strike.
     """
     _ = current
+    provider = routing_provider()
+    if provider is None:
+        # Say why rather than returning a bare null the app has to guess at.
+        return {
+            "route": None,
+            "provider": None,
+            "reason": "No routing provider configured. Set ORS_API_KEY.",
+        }
+
     route = await get_truck_route(origin, destination, load_rate)
-    return {"route": route}
+    if route is None:
+        return {
+            "route": None,
+            "provider": provider,
+            "reason": f"{provider} could not build a truck route between these addresses.",
+        }
+    return {"route": route, "provider": provider, "reason": None}
 
 
 # ---------------------------------------------------------------------------

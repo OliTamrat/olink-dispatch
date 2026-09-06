@@ -28,7 +28,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import StatusBadge from '../../src/components/StatusBadge';
 import { getLoad, getDrivers, assignLoad, getLoadDocuments, uploadLoadDocument, deleteLoadDocument } from '../../src/services/operator';
-import { getTruckRoute, type TrimbleRoute } from '../../src/services/trimble';
+import { getTruckRoute, type TruckRoute } from '../../src/services/routing';
 import type { Load, Driver } from '../../src/types';
 
 interface LoadDoc { id: string; file_name: string; content_type: string; file_size_bytes: number; created_at: string; url: string; }
@@ -48,9 +48,9 @@ export default function LoadDetailScreen() {
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAssign, setShowAssign] = useState(false);
-  const [truckRoute, setTruckRoute] = useState<TrimbleRoute | null>(null);
+  const [truckRoute, setTruckRoute] = useState<TruckRoute | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
-  const [routeError, setRouteError] = useState(false);
+  const [routeError, setRouteError] = useState<string | null>(null);
   const [documents, setDocuments] = useState<LoadDoc[]>([]);
   const [uploading, setUploading] = useState(false);
 
@@ -69,9 +69,9 @@ export default function LoadDetailScreen() {
           setRouteLoading(true);
           setRouteError(false);
           getTruckRoute(l.pickup_location, l.delivery_location, l.rate)
-            .then((route) => {
+            .then(({ route, reason }) => {
               setTruckRoute(route);
-              if (!route) setRouteError(true);
+              setRouteError(route ? null : reason ?? 'Route unavailable.');
             })
             .finally(() => setRouteLoading(false));
         }
@@ -219,7 +219,7 @@ export default function LoadDetailScreen() {
               <View style={s.routeIntelIcon}><AlertTriangle size={16} color={colors.warning} /></View>
               <Text style={[s.routeIntelTitle, { color: colors.warning }]}>Route Unavailable</Text>
             </View>
-            <Text style={s.routeIntelFooter}>Could not calculate truck route. Trimble API key may not be configured or addresses may not be recognized.</Text>
+            <Text style={s.routeIntelFooter}>{routeError}</Text>
           </View>
         )}
         {truckRoute && (
@@ -227,7 +227,7 @@ export default function LoadDetailScreen() {
             <View style={s.routeIntelHeader}>
               <View style={s.routeIntelIcon}><TruckIcon size={16} color={colors.brand} /></View>
               <Text style={s.routeIntelTitle}>Truck Route Intelligence</Text>
-              <View style={s.trimbleBadge}><Text style={s.trimbleBadgeText}>Trimble</Text></View>
+              <View style={s.trimbleBadge}><Text style={s.trimbleBadgeText}>{truckRoute.provider}</Text></View>
             </View>
             <View style={s.routeIntelGrid}>
               <View style={s.routeIntelItem}>
@@ -242,7 +242,9 @@ export default function LoadDetailScreen() {
               </View>
               <View style={s.routeIntelItem}>
                 <Fuel size={14} color={colors.error} />
-                <Text style={s.routeIntelValue}>${truckRoute.fuelCost}</Text>
+                <Text style={s.routeIntelValue}>
+                  {truckRoute.fuelCost != null ? `$${truckRoute.fuelCost}` : '—'}
+                </Text>
                 <Text style={s.routeIntelLabel}>Fuel Est.</Text>
               </View>
               <View style={s.routeIntelItem}>
@@ -253,7 +255,7 @@ export default function LoadDetailScreen() {
                 <Text style={s.routeIntelLabel}>Rate/Mile</Text>
               </View>
             </View>
-            {truckRoute.tollCost > 0 && (
+            {truckRoute.tollCost != null && truckRoute.tollCost > 0 && (
               <View style={s.routeIntelToll}>
                 <AlertTriangle size={12} color={colors.warning} />
                 <Text style={s.routeIntelTollText}>Tolls: ${truckRoute.tollCost}</Text>

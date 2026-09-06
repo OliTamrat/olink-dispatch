@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     maps_api_key: str = ""
     trimble_api_key: str = ""   # PC*MILER truck routing — server-side only
+    # OpenRouteService — the truck routing provider actually in use. Free
+    # tier, no card; `driving-hgv` routes against OSM height/weight limits.
+    ors_api_key: str = ""
 
     # Gmail OAuth
     gmail_client_id: str = ""
