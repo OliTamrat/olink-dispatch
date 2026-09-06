@@ -16,8 +16,6 @@ function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: Ma
   const mapRef = useRef<any>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const markersRef = useRef<any[]>([])
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const observerRef = useRef<any>(null)
 
   // Effect 1: init map ONCE
   useEffect(() => {
@@ -34,15 +32,14 @@ function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: Ma
       mapRef.current = Lf.map(ref.current, { center: [37.8, -96], zoom: 4, zoomControl: false })
       Lf.control.zoom({ position: 'bottomleft' }).addTo(mapRef.current)
 
-      const isDark = () => document.documentElement.classList.contains('dark')
-      const tileUrl = (dark: boolean) => dark
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const tiles: any = Lf.tileLayer(tileUrl(isDark()), { attribution: '© CartoDB', maxZoom: 18 }).addTo(mapRef.current)
-
-      observerRef.current = new MutationObserver(() => tiles.setUrl(tileUrl(isDark())))
-      observerRef.current.observe(document.documentElement, { attributeFilter: ['class'] })
+      // OpenStreetMap needs no API key. CARTO's basemaps began requiring one and
+      // now watermark every unkeyed tile with "API KEY REQUIRED", which is what
+      // was covering this map. Dark mode is a CSS filter on .leaflet-tile
+      // (globals.css) rather than a second tileset, so there is nothing to key.
+      Lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(mapRef.current)
 
       setTimeout(() => mapRef.current?.invalidateSize(), 200)
     }
@@ -56,7 +53,6 @@ function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: Ma
       document.head.appendChild(s)
     }
     return () => {
-      observerRef.current?.disconnect()
       mapRef.current?.remove()
       mapRef.current = null
     }

@@ -50,6 +50,16 @@ body {
 
 /* Leaflet */
 .leaflet-container { background: #000 !important; font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif !important; }
+
+/* OpenStreetMap ships light tiles only. CARTO's dark basemap used to cover this,
+   but it now requires an API key and watermarks unkeyed tiles, so the dark theme
+   is applied here instead — inverting and re-rotating the hue keeps land/water
+   reading correctly rather than turning the map into a negative. Markers and
+   popups sit outside .leaflet-tile and are unaffected. */
+.dark .leaflet-tile {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.55);
+}
+.dark .leaflet-control-attribution { filter: invert(1) hue-rotate(180deg); }
 .leaflet-control-attribution { font-size: 10px !important; opacity: 0.35 !important; background: transparent !important; }
 .leaflet-popup-content-wrapper {
   background: #18181b !important;
