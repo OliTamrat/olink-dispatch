@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bot, TrendingUp, Mail, Truck, DollarSign, ChevronRight, BarChart2, Route, Users, Package, Clock, Zap } from 'lucide-react'
+import { Bot, TrendingUp, Mail, Truck, DollarSign, ChevronRight, BarChart2, Route, Users, Package, Clock, Zap, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import DataTable from '@/components/DataTable'
 import SlideOut from '@/components/SlideOut'
@@ -14,7 +14,12 @@ interface IntentRow  { label: string; count: number; color: string; autoRate: nu
 interface LaneRow    { lane: string; loads: number; revenue: number }
 
 interface Analytics {
+  /** Every thread the inbox returned, regardless of age. */
   totalEmails: number
+  /** Threads created inside the selected window — what the KPI row shows. */
+  windowEmails: number
+  windowAutoReplied: number
+  windowDays: number
   autoReplied: number
   pending: number
   avgConfidence: number
@@ -23,7 +28,14 @@ interface Analytics {
   drivers: ApiDriver[]
   loads: ApiLoad[]
   laneRevenue: LaneRow[]
+  /** Every load with a rate, delivered included. */
   estRevenue: number
+  /** Loads still in flight — not delivered, not cancelled. */
+  activeLoads: ApiLoad[]
+  deliveredCount: number
+  /** Loads created inside the selected window, and their rates. */
+  windowLoadCount: number
+  windowRevenue: number
   threads: Thread[]
 }
 
@@ -67,28 +79,6 @@ function MiniBar({ value, max, color }: { value: number; max: number; color: str
   )
 }
 
-function SvgBarChart({ data, height = 100 }: { data: { auto: number; total: number }[]; height?: number }) {
-  const maxVal = Math.max(...data.map(d => d.total), 1)
-  const n = data.length
-  const W = 100 / n
-  return (
-    <svg width="100%" height={height} viewBox={`0 0 ${n * 20} ${height}`} preserveAspectRatio="none">
-      {data.map((d, i) => {
-        const barH = (d.total / maxVal) * (height - 4)
-        const autoH = (d.auto / maxVal) * (height - 4)
-        return (
-          <g key={i}>
-            <rect x={i * 20 + 2} y={height - barH} width={16} height={barH - autoH}
-              fill="#3f3f46" rx="2" />
-            <rect x={i * 20 + 2} y={height - autoH} width={16} height={autoH}
-              fill="#8B5CF6" fillOpacity="0.85" rx="2" />
-          </g>
-        )
-      })}
-    </svg>
-  )
-}
-
 // ── Stat row used in drill-down panels ────────────────────────────────────────
 
 function StatRow({ label, value, color = 'text-t-primary' }: { label: string; value: string | number; color?: string }) {
@@ -124,27 +114,60 @@ function Section({ children, onClick, className }: {
 
 // ── Data fetch & compute ──────────────────────────────────────────────────────
 
-function buildAnalytics(threads: Thread[], loads: ApiLoad[], drivers: ApiDriver[]): Analytics {
+function buildAnalytics(
+  threads: Thread[],
+  loads: ApiLoad[],
+  drivers: ApiDriver[],
+  windowDays = 7,
+): Analytics {
   // Use UTC date strings (YYYY-MM-DD) to avoid timezone shifts
   const isoDay = (d: Date) => d.toISOString().slice(0, 10)
   const now = new Date()
-  const days = Array.from({ length: 7 }, (_, i) => {
+  // The bar series spans the selected window, capped at 30 buckets so a 90-day
+  // range does not render 90 hairline bars. Beyond that it buckets weekly.
+  const bucketDays = windowDays > 30 ? 7 : 1
+  const buckets = Math.ceil(windowDays / bucketDays)
+  const days = Array.from({ length: buckets }, (_, i) => {
     const d = new Date(now)
-    d.setUTCDate(d.getUTCDate() - (6 - i))
+    d.setUTCDate(d.getUTCDate() - (buckets - 1 - i) * bucketDays)
     return d
   })
   const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   const DAY_FULL   = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
   const weeklyVolume: DayVolume[] = days.map(d => {
+    const end = d.getTime() + 86400000                       // bucket is [start, end)
+    const start = end - bucketDays * 86400000
+    const matching = threads.filter(t => {
+      if (!t.created_at) return false
+      const ts = Date.parse(t.created_at)
+      return !Number.isNaN(ts) && ts >= start && ts < end
+    })
     const key = isoDay(d)
-    const matching = threads.filter(t => t.created_at && isoDay(new Date(t.created_at)) === key)
+    // Weekday names only read as labels over a single week; across 30 days
+    // they repeat four times and identify nothing. Longer windows get dates.
+    const asDate = key.slice(5).replace('-', '/')             // MM/DD
+    const short = bucketDays === 1 && windowDays <= 7
+      ? DAY_LABELS[new Date(key).getUTCDay()]
+      : asDate
+    const full = bucketDays === 1
+      ? `${DAY_FULL[new Date(key).getUTCDay()]} ${asDate}`
+      : `Week ending ${asDate}`
     return {
-      day: DAY_LABELS[new Date(key).getUTCDay()],
-      dayFull: DAY_FULL[new Date(key).getUTCDay()],
+      day: short,
+      dayFull: full,
       total: matching.length,
       auto: matching.filter(t => t.status === 'auto_replied').length,
     }
+  })
+
+  // Counts over the selected window. The KPI row used to show `threads.length`
+  // — every thread ever — under the label "EMAILS THIS WEEK", so an inbox
+  // spanning four months reported all 32 of them as this week's traffic.
+  const windowStart = Date.now() - windowDays * 86400000
+  const inWindow = threads.filter(t => {
+    const ts = t.created_at ? Date.parse(t.created_at) : NaN
+    return !Number.isNaN(ts) && ts >= windowStart
   })
 
   const autoReplied = threads.filter(t => t.status === 'auto_replied').length
@@ -152,9 +175,11 @@ function buildAnalytics(threads: Thread[], loads: ApiLoad[], drivers: ApiDriver[
   const avgConf     = threads.filter(t => t.confidence).reduce((s, t) => s + (t.confidence ?? 0), 0) /
                       (threads.filter(t => t.confidence).length || 1)
 
-  // Intent counts
+  // Intent counts, over the selected window. These used to be all-time while
+  // every other figure on the page was windowed, so the breakdown never added
+  // up to the email count sitting directly above it.
   const intentMap: Record<string, { count: number; auto: number }> = {}
-  threads.forEach(t => {
+  inWindow.forEach(t => {
     const key = t.intent ?? 'other'
     if (!intentMap[key]) intentMap[key] = { count: 0, auto: 0 }
     intentMap[key].count++
@@ -171,6 +196,15 @@ function buildAnalytics(threads: Thread[], loads: ApiLoad[], drivers: ApiDriver[
 
   // Revenue & lanes
   const estRevenue = loads.reduce((s, l) => s + (l.rate ?? 0), 0)
+  // "Active loads" counted every load ever returned, delivered included — so a
+  // carrier with 26 delivered and 1 dispatched read as 27 active, and the
+  // revenue beside it was labelled "active loads" while summing all of them.
+  const DONE = new Set(["delivered", "cancelled"])
+  const activeLoads = loads.filter(l => !DONE.has(l.status))
+  const windowLoads = loads.filter(l => {
+    const ts = l.created_at ? Date.parse(l.created_at) : NaN
+    return !Number.isNaN(ts) && ts >= windowStart
+  })
   const laneMap: Record<string, { loads: number; revenue: number }> = {}
   loads.forEach(l => {
     const pu = (l.pickup_location ?? '').split(',')[0].trim()
@@ -188,6 +222,9 @@ function buildAnalytics(threads: Thread[], loads: ApiLoad[], drivers: ApiDriver[
 
   return {
     totalEmails: threads.length,
+    windowEmails: inWindow.length,
+    windowAutoReplied: inWindow.filter(t => t.status === 'auto_replied').length,
+    windowDays,
     autoReplied,
     pending,
     avgConfidence: Math.round(avgConf * 100),
@@ -197,6 +234,10 @@ function buildAnalytics(threads: Thread[], loads: ApiLoad[], drivers: ApiDriver[
     loads,
     laneRevenue,
     estRevenue,
+    activeLoads,
+    deliveredCount: loads.filter(l => l.status === "delivered").length,
+    windowLoadCount: windowLoads.length,
+    windowRevenue: windowLoads.reduce((s, l) => s + (l.rate ?? 0), 0),
     threads,
   }
 }
@@ -588,179 +629,228 @@ function DrillLanes({ a }: { a: Analytics }) {
 
 type DateRange = '7' | '30' | '90'
 
+const RANGE_LABEL: Record<DateRange, string> = {
+  '7':  'Last 7 days',
+  '30': 'Last 30 days',
+  '90': 'Last 90 days',
+}
+
+// ── Chart ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Email volume over the selected window.
+ *
+ * The previous version drew bare bars with no axis and no scale, so a window
+ * where a single day carried every email rendered as one grey block floating
+ * in whitespace with nothing to read it against. Gridlines and a labelled axis
+ * make the shape legible even when the data is lumpy.
+ */
+function VolumeChart({ data }: { data: DayVolume[] }) {
+  const peak = Math.max(...data.map(d => d.total), 1)
+  // Round the axis up to something a person reads easily.
+  const step = peak <= 4 ? 1 : peak <= 10 ? 2 : peak <= 25 ? 5 : peak <= 50 ? 10 : 20
+  const top = Math.ceil(peak / step) * step
+  const ticks = Array.from({ length: top / step + 1 }, (_, i) => top - i * step)
+  const H = 132
+
+  return (
+    <div className="flex gap-3">
+      {/* Y axis */}
+      <div className="flex flex-col justify-between shrink-0" style={{ height: H }}>
+        {ticks.map(t => (
+          <span key={t} className="text-[9px] font-mono text-t-subtle leading-none tabular-nums">
+            {t}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="relative" style={{ height: H }}>
+          {/* Gridlines */}
+          {ticks.map((t, i) => (
+            <div
+              key={t}
+              className={cn(
+                'absolute left-0 right-0 border-t',
+                i === ticks.length - 1 ? 'border-border' : 'border-border/30'
+              )}
+              style={{ top: (i / (ticks.length - 1)) * H }}
+            />
+          ))}
+
+          {/* Bars */}
+          <div className="absolute inset-0 flex items-end gap-[3px]">
+            {data.map((d, i) => {
+              const totalH = (d.total / top) * H
+              const autoH  = (d.auto  / top) * H
+              return (
+                <div key={i} className="flex-1 min-w-0 h-full flex flex-col justify-end group/bar relative">
+                  {d.total > 0 && (
+                    <span
+                      className="absolute left-1/2 -translate-x-1/2 text-[9px] font-mono text-t-muted tabular-nums opacity-0 group-hover/bar:opacity-100 transition-opacity"
+                      style={{ bottom: totalH + 3 }}
+                    >
+                      {d.total}
+                    </span>
+                  )}
+                  <div className="w-full rounded-t-[2px] bg-[#3f3f46]" style={{ height: Math.max(totalH - autoH, 0) }} />
+                  <div className="w-full bg-ai/85" style={{ height: autoH }} />
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* X axis — thin the labels out when the window is long */}
+        <div className="flex gap-[3px] mt-1.5">
+          {data.map((d, i) => {
+            const every = data.length > 14 ? Math.ceil(data.length / 8) : 1
+            return (
+              // No truncate: a 30-bucket window gives each cell ~24px, which
+              // clips "08/15" to "08…". Only every Nth cell carries a label,
+              // so letting it overflow its empty neighbours is safe.
+              <span key={i} className="flex-1 min-w-0 text-center text-[9px] text-t-subtle whitespace-nowrap">
+                {i % every === 0 ? d.day : ''}
+              </span>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
+
 export default function AnalyticsPage() {
-  const [analytics, setAnalytics] = useState<Analytics | null>(null)
+  const [threads, setThreads] = useState<Thread[] | null>(null)
+  const [loadsData, setLoadsData] = useState<ApiLoad[]>([])
+  const [driversData, setDriversData] = useState<ApiDriver[]>([])
   const [drill, setDrill]         = useState<DrillKey | null>(null)
   const [metrics, setMetrics]     = useState<MetricsSummary | null>(null)
   const [dateRange, setDateRange] = useState<DateRange>('30')
   const [metricsLoading, setMetricsLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
 
   useEffect(() => {
     Promise.all([api.inbox(), api.loads(), api.drivers()])
-      .then(([threads, loads, drivers]) => {
-        setAnalytics(buildAnalytics(threads, loads, drivers))
-      })
-      .catch(() => {
-        setAnalytics(buildAnalytics([], [], []))
-      })
+      .then(([t, l, d]) => { setThreads(t); setLoadsData(l); setDriversData(d) })
+      .catch(() => { setThreads([]); setLoadsData([]); setDriversData([]) })
   }, [])
 
-  useEffect(() => {
+  const windowDays = parseInt(dateRange)
+
+  // Recomputed when the period changes, so the selector governs the whole page
+  // rather than only the ROI card it used to sit inside.
+  const a: Analytics | null = threads
+    ? buildAnalytics(threads, loadsData, driversData, windowDays)
+    : null
+
+  const rangeDates = () => {
+    const end = new Date().toISOString().slice(0, 10)
+    const start = new Date(Date.now() - windowDays * 86400000).toISOString().slice(0, 10)
+    return { start, end }
+  }
+
+  const loadMetrics = () => {
     setMetricsLoading(true)
-    const endDate = new Date().toISOString().slice(0, 10)
-    const startDate = new Date(Date.now() - parseInt(dateRange) * 86400000).toISOString().slice(0, 10)
-    api.metrics.summary(startDate, endDate)
+    const { start, end } = rangeDates()
+    api.metrics.summary(start, end)
       .then(m => { setMetrics(m); setMetricsLoading(false) })
       .catch(() => { setMetrics(null); setMetricsLoading(false) })
-  }, [dateRange])
+  }
 
-  const a = analytics
+  useEffect(loadMetrics, [dateRange])
+
+  async function refreshRollups() {
+    setRefreshing(true)
+    const { start, end } = rangeDates()
+    try {
+      await api.metrics.refresh(start, end)
+      loadMetrics()
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   // Derived display values
-  const autoRate   = a && a.totalEmails > 0 ? Math.round((a.autoReplied / a.totalEmails) * 100) : 0
-  const onLoad     = a ? a.drivers.filter(d => d.status === 'on_load').length : 0
-  const maxVol     = a ? Math.max(...a.weeklyVolume.map(d => d.total), 1) : 1
-  const maxIntent  = a ? Math.max(...a.intents.map(i => i.count), 1) : 1
+  const autoRate  = a && a.windowEmails > 0 ? Math.round((a.windowAutoReplied / a.windowEmails) * 100) : 0
+  const onLoad    = a ? a.drivers.filter(d => d.status === 'on_load').length : 0
+  const maxIntent = a ? Math.max(...a.intents.map(i => i.count), 1) : 1
 
   const DRILL_PANELS: Record<DrillKey, { title: string; subtitle: string; content: React.ReactNode }> = a ? {
-    emails:      { title: 'Email Volume',        subtitle: 'Last 7 days · all intents',         content: <DrillEmails a={a} /> },
-    auto_reply:  { title: 'AI Auto-Reply',       subtitle: 'Pipeline performance breakdown',    content: <DrillAutoReply a={a} /> },
-    revenue:     { title: 'Revenue (Est.)',       subtitle: 'Confirmed rates from active loads', content: <DrillRevenue a={a} /> },
-    loads:       { title: 'Active Loads',         subtitle: 'All loads by status',              content: <DrillLoads a={a} /> },
-    intent:      { title: 'Intent Breakdown',     subtitle: 'Email classification distribution', content: <DrillIntent a={a} /> },
-    ai_pipeline: { title: 'AI Pipeline',          subtitle: 'Classifier + agent performance',   content: <DrillAIPipeline a={a} /> },
-    drivers:     { title: 'Driver Utilization',   subtitle: 'Fleet status overview',            content: <DrillDrivers a={a} /> },
-    lanes:       { title: 'Revenue by Lane',      subtitle: 'Estimated from confirmed rates',   content: <DrillLanes a={a} /> },
+    emails:      { title: 'Email Volume',       subtitle: `${RANGE_LABEL[dateRange]} · all intents`, content: <DrillEmails a={a} /> },
+    auto_reply:  { title: 'AI Auto-Reply',      subtitle: 'Pipeline performance breakdown',          content: <DrillAutoReply a={a} /> },
+    revenue:     { title: 'Revenue (Est.)',     subtitle: 'Confirmed rates from active loads',       content: <DrillRevenue a={a} /> },
+    loads:       { title: 'Active Loads',       subtitle: 'All loads by status',                     content: <DrillLoads a={a} /> },
+    intent:      { title: 'Intent Breakdown',   subtitle: 'Email classification distribution',       content: <DrillIntent a={a} /> },
+    ai_pipeline: { title: 'AI Pipeline',        subtitle: 'Classifier + agent performance',          content: <DrillAIPipeline a={a} /> },
+    drivers:     { title: 'Driver Utilization', subtitle: 'Fleet status overview',                   content: <DrillDrivers a={a} /> },
+    lanes:       { title: 'Revenue by Lane',    subtitle: 'Estimated from confirmed rates',          content: <DrillLanes a={a} /> },
   } : {} as never
 
   function Skel({ w = 'w-full', h = 'h-4' }: { w?: string; h?: string }) {
     return <div className={cn('bg-raised rounded animate-pulse', w, h)} />
   }
 
+  // The rollup table is only ever written by the metrics cron. When it holds
+  // nothing for this period that is "not measured", not "measured zero" — so
+  // the panel says so rather than rendering a wall of 0 / 0% / 0.0s / $0.000.
+  const hasRollup = !!metrics && (
+    metrics.emails.total_processed > 0 ||
+    metrics.approvals.total_drafts > 0 ||
+    metrics.loads.booked_from_ai > 0
+  )
+
+  const PanelHead = ({ icon, title, hint }: { icon: React.ReactNode; title: string; hint?: string }) => (
+    <div className="flex items-baseline gap-2 mb-4 shrink-0">
+      <span className="translate-y-[2px]">{icon}</span>
+      <h2 className="text-[13px] font-semibold text-t-primary">{title}</h2>
+      {hint && <span className="text-[10px] text-t-subtle ml-auto">{hint}</span>}
+    </div>
+  )
+
   return (
     <div className="h-[calc(100vh-48px)] overflow-y-auto">
-      <div className="p-6 space-y-4 max-w-screen-2xl">
+      <div className="p-6 max-w-screen-2xl">
 
-        {/* ── ROI Metrics ── */}
-        <div className="bg-card border border-border rounded-lg p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Zap size={15} className="text-ai" />
-              <h2 className="text-[13px] font-semibold text-t-primary">AI ROI Metrics</h2>
-            </div>
-            <div className="flex items-center gap-1 bg-raised rounded-lg p-0.5">
-              {(['7', '30', '90'] as DateRange[]).map(d => (
-                <button
-                  key={d}
-                  onClick={() => setDateRange(d)}
-                  className={cn(
-                    'px-3 py-1 rounded-md text-[11px] font-medium transition-colors',
-                    dateRange === d
-                      ? 'bg-cyan text-black'
-                      : 'text-t-subtle hover:text-t-primary'
-                  )}
-                >
-                  {d}d
-                </button>
-              ))}
-            </div>
+        {/* ── Header: one period control, governing the whole page ── */}
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <h1 className="text-[19px] font-bold text-t-primary tracking-tight">Analytics</h1>
+            <p className="text-[11px] text-t-subtle mt-0.5">
+              {RANGE_LABEL[dateRange]} · every figure below is scoped to this period unless labelled otherwise
+            </p>
           </div>
-
-          {metricsLoading ? (
-            <div className="grid grid-cols-5 gap-4">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="space-y-2">
-                  <div className="h-3 bg-raised rounded animate-pulse w-20" />
-                  <div className="h-7 bg-raised rounded animate-pulse w-16" />
-                </div>
-              ))}
-            </div>
-          ) : metrics ? (
-            <div className="space-y-4">
-              {/* Top row: key metrics */}
-              <div className="grid grid-cols-5 gap-4">
-                {[
-                  { label: 'Emails Processed', value: metrics.emails_processed ?? 0, fmt: (v: number) => v.toLocaleString(), color: 'text-cyan', icon: <Mail size={11} className="text-cyan" /> },
-                  { label: 'Auto-Reply Rate', value: metrics.auto_reply_rate ?? 0, fmt: (v: number) => `${Math.round(v * 100)}%`, color: 'text-ai', icon: <Bot size={11} className="text-ai" /> },
-                  { label: 'Median Latency', value: metrics.median_latency_ms ?? 0, fmt: (v: number) => `${(v / 1000).toFixed(1)}s`, color: 'text-t-primary', icon: <Clock size={11} className="text-t-subtle" /> },
-                  { label: 'Hours Saved', value: metrics.hours_saved ?? 0, fmt: (v: number) => `${v.toFixed(1)}h`, color: 'text-available', icon: <TrendingUp size={11} className="text-available" /> },
-                  { label: 'Cost per Email', value: metrics.cost_per_email_usd ?? 0, fmt: (v: number) => `$${v.toFixed(3)}`, color: 'text-amber-400', icon: <DollarSign size={11} className="text-amber-400" /> },
-                ].map(m => (
-                  <div key={m.label} className="bg-raised border border-border/60 rounded-lg px-4 py-3">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      {m.icon}
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">{m.label}</p>
-                    </div>
-                    <p className={cn('text-2xl font-bold font-mono leading-none', m.color)}>{m.fmt(m.value)}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Bottom row: cost breakdown + approval stats */}
-              <div className="grid grid-cols-2 gap-4">
-                {/* Cost breakdown */}
-                <div className="bg-raised border border-border/60 rounded-lg px-4 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle mb-2">Cost Breakdown</p>
-                  <div className="space-y-2">
-                    {[
-                      { label: 'LLM Cost', value: `$${(metrics.llm_cost_usd ?? 0).toFixed(2)}`, color: '#8B5CF6' },
-                      { label: 'SMS Cost', value: `$${(metrics.sms_cost_usd ?? 0).toFixed(2)}`, color: '#06B6D4' },
-                      { label: 'Total COGS', value: `$${(metrics.total_cogs_usd ?? 0).toFixed(2)}`, color: '#F59E0B' },
-                    ].map(c => (
-                      <div key={c.label} className="flex items-center justify-between text-[12px]">
-                        <span className="text-t-subtle flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full" style={{ background: c.color }} />
-                          {c.label}
-                        </span>
-                        <span className="font-mono text-t-muted">{c.value}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Approval stats */}
-                <div className="bg-raised border border-border/60 rounded-lg px-4 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle mb-2">Approval Outcomes</p>
-                  <div className="flex items-center gap-4">
-                    {[
-                      { label: 'Approved', value: metrics.approved_count ?? 0, color: '#10B981' },
-                      { label: 'Edited', value: metrics.edited_count ?? 0, color: '#F59E0B' },
-                      { label: 'Rejected', value: metrics.rejected_count ?? 0, color: '#EF4444' },
-                    ].map(s => {
-                      const total = (metrics.approved_count ?? 0) + (metrics.edited_count ?? 0) + (metrics.rejected_count ?? 0)
-                      const pct = total > 0 ? Math.round((s.value / total) * 100) : 0
-                      return (
-                        <div key={s.label} className="flex-1 text-center">
-                          <p className="text-xl font-bold font-mono" style={{ color: s.color }}>{s.value}</p>
-                          <p className="text-[10px] text-t-subtle">{s.label}</p>
-                          <div className="h-1 bg-bg rounded-full mt-1.5 overflow-hidden">
-                            <div className="h-full rounded-full" style={{ width: `${pct}%`, background: s.color }} />
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="text-center py-4">
-              <p className="text-[12px] text-t-subtle">Metrics not available. The API may not be returning data yet.</p>
-            </div>
-          )}
+          <div className="flex items-center gap-1 bg-raised rounded-lg p-0.5 shrink-0">
+            {(['7', '30', '90'] as DateRange[]).map(d => (
+              <button
+                key={d}
+                onClick={() => setDateRange(d)}
+                aria-pressed={dateRange === d}
+                className={cn(
+                  'px-3 py-1 rounded-md text-[11px] font-medium transition-colors',
+                  dateRange === d ? 'bg-cyan text-black' : 'text-t-subtle hover:text-t-primary'
+                )}
+              >
+                {d}d
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* ── KPI Row ── */}
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-12 gap-4">
+
+          {/* ── KPI row ── */}
           {[
             {
               key: 'emails' as DrillKey,
-              icon: <Mail size={11} className="text-t-subtle" />,
-              label: 'EMAILS THIS WEEK',
-              value: a ? a.totalEmails : null,
-              sub: 'Across all intents',
-              delta: null,
-              up: true,
+              icon: <Mail size={11} className="text-cyan" />,
+              label: 'EMAILS RECEIVED',
+              value: a ? a.windowEmails : null,
+              sub: a && a.totalEmails > a.windowEmails
+                ? `${a.totalEmails} in the inbox all time`
+                : 'Across all intents',
               color: 'text-cyan',
             },
             {
@@ -768,188 +858,272 @@ export default function AnalyticsPage() {
               icon: <Bot size={11} className="text-ai" />,
               label: 'AI AUTO-REPLIED',
               value: a ? `${autoRate}%` : null,
-              sub: a ? `${a.autoReplied} of ${a.totalEmails} handled` : '',
-              delta: null,
-              up: true,
+              sub: a ? `${a.windowAutoReplied} of ${a.windowEmails} handled` : '',
               color: 'text-ai',
             },
             {
               key: 'loads' as DrillKey,
               icon: <Truck size={11} className="text-cyan" />,
-              label: 'ACTIVE LOADS',
-              value: a ? a.loads.length : null,
-              sub: a ? `${onLoad} in transit` : '',
-              delta: null,
-              up: true,
-              color: 'text-cyan',
+              label: 'LOADS IN FLIGHT',
+              value: a ? a.activeLoads.length : null,
+              sub: a ? `${a.deliveredCount} delivered · ${a.loads.length} total · current, not period` : '',
+              color: 'text-t-primary',
             },
             {
               key: 'revenue' as DrillKey,
               icon: <DollarSign size={11} className="text-available" />,
               label: 'REVENUE (EST.)',
-              value: a ? `$${a.estRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : null,
-              sub: 'Active loads with confirmed rates',
-              delta: null,
-              up: true,
+              value: a ? `$${a.windowRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : null,
+              sub: a
+                ? `${a.windowLoadCount} load${a.windowLoadCount === 1 ? '' : 's'} booked · $${a.estRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })} all time`
+                : '',
               color: 'text-available',
             },
           ].map(kpi => (
             <div
               key={kpi.key}
               onClick={() => setDrill(kpi.key)}
-              className="bg-card border border-border rounded-lg px-5 py-4 flex flex-col gap-1 cursor-pointer hover:border-border/70 hover:bg-card/80 transition-colors group relative"
+              role="button"
+              tabIndex={0}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDrill(kpi.key) } }}
+              className="col-span-3 bg-card border border-border rounded-lg px-5 py-4 cursor-pointer hover:border-border/70 hover:bg-card/80 transition-colors group relative focus:outline-none focus:ring-1 focus:ring-cyan"
             >
               <div className="flex items-center gap-1.5">
                 {kpi.icon}
                 <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">{kpi.label}</p>
               </div>
-              {kpi.value !== null ? (
-                <p className={cn('text-3xl font-bold font-mono leading-none mt-2', kpi.color)}>{kpi.value}</p>
-              ) : (
-                <Skel h="h-9 mt-2" />
-              )}
-              {kpi.sub && <p className="text-[11px] text-t-subtle mt-1">{kpi.sub}</p>}
+              {kpi.value !== null
+                ? <p className={cn('text-3xl font-bold font-mono leading-none mt-2 tabular-nums', kpi.color)}>{kpi.value}</p>
+                : <div className="mt-2"><Skel h="h-9" w="w-24" /></div>}
+              {kpi.sub && <p className="text-[11px] text-t-subtle mt-1.5">{kpi.sub}</p>}
               <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
                 <ChevronRight size={13} className="text-t-subtle" />
               </div>
             </div>
           ))}
-        </div>
 
-        {/* ── Row 2: Volume chart | Intent | AI Pipeline ── */}
-        <div className="grid grid-cols-[1fr_260px_300px] gap-4 items-stretch">
-
-          {/* Volume bar chart */}
-          <Section onClick={() => setDrill('emails')} className="flex flex-col">
-            <p className="text-[12px] font-semibold text-t-primary mb-4 flex items-center gap-2 shrink-0">
-              <Mail size={13} className="text-t-subtle" /> Email Volume — Last 7 Days
-            </p>
-            <div className="flex-1 flex flex-col justify-between min-h-0">
-              {a ? (
-                <>
-                  <div className="flex items-end gap-2" style={{ height: '100px' }}>
-                    {a.weeklyVolume.map(w => {
-                      const totalH = maxVol > 0 ? (w.total / maxVol) * 96 : 0
-                      const autoH  = maxVol > 0 ? (w.auto  / maxVol) * 96 : 0
-                      return (
-                        <div key={w.day} className="flex-1 flex flex-col items-center gap-1">
-                          <div className="w-full flex flex-col justify-end" style={{ height: '96px' }}>
-                            <div className="w-full rounded-t-sm bg-[#3f3f46] transition-all"
-                              style={{ height: Math.max(totalH - autoH, 0) }} />
-                            <div className="w-full bg-[#8B5CF6]/85 rounded-b-sm transition-all"
-                              style={{ height: autoH }} />
-                          </div>
-                          <span className="text-[9px] text-t-subtle">{w.day}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                  <div className="flex items-center gap-4 pt-3 border-t border-border/60 mt-2 shrink-0">
-                    <span className="flex items-center gap-1.5 text-[10px] text-t-subtle">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-[#8B5CF6]/85" /> AI Handled
-                    </span>
-                    <span className="flex items-center gap-1.5 text-[10px] text-t-subtle">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-[#3f3f46] border border-border" /> Queued
-                    </span>
-                    <span className="ml-auto text-[11px] font-mono text-t-subtle">
-                      Total: <span className="text-t-muted">{a.totalEmails}</span>
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <div className="flex items-end gap-2 h-[100px]">
-                  {Array.from({ length: 7 }).map((_, i) => (
-                    <div key={i} className="flex-1 bg-raised rounded animate-pulse"
-                      style={{ height: `${30 + Math.random() * 50}px` }} />
-                  ))}
+          {/* ── Volume chart ── */}
+          <Section onClick={() => setDrill('emails')} className="col-span-8 flex flex-col">
+            <PanelHead
+              icon={<Mail size={13} className="text-t-subtle" />}
+              title="Email Volume"
+              hint={a ? `${a.windowEmails} in ${RANGE_LABEL[dateRange].toLowerCase()}` : undefined}
+            />
+            {a ? (
+              <>
+                <VolumeChart data={a.weeklyVolume} />
+                <div className="flex items-center gap-4 pt-3 mt-3 border-t border-border/60">
+                  <span className="flex items-center gap-1.5 text-[10px] text-t-subtle">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-ai/85" /> AI handled
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[10px] text-t-subtle">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-[#3f3f46]" /> Queued or escalated
+                  </span>
                 </div>
-              )}
-            </div>
+              </>
+            ) : (
+              <div className="flex items-end gap-1 h-[132px]">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <div key={i} className="flex-1 bg-raised rounded animate-pulse" style={{ height: `${25 + ((i * 37) % 60)}px` }} />
+                ))}
+              </div>
+            )}
           </Section>
 
-          {/* Intent breakdown */}
-          <Section onClick={() => setDrill('intent')} className="flex flex-col">
-            <p className="text-[12px] font-semibold text-t-primary mb-4 flex items-center gap-2 shrink-0">
-              <BarChart2 size={13} className="text-ai" /> Intent Breakdown
-            </p>
-            <div className="flex-1 space-y-3 flex flex-col justify-between">
+          {/* ── Intent breakdown ── */}
+          <Section onClick={() => setDrill('intent')} className="col-span-4 flex flex-col">
+            <PanelHead icon={<BarChart2 size={13} className="text-ai" />} title="Intent Breakdown" />
+            <div className="flex-1 space-y-3">
               {a ? (
                 a.intents.length > 0 ? a.intents.map(int => (
                   <div key={int.label}>
                     <div className="flex justify-between text-[11px] mb-1.5">
                       <span className="text-t-muted">{int.label}</span>
-                      <span className="font-mono text-t-subtle">{int.count}</span>
+                      <span className="font-mono text-t-subtle tabular-nums">{int.count}</span>
                     </div>
                     <MiniBar value={int.count} max={maxIntent} color={int.color} />
                   </div>
-                )) : (
-                  <p className="text-[12px] text-t-subtle italic">No emails classified yet</p>
-                )
-              ) : (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="space-y-1.5">
-                    <Skel h="h-3" w="w-full" />
-                    <Skel h="h-1.5" w="w-full" />
-                  </div>
-                ))
-              )}
+                )) : <p className="text-[12px] text-t-subtle italic">No emails classified yet</p>
+              ) : Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="space-y-1.5"><Skel h="h-3" /><Skel h="h-1.5" /></div>
+              ))}
             </div>
           </Section>
 
-          {/* AI Pipeline */}
-          <Section onClick={() => setDrill('ai_pipeline')} className="flex flex-col">
-            <p className="text-[12px] font-semibold text-t-primary mb-4 flex items-center gap-2 shrink-0">
-              <TrendingUp size={13} className="text-ai" /> AI Pipeline
-            </p>
-            <div className="flex-1 flex flex-col justify-between">
-              <div className="grid grid-cols-2 gap-2.5">
-                {a ? [
-                  { label: 'Avg Confidence',  value: `${a.avgConfidence}%`, color: 'text-available' },
-                  { label: 'Auto-Reply Rate',  value: `${autoRate}%`,       color: 'text-ai'        },
-                  { label: 'Queued for Review',value: `${a.pending}`,        color: 'text-amber-400' },
-                  { label: 'Intents Detected', value: `${a.intents.length}`, color: 'text-cyan'     },
-                ].map(s => (
-                  <div key={s.label} className="bg-raised border border-border/60 rounded-lg px-3 py-3">
-                    <p className={cn('text-xl font-bold font-mono leading-none', s.color)}>{s.value}</p>
-                    <p className="text-[10px] text-t-subtle mt-1.5 leading-tight">{s.label}</p>
-                  </div>
-                )) : Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="bg-raised border border-border/60 rounded-lg px-3 py-3 space-y-2">
-                    <Skel h="h-6" w="w-14" />
-                    <Skel h="h-3" w="w-20" />
-                  </div>
+          {/* ── AI performance, from the daily rollups ── */}
+          <div className="col-span-12 bg-card border border-border rounded-lg p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-baseline gap-2">
+                <Zap size={15} className="text-ai translate-y-[2px]" />
+                <h2 className="text-[13px] font-semibold text-t-primary">AI Performance &amp; Cost</h2>
+                <span className="text-[10px] text-t-subtle">
+                  from daily rollups · {RANGE_LABEL[dateRange].toLowerCase()}
+                </span>
+              </div>
+              <button
+                onClick={refreshRollups}
+                disabled={refreshing}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-raised text-[11px] text-t-subtle hover:text-t-primary transition-colors disabled:opacity-50"
+              >
+                <RefreshCw size={11} className={refreshing ? 'animate-spin' : ''} />
+                {refreshing ? 'Recomputing…' : 'Recompute'}
+              </button>
+            </div>
+
+            {metricsLoading ? (
+              <div className="grid grid-cols-6 gap-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="space-y-2"><Skel h="h-3" w="w-20" /><Skel h="h-7" w="w-16" /></div>
                 ))}
               </div>
-              <div className="mt-4 pt-3 border-t border-border/60 space-y-1.5 shrink-0">
-                {a ? [
-                  { label: 'Emails classified', value: a.totalEmails,  color: '#06B6D4' },
-                  { label: 'Auto-replied',       value: a.autoReplied, color: '#8B5CF6' },
-                  { label: 'Sent to queue',      value: a.pending,     color: '#F59E0B' },
-                ].map(r => (
-                  <div key={r.label} className="flex items-center justify-between text-[11px]">
-                    <span className="text-t-subtle flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: r.color }} />
-                      {r.label}
-                    </span>
-                    <span className="font-mono text-t-muted">{r.value}</span>
-                  </div>
-                )) : Array.from({ length: 3 }).map((_, i) => <Skel key={i} h="h-3" />)}
+            ) : !metrics ? (
+              <p className="text-[12px] text-t-subtle py-3">Could not load metrics for this period.</p>
+            ) : !hasRollup ? (
+              /* Honest empty state. The old panel rendered this exact case as
+                 0 emails / 0% / 0.0s / $0.000, which reads as measured fact. */
+              <div className="py-3">
+                <p className="text-[12px] text-t-muted">
+                  No daily rollups recorded for {RANGE_LABEL[dateRange].toLowerCase()}.
+                </p>
+                <p className="text-[11px] text-t-subtle mt-1">
+                  These figures come from <span className="font-mono">tenant_metrics_daily</span>, written by the nightly
+                  rollup job. Recompute to build them for this period.
+                </p>
               </div>
-            </div>
-          </Section>
-        </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-6 gap-4">
+                  {[
+                    {
+                      label: 'Emails Processed',
+                      value: metrics.emails.total_processed.toLocaleString(),
+                      color: 'text-cyan', icon: <Mail size={11} className="text-cyan" />,
+                    },
+                    {
+                      label: 'Auto-Reply Rate',
+                      value: `${Math.round(metrics.emails.auto_reply_rate * 100)}%`,
+                      color: 'text-ai', icon: <Bot size={11} className="text-ai" />,
+                    },
+                    {
+                      // 0 ms is not a latency anyone measured — show a dash.
+                      label: 'Median Latency',
+                      value: metrics.performance.median_reply_latency_ms > 0
+                        ? `${(metrics.performance.median_reply_latency_ms / 1000).toFixed(1)}s`
+                        : '—',
+                      color: 'text-t-primary', icon: <Clock size={11} className="text-t-subtle" />,
+                    },
+                    {
+                      label: 'Hours Saved',
+                      value: `${metrics.roi.hours_saved.toFixed(1)}h`,
+                      color: 'text-available', icon: <TrendingUp size={11} className="text-available" />,
+                    },
+                    {
+                      label: 'Loads from AI',
+                      value: metrics.loads.booked_from_ai.toLocaleString(),
+                      color: 'text-t-primary', icon: <Package size={11} className="text-t-subtle" />,
+                    },
+                    {
+                      // Untracked spend must not render as a measured $0.000.
+                      label: 'Cost / Email',
+                      value: metrics.cost.total_cogs_usd > 0
+                        ? `$${metrics.cost.cost_per_email_usd.toFixed(3)}`
+                        : '—',
+                      color: 'text-amber-400', icon: <DollarSign size={11} className="text-amber-400" />,
+                    },
+                  ].map(m => (
+                    <div key={m.label} className="bg-raised border border-border/60 rounded-lg px-4 py-3">
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        {m.icon}
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">{m.label}</p>
+                      </div>
+                      <p className={cn('text-2xl font-bold font-mono leading-none tabular-nums', m.color)}>{m.value}</p>
+                    </div>
+                  ))}
+                </div>
 
-        {/* ── Row 3: Driver Utilization | Revenue by Lane | Load Summary ── */}
-        <div className="grid grid-cols-3 gap-4 items-stretch">
+                <div className="grid grid-cols-12 gap-4">
+                  {/* Approval outcomes */}
+                  <div className="col-span-8 bg-raised border border-border/60 rounded-lg px-4 py-3">
+                    <div className="flex items-baseline justify-between mb-2.5">
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">Approval Outcomes</p>
+                      <p className="text-[10px] text-t-subtle font-mono tabular-nums">
+                        {metrics.approvals.total_drafts.toLocaleString()} drafts
+                      </p>
+                    </div>
+                    {(() => {
+                      const { approved, edited, rejected } = metrics.approvals
+                      const total = approved + edited + rejected
+                      if (total === 0) {
+                        return <p className="text-[12px] text-t-subtle italic">No drafts reviewed in this period.</p>
+                      }
+                      const rows = [
+                        { label: 'Approved', value: approved, color: '#10B981' },
+                        { label: 'Edited',   value: edited,   color: '#F59E0B' },
+                        { label: 'Rejected', value: rejected, color: '#EF4444' },
+                      ]
+                      return (
+                        <>
+                          {/* One stacked bar reads faster than three separate meters */}
+                          <div className="flex h-2 rounded-full overflow-hidden mb-3">
+                            {rows.map(r => (
+                              <div key={r.label} style={{ width: `${(r.value / total) * 100}%`, background: r.color }} />
+                            ))}
+                          </div>
+                          <div className="flex items-center gap-6 flex-wrap">
+                            {rows.map(r => (
+                              <div key={r.label} className="flex items-baseline gap-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: r.color }} />
+                                <span className="text-[11px] text-t-subtle">{r.label}</span>
+                                <span className="text-[13px] font-bold font-mono tabular-nums" style={{ color: r.color }}>
+                                  {r.value}
+                                </span>
+                                <span className="text-[10px] text-t-subtle">
+                                  ({Math.round((r.value / total) * 100)}%)
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </>
+                      )
+                    })()}
+                  </div>
 
-          {/* Driver utilization */}
-          <Section onClick={() => setDrill('drivers')} className="flex flex-col">
-            <p className="text-[12px] font-semibold text-t-primary mb-4 flex items-center gap-2 shrink-0">
-              <Users size={13} className="text-cyan" /> Driver Utilization
-            </p>
+                  {/* Cost breakdown */}
+                  <div className="col-span-4 bg-raised border border-border/60 rounded-lg px-4 py-3">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle mb-2.5">Cost Breakdown</p>
+                    {metrics.cost.total_cogs_usd > 0 ? (
+                      <div className="space-y-2">
+                        {[
+                          { label: 'LLM',   value: metrics.cost.total_llm_cost_usd, color: '#8B5CF6' },
+                          { label: 'SMS',   value: metrics.cost.total_sms_cost_usd, color: '#06B6D4' },
+                          { label: 'Total', value: metrics.cost.total_cogs_usd,     color: '#F59E0B' },
+                        ].map(c => (
+                          <div key={c.label} className="flex items-center justify-between text-[12px]">
+                            <span className="text-t-subtle flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full" style={{ background: c.color }} />
+                              {c.label}
+                            </span>
+                            <span className="font-mono text-t-muted tabular-nums">${c.value.toFixed(2)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-t-subtle italic leading-relaxed">
+                        No per-call spend recorded in this period.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ── Fleet & revenue ── */}
+          <Section onClick={() => setDrill('drivers')} className="col-span-4 flex flex-col">
+            <PanelHead icon={<Users size={13} className="text-cyan" />} title="Driver Utilization" />
             <div className="flex-1 space-y-3">
               {a ? (
-                a.drivers.length > 0 ? a.drivers.map(d => {
+                a.drivers.length > 0 ? a.drivers.slice(0, 8).map(d => {
                   const isOn = d.status === 'on_load'
                   const color = isOn ? '#3B82F6' : d.status === 'available' ? '#10B981' : '#52525b'
                   const pct   = isOn ? 100 : d.status === 'available' ? 60 : 0
@@ -957,7 +1131,7 @@ export default function AnalyticsPage() {
                     <div key={d.id}>
                       <div className="flex justify-between text-[12px] mb-1.5">
                         <span className="text-t-muted truncate">{d.full_name}</span>
-                        <span className="font-bold shrink-0 ml-2" style={{ color }}>
+                        <span className="font-medium shrink-0 ml-2" style={{ color }}>
                           {isOn ? 'On Load' : d.status === 'available' ? 'Available' : 'Off Duty'}
                         </span>
                       </div>
@@ -965,25 +1139,19 @@ export default function AnalyticsPage() {
                     </div>
                   )
                 }) : <p className="text-[12px] text-t-subtle italic">No drivers found</p>
-              ) : (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="space-y-1.5">
-                    <div className="flex justify-between"><Skel h="h-3" w="w-28" /><Skel h="h-3" w="w-12" /></div>
-                    <Skel h="h-1.5" />
-                  </div>
-                ))
-              )}
+              ) : Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="space-y-1.5"><Skel h="h-3" w="w-28" /><Skel h="h-1.5" /></div>
+              ))}
             </div>
             <p className="text-[10px] text-t-subtle mt-4 pt-3 border-t border-border/60 shrink-0">
-              {a ? `${onLoad} of ${a.drivers.length} drivers on load` : 'Loading…'}
+              {a
+                ? `${onLoad} of ${a.drivers.length} on load${a.drivers.length > 8 ? ' · open for the full list' : ''}`
+                : 'Loading…'}
             </p>
           </Section>
 
-          {/* Revenue by lane */}
-          <Section onClick={() => setDrill('lanes')} className="flex flex-col">
-            <p className="text-[12px] font-semibold text-t-primary mb-4 flex items-center gap-2 shrink-0">
-              <Route size={13} className="text-available" /> Revenue by Lane
-            </p>
+          <Section onClick={() => setDrill('lanes')} className="col-span-4 flex flex-col">
+            <PanelHead icon={<Route size={13} className="text-available" />} title="Revenue by Lane" />
             <div className="flex-1 space-y-3">
               {a ? (
                 a.laneRevenue.length > 0 ? a.laneRevenue.map((lane, i) => {
@@ -992,45 +1160,39 @@ export default function AnalyticsPage() {
                   const maxRev = a.laneRevenue[0]?.revenue ?? 1
                   return (
                     <div key={lane.lane}>
-                      <div className="flex justify-between text-[12px] mb-1.5">
-                        <span className="text-t-muted font-mono text-[11px]">{lane.lane}</span>
-                        <span className="font-mono shrink-0 ml-2" style={{ color }}>${lane.revenue.toLocaleString()}</span>
+                      <div className="flex justify-between text-[12px] mb-1.5 gap-2">
+                        <span className="text-t-muted text-[11px] truncate">{lane.lane}</span>
+                        <span className="font-mono shrink-0 tabular-nums" style={{ color }}>
+                          ${lane.revenue.toLocaleString()}
+                        </span>
                       </div>
                       <MiniBar value={lane.revenue} max={maxRev} color={color} />
                     </div>
                   )
                 }) : <p className="text-[12px] text-t-subtle italic">No load data yet</p>
-              ) : (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="space-y-1.5">
-                    <div className="flex justify-between"><Skel h="h-3" w="w-24" /><Skel h="h-3" w="w-16" /></div>
-                    <Skel h="h-1.5" />
-                  </div>
-                ))
-              )}
+              ) : Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="space-y-1.5"><Skel h="h-3" w="w-24" /><Skel h="h-1.5" /></div>
+              ))}
             </div>
             <p className="text-[10px] text-t-subtle mt-4 pt-3 border-t border-border/60 shrink-0">
               {a ? `Est. from ${a.loads.filter(l => l.rate).length} confirmed rates` : 'Loading…'}
             </p>
           </Section>
 
-          {/* Load summary */}
-          <Section onClick={() => setDrill('loads')} className="flex flex-col">
-            <p className="text-[12px] font-semibold text-t-primary mb-4 flex items-center gap-2 shrink-0">
-              <Package size={13} className="text-t-subtle" /> Load Summary
-            </p>
-            <div className="flex-1 space-y-0">
+          <Section onClick={() => setDrill('loads')} className="col-span-4 flex flex-col">
+            <PanelHead icon={<Package size={13} className="text-t-subtle" />} title="Load Summary" />
+            <div className="flex-1">
               {a ? [
-                { label: 'Total loads',       value: a.loads.length,                                                 color: 'text-t-primary' },
-                { label: 'In transit',         value: a.loads.filter(l => l.status === 'in_transit').length,          color: 'text-on-load'   },
-                { label: 'At pickup/delivery', value: a.loads.filter(l => ['at_pickup','at_delivery'].includes(l.status)).length, color: 'text-amber-400' },
-                { label: 'Dispatched',         value: a.loads.filter(l => l.status === 'dispatched').length,          color: 'text-cyan'      },
-                { label: 'Offered/Booked',     value: a.loads.filter(l => ['offered','booked'].includes(l.status)).length, color: 'text-ai' },
-                { label: 'Delivered',          value: a.loads.filter(l => l.status === 'delivered').length,           color: 'text-t-subtle'  },
+                { label: 'Total loads',        value: a.loads.length,                                                             color: 'text-t-primary' },
+                { label: 'In transit',         value: a.loads.filter(l => l.status === 'in_transit').length,                      color: 'text-on-load'   },
+                { label: 'At pickup/delivery', value: a.loads.filter(l => ['at_pickup','at_delivery'].includes(l.status)).length,  color: 'text-amber-400' },
+                { label: 'Dispatched',         value: a.loads.filter(l => l.status === 'dispatched').length,                      color: 'text-cyan'      },
+                { label: 'Offered/Booked',     value: a.loads.filter(l => ['offered','booked'].includes(l.status)).length,         color: 'text-ai'        },
+                { label: 'Delivered',          value: a.loads.filter(l => l.status === 'delivered').length,                       color: 'text-t-subtle'  },
               ].map(r => (
                 <div key={r.label} className="flex items-center justify-between py-2.5 border-b border-border/40 last:border-0">
                   <span className="text-[12px] text-t-subtle">{r.label}</span>
-                  <span className={cn('text-[14px] font-bold font-mono', r.color)}>{r.value}</span>
+                  <span className={cn('text-[14px] font-bold font-mono tabular-nums', r.color)}>{r.value}</span>
                 </div>
               )) : Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="flex justify-between py-2.5 border-b border-border/40 last:border-0">
@@ -1040,7 +1202,6 @@ export default function AnalyticsPage() {
             </div>
           </Section>
         </div>
-
       </div>
 
       {/* ── Drill-down slide-out ── */}

@@ -35,6 +35,7 @@ from src.db.models import (
 from src.db.session import get_db
 from src.services.billing import run_subscription_expiry_check
 from src.services.cost_monitor import run_cost_check_all
+from src.services.metrics import compute_metrics_range
 from src.services.drift_monitor import run_drift_check_all
 from src.utils.time import utcnow
 
@@ -92,6 +93,61 @@ async def drift_check(
             "spikes_detected": cost_report.spikes_detected,
             "alerts": cost_report.alerts,
         },
+    }
+
+
+@router.post("/metrics-rollup")
+async def metrics_rollup(
+    x_cron_secret: str = Header(alias="X-Cron-Secret"),
+    db: AsyncSession = Depends(get_db),
+    days: int = 2,
+) -> dict[str, Any]:
+    """Recompute the daily metric rollups every carrier's Analytics page reads.
+
+    `tenant_metrics_daily` is only ever written by this rollup, and nothing was
+    scheduled to run it — so every carrier's AI ROI panel had been reading an
+    empty table since the feature shipped, rendering real activity as zeros.
+
+    Defaults to the last 2 days rather than 1: a day's rollup is not final
+    until the day is over, and a late-arriving email would otherwise never be
+    counted. Re-running is safe — compute_daily_metrics upserts.
+    """
+    _require_cron_secret(x_cron_secret)
+
+    today = utcnow().date()
+    start = today - timedelta(days=max(days, 1) - 1)
+
+    carriers = (await db.execute(select(Carrier))).scalars().all()
+
+    computed = 0
+    failed: list[str] = []
+    for carrier in carriers:
+        try:
+            rows = await compute_metrics_range(db, carrier.id, start, today)
+            computed += len(rows)
+        except Exception as exc:  # one bad tenant must not stop the rest
+            log.warning(
+                "metrics_rollup_carrier_failed",
+                carrier_id=str(carrier.id),
+                error=str(exc),
+            )
+            failed.append(str(carrier.id))
+
+    log.info(
+        "metrics_rollup_completed",
+        carriers=len(carriers),
+        days_each=(today - start).days + 1,
+        rows_computed=computed,
+        failed=len(failed),
+    )
+
+    return {
+        "status": "ok",
+        "carriers": len(carriers),
+        "start_date": start.isoformat(),
+        "end_date": today.isoformat(),
+        "rows_computed": computed,
+        "failed_carriers": failed,
     }
 
 

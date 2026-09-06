@@ -622,18 +622,51 @@ export interface HosClock {
 
 // ── Metrics ──
 
+/**
+ * Shape of GET /operator/metrics/summary.
+ *
+ * This was previously declared flat (`emails_processed`, `hours_saved`, …)
+ * while the API has always returned it nested. `req<T>()` casts the JSON
+ * without checking, so every field read as `undefined`, and the `?? 0`
+ * fallbacks in the Analytics page turned "field does not exist" into a
+ * displayed measurement of zero. The AI ROI panel had therefore never shown a
+ * real number. Kept nested here so it matches the response it describes.
+ */
 export interface MetricsSummary {
-  emails_processed: number
-  auto_reply_rate: number
-  median_latency_ms: number
-  llm_cost_usd: number
-  sms_cost_usd: number
-  total_cogs_usd: number
-  cost_per_email_usd: number
-  approved_count: number
-  edited_count: number
-  rejected_count: number
-  hours_saved: number
+  period: { start: string; end: string }
+  emails: {
+    total_processed: number
+    auto_replied: number
+    drafted: number
+    escalated: number
+    suppressed: number
+    auto_reply_rate: number
+  }
+  performance: {
+    median_reply_latency_ms: number
+    avg_reply_latency_ms: number
+    p95_reply_latency_ms: number
+  }
+  approvals: {
+    total_drafts: number
+    approved: number
+    edited: number
+    rejected: number
+    approval_rate: number
+  }
+  loads: { booked_from_ai: number; total_revenue: number }
+  cost: {
+    total_llm_cost_usd: number
+    total_sms_cost_usd: number
+    total_cogs_usd: number
+    cost_per_email_usd: number
+    daily: { date: string; llm_cost_usd: number; sms_cost_usd: number }[]
+  }
+  roi: {
+    hours_saved: number
+    manual_baseline_hours_per_week: number
+    automated_hours_per_week: number
+  }
 }
 
 // ── Agent Audit Log ──
