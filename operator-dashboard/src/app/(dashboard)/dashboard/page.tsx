@@ -78,6 +78,8 @@ function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: Ap
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapRef = useRef<any>(null)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const observerRef = useRef<any>(null)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const markersRef = useRef<any[]>([])
 
   // Effect 1: init map ONCE
@@ -98,14 +100,28 @@ function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: Ap
       mapRef.current = L.map(ref.current, { center: [37.8, -96], zoom: 5, zoomControl: false })
       L.control.zoom({ position: 'bottomleft' }).addTo(mapRef.current)
 
-      // OpenStreetMap needs no API key. CARTO's basemaps began requiring one and
-      // now watermark every unkeyed tile with "API KEY REQUIRED", which is what
-      // was covering this map. Dark mode is a CSS filter on .leaflet-tile
-      // (globals.css) rather than a second tileset, so there is nothing to key.
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19,
+      // Basemap tiles. CARTO was used here until it began requiring an API key
+      // for anonymous traffic, and it does not fail cleanly — the server still
+      // returns HTTP 200 with every tile stamped "API KEY REQUIRED", which is
+      // why nothing logged an error while the watermark covered the map.
+      // Esri's Canvas basemaps are keyless and ship real dark and light
+      // variants, so the theme swap is a tileset rather than a CSS filter.
+      const ESRI_TILES = {
+        dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        light: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      }
+      const ESRI_ATTRIB = '&copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
+      const isDark = () => document.documentElement.classList.contains('dark')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const tiles: any = L.tileLayer(isDark() ? ESRI_TILES.dark : ESRI_TILES.light, {
+        attribution: ESRI_ATTRIB,
+        maxZoom: 16,
       }).addTo(mapRef.current)
+
+      observerRef.current = new MutationObserver(() =>
+        tiles.setUrl(isDark() ? ESRI_TILES.dark : ESRI_TILES.light),
+      )
+      observerRef.current.observe(document.documentElement, { attributeFilter: ['class'] })
 
       setTimeout(() => mapRef.current?.invalidateSize(), 200)
     }
@@ -122,6 +138,8 @@ function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: Ap
     }
 
     return () => {
+      observerRef.current?.disconnect()
+      observerRef.current = null
       mapRef.current?.remove()
       mapRef.current = null
     }
