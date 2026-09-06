@@ -27,3 +27,6 @@ out/
 # OS
 .DS_Store
 Thumbs.db
+
+# Expo local state — build/dev logs, not source
+.expo/
