@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Bot, TrendingUp, Mail, Truck, DollarSign, ChevronRight, BarChart2, Route, Users, Package, Clock, Zap } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import DataTable from '@/components/DataTable'
 import SlideOut from '@/components/SlideOut'
 import { api, type ApiDriver, type ApiLoad, type Thread, type MetricsSummary } from '@/lib/api'
 
@@ -481,26 +482,49 @@ function DrillDrivers({ a }: { a: Analytics }) {
       </div>
       <div>
         <p className="text-[11px] font-bold uppercase tracking-widest text-t-subtle mb-3">Driver Status</p>
-        <div className="space-y-2">
-          {a.drivers.map(d => {
-            const isOnLoad = d.status === 'on_load'
-            const color    = isOnLoad ? '#3B82F6' : d.status === 'available' ? '#10B981' : '#52525b'
-            const label    = isOnLoad ? 'On Load' : d.status === 'available' ? 'Available' : 'Off Duty'
-            const init     = d.full_name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-            return (
-              <div key={d.id} className="flex items-center gap-3 bg-raised border border-border/60 rounded-lg px-3 py-2.5">
-                <div className="w-8 h-8 rounded-full border-2 flex items-center justify-center text-[10px] font-bold shrink-0"
-                  style={{ borderColor: color, color, background: '#09090b' }}>
-                  {init}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[12px] font-medium text-t-primary truncate">{d.full_name}</p>
-                  <p className="text-[10px] text-t-subtle">{d.phone}</p>
-                </div>
-                <span className="text-[10px] font-bold uppercase shrink-0" style={{ color }}>{label}</span>
-              </div>
-            )
-          })}
+        {/* An avatar row per driver is a 5,000px scroll at a hundred drivers,
+            inside a slide-out, with nothing to sort or search by. */}
+        <div className="border border-border rounded-lg overflow-hidden" style={{ height: 420 }}>
+          <DataTable
+            rows={a.drivers}
+            rowKey={d => d.id}
+            searchText={d => `${d.full_name} ${d.phone ?? ''}`}
+            searchPlaceholder="Search drivers…"
+            emptyTitle="No drivers match"
+            columns={[
+              {
+                key: 'name',
+                header: 'Driver',
+                sortValue: d => d.full_name,
+                render: d => (
+                  <div className="min-w-0">
+                    <p className="font-medium text-t-primary truncate">{d.full_name}</p>
+                    <p className="text-[11px] text-t-subtle">{d.phone}</p>
+                  </div>
+                ),
+              },
+              {
+                key: 'status',
+                header: 'Status',
+                width: 'w-28',
+                sortValue: d => d.status,
+                render: d => {
+                  const onLoad = d.status === 'on_load'
+                  const color = onLoad ? '#3B82F6' : d.status === 'available' ? '#10B981' : '#71717A'
+                  const label = onLoad ? 'On load' : d.status === 'available' ? 'Available' : 'Off duty'
+                  return (
+                    <span
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium"
+                      style={{ background: `${color}1A`, color }}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
+                      {label}
+                    </span>
+                  )
+                },
+              },
+            ]}
+          />
         </div>
       </div>
     </div>
