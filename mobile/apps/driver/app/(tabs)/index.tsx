@@ -15,7 +15,7 @@ import {
 } from 'lucide-react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { useTranslation } from 'react-i18next'
-import { getCurrentLoad, updateLoadStatus, reportLocation, navigateTo, type DriverLoad } from '@/lib/api'
+import { getCurrentLoad, updateLoadStatus, reportLocation, navigateTo, uploadPod, type DriverLoad } from '@/lib/api'
 import { STATUS_META, STATUS_ACTION, PIPELINE, getPipelineIndex } from '@/lib/loadStatus'
 import { cacheCurrentLoad, getCachedCurrentLoad } from '@/lib/cache'
 
@@ -30,17 +30,36 @@ export default function HomeScreen() {
   const [updating, setUpdating] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [driverOnline, setDriverOnline] = useState(true)
+  const [uploadingPod, setUploadingPod] = useState(false)
+  // A driver must be able to tell "no load assigned" from "the request failed".
+  // Rendering the waiting state for both told drivers in dead zones they had no
+  // load, which is the failure that gets an app deleted.
+  const [loading, setLoading] = useState(true)
+  const [offline, setOffline] = useState(false)
+  const [lastSynced, setLastSynced] = useState<number | null>(null)
   const pulseAnim = useRef(new Animated.Value(1)).current
+  // Read inside fetchLoad without making it a dependency, so the poll interval
+  // is not torn down and rebuilt on every load change.
+  const loadRef = useRef<DriverLoad | null>(null)
+  loadRef.current = load
 
   const fetchLoad = useCallback(async () => {
     try {
       const current = await getCurrentLoad()
       setLoad(current)
+      setOffline(false)
+      setLastSynced(Date.now())
       cacheCurrentLoad(current)
     } catch {
-      // Offline fallback — load from cache
-      const cached = await getCachedCurrentLoad()
-      if (cached.load && !load) setLoad(cached.load)
+      // Offline. Keep whatever is on screen — a live load must never be
+      // replaced by stale cache — and surface that the data may be old.
+      setOffline(true)
+      if (!loadRef.current) {
+        const cached = await getCachedCurrentLoad()
+        if (cached.load) setLoad(cached.load)
+      }
+    } finally {
+      setLoading(false)
     }
   }, [])
 
@@ -84,16 +103,34 @@ export default function HomeScreen() {
     setUpdating(false)
   }
 
-  async function captureProofOfDelivery() {
+  /**
+   * Capture and file proof of delivery.
+   *
+   * POD is a payment document and a legal artifact. This previously captured
+   * the photo, discarded it, and fired a success haptic anyway — so the driver
+   * believed it was filed and nothing existed. Success is now only reported
+   * after the upload actually lands, and a failure says so and keeps the photo
+   * retryable.
+   */
+  async function captureProofOfDelivery(loadId: string) {
     const { status } = await ImagePicker.requestCameraPermissionsAsync()
     if (status !== 'granted') {
-      toast.info('Camera Required: ' + 'Camera access is needed for proof-of-delivery photos.')
+      toast.info(t('home.cameraRequired', 'Camera access is needed for proof-of-delivery photos.'))
       return
     }
     const result = await ImagePicker.launchCameraAsync({ quality: 0.8 })
-    if (!result.canceled && result.assets[0]) {
-      // TODO: Upload POD photo to backend when endpoint is ready
+    if (result.canceled || !result.assets[0]) return
+
+    setUploadingPod(true)
+    try {
+      await uploadPod(loadId, result.assets[0].uri)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      toast.success(t('home.podSaved', 'Proof of delivery saved'))
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      toast.error(t('home.podFailed', 'Could not upload the photo. Tap to try again.'))
+    } finally {
+      setUploadingPod(false)
     }
   }
 
@@ -107,7 +144,7 @@ export default function HomeScreen() {
       Alert.alert(t('home.completeDelivery'), t('home.podPrompt'), [
         { text: t('home.skip'), style: 'cancel', onPress: () => executeStatusUpdate('empty') },
         { text: t('home.takePhoto'), style: 'default', onPress: async () => {
-          await captureProofOfDelivery()
+          await captureProofOfDelivery(load.id)
           await executeStatusUpdate('empty')
         }},
       ])
@@ -147,10 +184,35 @@ export default function HomeScreen() {
       </View>
 
       {/* Bottom sheet */}
-      <ScrollView style={[s.sheet, { paddingBottom: insets.bottom + 90 }]}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+      {/* Padding belongs on the content, not the ScrollView itself — setting
+          both shrank the viewport AND padded the content, stacking ~230pt of
+          dead space and pushing the primary action off small screens. */}
+      <ScrollView style={s.sheet}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 108 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetchLoad(); setRefreshing(false) }} tintColor={colors.brand} />}>
-        {load ? (
+        {/* Offline banner — the load on screen may be stale. Shown above every
+            branch so it is never mistaken for a data state. */}
+        {offline && !loading && (
+          <View style={s.offlineBar}>
+            <Text style={s.offlineText}>
+              {lastSynced
+                ? t('home.offlineSynced', 'Offline — last synced {{mins}}m ago', {
+                    mins: Math.max(1, Math.round((Date.now() - lastSynced) / 60000)),
+                  })
+                : t('home.offlineNoData', 'Offline — cannot reach dispatch')}
+            </Text>
+          </View>
+        )}
+
+        {loading ? (
+          /* First fetch has not returned. Showing "waiting for dispatch" here
+             would tell a driver with an active load that they have none. */
+          <View style={s.loadingBlock}>
+            <View style={[s.skeleton, { height: 64 }]} />
+            <View style={[s.skeleton, { height: 128 }]} />
+            <View style={[s.skeleton, { height: 56 }]} />
+          </View>
+        ) : load ? (
           <>
             {/* Load header — tap for details */}
             <Pressable onPress={() => router.push(`/load/${load.id}`)} style={s.loadHeader}>
@@ -297,6 +359,15 @@ const s = StyleSheet.create({
   topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', zIndex: 10 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.75)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20 },
   badgeText: { fontSize: 12, color: colors.textBody, fontWeight: '600' },
+
+  offlineBar: {
+    backgroundColor: 'rgba(245,158,11,0.10)',
+    borderWidth: 1, borderColor: 'rgba(245,158,11,0.30)',
+    borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 12,
+  },
+  offlineText: { fontSize: 12, fontWeight: '600', color: colors.warning },
+  loadingBlock: { gap: 12, paddingTop: 4 },
+  skeleton: { backgroundColor: colors.card, borderRadius: 12, opacity: 0.6 },
 
   // Bottom sheet
   sheet: { flex: 1, backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24, paddingHorizontal: 20, paddingTop: 20 },

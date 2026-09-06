@@ -1,7 +1,7 @@
 import { toast } from '../../src/components/Toast';
 import { colors } from '../../src/constants/theme';
-import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Dimensions, Linking } from 'react-native';
+import React, { useState, useCallback, useRef } from 'react';
+import { View, StyleSheet, ScrollView, Pressable, Dimensions, Linking, Alert } from 'react-native';
 import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -33,14 +33,26 @@ export default function CommandScreen() {
   const [mapExpanded, setMapExpanded] = useState(true);
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [stale, setStale] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  // Tracked in a ref, not state: fetchData is memoised with [] so it would
+  // capture initialLoading === true forever, and every 8s poll failure then
+  // replaced the whole dashboard — map, KPIs, queue — with an error page,
+  // restoring it on the next success. On patchy LTE mission control strobed.
+  const hasLoadedOnce = useRef(false);
+
   const fetchData = useCallback(async () => {
     try {
       const [s, a, i, d, me] = await Promise.all([getStats(), getApprovals(), getInbox(), getDrivers(), getMe()]);
       setStats(s); setApprovals(a); setInbox(i.slice(0, 5)); setDrivers(d); setUserName(me.full_name?.split(' ')[0] || 'Dispatcher');
+      hasLoadedOnce.current = true;
       setError(false);
-    } catch (err: unknown) {
-      if (initialLoading) setError(true);
+      setStale(false);
+    } catch {
+      // Only blank the screen if there has never been anything on it.
+      // Otherwise keep the last good data and say it may be out of date.
+      if (!hasLoadedOnce.current) setError(true);
+      else setStale(true);
     } finally {
       setInitialLoading(false);
     }
@@ -52,14 +64,37 @@ export default function CommandScreen() {
   const handleApprove = async (id: string) => {
     if (actionLoading) return;
     setActionLoading(id);
+    const item = approvals.find((a) => a.id === id);
     try {
       await approveItem(id);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setApprovals((p) => p.filter((a) => a.id !== id));
+      // Success was previously silent while failure toasted, which inverted the
+      // emotional weight of the one action that sends mail on the fleet's
+      // behalf. Name the recipient so the dispatcher knows what went out.
+      toast.success(item?.broker_email ? `Reply sent to ${item.broker_email}` : 'Reply sent');
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to approve. Please try again.';
       toast.error('Approve Failed: ' + msg);
     } finally { setActionLoading(null); }
+  };
+
+  /**
+   * Approving sends an email to a broker on the carrier's behalf. It is not
+   * undoable, and a swipe can happen in a pocket or a moving truck, so it asks
+   * first. The reassurance in the body is the product's actual guarantee:
+   * LoadAgent never drafts a reply that accepts a dollar figure.
+   */
+  const confirmApprove = (id: string) => {
+    const item = approvals.find((a) => a.id === id);
+    Alert.alert(
+      'Send this reply?',
+      `${item?.broker_email ? `Goes to ${item.broker_email}.` : ''} This never commits to a rate.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Send', style: 'default', onPress: () => handleApprove(id) },
+      ],
+    );
   };
   const handleReject = async (id: string) => {
     if (actionLoading) return;
@@ -182,6 +217,14 @@ export default function CommandScreen() {
             </View>
           )}
 
+          {/* Last poll failed but there is data on screen — say it may be old
+              rather than replacing the dashboard. */}
+          {stale && (
+            <View style={s.staleBar}>
+              <Text style={s.staleText}>Can&apos;t reach server — showing last known data</Text>
+            </View>
+          )}
+
           {/* KPIs */}
           {stats && (
             <>
@@ -213,7 +256,7 @@ export default function CommandScreen() {
                   icon: <Check size={20} color={colors.white} />,
                   label: 'Approve',
                   color: colors.success,
-                  onTrigger: () => handleApprove(item.id),
+                  onTrigger: () => confirmApprove(item.id),
                 }}
                 right={{
                   icon: <X size={20} color={colors.white} />,
@@ -222,9 +265,23 @@ export default function CommandScreen() {
                   onTrigger: () => handleReject(item.id),
                 }}
               >
-                <ApprovalCard item={item} onApprove={() => handleApprove(item.id)} onReject={() => handleReject(item.id)} onPress={() => router.push(`/thread/${item.thread_id}`)} />
+                <ApprovalCard item={item} onApprove={() => confirmApprove(item.id)} onReject={() => handleReject(item.id)} onPress={() => router.push(`/thread/${item.thread_id}`)} />
               </SwipeableRow>
             ))}
+            {/* The badge counts the whole queue; only three fit here. Without
+                this the other six were unreachable from the screen whose job
+                they are. */}
+            {approvals.length > 3 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`View all ${approvals.length} approvals`}
+                onPress={() => router.push('/(tabs)/activity?tab=approvals')}
+                style={({ pressed }) => [s.viewAllRow, pressed && { opacity: 0.7 }]}
+              >
+                <Text style={s.viewAllText}>View all {approvals.length}</Text>
+                <ChevronRight size={15} color={colors.brandLight} />
+              </Pressable>
+            )}
           </View>
 
           {/* AI Activity */}
@@ -310,6 +367,17 @@ const s = StyleSheet.create({
   popupBtnLabel: { fontSize: 14, fontWeight: '700', color: colors.textSecondary },
 
   kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+  viewAllRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4,
+    paddingVertical: 12, marginTop: 4,
+  },
+  viewAllText: { fontSize: 13, fontWeight: '700', color: colors.brandLight },
+  staleBar: {
+    backgroundColor: 'rgba(245,158,11,0.10)',
+    borderWidth: 1, borderColor: 'rgba(245,158,11,0.30)',
+    borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 12,
+  },
+  staleText: { fontSize: 12, fontWeight: '600', color: colors.warning },
   section: { marginTop: 20 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3, flex: 1 },

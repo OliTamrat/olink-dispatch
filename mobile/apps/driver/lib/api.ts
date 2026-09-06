@@ -127,6 +127,20 @@ export const uploadFuelReceipt = async (entryId: number, uri: string): Promise<{
   })).data
 }
 
+/**
+ * Attach a proof-of-delivery photo to a load.
+ *
+ * POD is what gets the driver paid and what defends the carrier in a dispute,
+ * so the caller must await this before telling the driver it succeeded.
+ */
+export const uploadPod = async (loadId: string, uri: string): Promise<{ pod_url: string }> => {
+  const formData = new FormData()
+  formData.append('file', { uri, name: `pod_${loadId}.jpg`, type: 'image/jpeg' } as unknown as Blob)
+  return (await getClient().post(`/driver/load/${loadId}/pod`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })).data
+}
+
 // ── Navigation helpers ──
 
 export function navigateTo(address: string) {

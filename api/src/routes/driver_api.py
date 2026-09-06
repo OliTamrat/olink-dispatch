@@ -28,7 +28,17 @@ from twilio.rest import Client as TwilioClient
 from src.auth.driver_deps import CurrentDriver
 from src.auth.jwt import create_access_token
 from src.config import settings
-from src.db.models import DeviceToken, Driver, DriverCurrentLocation, DriverLocation, DriverSettlement, FuelTransaction, Load, Truck
+from src.db.models import (
+    DeviceToken,
+    Driver,
+    DriverCurrentLocation,
+    DriverLocation,
+    DriverSettlement,
+    FuelTransaction,
+    Load,
+    LoadDocument,
+    Truck,
+)
 from src.db.session import get_db
 from src.integrations import storage
 from src.utils.time import utcnow
@@ -510,6 +520,83 @@ async def upload_fuel_receipt(
     await db.commit()
     log.info("fuel_receipt_uploaded", entry_id=entry_id, driver_id=str(driver.id))
     return {"ok": True, "receipt_url": await storage.signed_url(path)}
+
+
+@router.post("/load/{load_id}/pod")
+async def upload_pod(
+    load_id: str,
+    file: UploadFile,
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Attach a proof-of-delivery photo to the driver's load.
+
+    POD is a payment document and a legal artifact: it is what gets the driver
+    paid and what defends the carrier when a broker disputes delivery weeks
+    later. The app previously opened the camera, captured the photo, discarded
+    it and fired a success haptic — so the driver believed it was filed and
+    nothing existed.
+
+    Stored as a LoadDocument so it appears in the operator's documents list for
+    the load, alongside the BOL and rate confirmation, rather than in a
+    driver-only silo the dispatcher cannot see.
+    """
+    driver, carrier_id = current
+
+    try:
+        load_uuid = uuid.UUID(load_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid load ID") from None
+
+    result = await db.execute(
+        select(Load).where(
+            Load.id == load_uuid,
+            Load.assigned_driver_id == driver.id,
+        )
+    )
+    load = result.scalar_one_or_none()
+    if not load:
+        raise HTTPException(status_code=404, detail="Load not found")
+
+    content_type = file.content_type or "application/octet-stream"
+    if content_type not in storage.IMAGE_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail="Proof of delivery must be a JPG, PNG, WebP, or HEIC image.",
+        )
+
+    data = await file.read()
+    if len(data) > storage.MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail="Photo exceeds 20 MB limit.")
+
+    ext = {
+        "image/jpeg": "jpg", "image/png": "png",
+        "image/webp": "webp", "image/heic": "heic",
+    }.get(content_type, "jpg")
+
+    # Timestamped so a second photo never silently replaces the first — a
+    # delivery can legitimately need several.
+    stamp = utcnow().strftime("%Y%m%d-%H%M%S")
+    path = f"{carrier_id}/loads/{load_uuid}/pod-{stamp}.{ext}"
+
+    if not await storage.upload_object(path, data, content_type):
+        raise HTTPException(status_code=502, detail="Failed to store proof of delivery")
+
+    db.add(
+        LoadDocument(
+            carrier_id=carrier_id,
+            load_id=load_uuid,
+            file_name=f"POD {stamp}.{ext}",
+            storage_path=path,
+            content_type=content_type,
+            file_size_bytes=len(data),
+            uploaded_by_user_id=driver.user_id,
+        )
+    )
+    await db.commit()
+
+    log.info("pod_uploaded", load_id=str(load_uuid), driver_id=str(driver.id), bytes=len(data))
+    return {"ok": True, "pod_url": await storage.signed_url(path)}
 
 
 class LoadStatusUpdate(BaseModel):
