@@ -2007,6 +2007,216 @@ async def _signed_url(storage_path: str) -> str:
     return ""
 
 
+# ---------------------------------------------------------------------------
+# Carrier compliance documents (W9 + certificate of insurance)
+# ---------------------------------------------------------------------------
+#
+# These are the two files every broker asks for before tendering freight, and
+# both columns were empty on every carrier with nothing able to fill them, so
+# document_request replies could only ever promise to send them by hand.
+#
+# Being able to upload them does NOT change the release policy, and must not.
+# info_agent.py tiers these deliberately: the certificate of insurance is
+# restricted to verified brokers, while the W9 is never_auto because it carries
+# the carrier's EIN. W9 harvesting is a known freight-fraud route — a fraudster
+# posing as a broker collects a carrier's tax identity to redirect payments.
+# Uploading a W9 makes it available to a human who chooses to send it. It never
+# makes it auto-sendable.
+
+_COMPLIANCE_DOC_TYPES = {
+    "w9": "w9_url",
+    "insurance_cert": "insurance_cert_url",
+}
+
+# These URLs are pasted into broker emails, so the one-hour signature used for
+# load documents is useless here — a broker opening the mail next morning would
+# get an expired link. Signed for a year instead. The exposure is that anyone
+# holding the link can fetch the file, which is the same exposure as emailing
+# the PDF, and emailing it is exactly what a carrier does with these two.
+_COMPLIANCE_URL_TTL_SECONDS = 365 * 24 * 3600
+
+_RELEASE_NOTE = {
+    "w9": "human approval always - contains the carrier EIN",
+    "insurance_cert": "verified brokers only, may be sent automatically",
+}
+
+
+async def _signed_url_with_ttl(storage_path: str, expires_in: int) -> str:
+    sign_url = f"{settings.supabase_url}/storage/v1/object/sign/{_STORAGE_BUCKET}/{storage_path}"
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.post(
+            sign_url,
+            headers={"Authorization": f"Bearer {settings.supabase_service_role_key}"},
+            json={"expiresIn": expires_in},
+        )
+    if resp.status_code == 200:
+        return f"{settings.supabase_url}/storage/v1{resp.json().get('signedURL', '')}"
+    log.error("supabase_sign_failed", status=resp.status_code, body=resp.text[:200])
+    return ""
+
+
+@router.get("/carrier/documents")
+async def list_carrier_documents(
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Which compliance documents are on file, and how each may be released."""
+    _, carrier_uuid = current
+    carrier = (
+        await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    ).scalar_one_or_none()
+    if carrier is None:
+        raise HTTPException(status_code=404, detail="Carrier not found")
+
+    return {
+        "documents": [
+            {
+                "type": "insurance_cert",
+                "label": "Certificate of Insurance",
+                "on_file": bool(carrier.insurance_cert_url),
+                "url": carrier.insurance_cert_url,
+                "release": _RELEASE_NOTE["insurance_cert"],
+            },
+            {
+                "type": "w9",
+                "label": "Form W-9",
+                "on_file": bool(carrier.w9_url),
+                "url": carrier.w9_url,
+                "release": _RELEASE_NOTE["w9"],
+            },
+        ]
+    }
+
+
+@router.post("/carrier/documents/{doc_type}")
+async def upload_carrier_document(
+    doc_type: str,
+    file: UploadFile,
+    current: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Store a compliance document and record its URL on the carrier."""
+    _, carrier_uuid = current
+
+    column = _COMPLIANCE_DOC_TYPES.get(doc_type)
+    if column is None:
+        allowed = ", ".join(sorted(_COMPLIANCE_DOC_TYPES))
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown document type. Expected one of: {allowed}.",
+        )
+
+    carrier = (
+        await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    ).scalar_one_or_none()
+    if carrier is None:
+        raise HTTPException(status_code=404, detail="Carrier not found")
+
+    content_type = file.content_type or "application/octet-stream"
+    if content_type not in _ALLOWED_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail=f"Unsupported file type: {content_type}. Allowed: PDF, JPG, PNG, DOCX.",
+        )
+
+    file_bytes = await file.read()
+    if not file_bytes:
+        raise HTTPException(status_code=400, detail="File is empty.")
+    if len(file_bytes) > _MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail="File exceeds 20 MB limit.")
+
+    safe_name = "".join(
+        c for c in (file.filename or f"{doc_type}.pdf") if c.isalnum() or c in "._- "
+    )
+    storage_path = f"{carrier_uuid}/compliance/{doc_type}_{uuid.uuid4().hex[:8]}_{safe_name}"
+
+    async with httpx.AsyncClient(timeout=30) as client:
+        upload_resp = await client.post(
+            _storage_url(storage_path),
+            content=file_bytes,
+            headers={
+                "Authorization": f"Bearer {settings.supabase_service_role_key}",
+                "Content-Type": content_type,
+                "x-upsert": "true",
+            },
+        )
+    if upload_resp.status_code not in (200, 201):
+        log.error(
+            "carrier_document_upload_failed",
+            status=upload_resp.status_code,
+            body=upload_resp.text[:200],
+        )
+        raise HTTPException(status_code=502, detail="Storage upload failed.")
+
+    url = await _signed_url_with_ttl(storage_path, _COMPLIANCE_URL_TTL_SECONDS)
+    if not url:
+        raise HTTPException(status_code=502, detail="Could not sign the stored document.")
+
+    setattr(carrier, column, url)
+    db.add(
+        AuditLog(
+            carrier_id=carrier_uuid,
+            actor="operator",
+            action="carrier_document_uploaded",
+            entity_type="carrier",
+            entity_id=str(carrier_uuid),
+            log_metadata={
+                "doc_type": doc_type,
+                "file_name": safe_name,
+                "size_bytes": len(file_bytes),
+            },
+        )
+    )
+    await db.commit()
+
+    log.info("carrier_document_uploaded", doc_type=doc_type, carrier_id=str(carrier_uuid))
+    return {
+        "type": doc_type,
+        "file_name": safe_name,
+        "content_type": content_type,
+        "file_size_bytes": len(file_bytes),
+        "url": url,
+        "release": _RELEASE_NOTE[doc_type],
+    }
+
+
+@router.delete("/carrier/documents/{doc_type}")
+async def delete_carrier_document(
+    doc_type: str,
+    current: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Clear a compliance document so replies stop offering a stale one.
+
+    An expired certificate of insurance is worse than none on file: a broker who
+    tenders freight against it discovers the gap at claim time.
+    """
+    _, carrier_uuid = current
+    column = _COMPLIANCE_DOC_TYPES.get(doc_type)
+    if column is None:
+        raise HTTPException(status_code=400, detail="Unknown document type.")
+
+    carrier = (
+        await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    ).scalar_one_or_none()
+    if carrier is None:
+        raise HTTPException(status_code=404, detail="Carrier not found")
+
+    setattr(carrier, column, None)
+    db.add(
+        AuditLog(
+            carrier_id=carrier_uuid,
+            actor="operator",
+            action="carrier_document_removed",
+            entity_type="carrier",
+            entity_id=str(carrier_uuid),
+            log_metadata={"doc_type": doc_type},
+        )
+    )
+    await db.commit()
+    return {"type": doc_type, "on_file": False}
+
+
 @router.get("/loads/{load_id}/documents")
 async def list_load_documents(
     load_id: str,
