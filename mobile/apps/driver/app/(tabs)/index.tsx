@@ -1,18 +1,19 @@
 import { toast } from '../../components/Toast';
 import { colors, onColor } from '../../lib/theme';
 import HosClocks from '../../components/HosClocks';
-import { useEffect, useState, useCallback, useRef } from 'react'
-import { View, StyleSheet, Pressable, Animated, Dimensions, Alert, ScrollView, RefreshControl } from 'react-native';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
+import { View, StyleSheet, Pressable, Animated, Alert, RefreshControl } from 'react-native';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import MapView from 'react-native-maps'
+import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import * as Location from 'expo-location'
 import * as Haptics from 'expo-haptics'
 import {
   MapPin, Truck, Navigation, ArrowRight, Clock, Package,
   Zap, ChevronRight, Phone, ExternalLink, Weight,
-  ChevronUp, Power,
+  ChevronUp, Power, LocateFixed, Layers,
 } from 'lucide-react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { useTranslation } from 'react-i18next'
@@ -20,7 +21,6 @@ import { getCurrentLoad, updateLoadStatus, reportLocation, navigateTo, uploadPod
 import { STATUS_META, STATUS_ACTION, PIPELINE, PIPELINE_LABEL, getPipelineIndex } from '@/lib/loadStatus'
 import { cacheCurrentLoad, getCachedCurrentLoad } from '@/lib/cache'
 
-const { height: SCREEN_H } = Dimensions.get('window')
 
 export default function HomeScreen() {
   const { t } = useTranslation()
@@ -46,6 +46,15 @@ export default function HomeScreen() {
   const [offline, setOffline] = useState(false)
   const [lastSynced, setLastSynced] = useState<number | null>(null)
   const pulseAnim = useRef(new Animated.Value(1)).current
+  const sheetRef = useRef<BottomSheet>(null)
+  const mapRef = useRef<MapView>(null)
+  // Satellite is not decoration here: it is how a driver finds which gate
+  // of a facility to enter, which the street map does not show.
+  const [mapType, setMapType] = useState<'standard' | 'hybrid'>('standard')
+  // Peek shows the status line and the primary action over the map; mid is
+  // the working default; full is for reading the whole load. Three snaps
+  // rather than two so the action is reachable without burying the road.
+  const snapPoints = useMemo(() => ['26%', '58%', '92%'], [])
   // Read inside fetchLoad without making it a dependency, so the poll interval
   // is not torn down and rebuilt on every load change.
   const loadRef = useRef<DriverLoad | null>(null)
@@ -217,13 +226,50 @@ export default function HomeScreen() {
 
   return (
     <View style={s.root}>
-      {/* Full-height map */}
+      {/* Full-bleed map. It used to be a fixed slice of the screen (42% with a
+          load, 62% without) with an immovable panel underneath, so a driver
+          could never see more road than we had decided for them. The map now
+          fills the screen and the sheet floats over it. */}
       <MapView
-        style={[s.map, { height: load ? SCREEN_H * 0.42 : SCREEN_H * 0.62 }]}
+        ref={mapRef}
+        style={StyleSheet.absoluteFill}
+        mapType={mapType}
         initialRegion={{ latitude: location?.lat ?? 38.9, longitude: location?.lng ?? -77.0, latitudeDelta: 0.04, longitudeDelta: 0.04 }}
-        region={location ? { latitude: location.lat, longitude: location.lng, latitudeDelta: 0.03, longitudeDelta: 0.03 } : undefined}
+        // `region` was bound to the driver's position, which snapped the map
+        // back on every GPS tick and made it impossible to look ahead down the
+        // route. Recentring is now the driver's choice, via the button.
         showsUserLocation showsMyLocationButton={false} userInterfaceStyle="dark"
       />
+
+      {/* Map controls, right side, clear of the sheet at its two lower snaps */}
+      <View style={[s.mapControls, { top: insets.top + 64 }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.recenter', 'Recenter map on my location')}
+          onPress={() => {
+            if (!location) return
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+            mapRef.current?.animateToRegion(
+              { latitude: location.lat, longitude: location.lng, latitudeDelta: 0.02, longitudeDelta: 0.02 },
+              400,
+            )
+          }}
+          style={({ pressed }) => [s.mapBtn, pressed && { opacity: 0.7 }]}
+        >
+          <LocateFixed size={18} color={location ? colors.textPrimary : colors.textMuted} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.mapType', 'Switch between map and satellite')}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+            setMapType(prev => (prev === 'standard' ? 'hybrid' : 'standard'))
+          }}
+          style={({ pressed }) => [s.mapBtn, pressed && { opacity: 0.7 }]}
+        >
+          <Layers size={18} color={mapType === 'hybrid' ? colors.brandLight : colors.textPrimary} />
+        </Pressable>
+      </View>
 
       {/* Top bar overlay */}
       <View style={[s.topBar, { top: insets.top + 8 }]}>
@@ -238,12 +284,25 @@ export default function HomeScreen() {
       </View>
 
       {/* Bottom sheet */}
-      {/* Padding belongs on the content, not the ScrollView itself — setting
-          both shrank the viewport AND padded the content, stacking ~230pt of
-          dead space and pushing the primary action off small screens. */}
-      <ScrollView style={s.sheet}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 108 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetchLoad(); setRefreshing(false) }} tintColor={colors.brand} />}>
+      {/* Padding belongs on the scroll content, not the sheet. Setting both
+          once stacked ~230pt of dead space and pushed the primary action off
+          small screens. */}
+      <BottomSheet
+        ref={sheetRef}
+        index={1}
+        snapPoints={snapPoints}
+        enableDynamicSizing={false}
+        handleIndicatorStyle={s.sheetHandle}
+        backgroundStyle={s.sheetBackground}
+        // The driver is holding a phone in a moving truck. Let them throw the
+        // sheet down to see the road and pull it back up, the way Apple Maps
+        // and every rideshare app behaves.
+        animateOnMount={false}
+      >
+        <BottomSheetScrollView
+          style={s.sheetScroll}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 108 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetchLoad(); setRefreshing(false) }} tintColor={colors.brand} />}>
         {/* Offline banner — the load on screen may be stale. Shown above every
             branch so it is never mistaken for a data state. */}
         {offline && !loading && (
@@ -456,7 +515,8 @@ export default function HomeScreen() {
             </Animated.View>
           </>
         )}
-      </ScrollView>
+        </BottomSheetScrollView>
+      </BottomSheet>
     </View>
   )
 }
@@ -478,7 +538,12 @@ const s = StyleSheet.create({
   skeleton: { backgroundColor: colors.card, borderRadius: 12, opacity: 0.6 },
 
   // Bottom sheet
-  sheet: { flex: 1, backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24, paddingHorizontal: 20, paddingTop: 20 },
+  mapControls: { position: 'absolute', right: 16, gap: 10, zIndex: 10 },
+  mapBtn: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+            backgroundColor: 'rgba(0,0,0,0.72)', borderWidth: 0.5, borderColor: colors.border },
+  sheetBackground: { backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  sheetHandle: { backgroundColor: colors.textMuted, width: 40, height: 4, borderRadius: 2 },
+  sheetScroll: { paddingHorizontal: 20, paddingTop: 4 },
 
   // Load header
   loadHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },

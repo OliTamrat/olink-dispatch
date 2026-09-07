@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import * as SecureStore from 'expo-secure-store'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import 'react-native-reanimated'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import { registerForPushNotifications, setupNotificationListeners } from '@/lib/notifications'
 import { Toaster } from '@/components/Toast'
@@ -90,14 +91,19 @@ function RootLayoutNav() {
   }, [])
 
   return (
-    <ThemeProvider value={DarkTheme}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="load/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="account" options={{ animation: 'slide_from_right' }} />
-      </Stack>
-      <Toaster />
-    </ThemeProvider>
+    // Required for @gorhom/bottom-sheet and any pan gesture. Without it the
+    // sheet renders but does not respond to a drag, which is why Home shipped
+    // with a fixed panel the driver could not move.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider value={DarkTheme}>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="load/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="account" options={{ animation: 'slide_from_right' }} />
+        </Stack>
+        <Toaster />
+      </ThemeProvider>
+    </GestureHandlerRootView>
   )
 }
