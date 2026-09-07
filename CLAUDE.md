@@ -27,7 +27,7 @@ advertised prices, ADR numbering) are enforced by
 - **DB:** Supabase Postgres (aws-1-us-east-1), SQLAlchemy 2.x + Alembic migrations
 - **Email:** Gmail API + Pub/Sub push
 - **Driver app:** Expo React Native PWA at `https://driver-pwa-woad.vercel.app`
-- **Operator dashboard:** Next.js 14 App Router at `https://operator-dashboard-dun.vercel.app`
+- **Operator dashboard:** Next.js App Router at `https://dispatch.olinkgo.us`
 - **SMS:** Twilio
 - **Maps:** Leaflet.js (operator dashboard), Google Maps Distance Matrix (API)
 - **Storage:** Supabase Storage bucket `load-documents` (private, signed URLs)
@@ -105,10 +105,20 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 
 **Cloud Run:**
 - Service URL: `https://olink-dispatch-api-77787515848.us-east1.run.app`
-- Current revision: `olink-dispatch-api-00078-gbr` (2026-06-20)
+- Current revision: `olink-dispatch-api-00135-g6q` (2026-09-07)
 - Port: **8000** — always deploy with `--port 8000`
 - **Dockerfile is in `api/` subdir** — `cd api/` before `docker build`
 - Deploy command: `gcloud run deploy olink-dispatch-api --image gcr.io/olink-dispatch/olink-dispatch-api:latest --region us-east1 --port 8000 --min-instances 1 --service-account olink-dispatch-api@olink-dispatch.iam.gserviceaccount.com --project olink-dispatch --quiet`
+
+**Dashboard deploys (do not re-diagnose this):**
+- The Vercel project's **Root Directory must be `operator-dashboard`**. Without it
+  every push-triggered build runs at the repo root and dies with
+  "Couldn't find any `pages` or `app` directory" — the GitHub connection was
+  never the problem, the builds were firing and failing. Set 2026-09-07.
+- CLI deploys always worked because `vercel --prod` run from inside
+  `operator-dashboard/` carries the root directory with it.
+- The project has repeatedly shown `live: false`; if `vercel --prod` returns
+  "Not authorized", unpause it and retry after a few seconds.
 
 **Dashboard design system:**
 - True black palette with CSS variable dark/light/system theming
