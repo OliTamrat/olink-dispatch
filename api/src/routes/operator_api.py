@@ -56,7 +56,7 @@ from src.db.models import (
     RecurringDeduction,
 )
 from src.db.session import get_db
-from src.integrations import stripe_client
+from src.integrations import storage, stripe_client
 from src.integrations.routing import get_truck_route, routing_provider
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
@@ -2315,6 +2315,178 @@ async def upload_load_document(
         "file_size_bytes": doc.file_size_bytes,
         "created_at": doc.created_at.isoformat(),
         "url": url,
+    }
+
+
+class SendDocumentsBody(BaseModel):
+    document_ids: list[str]
+    to: str | None = None          # defaults to the load's broker
+    subject: str | None = None
+    message: str | None = None
+
+
+# Gmail rejects a message over 25 MB. Stay under it with room for base64
+# expansion, which inflates the payload by roughly a third.
+_MAX_ATTACHMENT_TOTAL_BYTES = 15 * 1024 * 1024
+
+
+@router.post("/loads/{load_id}/documents/send")
+async def send_load_documents(
+    load_id: str,
+    body: SendDocumentsBody,
+    current: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Email stored load documents to the broker, as attachments.
+
+    This is the last link in the chain that gets a carrier paid. A driver
+    photographs the POD in the cab, it lands on the load, the dispatcher sees
+    it — and then had to leave the app, download the file and send it from
+    their own mail client. The POD is what the invoice is defended with, so
+    that gap sat directly on revenue.
+
+    Attachments rather than links on purpose: brokers file the document into
+    their own system, and a signed URL is worth nothing three weeks later when
+    the invoice is disputed. The bytes travel with the message.
+    """
+    _, carrier_uuid = current
+
+    try:
+        load_uuid = uuid.UUID(load_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid load ID") from None
+
+    load = (
+        await db.execute(
+            select(Load).where(Load.id == load_uuid, Load.carrier_id == carrier_uuid)
+        )
+    ).scalar_one_or_none()
+    if load is None:
+        raise HTTPException(status_code=404, detail="Load not found")
+
+    recipient = (body.to or load.broker_email or "").strip()
+    if not recipient:
+        raise HTTPException(
+            status_code=400,
+            detail="No recipient: this load has no broker email, so one must be given.",
+        )
+
+    if not body.document_ids:
+        raise HTTPException(status_code=400, detail="Select at least one document to send.")
+
+    carrier = (
+        await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
+    ).scalar_one_or_none()
+    if carrier is None or not carrier.email_oauth:
+        raise HTTPException(
+            status_code=409,
+            detail="No mailbox is connected for this carrier, so nothing can be sent.",
+        )
+
+    # Only documents that belong to THIS load and THIS carrier. Passing another
+    # load's document id must not exfiltrate it.
+    try:
+        wanted = [uuid.UUID(d) for d in body.document_ids]
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid document ID") from None
+
+    docs = (
+        await db.execute(
+            select(LoadDocument).where(
+                LoadDocument.id.in_(wanted),
+                LoadDocument.load_id == load_uuid,
+                LoadDocument.carrier_id == carrier_uuid,
+            )
+        )
+    ).scalars().all()
+
+    if len(docs) != len(set(wanted)):
+        raise HTTPException(
+            status_code=404,
+            detail="One or more documents were not found on this load.",
+        )
+
+    attachments: list[tuple[str, bytes, str]] = []
+    total = 0
+    for doc in docs:
+        data = await storage.download_object(doc.storage_path)
+        if data is None:
+            log.error(
+                "load_document_unreadable",
+                document_id=str(doc.id),
+                storage_path=doc.storage_path,
+            )
+            raise HTTPException(
+                status_code=502,
+                detail=f"Could not read {doc.file_name} from storage.",
+            )
+        total += len(data)
+        if total > _MAX_ATTACHMENT_TOTAL_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail="Attachments exceed 15 MB in total. Send them in two emails.",
+            )
+        attachments.append(
+            (doc.file_name, data, doc.content_type or "application/octet-stream")
+        )
+
+    reference = load.load_number or str(load.id)[:8]
+    subject = body.subject or f"Documents - Load {reference}"
+    # A neutral default. It states what is attached and nothing else: this
+    # message goes to a broker, and no automated text of ours discusses money.
+    message = body.message or (
+        f"Please find attached the documents for load {reference}.\n\n"
+        f"{chr(10).join('- ' + d.file_name for d in docs)}"
+    )
+
+    provider = get_email_provider(carrier)
+    try:
+        sent_id = provider.send_with_attachments(
+            to=recipient,
+            subject=subject,
+            body=message,
+            attachments=attachments,
+        )
+    except NotImplementedError:
+        raise HTTPException(
+            status_code=501,
+            detail="The connected mail provider cannot send attachments yet.",
+        ) from None
+    except Exception as exc:
+        log.error("load_document_send_failed", load_id=load_id, error=str(exc)[:200])
+        raise HTTPException(status_code=502, detail="The mail provider rejected the message.") from None
+
+    db.add(
+        AuditLog(
+            carrier_id=carrier_uuid,
+            actor="operator",
+            action="load_documents_sent",
+            entity_type="load",
+            entity_id=str(load_uuid),
+            log_metadata={
+                "to": recipient,
+                "subject": subject,
+                "documents": [d.file_name for d in docs],
+                "message_id": sent_id,
+                "total_bytes": total,
+            },
+        )
+    )
+    await db.commit()
+
+    log.info(
+        "load_documents_sent",
+        load_id=load_id,
+        to=recipient,
+        count=len(docs),
+        total_bytes=total,
+    )
+    return {
+        "sent": True,
+        "to": recipient,
+        "subject": subject,
+        "documents": [{"id": str(d.id), "file_name": d.file_name} for d in docs],
+        "message_id": sent_id,
     }
 
 

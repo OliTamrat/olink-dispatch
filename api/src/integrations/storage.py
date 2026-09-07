@@ -50,3 +50,21 @@ async def signed_url(path: str, expires_in: int = 3600) -> str:
     if resp.status_code == 200:
         return f"{settings.supabase_url}/storage/v1{resp.json().get('signedURL', '')}"
     return ""
+
+
+async def download_object(path: str) -> bytes | None:
+    """Fetch an object's bytes, or None if it cannot be read.
+
+    Needed to attach a stored document to an outbound broker email. A signed
+    URL is not enough there: brokers routinely file the POD into their own
+    system, and a link that expires is worth nothing three weeks later when the
+    invoice is disputed. The bytes travel with the message.
+    """
+    async with httpx.AsyncClient(timeout=30) as client:
+        resp = await client.get(
+            object_url(path),
+            headers={"Authorization": f"Bearer {settings.supabase_service_role_key}"},
+        )
+    if resp.status_code == 200:
+        return resp.content
+    return None

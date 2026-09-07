@@ -123,6 +123,21 @@ export const api = {
     form.append('file', file)
     return req<ApiLoadDocument>(`/operator/loads/${loadId}/documents`, { method: 'POST', body: form })
   },
+  /**
+   * Email selected load documents to the broker as attachments.
+   *
+   * Attachments rather than links: brokers file the POD into their own system
+   * and dispute invoices weeks later, by which time a signed URL has expired.
+   */
+  sendDocuments: (
+    loadId: string,
+    payload: { document_ids: string[]; to?: string; subject?: string; message?: string },
+  ) =>
+    req<{ sent: boolean; to: string; subject: string; message_id: string }>(
+      `/operator/loads/${loadId}/documents/send`,
+      { method: 'POST', body: JSON.stringify(payload) },
+    ),
+
   deleteDocument: (loadId: string, docId: string) =>
     req<{ ok: boolean }>(`/operator/loads/${loadId}/documents/${docId}`, { method: 'DELETE' }),
   trucks:  () => req<ApiTruck[]>('/operator/trucks'),

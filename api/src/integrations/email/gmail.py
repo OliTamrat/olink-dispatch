@@ -1,6 +1,10 @@
 """Gmail API implementation of EmailProvider."""
 
 import base64
+from email import encoders
+from email.mime.base import MIMEBase
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from typing import Any
 
 import structlog
@@ -61,6 +65,42 @@ class GmailProvider(EmailProvider):
             .execute()
         )
         return result["id"]
+
+    def send_with_attachments(
+        self,
+        to: str,
+        subject: str,
+        body: str,
+        attachments: list[tuple[str, bytes, str]],
+        thread_id: str | None = None,
+    ) -> str:
+        """Send a MIME message with files attached.
+
+        send_reply builds a bare RFC 822 string, which cannot carry a file. A
+        broker asking for the POD wants the document itself: a signed link
+        expires, and the dispatcher is usually answering a dispute weeks after
+        delivery. The bytes travel with the message so the broker can file it.
+        """
+        message = MIMEMultipart()
+        message["To"] = to
+        message["Subject"] = subject
+        message.attach(MIMEText(body, "plain", "utf-8"))
+
+        for filename, data, content_type in attachments:
+            maintype, _, subtype = content_type.partition("/")
+            part = MIMEBase(maintype or "application", subtype or "octet-stream")
+            part.set_payload(data)
+            encoders.encode_base64(part)
+            part.add_header("Content-Disposition", "attachment", filename=filename)
+            message.attach(part)
+
+        raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
+        payload: dict[str, Any] = {"raw": raw}
+        if thread_id:
+            payload["threadId"] = thread_id
+
+        result = self._service.users().messages().send(userId="me", body=payload).execute()
+        return str(result["id"])
 
     def list_history(self, start_history_id: str) -> list[dict[str, Any]]:
         """Return thread IDs that had new messages added since start_history_id.

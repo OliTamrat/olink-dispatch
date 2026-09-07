@@ -51,6 +51,24 @@ class EmailProvider(ABC):
         """Send a reply in an existing thread. Returns the sent message ID."""
         ...
 
+    def send_with_attachments(
+        self,
+        to: str,
+        subject: str,
+        body: str,
+        attachments: list[tuple[str, bytes, str]],
+        thread_id: str | None = None,
+    ) -> str:
+        """Send a message carrying files. Returns the sent message ID.
+
+        Not abstract: only Gmail implements it today, and making it abstract
+        would break the Outlook and IMAP providers for a capability they do not
+        yet need. Each attachment is (filename, bytes, content_type).
+        """
+        raise NotImplementedError(
+            f"{type(self).__name__} cannot send attachments yet"
+        )
+
     @abstractmethod
     def setup_push(self, push_endpoint: str) -> dict[str, Any]:
         """Register push/webhook notifications for new messages.

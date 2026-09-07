@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
-import { Package, MapPin, Truck, Search, ChevronRight, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Route, Hash } from 'lucide-react'
+import { Package, MapPin, Truck, Search, ChevronRight, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Route, Hash, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import { api, type ApiLoad, type ApiDriver, type ApiLoadDocument, type LoadCreate } from '@/lib/api'
@@ -67,7 +67,10 @@ function fmtBytes(b: number | null) {
   return `${(b / 1024 / 1024).toFixed(1)} MB`
 }
 
-function DocumentsModal({ loadId, onClose }: { loadId: string; onClose: (count?: number) => void }) {
+function DocumentsModal(
+  { loadId, brokerEmail, loadRef, onClose }:
+  { loadId: string; brokerEmail: string | null; loadRef: string; onClose: (count?: number) => void },
+) {
   useEscape(() => onClose())
   const [docs, setDocs] = useState<ApiLoadDocument[]>([])
   const [loading, setLoading] = useState(true)
@@ -76,6 +79,41 @@ function DocumentsModal({ loadId, onClose }: { loadId: string; onClose: (count?:
   const [error, setError] = useState<string | null>(null)
   const [savedName, setSavedName] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  // Selection + send. A dispatcher used to have to download each file and
+  // attach it in their own mail client; the POD is what the invoice is
+  // defended with, so that detour sat directly on getting paid.
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [showSend, setShowSend] = useState(false)
+  const [sendTo, setSendTo] = useState(brokerEmail ?? '')
+  const [sending, setSending] = useState(false)
+  const [sentTo, setSentTo] = useState<string | null>(null)
+
+  function toggle(id: string) {
+    setSelected(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id); else next.add(id)
+      return next
+    })
+  }
+
+  async function handleSend() {
+    setSending(true)
+    setError(null)
+    try {
+      const res = await api.sendDocuments(loadId, {
+        document_ids: Array.from(selected),
+        to: sendTo.trim() || undefined,
+      })
+      setSentTo(res.to)
+      setSelected(new Set())
+      setShowSend(false)
+      setTimeout(() => setSentTo(null), 6000)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send the documents')
+    } finally {
+      setSending(false)
+    }
+  }
 
   const fetchDocs = useCallback(() => {
     setLoading(true)
@@ -165,6 +203,11 @@ function DocumentsModal({ loadId, onClose }: { loadId: string; onClose: (count?:
         {error && (
           <p className="mx-5 mt-2 text-[11px] text-red-400 bg-red-500/10 border border-red-500/20 rounded px-3 py-1.5 shrink-0">{error}</p>
         )}
+        {sentTo && (
+          <p className="mx-5 mt-2 text-[11px] text-available bg-available/10 border border-available/20 rounded px-3 py-1.5 shrink-0">
+            ✓ Sent to {sentTo}
+          </p>
+        )}
 
         {/* Doc list */}
         <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2">
@@ -176,6 +219,13 @@ function DocumentsModal({ loadId, onClose }: { loadId: string; onClose: (count?:
             <p className="text-center text-[12px] text-t-subtle py-8">No documents attached yet</p>
           ) : docs.map(doc => (
             <div key={doc.id} className="flex items-center gap-3 px-3 py-2.5 bg-raised rounded-lg">
+              <input
+                type="checkbox"
+                checked={selected.has(doc.id)}
+                onChange={() => toggle(doc.id)}
+                aria-label={`Select ${doc.file_name} to send`}
+                className="shrink-0 accent-cyan w-3.5 h-3.5 cursor-pointer"
+              />
               <FileText size={14} className="text-t-subtle shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] text-t-primary truncate">{doc.file_name}</p>
@@ -196,14 +246,63 @@ function DocumentsModal({ loadId, onClose }: { loadId: string; onClose: (count?:
           ))}
         </div>
 
-        <div className="px-5 py-3 border-t border-border shrink-0 flex items-center justify-between">
-          <p className="text-[10px] text-t-subtle">{docs.length} document{docs.length !== 1 ? 's' : ''} attached</p>
-          <button
-            onClick={() => onClose(docs.length)}
-            className="px-4 py-1.5 bg-raised border border-border rounded text-[12px] text-t-muted hover:text-t-primary transition-colors"
-          >
-            Done
-          </button>
+        {showSend && (
+          <div className="px-5 py-3 border-t border-border shrink-0 space-y-2">
+            <label htmlFor="send-to" className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">
+              Send to
+            </label>
+            <input
+              id="send-to"
+              type="email"
+              value={sendTo}
+              onChange={e => setSendTo(e.target.value)}
+              placeholder="broker@example.com"
+              className="w-full bg-raised border border-border rounded px-3 py-2 text-[12px] text-t-primary focus:outline-none focus:border-cyan"
+            />
+            <p className="text-[10px] text-t-subtle">
+              {selected.size} file{selected.size !== 1 ? 's' : ''} attached to an email about load {loadRef}.
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={handleSend}
+                disabled={sending || !sendTo.trim() || selected.size === 0}
+                className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-black rounded text-[12px] font-medium disabled:opacity-40"
+              >
+                {sending ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
+                {sending ? 'Sending…' : 'Send'}
+              </button>
+              <button
+                onClick={() => setShowSend(false)}
+                className="px-4 py-2 bg-raised border border-border rounded text-[12px] text-t-muted hover:text-t-primary"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="px-5 py-3 border-t border-border shrink-0 flex items-center justify-between gap-3">
+          <p className="text-[10px] text-t-subtle">
+            {selected.size > 0
+              ? `${selected.size} selected`
+              : `${docs.length} document${docs.length !== 1 ? 's' : ''} attached`}
+          </p>
+          <div className="flex items-center gap-2">
+            {selected.size > 0 && !showSend && (
+              <button
+                onClick={() => setShowSend(true)}
+                className="flex items-center gap-1.5 px-4 py-1.5 bg-cyan text-black rounded text-[12px] font-medium"
+              >
+                <Send size={12} /> Send to broker
+              </button>
+            )}
+            <button
+              onClick={() => onClose(docs.length)}
+              className="px-4 py-1.5 bg-raised border border-border rounded text-[12px] text-t-muted hover:text-t-primary transition-colors"
+            >
+              Done
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -346,6 +445,8 @@ function LoadPanel({ load }: { load: ApiLoad }) {
       {showDocs && (
         <DocumentsModal
           loadId={load.id}
+          brokerEmail={load.broker_email}
+          loadRef={load.load_number || load.id.slice(0, 8)}
           onClose={(count) => { setShowDocs(false); if (count !== undefined) setDocCount(count) }}
         />
       )}
