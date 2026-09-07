@@ -67,7 +67,7 @@ export default function LoadDetailScreen() {
         fetchDocs(id);
         if (l.pickup_location && l.delivery_location) {
           setRouteLoading(true);
-          setRouteError(false);
+          setRouteError(null);
           getTruckRoute(l.pickup_location, l.delivery_location, l.rate)
             .then(({ route, reason }) => {
               setTruckRoute(route);

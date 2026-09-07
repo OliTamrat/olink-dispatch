@@ -1,5 +1,6 @@
 import { colors } from '../src/constants/theme';
 import '../src/i18n';
+import { initSentry } from '../src/services/sentry';
 import React, { useEffect } from 'react';
 import { Platform, View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -17,6 +18,9 @@ import { AuthProvider, useAuth } from '../src/services/AuthContext';
 import { registerPushToken } from '../src/services/operator';
 import RenewalWall from '../src/components/RenewalWall';
 import { Toaster } from '../src/components/Toast';
+
+// Before any component mounts, so a crash during startup is still caught.
+initSentry();
 
 function RootNavigator() {
   const { isReady, isLoggedIn } = useAuth();

@@ -45,6 +45,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         color: '#7c3aed',
       },
     ],
+    ['@sentry/react-native', { organization: 'olink', project: 'olink-dispatch' }],
   ],
   extra: {
     router: {},
