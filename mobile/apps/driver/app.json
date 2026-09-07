@@ -63,7 +63,7 @@
           "cameraPermission": "Olink Driver uses the camera to scan fuel card barcodes."
         }
       ],
-      ["@sentry/react-native", { "organization": "olink-fleet-production", "project": "olink-driver" }]
+      ["@sentry/react-native", { "organization": "olink-dispatch", "project": "olink-driver" }]
     ],
     "experiments": {
       "typedRoutes": true
