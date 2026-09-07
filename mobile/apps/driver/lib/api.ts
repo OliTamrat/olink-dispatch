@@ -173,6 +173,59 @@ export const uploadPod = async (loadId: string, uri: string): Promise<{ pod_url:
   })).data
 }
 
+/** A document filed against a load, as the operator's list shows it. */
+export interface LoadDocument {
+  id: string
+  file_name: string
+  content_type: string | null
+  file_size_bytes: number | null
+  created_at: string | null
+  url: string
+}
+
+export type DriverDocType =
+  | 'pod' | 'bol' | 'lumper' | 'scale' | 'detention' | 'damage' | 'other'
+
+/** GET /driver/load/{id}/documents — what is already on file. */
+export const getLoadDocuments = async (loadId: string): Promise<LoadDocument[]> => {
+  try {
+    const d = (await getClient().get(`/driver/load/${loadId}/documents`)).data
+    return Array.isArray(d) ? d : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Upload any load document from the truck, at any time.
+ *
+ * The POD used to be filable only from the "Complete Delivery" prompt, so a
+ * driver who skipped it, lost signal, or hit a failed upload had no way back —
+ * and the POD is what the carrier bills against. This has no status or timing
+ * condition on purpose.
+ */
+export const uploadLoadDocument = async (
+  loadId: string,
+  uri: string,
+  docType: DriverDocType = 'other',
+  mimeType = 'image/jpeg',
+): Promise<LoadDocument> => {
+  const ext = mimeType === 'application/pdf' ? 'pdf' : 'jpg'
+  const formData = new FormData()
+  formData.append('file', {
+    uri,
+    name: `${docType}_${Date.now()}.${ext}`,
+    type: mimeType,
+  } as unknown as Blob)
+  return (
+    await getClient().post(
+      `/driver/load/${loadId}/documents?doc_type=${docType}`,
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    )
+  ).data
+}
+
 // ── Navigation helpers ──
 
 export function navigateTo(address: string) {

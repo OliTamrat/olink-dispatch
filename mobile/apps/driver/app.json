@@ -60,10 +60,23 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Olink Driver uses the camera to scan fuel card barcodes."
+          "cameraPermission": "Olink Driver uses the camera to photograph proof of delivery, BOLs, fuel receipts and to scan fuel card barcodes."
         }
       ],
-      ["@sentry/react-native", { "organization": "olink-fleet-production", "project": "olink-driver" }]
+      [
+        "@sentry/react-native",
+        {
+          "organization": "olink-fleet-production",
+          "project": "olink-driver"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Olink Driver uses your photos so you can attach proof of delivery, BOLs and receipts to a load.",
+          "cameraPermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

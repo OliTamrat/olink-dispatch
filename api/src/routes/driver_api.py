@@ -19,7 +19,7 @@ from datetime import datetime
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -584,6 +584,170 @@ async def upload_fuel_receipt(
     await db.commit()
     log.info("fuel_receipt_uploaded", entry_id=entry_id, driver_id=str(driver.id))
     return {"ok": True, "receipt_url": await storage.signed_url(path)}
+
+
+# ---------------------------------------------------------------------------
+# Load documents from the truck
+# ---------------------------------------------------------------------------
+#
+# Until now a driver could file exactly one document, of exactly one type, at
+# exactly one moment: the POD, from the alert shown when tapping "Complete
+# Delivery". Tap Skip, lose signal, or have the upload fail and there was no
+# way back — and the POD is what the carrier bills against, so a skipped one
+# leaves an invoice that cannot be supported.
+#
+# A driver also carries paperwork that had nowhere to go at all: the signed BOL
+# at pickup, lumper receipts, scale tickets, detention forms, damage photos.
+#
+# Everything lands in LoadDocument, the same table the dashboard and the
+# dispatch app read, so a photo taken in the cab shows up in the dispatcher's
+# document list for that load rather than in a driver-only silo.
+
+# Free-text is deliberate: a driver at a dock should not be blocked because
+# their situation is not in a dropdown. The label is only ever used for display
+# and filenames, never for logic.
+_DRIVER_DOC_TYPES = {
+    "pod": "POD",
+    "bol": "BOL",
+    "lumper": "Lumper Receipt",
+    "scale": "Scale Ticket",
+    "detention": "Detention",
+    "damage": "Damage Photo",
+    "other": "Document",
+}
+
+
+async def _driver_load_or_404(db: AsyncSession, driver: Driver, load_id: str) -> Load:
+    try:
+        load_uuid = uuid.UUID(load_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid load ID") from None
+
+    result = await db.execute(
+        select(Load).where(Load.id == load_uuid, Load.assigned_driver_id == driver.id)
+    )
+    load = result.scalar_one_or_none()
+    if not load:
+        raise HTTPException(status_code=404, detail="Load not found")
+    return load
+
+
+@router.get("/load/{load_id}/documents")
+async def list_driver_load_documents(
+    load_id: str,
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Documents already filed against this load.
+
+    The driver needs to see what is on file to know whether the POD actually
+    landed. Without this the app could only ever say "sent" and hope.
+    """
+    driver, carrier_id = current
+    load = await _driver_load_or_404(db, driver, load_id)
+
+    rows = (
+        await db.execute(
+            select(LoadDocument)
+            .where(
+                LoadDocument.load_id == load.id,
+                LoadDocument.carrier_id == carrier_id,
+            )
+            .order_by(LoadDocument.created_at.desc())
+        )
+    ).scalars().all()
+
+    return [
+        {
+            "id": str(d.id),
+            "file_name": d.file_name,
+            "content_type": d.content_type,
+            "file_size_bytes": d.file_size_bytes,
+            "created_at": d.created_at.isoformat() if d.created_at else None,
+            "url": await storage.signed_url(d.storage_path),
+        }
+        for d in rows
+    ]
+
+
+@router.post("/load/{load_id}/documents")
+async def upload_driver_load_document(
+    load_id: str,
+    file: UploadFile,
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+    doc_type: str = Query("other", description="pod | bol | lumper | scale | detention | damage | other"),
+) -> dict[str, Any]:
+    """File any load document from the truck, at any time.
+
+    Deliberately not restricted to a delivery moment or a status: paperwork
+    arrives when it arrives, and a driver who has already marked a load
+    delivered still needs to be able to send the POD they skipped.
+    """
+    driver, carrier_id = current
+    load = await _driver_load_or_404(db, driver, load_id)
+
+    label = _DRIVER_DOC_TYPES.get(doc_type.lower(), _DRIVER_DOC_TYPES["other"])
+
+    content_type = file.content_type or "application/octet-stream"
+    allowed = storage.IMAGE_CONTENT_TYPES | {"application/pdf"}
+    if content_type not in allowed:
+        raise HTTPException(
+            status_code=415,
+            detail="Documents must be a JPG, PNG, WebP, HEIC image or a PDF.",
+        )
+
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="File is empty.")
+    if len(data) > storage.MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail="File exceeds 20 MB limit.")
+
+    ext = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/heic": "heic",
+        "application/pdf": "pdf",
+    }.get(content_type, "jpg")
+
+    # Timestamped so a second photo never silently replaces the first — a
+    # delivery can legitimately need several.
+    stamp = utcnow().strftime("%Y%m%d-%H%M%S")
+    path = f"{carrier_id}/loads/{load.id}/{doc_type.lower()}-{stamp}.{ext}"
+
+    if not await storage.upload_object(path, data, content_type):
+        raise HTTPException(status_code=502, detail="Failed to store the document")
+
+    doc = LoadDocument(
+        carrier_id=carrier_id,
+        load_id=load.id,
+        file_name=f"{label} {stamp}.{ext}",
+        storage_path=path,
+        content_type=content_type,
+        file_size_bytes=len(data),
+        uploaded_by_user_id=driver.user_id,
+    )
+    db.add(doc)
+    await db.commit()
+    await db.refresh(doc)
+
+    log.info(
+        "driver_document_uploaded",
+        load_id=str(load.id),
+        driver_id=str(driver.id),
+        doc_type=doc_type,
+        size_bytes=len(data),
+    )
+
+    return {
+        "id": str(doc.id),
+        "file_name": doc.file_name,
+        "doc_type": doc_type.lower(),
+        "content_type": doc.content_type,
+        "file_size_bytes": doc.file_size_bytes,
+        "url": await storage.signed_url(path),
+    }
 
 
 @router.post("/load/{load_id}/pod")

@@ -9,9 +9,15 @@ import * as Haptics from 'expo-haptics'
 import { useTranslation } from 'react-i18next'
 import {
   ChevronLeft, MapPin, Clock, Package, DollarSign, Truck, Weight,
-  Phone, Mail, FileText, ArrowRight, Navigation, ExternalLink, CheckCircle,
+  Phone, Mail, FileText, ArrowRight, Navigation, ExternalLink, CheckCircle, Camera,
 } from 'lucide-react-native'
-import { getLoadById, updateLoadStatus, navigateTo, callNumber, sendEmail, type DriverLoad } from '@/lib/api'
+import * as ImagePicker from 'expo-image-picker'
+import { toast } from '@/components/Toast'
+import {
+  getLoadById, updateLoadStatus, navigateTo, callNumber, sendEmail,
+  getLoadDocuments, uploadLoadDocument,
+  type DriverLoad, type LoadDocument, type DriverDocType,
+} from '@/lib/api'
 import { STATUS_META, STATUS_ACTION, PIPELINE, getPipelineIndex, isActiveStatus } from '@/lib/loadStatus'
 
 function ContactButton({ icon: Icon, label, color, onPress }: { icon: any; label: string; color: string; onPress: () => void }) {
@@ -42,6 +48,89 @@ export default function LoadDetailScreen() {
   const [load, setLoad] = useState<DriverLoad | null>(null)
   const [updating, setUpdating] = useState(false)
   const [loading, setLoading] = useState(true)
+
+  const [docs, setDocs] = useState<LoadDocument[]>([])
+  const [docsLoading, setDocsLoading] = useState(true)
+  const [uploadingDoc, setUploadingDoc] = useState(false)
+
+  async function fetchDocs() {
+    if (!id) return
+    setDocsLoading(true)
+    try {
+      setDocs(await getLoadDocuments(id))
+    } finally {
+      setDocsLoading(false)
+    }
+  }
+
+  useEffect(() => { fetchDocs() }, [id])
+
+  /**
+   * File a document against this load.
+   *
+   * Two prompts rather than one screen: what it is, then where the image comes
+   * from. A driver holding paper at a dock wants the camera; a driver who was
+   * emailed a rate confirmation wants the library. The previous flow offered
+   * only the camera and only for a POD.
+   */
+  async function uploadFrom(source: 'camera' | 'library', docType: DriverDocType) {
+    let result
+    if (source === 'camera') {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync()
+      if (status !== 'granted') {
+        toast.info(t('loadDetail.cameraRequired', 'Camera access is needed to photograph documents.'))
+        return
+      }
+      result = await ImagePicker.launchCameraAsync({ quality: 0.8 })
+    } else {
+      result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 })
+    }
+    if (result.canceled || !result.assets[0]) return
+
+    const asset = result.assets[0]
+    setUploadingDoc(true)
+    try {
+      await uploadLoadDocument(id!, asset.uri, docType, asset.mimeType || 'image/jpeg')
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      toast.success(t('loadDetail.documentSaved', 'Document filed'))
+      await fetchDocs()   // prove it landed rather than claiming it did
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      toast.error(t('loadDetail.documentFailed', 'Upload failed. Tap to try again.'))
+    } finally {
+      setUploadingDoc(false)
+    }
+  }
+
+  function promptForDocument() {
+    const types: { key: DriverDocType; label: string }[] = [
+      { key: 'pod', label: t('docType.pod', 'Proof of Delivery') },
+      { key: 'bol', label: t('docType.bol', 'Bill of Lading') },
+      { key: 'lumper', label: t('docType.lumper', 'Lumper Receipt') },
+      { key: 'scale', label: t('docType.scale', 'Scale Ticket') },
+      { key: 'other', label: t('docType.other', 'Other') },
+    ]
+    Alert.alert(
+      t('loadDetail.addDocument', 'Add document'),
+      t('loadDetail.whichDocument', 'What are you filing?'),
+      [
+        ...types.map(ty => ({
+          text: ty.label,
+          onPress: () => Alert.alert(
+            ty.label,
+            t('loadDetail.chooseSource', 'Take a photo or choose an existing one'),
+            [
+              { text: t('loadDetail.takePhoto', 'Take Photo'), onPress: () => uploadFrom('camera', ty.key) },
+              { text: t('loadDetail.chooseExisting', 'Choose Existing'), onPress: () => uploadFrom('library', ty.key) },
+              { text: t('common.cancel', 'Cancel'), style: 'cancel' as const },
+            ],
+          ),
+        })),
+        { text: t('common.cancel', 'Cancel'), style: 'cancel' as const },
+      ],
+    )
+  }
+
 
   async function fetchLoad() {
     setLoading(true)
@@ -213,6 +302,71 @@ export default function LoadDetailScreen() {
             </View>
           </View>
         )}
+
+        {/* Documents — any type, any time.
+            The POD was previously filable only from the "Complete Delivery"
+            prompt, so a driver who tapped Skip, lost signal, or hit a failed
+            upload had no way back — and the POD is what the carrier bills
+            against. There is deliberately no status condition here: paperwork
+            arrives when it arrives, including after a load is delivered. */}
+        <View style={s.section}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <Text style={s.sectionTitle}>{t('loadDetail.documents', 'DOCUMENTS')}</Text>
+            {docsLoading && <Text style={{ fontSize: 11, color: colors.textMuted }}>…</Text>}
+          </View>
+
+          {docs.length === 0 && !docsLoading ? (
+            <View style={{ backgroundColor: colors.card, borderRadius: 12, padding: 16, alignItems: 'center', borderWidth: 0.5, borderColor: colors.border, marginBottom: 12 }}>
+              <Text style={{ fontSize: 14, color: colors.textSecondary, textAlign: 'center' }}>
+                {t('loadDetail.noDocuments', 'Nothing filed yet. Add the BOL, POD, lumper receipt or scale ticket.')}
+              </Text>
+            </View>
+          ) : (
+            <View style={[s.card, { marginBottom: 12 }]}>
+              {docs.map((d, i) => (
+                <View
+                  key={d.id}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13,
+                           borderBottomWidth: i === docs.length - 1 ? 0 : 0.5, borderBottomColor: colors.border }}
+                >
+                  <FileText size={16} color={colors.success} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: colors.textPrimary }} numberOfLines={1}>
+                      {d.file_name}
+                    </Text>
+                    {d.created_at && (
+                      <Text style={{ fontSize: 11, color: colors.textMuted, marginTop: 2 }}>
+                        {new Date(d.created_at).toLocaleDateString()}
+                      </Text>
+                    )}
+                  </View>
+                  <CheckCircle size={15} color={colors.success} />
+                </View>
+              ))}
+            </View>
+          )}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('loadDetail.addDocument', 'Add document')}
+            accessibilityState={{ disabled: uploadingDoc }}
+            disabled={uploadingDoc}
+            onPress={promptForDocument}
+            style={({ pressed }) => [{
+              flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+              paddingVertical: 14, borderRadius: 12,
+              backgroundColor: `${colors.brand}12`, borderWidth: 1, borderColor: `${colors.brand}30`,
+              opacity: uploadingDoc || pressed ? 0.7 : 1,
+            }]}
+          >
+            <Camera size={18} color={colors.brand} />
+            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brand }}>
+              {uploadingDoc
+                ? t('loadDetail.uploading', 'Uploading…')
+                : t('loadDetail.addDocument', 'Add document')}
+            </Text>
+          </Pressable>
+        </View>
 
         {/* Contact — show for all loads */}
         <View style={s.section}>

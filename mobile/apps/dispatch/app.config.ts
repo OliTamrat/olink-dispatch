@@ -45,6 +45,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         color: '#7c3aed',
       },
     ],
+    // Opening the camera or the photo library without these strings makes
+    // iOS terminate the app on the spot, and App Store review reject it.
+    // expo-image-picker is used on the load screen to file rate confirmations,
+    // BOLs and PODs against a load.
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'Olink Dispatch uses your photos so you can attach rate confirmations, BOLs and PODs to a load.',
+        cameraPermission:
+          'Olink Dispatch uses the camera so you can photograph paperwork and attach it to a load.',
+      },
+    ],
     ['@sentry/react-native', { organization: 'olink-fleet-production', project: 'olink-dispatch' }],
   ],
   extra: {

@@ -80,13 +80,30 @@ export default function LoadDetailScreen() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  const handleUploadDoc = async () => {
+  /**
+   * Upload a document from the camera or the photo library.
+   *
+   * This offered the library only, so a dispatcher photographing a paper rate
+   * confirmation had to leave the app, take the picture, come back and find it.
+   * The driver app has always used the camera; the two now behave the same.
+   */
+  const uploadFrom = async (source: 'camera' | 'library') => {
     if (!load) return;
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 0.8,
-    });
+    let result;
+    if (source === 'camera') {
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        toast.error('Camera access is needed to photograph documents.');
+        return;
+      }
+      result = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+    } else {
+      result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.8,
+      });
+    }
     if (result.canceled || !result.assets[0]) return;
     const asset = result.assets[0];
     setUploading(true);
@@ -98,6 +115,14 @@ export default function LoadDetailScreen() {
       const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Upload failed.';
       toast.error(msg);
     } finally { setUploading(false); }
+  };
+
+  const handleUploadDoc = () => {
+    Alert.alert('Add Document', 'Take a photo or choose an existing one', [
+      { text: 'Take Photo', onPress: () => uploadFrom('camera') },
+      { text: 'Choose Existing', onPress: () => uploadFrom('library') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   const handleDeleteDoc = (docId: string) => {
