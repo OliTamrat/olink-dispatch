@@ -386,6 +386,11 @@ async def list_approvals(
         .where(
             EmailThread.carrier_id == carrier_uuid,
             ApprovalQueue.decision.is_(None),  # pending only
+            # Threads the relevance gate judged not to be dispatch work. Their
+            # queue rows are kept rather than deleted — the decided ones are the
+            # only labelled record of what the agent got right and wrong — but a
+            # dispatcher should never be asked to review a Coinbase receipt.
+            EmailThread.status != "ignored",
         )
         .order_by(ApprovalQueue.created_at.asc())
     )

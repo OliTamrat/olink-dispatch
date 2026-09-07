@@ -35,6 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.contextvars import bind_contextvars
 
 from src.agents.classifier import classify_email, get_auto_reply_intents
+from src.services.relevance import assess
 from src.agents.info_agent import (
     GatherResult,
     gather_check_call_data,
@@ -250,6 +251,42 @@ async def _run_pipeline(
         body = re.sub(r"\s+", " ", body).strip()
     carrier_id = str(carrier.id)
     from_addr = msg.from_addr or ""
+
+    # Step 0 — Is this dispatch work at all?
+    #
+    # The Gmail watch subscribes to the whole INBOX, which is right for a
+    # dedicated dispatch mailbox and catastrophic for a general one: a mailbox
+    # wired up for testing put 990 Coinbase receipts, Indeed alerts, Medium
+    # digests and USPS notices through the classifier and the reply agent, and
+    # queued a drafted reply to every one for a human to reject by hand. The
+    # agent addressed Resend's founder as "Dear Zeno". Nothing unsafe was ever
+    # sent — the auto-reply confidence gate held — but the queue was unusable
+    # and every message cost a model call.
+    #
+    # This runs before classification so junk costs nothing, and it biases
+    # toward letting mail through: a missed broker is a lost load.
+    verdict = assess(subject, body, from_addr)
+    if not verdict.relevant:
+        thread_row.status = "ignored"
+        msg.processing_status = "done"
+        await db.flush()
+        log.info(
+            "pipeline_skipped_not_freight",
+            thread_id=str(thread_row.id),
+            rule=verdict.rule,
+            reason=verdict.reason,
+            from_addr=from_addr,
+        )
+        await _write_audit(
+            db, carrier, "ignore_not_freight",
+            extra={
+                "thread_id": str(thread_row.id),
+                "rule": verdict.rule,
+                "reason": verdict.reason,
+                "subject": subject[:200],
+            },
+        )
+        return
 
     # Step 1 — Classify
     classification = await classify_email(subject=subject, body=body)
