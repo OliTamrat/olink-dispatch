@@ -23,19 +23,18 @@ import html
 import json
 import re
 import uuid
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
-
-from sqlalchemy import text
 
 import httpx
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from structlog.contextvars import bind_contextvars
 
 from src.agents.classifier import classify_email, get_auto_reply_intents
-from src.services.relevance import assess
 from src.agents.info_agent import (
     GatherResult,
     gather_check_call_data,
@@ -66,6 +65,7 @@ from src.services.broker_verify import (
     verify_sender,
 )
 from src.services.encryption import encrypt_json
+from src.services.relevance import assess
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -867,6 +867,32 @@ async def _notify_operator(
 # ---------------------------------------------------------------------------
 
 
+
+def _parse_sent_at(raw: str | None) -> datetime | None:
+    """The Date header as a naive UTC datetime, or None if unusable.
+
+    The Gmail provider has always read this header, but the row was inserted
+    without it, so 1,042 of 1,044 stored messages carry no timestamp at all.
+    Every time-based figure downstream inherited that: median reply latency
+    could only ever report 0 ms, which the Analytics panel then displayed as a
+    measurement.
+
+    Naive UTC because every datetime column in this schema is timezone-naive —
+    binding an aware value raises in asyncpg. See tests/test_naive_datetimes.py.
+    """
+    if not raw:
+        return None
+    try:
+        parsed = parsedate_to_datetime(raw)
+    except (TypeError, ValueError):
+        return None
+    if parsed is None:
+        return None
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(UTC).replace(tzinfo=None)
+    return parsed
+
+
 async def _upsert_thread(
     db: AsyncSession,
     carrier: Carrier,
@@ -915,6 +941,7 @@ async def _upsert_thread(
             subject=msg.subject,
             body_text=msg.body_text,
             body_html=msg.body_html,
+            sent_at=_parse_sent_at(msg.sent_at),
             processing_status="received",
             processing_attempts=0,
         ).on_conflict_do_nothing(index_elements=["gmail_message_id"])
