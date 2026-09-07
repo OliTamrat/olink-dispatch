@@ -20,6 +20,7 @@ from google.genai import types
 
 from src.agents.reply_templates import get_db_values, render_template
 from src.agents.reply_validator import ValidationResult, validate_reply
+from src.agents.signature import build_signature, strip_model_signature
 from src.config import settings
 
 logger = logging.getLogger(__name__)
@@ -40,11 +41,11 @@ STRICT RULES — violation is not acceptable:
    - Opening salutation: "Dear [Broker/Team name if known, else 'Freight Team'],"
    - One blank line
    - Body paragraph(s)
-   - One blank line
-   - Closing: "Best regards,"
-   - Carrier name + " Dispatch" on the next line
-   - If MC number is available: "MC# [number]" on the next line
-   - If phone is available: phone number on the next line
+   - STOP THERE.
+6. Do NOT write a sign-off, closing, carrier name, MC number, DOT number or
+   phone number. The signature is appended automatically from carrier records.
+   Asked to render it, the model wrote the same MC number three different ways
+   across five emails, including "MC# MC-1219813".
 
 Tone: formal, courteous, concise — the kind of email a senior dispatcher at a professional
 trucking company would send to a Fortune 500 broker.
@@ -183,6 +184,18 @@ Read the broker's email above and draft a CONTEXTUAL reply that directly address
     )
     reply_body = response.text.strip()
 
+    # The signature is carrier data, not prose. Drop anything the model signed
+    # and append the canonical block, so MC#, DOT# and the phone number are
+    # formatted identically on every email the carrier ever sends.
+    carrier = data.get("carrier") or {}
+    if carrier.get("name"):
+        reply_body = strip_model_signature(reply_body) + (chr(10) * 2) + build_signature(
+            carrier_name=str(carrier.get("name")),
+            mc_number=carrier.get("mc_number"),
+            dot_number=carrier.get("dot_number"),
+            phone=carrier.get("phone") or carrier.get("contact_phone"),
+        )
+
     # Post-generation validation
     db_values = get_db_values(intent, data)
     validation = validate_reply(reply_body, db_values)
@@ -212,8 +225,6 @@ def _format_data(data: dict[str, Any], indent: int = 0) -> str:
         if isinstance(value, dict):
             lines.append(f"{prefix}{key}:")
             lines.append(_format_data(value, indent + 1))
-        elif isinstance(value, list):
-            lines.append(f"{prefix}{key}: {value}")
-        elif value is not None:
+        elif isinstance(value, list) or value is not None:
             lines.append(f"{prefix}{key}: {value}")
     return "\n".join(lines)

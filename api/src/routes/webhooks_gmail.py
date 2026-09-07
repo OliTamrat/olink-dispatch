@@ -45,7 +45,17 @@ from src.agents.info_agent import (
 from src.agents.load_agent import handle_load_offer, handle_rate_con
 from src.agents.reply_composer import compose_reply, compose_reply_with_validation
 from src.config import settings
-from src.db.models import AgentAction, ApprovalQueue, AuditLog, Carrier, EmailMessage, EmailThread, FailedEmail
+from src.db.models import (
+    AgentAction,
+    ApprovalQueue,
+    AuditLog,
+    Carrier,
+    EmailMessage,
+    EmailThread,
+    FailedEmail,
+    User,
+    UserRole,
+)
 from src.db.session import get_db, set_tenant_id
 from src.integrations.email.base import EmailThread as ProviderThread
 from src.integrations.email.factory import get_email_provider
@@ -297,12 +307,34 @@ async def _run_pipeline(
     if tenant_auto_reply != classification.auto_reply:
         classification = classification.model_copy(update={"auto_reply": tenant_auto_reply})
 
-    # Never auto-reply to emails forwarded from the carrier's own address.
-    # When the dispatcher (e.g. nehmtrucking@gmail.com) forwards a broker email
-    # to the dispatch inbox, the "from" is the carrier, not the broker.
-    # Auto-replying would send a response back to the dispatcher, not the broker.
-    if classification.auto_reply and carrier.email_address:
-        if carrier.email_address.lower() in from_addr.lower():
+    # Never auto-reply to a message the carrier sent themselves. When a
+    # dispatcher forwards a broker email into the dispatch inbox, the "from" is
+    # the carrier, so replying answers the dispatcher instead of the broker.
+    #
+    # This used to compare against carrier.email_address alone — the connected
+    # mailbox. The pilot connects nehm332@gmail.com but its dispatcher forwards
+    # from nehmtrucking@gmail.com, the operator login, which the check could
+    # never match: the comment named that very address as the example while the
+    # code was blind to it, and a forward was auto-replied in production.
+    # Every address the carrier is known by counts as internal.
+    if classification.auto_reply:
+        internal_addresses = {
+            addr.lower()
+            for addr in (carrier.email_address, carrier.contact_email)
+            if addr
+        }
+        # The operator logins too: the dispatcher forwards from the account they
+        # sign in with, which is often not the connected mailbox. Only queried
+        # when a reply would actually be sent, so ordinary mail costs nothing.
+        operator_emails = await db.execute(
+            select(User.email)
+            .join(UserRole, UserRole.user_id == User.id)
+            .where(UserRole.carrier_id == carrier.id)
+        )
+        internal_addresses |= {e.lower() for (e,) in operator_emails.all() if e}
+
+        sender = from_addr.lower()
+        if any(addr in sender for addr in internal_addresses):
             log.info(
                 "auto_reply_suppressed_internal_forward",
                 thread_id=str(thread_row.id),
