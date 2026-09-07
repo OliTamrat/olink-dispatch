@@ -111,6 +111,14 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 - Deploy command: `gcloud run deploy olink-dispatch-api --image gcr.io/olink-dispatch/olink-dispatch-api:latest --region us-east1 --port 8000 --min-instances 1 --service-account olink-dispatch-api@olink-dispatch.iam.gserviceaccount.com --project olink-dispatch --quiet`
 
 **Dashboard deploys (do not re-diagnose this):**
+- **There were TWO Vercel projects on this one repo.** `operator-dashboard`
+  (created 20 May, holds olinkgo.us / www / dispatch.olinkgo.us) is the real
+  one. `olink-dispatch` (created 22 May, named after the repo folder — the
+  signature of running `vercel` one directory too high) had no custom domain
+  and, with no framework detected, **reported a green build on every push while
+  building nothing.** That green tick beside real commit messages is why the
+  real project's failures went unnoticed for months. Its git connection was
+  disconnected 2026-09-07; the project still exists if it is ever needed.
 - The Vercel project's **Root Directory must be `operator-dashboard`**. Without it
   every push-triggered build runs at the repo root and dies with
   "Couldn't find any `pages` or `app` directory" — the GitHub connection was
