@@ -1,6 +1,8 @@
 import { colors } from '../../lib/theme';
 import { Tabs } from 'expo-router'
-import { MapPin, Package, Fuel, DollarSign, User } from 'lucide-react-native'
+import {
+  HomeIcon, LoadsIcon, FuelIcon, PayIcon, AccountIcon,
+} from '../../components/TabIcons'
 
 // The app is dark-only (every screen is styled on the dark palette), so the
 // tab bar must not follow the OS scheme — a light-mode phone used to get a
@@ -20,14 +22,14 @@ export default function TabLayout() {
           paddingTop: 8,
           paddingBottom: 28,
         },
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '600', marginTop: 2 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ color }) => <MapPin size={22} color={color} /> }} />
-      <Tabs.Screen name="loads" options={{ title: 'Loads', tabBarIcon: ({ color }) => <Package size={22} color={color} /> }} />
-      <Tabs.Screen name="fuel" options={{ title: 'Fuel', tabBarIcon: ({ color }) => <Fuel size={22} color={color} /> }} />
-      <Tabs.Screen name="pay" options={{ title: 'Pay', tabBarIcon: ({ color }) => <DollarSign size={22} color={color} /> }} />
-      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: ({ color }) => <User size={22} color={color} /> }} />
+      <Tabs.Screen name="index"   options={{ title: 'Home',    tabBarIcon: p => <HomeIcon    {...p} size={24} /> }} />
+      <Tabs.Screen name="loads"   options={{ title: 'Loads',   tabBarIcon: p => <LoadsIcon   {...p} size={24} /> }} />
+      <Tabs.Screen name="fuel"    options={{ title: 'Fuel',    tabBarIcon: p => <FuelIcon    {...p} size={24} /> }} />
+      <Tabs.Screen name="pay"     options={{ title: 'Pay',     tabBarIcon: p => <PayIcon     {...p} size={24} /> }} />
+      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: p => <AccountIcon {...p} size={24} /> }} />
     </Tabs>
   )
 }
