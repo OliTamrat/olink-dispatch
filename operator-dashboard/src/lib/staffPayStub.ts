@@ -4,6 +4,67 @@ import type { StaffPayStub } from '@/lib/api'
 
 // Printable office-staff pay stub. Styled to match the driver settlement
 // (payroll printSettlement): violet strip, badge, bordered net-pay panel.
+// The issuer block comes from the carrier profile (Settings → Carrier), so the
+// stub carries the business's real legal details rather than just a name.
+
+export interface StubCompany {
+  name: string
+  address: string | null
+  phone: string | null
+  email: string | null
+  mc_number: string | null
+  dot_number: string | null
+}
+
+/** "+12029458518" → "(202) 945-8518"; anything else is printed as entered. */
+function usPhone(p: string): string {
+  const d = p.replace(/\D/g, '')
+  const ten = d.length === 11 && d.startsWith('1') ? d.slice(1) : d
+  return ten.length === 10 ? `(${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6)}` : p
+}
+
+/** Drop a stored "MC-"/"DOT " prefix so it isn't printed twice. */
+function bare(id: string, prefix: RegExp): string {
+  return id.trim().replace(prefix, '').trim()
+}
+
+function companyBlock(c: StubCompany, subtitle: string): string {
+  const contact = [c.phone && usPhone(c.phone), c.email].filter(Boolean).map(v => esc(v)).join(' · ')
+  const ids = [
+    c.dot_number && `USDOT ${esc(bare(c.dot_number, /^(us)?dot[\s#:-]*/i))}`,
+    c.mc_number && `MC ${esc(bare(c.mc_number, /^mc[\s#:-]*/i))}`,
+  ].filter(Boolean).join(' · ')
+  return `
+    <div class="carrier-name">${esc(c.name)}</div>
+    ${c.address ? `<div class="carrier-line">${esc(c.address)}</div>` : ''}
+    ${contact ? `<div class="carrier-line">${contact}</div>` : ''}
+    ${ids ? `<div class="carrier-line">${ids}</div>` : ''}
+    <div class="carrier-sub">${subtitle}</div>`
+}
+
+function signatures(c: StubCompany, is1099: boolean): string {
+  return `
+<div class="footer">
+  <div>
+    <div class="sig-head">Authorized By — ${esc(c.name)}</div>
+    <div class="sig-line">Signature</div>
+    <div class="sig-line">Printed Name, Title &amp; Date</div>
+  </div>
+  <div>
+    <div class="sig-head">${is1099 ? 'Contractor' : 'Employee'} Acknowledgment</div>
+    <div class="sig-line">Signature</div>
+    <div class="sig-line">Printed Name &amp; Date</div>
+  </div>
+</div>`
+}
+
+function finePrint(c: StubCompany): string {
+  return `
+<div class="fine-print">
+  <span>Issued by ${esc(c.name)}. Please retain this statement for your records.</span>
+  <span>Prepared with <span class="brand">Olink Dispatch</span></span>
+</div>`
+}
 
 function esc(v: string | null | undefined): string {
   return String(v ?? '').replace(/[&<>"']/g, c => (
@@ -44,7 +105,11 @@ const STUB_HTML_HEAD = (title: string): string => `<!DOCTYPE html>
   .brand-strip { height: 6px; background: linear-gradient(90deg, var(--purple-dark) 0%, var(--purple) 55%, #a78bfa 100%); margin: 0 -40px 26px; }
   .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 26px; }
   .carrier-name { font-size: 20pt; font-weight: 800; letter-spacing: -0.6px; line-height: 1.1; }
-  .carrier-sub { font-size: 9pt; color: var(--muted); margin-top: 5px; }
+  .carrier-line { font-size: 9pt; color: #3f3f46; margin-top: 3px; }
+  .carrier-sub { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--purple-dark); margin-top: 8px; }
+  .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 8px; page-break-inside: avoid; }
+  .sig-head { font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 2px; }
+  .sig-line { border-top: 1px solid var(--faint); padding-top: 4px; font-size: 8.5pt; color: var(--muted); margin-top: 34px; }
   .doc-block { text-align: right; }
   .doc-type { font-size: 12pt; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: var(--purple-dark); }
   .doc-meta { margin-top: 10px; font-size: 9pt; color: var(--muted); line-height: 1.7; }
@@ -85,7 +150,7 @@ function schedule(s: StaffPayStub): string {
   return days === 7 ? 'Weekly' : `${days}-day period`
 }
 
-export function printStaffStub(s: StaffPayStub, carrierName: string): void {
+export function printStaffStub(s: StaffPayStub, company: StubCompany): void {
   const earnings = s.lines.filter(l => l.kind !== 'deduction')
   const deductions = s.lines.filter(l => l.kind === 'deduction')
   const issued = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
@@ -97,8 +162,7 @@ export function printStaffStub(s: StaffPayStub, carrierName: string): void {
 <div class="brand-strip"></div>
 <div class="header">
   <div>
-    <div class="carrier-name">${esc(carrierName)}</div>
-    <div class="carrier-sub">${is1099 ? 'Contractor Payment Statement' : 'Employee Pay Statement'}</div>
+    ${companyBlock(company, is1099 ? 'Contractor Payment Statement' : 'Employee Pay Statement')}
   </div>
   <div class="doc-block">
     <span class="doc-type">Pay Stub</span>
@@ -150,10 +214,8 @@ export function printStaffStub(s: StaffPayStub, carrierName: string): void {
   </div>
 </div>
 
-<div class="fine-print">
-  <span>Please retain this statement for your records.</span>
-  <span>Generated by <span class="brand">Olink Dispatch</span> · olinkgo.us</span>
-</div>
+${signatures(company, is1099)}
+${finePrint(company)}
 </body>
 </html>`
 
@@ -170,7 +232,7 @@ function openPrintWindow(title: string, html: string): void {
 }
 
 /** One page listing every paid stub for a person in a year, with the total — the 1099 backing sheet. */
-export function printPaymentSummary(stubs: StaffPayStub[], carrierName: string, year: number): void {
+export function printPaymentSummary(stubs: StaffPayStub[], company: StubCompany, year: number): void {
   const paid = stubs
     .filter(s => s.status === 'paid' && s.period_end.startsWith(String(year)))
     .sort((a, b) => a.period_start.localeCompare(b.period_start))
@@ -187,8 +249,7 @@ export function printPaymentSummary(stubs: StaffPayStub[], carrierName: string, 
 <div class="brand-strip"></div>
 <div class="header">
   <div>
-    <div class="carrier-name">${esc(carrierName)}</div>
-    <div class="carrier-sub">${is1099 ? 'Contractor' : 'Employee'} Payment Summary · ${year}</div>
+    ${companyBlock(company, `${is1099 ? 'Contractor' : 'Employee'} Payment Summary · ${year}`)}
   </div>
   <div class="doc-block">
     <span class="doc-type">Summary</span>
@@ -236,10 +297,8 @@ export function printPaymentSummary(stubs: StaffPayStub[], carrierName: string, 
   </div>
 </div>
 
-<div class="fine-print">
-  <span>Please retain this statement for your records.</span>
-  <span>Generated by <span class="brand">Olink Dispatch</span> · olinkgo.us</span>
-</div>
+${signatures(company, is1099)}
+${finePrint(company)}
 </body>
 </html>`
   openPrintWindow('Payment Summary Preview', html)
