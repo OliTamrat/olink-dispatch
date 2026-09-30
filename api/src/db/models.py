@@ -1282,6 +1282,8 @@ class StaffPayStub(Base):
     )
     employee_name: Mapped[str] = mapped_column(Text, nullable=False)
     employee_email: Mapped[str | None] = mapped_column(Text)
+    # Role label at the time of the stub ("Dispatcher"); NULL on stubs before 0029.
+    position: Mapped[str | None] = mapped_column(Text)
     worker_type: Mapped[str] = mapped_column(Text, nullable=False, server_default="1099")
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)

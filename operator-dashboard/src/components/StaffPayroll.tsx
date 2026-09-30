@@ -10,7 +10,7 @@ import {
   api, type StaffPayLine, type StaffPayMember, type StaffPayPreview, type StaffPayProfileIn,
   type StaffPayStatus, type StaffPayStub, type StaffRole,
 } from '@/lib/api'
-import { printStaffStub } from '@/lib/staffPayStub'
+import { printPaymentSummary, printStaffStub } from '@/lib/staffPayStub'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -417,7 +417,6 @@ function ManageStaffPay({ myRole, carrierName }: { myRole: StaffRole; carrierNam
     api.me().then(u => setMe(u.user_id)).catch(() => {})
   }, [load])
 
-  const ytd = useMemo(() => Object.fromEntries(members.map(m => [m.user_id, m.ytd_paid])), [members])
 
   async function setStatus(s: StaffPayStub, status: StaffPayStatus) {
     if (status === 'paid' && !window.confirm(`Mark ${money(s.net_pay)} to ${s.employee_name} as paid? A paid stub can't be edited.`)) return
@@ -474,6 +473,13 @@ function ManageStaffPay({ myRole, carrierName }: { myRole: StaffRole; carrierNam
                     className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan text-black text-[12px] font-semibold rounded-md hover:opacity-90 disabled:opacity-30">
                     <Plus size={12} /> New pay stub
                   </button>
+                  {m.ytd_paid > 0 && (
+                    <button onClick={() => printPaymentSummary(stubs.filter(s => s.user_id === m.user_id), carrierName, new Date().getFullYear())}
+                      title="All payments this year with the total"
+                      className="flex items-center gap-1.5 px-3 py-1.5 border border-border text-t-primary text-[12px] rounded-md hover:bg-raised">
+                      <Printer size={12} /> Year summary
+                    </button>
+                  )}
                 </>)}
               </div>
             </div>
@@ -501,7 +507,7 @@ function ManageStaffPay({ myRole, carrierName }: { myRole: StaffRole; carrierNam
                   <span className="text-[14px] font-bold font-mono text-t-primary">{money(s.net_pay)}</span>
                   <span className={cn('text-[10px] font-bold uppercase px-2 py-0.5 rounded border', STATUS_BADGE[s.status])}>{s.status}</span>
                   <div className="flex items-center gap-1">
-                    <button onClick={() => printStaffStub(s, carrierName, s.user_id ? ytd[s.user_id] : undefined)}
+                    <button onClick={() => printStaffStub(s, carrierName)}
                       title="Print / PDF" className="p-1.5 text-t-subtle hover:text-t-primary"><Printer size={14} /></button>
                     {!locked && s.status === 'draft' && member && (
                       <button onClick={() => setStubFor({ member, stub: s })} title="Edit" className="p-1.5 text-t-subtle hover:text-t-primary"><Pencil size={14} /></button>
@@ -563,9 +569,17 @@ function MyPayStubs({ carrierName }: { carrierName: string }) {
   return (
     <div className="space-y-4">
       <ErrorBar error={error} onClose={() => setError(null)} />
-      <div className="rounded-lg border border-border bg-card px-4 py-3 inline-block">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">Paid to you this year</p>
-        <p className="text-xl font-bold font-mono text-available">{money(ytd)}</p>
+      <div className="flex items-end gap-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">Paid to you this year</p>
+          <p className="text-xl font-bold font-mono text-available">{money(ytd)}</p>
+        </div>
+        {ytd > 0 && (
+          <button onClick={() => printPaymentSummary(stubs, carrierName, new Date().getFullYear())}
+            className="flex items-center gap-1.5 px-3 py-2 border border-border text-t-primary text-[12px] rounded-md hover:bg-raised">
+            <Printer size={12} /> Year summary
+          </button>
+        )}
       </div>
       {stubs.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border py-10 text-center text-[12px] text-t-subtle">
@@ -581,7 +595,7 @@ function MyPayStubs({ carrierName }: { carrierName: string }) {
               </div>
               <span className="text-[14px] font-bold font-mono text-t-primary">{money(s.net_pay)}</span>
               <span className={cn('text-[10px] font-bold uppercase px-2 py-0.5 rounded border', STATUS_BADGE[s.status])}>{s.status}</span>
-              <button onClick={() => printStaffStub(s, carrierName, ytd)} title="Print / PDF"
+              <button onClick={() => printStaffStub(s, carrierName)} title="Print / PDF"
                 className="p-1.5 text-t-subtle hover:text-t-primary"><Printer size={14} /></button>
             </div>
           ))}
