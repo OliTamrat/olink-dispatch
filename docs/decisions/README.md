@@ -20,3 +20,4 @@ ADR naming what they supersede.
 | 0012 | Design tokens are the single source of colour |
 | 0013 | Settlements are never model-generated |
 | 0014 | Office staff roles are enforced centrally, from the database |
+| 0015 | Office staff pay is recorded in Olink, not run through it |

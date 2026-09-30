@@ -62,7 +62,7 @@ export const api = {
   // Public pricing catalog (no auth) — powers the register plan picker.
   plans: () => req<{ plans: Plan[]; billing_enabled: boolean }>('/billing/plans'),
 
-  me: () => req<{ email: string; full_name: string; carrier_name: string; role: StaffRole | null }>('/auth/me'),
+  me: () => req<{ user_id: string; email: string; full_name: string; carrier_name: string; role: StaffRole | null }>('/auth/me'),
 
   // Office staff (owner manages; everyone can view)
   team: {
@@ -232,6 +232,24 @@ export const api = {
     delete:  (id: string) => req<{ status: string }>(`/operator/settlements/${id}`, { method: 'DELETE' }),
     suggest: (driver_id: string, period_start: string, period_end: string) =>
       req<SettlementSuggestion>(`/operator/settlements/suggest?driver_id=${driver_id}&period_start=${period_start}&period_end=${period_end}`),
+  },
+
+  // Office staff pay — owner/accountant manage; everyone reads their own at /me.
+  staffPay: {
+    profiles: () => req<StaffPayMember[]>('/operator/staff-pay/profiles'),
+    saveProfile: (userId: string, body: StaffPayProfileIn) =>
+      req<StaffPayProfile>(`/operator/staff-pay/profiles/${userId}`, { method: 'PUT', body: JSON.stringify(body) }),
+    preview: (userId: string, periodStart: string, periodEnd: string) =>
+      req<StaffPayPreview>(`/operator/staff-pay/preview?user_id=${userId}&period_start=${periodStart}&period_end=${periodEnd}`),
+    stubs: (userId?: string) =>
+      req<StaffPayStub[]>(`/operator/staff-pay/stubs${userId ? `?user_id=${userId}` : ''}`),
+    createStub: (body: { user_id: string; period_start: string; period_end: string; lines: StaffPayLine[]; notes?: string; status?: 'draft' | 'finalized' }) =>
+      req<StaffPayStub>('/operator/staff-pay/stubs', { method: 'POST', body: JSON.stringify(body) }),
+    updateStub: (id: string, body: { period_start?: string; period_end?: string; lines?: StaffPayLine[]; notes?: string; status?: StaffPayStatus }) =>
+      req<StaffPayStub>(`/operator/staff-pay/stubs/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    deleteStub: (id: string) =>
+      req<{ status: string }>(`/operator/staff-pay/stubs/${id}`, { method: 'DELETE' }),
+    mine: () => req<{ stubs: StaffPayStub[]; ytd_paid: number }>('/operator/staff-pay/me'),
   },
 
   // IFTA — quarterly fuel tax. `readiness` says whether the inputs exist; a
@@ -796,4 +814,65 @@ export interface InvitePreview {
   carrier_name: string
   expires_at: string
   has_account: boolean
+}
+
+// ── Office staff pay ────────────────────────────────────────────────────────
+
+export type StaffPayKind = 'salary' | 'hourly' | 'commission' | 'bonus' | 'reimbursement' | 'deduction'
+export type StaffPayStatus = 'draft' | 'finalized' | 'paid'
+
+export interface StaffPayLine {
+  kind: StaffPayKind
+  label: string
+  quantity: number | null   // hours (hourly) or load total (commission)
+  rate: number | null       // $/hr (hourly) or percent (commission)
+  amount: number
+  load_ids?: string[]
+}
+
+export interface StaffPayProfile {
+  worker_type: '1099' | 'w2'
+  weekly_salary: number | null
+  hourly_rate: number | null
+  commission_pct: number | null
+  commission_scope: 'dispatched_by' | 'all_loads'
+  notes: string | null
+}
+
+export type StaffPayProfileIn = Omit<StaffPayProfile, 'notes'> & { notes?: string | null }
+
+export interface StaffPayMember {
+  user_id: string
+  full_name: string
+  email: string
+  role: StaffRole
+  profile: StaffPayProfile | null
+  ytd_paid: number
+}
+
+export interface StaffPayPreview {
+  user_id: string
+  employee_name: string
+  worker_type: '1099' | 'w2'
+  commission_scope: 'dispatched_by' | 'all_loads'
+  lines: StaffPayLine[]
+  loads: { id: string; load_number: string | null; route: string; date: string | null; status: string; rate: number }[]
+}
+
+export interface StaffPayStub {
+  id: string
+  user_id: string | null
+  employee_name: string
+  employee_email: string | null
+  worker_type: '1099' | 'w2'
+  period_start: string
+  period_end: string
+  lines: StaffPayLine[]
+  gross_pay: number
+  deductions_total: number
+  net_pay: number
+  status: StaffPayStatus
+  paid_at: string | null
+  notes: string | null
+  created_at: string | null
 }

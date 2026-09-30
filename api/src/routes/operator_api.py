@@ -961,7 +961,7 @@ async def create_load(
     """Manually create a load — for loads booked via phone call."""
     from decimal import Decimal as _Decimal
 
-    _, carrier_id = current
+    user, carrier_id = current
 
     load = Load(
         carrier_id=carrier_id,
@@ -983,6 +983,7 @@ async def create_load(
         driver_instructions=body.driver_instructions,
         special_requirements=body.special_requirements,
         status="booked",
+        dispatched_by_user_id=user.id,
     )
 
     if body.driver_id:
@@ -1922,7 +1923,7 @@ async def assign_load(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Assign (or unassign) a driver to a load. Advances status to dispatched."""
-    _, carrier_id = current
+    user, carrier_id = current
     result = await db.execute(
         select(Load).where(Load.id == uuid.UUID(load_id), Load.carrier_id == carrier_id)
     )
@@ -1939,6 +1940,9 @@ async def assign_load(
         load.assigned_driver_id = driver_uuid
         if load.status in ("offered", "booked"):
             load.status = "dispatched"
+        # Credit the first person who put a driver on it — staff commission reads this.
+        if load.dispatched_by_user_id is None:
+            load.dispatched_by_user_id = user.id
         driver_name = driver.full_name
     else:
         load.assigned_driver_id = None

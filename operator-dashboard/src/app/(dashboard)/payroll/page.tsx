@@ -3,11 +3,12 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
   Plus, Printer, Trash2, FileText,
-  X, Check, DollarSign, Truck, CalendarDays, Calendar, Sparkles, Loader2,
+  X, Check, DollarSign, Truck, CalendarDays, Calendar, Sparkles, Loader2, Briefcase,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import DataTable from '@/components/DataTable'
-import { api, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction } from '@/lib/api'
+import { api, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction, type StaffRole } from '@/lib/api'
+import StaffPayroll from '@/components/StaffPayroll'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -734,11 +735,13 @@ export default function PayrollPage() {
   const [showForm,    setShowForm]    = useState(false)
   const [editing,     setEditing]     = useState<Settlement | null>(null)
   const [saving,      setSaving]      = useState(false)
+  const [view,        setView]        = useState<'drivers' | 'staff'>('drivers')
+  const [myRole,      setMyRole]      = useState<StaffRole | null>(null)
 
   useEffect(() => {
     api.settlements.list().then(list => setSettlements(list.map(fromApi))).catch(() => {})
     api.drivers().then(setDrivers).catch(() => {})
-    api.me().then(me => setCarrierName(me.carrier_name || '')).catch(() => {})
+    api.me().then(me => { setCarrierName(me.carrier_name || ''); setMyRole(me.role) }).catch(() => {})
   }, [])
 
   const save = useCallback(async (data: Omit<Settlement, 'id' | 'createdAt'>) => {
@@ -793,6 +796,23 @@ export default function PayrollPage() {
   return (
     <div className="h-[calc(100vh-48px)] overflow-y-auto">
       <div className="p-6">
+
+        {/* Drivers | Office staff */}
+        <div className="inline-flex rounded-md border border-border bg-card p-0.5 mb-5">
+          {([['drivers', 'Drivers', Truck], ['staff', 'Office staff', Briefcase]] as const).map(([key, label, Icon]) => (
+            <button key={key} type="button" onClick={() => setView(key)}
+              className={cn(
+                'flex items-center gap-1.5 px-3.5 py-1.5 rounded text-[12px] font-semibold transition-colors',
+                view === key ? 'bg-cyan/10 text-cyan' : 'text-t-muted hover:text-t-primary'
+              )}>
+              <Icon size={13} /> {label}
+            </button>
+          ))}
+        </div>
+
+        {view === 'staff' ? (
+          <StaffPayroll myRole={myRole} carrierName={carrierName} />
+        ) : (<>
 
         {/* Page header */}
         <div className="flex items-center justify-between mb-6">
@@ -970,6 +990,7 @@ export default function PayrollPage() {
           </div>
         )}
 
+        </>)}
       </div>
 
       {/* Form panel */}

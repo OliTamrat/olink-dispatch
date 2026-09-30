@@ -437,6 +437,10 @@ class Load(Base):
         UUID(as_uuid=True), ForeignKey("trucks.id")
     )
     status: Mapped[str] = mapped_column(Text, server_default="offered")
+    # Office user who booked/dispatched it — the basis for dispatcher commission.
+    dispatched_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now()
@@ -1217,6 +1221,82 @@ class DriverSettlement(Base):
     net_pay: Mapped[float] = mapped_column(nullable=False, server_default="0")
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="'draft'")
     notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class StaffPayProfile(Base):
+    """How an office employee is paid. One row per person per carrier.
+
+    Any combination of weekly salary, hourly rate and commission may be set;
+    each non-null field becomes a line on the pay stub preview.
+    """
+
+    __tablename__ = "staff_pay_profiles"
+    __table_args__ = (
+        UniqueConstraint("carrier_id", "user_id", name="uq_staff_pay_profile"),
+        CheckConstraint("worker_type IN ('1099','w2')", name="ck_staff_pay_worker_type"),
+        CheckConstraint(
+            "commission_scope IN ('dispatched_by','all_loads')", name="ck_staff_pay_commission_scope"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    worker_type: Mapped[str] = mapped_column(Text, nullable=False, server_default="1099")
+    weekly_salary: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    hourly_rate: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    commission_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    # dispatched_by: only loads this person dispatched; all_loads: every carrier load.
+    commission_scope: Mapped[str] = mapped_column(Text, nullable=False, server_default="dispatched_by")
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class StaffPayStub(Base):
+    """One pay period's earnings for an office employee.
+
+    `lines` holds [{kind, label, quantity, rate, amount, load_ids}]; the server
+    recomputes every total from them, so gross/net are never client-supplied.
+    Olink records pay — it does not withhold tax or move money.
+    """
+
+    __tablename__ = "staff_pay_stubs"
+    __table_args__ = (
+        CheckConstraint("status IN ('draft','finalized','paid')", name="ck_staff_pay_stub_status"),
+        Index("idx_staff_pay_stub_carrier_user", "carrier_id", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    employee_name: Mapped[str] = mapped_column(Text, nullable=False)
+    employee_email: Mapped[str | None] = mapped_column(Text)
+    worker_type: Mapped[str] = mapped_column(Text, nullable=False, server_default="1099")
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    lines: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, server_default="[]")
+    gross_pay: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, server_default="0")
+    deductions_total: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False, server_default="0"
+    )
+    net_pay: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, server_default="0")
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default="draft")
+    paid_at: Mapped[datetime | None] = mapped_column()
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
