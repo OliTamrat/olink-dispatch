@@ -1,6 +1,7 @@
 'use client'
 
 import type { StaffPayStub } from '@/lib/api'
+import { deductionNote, money as stMoney, payStatementHtml, periodDays, type StatementStat } from '@/lib/payStatement'
 
 // Printable office-staff pay stub. Styled to match the driver settlement
 // (payroll printSettlement): violet strip, badge, bordered net-pay panel.
@@ -40,22 +41,6 @@ function companyBlock(c: StubCompany, subtitle: string): string {
     ${contact ? `<div class="carrier-line">${contact}</div>` : ''}
     ${ids ? `<div class="carrier-line">${ids}</div>` : ''}
     <div class="carrier-sub">${subtitle}</div>`
-}
-
-function signatures(c: StubCompany, is1099: boolean): string {
-  return `
-<div class="footer">
-  <div>
-    <div class="sig-head">Authorized By — ${esc(c.name)}</div>
-    <div class="sig-line">Signature</div>
-    <div class="sig-line">Printed Name, Title &amp; Date</div>
-  </div>
-  <div>
-    <div class="sig-head">${is1099 ? 'Contractor' : 'Employee'} Acknowledgment</div>
-    <div class="sig-line">Signature</div>
-    <div class="sig-line">Printed Name &amp; Date</div>
-  </div>
-</div>`
 }
 
 function finePrint(c: StubCompany): string {
@@ -150,76 +135,68 @@ function schedule(s: StaffPayStub): string {
   return days === 7 ? 'Weekly' : `${days}-day period`
 }
 
+const EARNING_NOTE: Record<string, (l: StaffPayStub['lines'][number], company: string) => string> = {
+  salary: () => 'Your fixed pay for this period.',
+  hourly: l => `${l.quantity ?? 0} hrs × ${stMoney(l.rate ?? 0)}/hr for the time you worked.`,
+  commission: l => `${l.rate ?? 0}% of ${stMoney(l.quantity ?? 0)} in loads you dispatched.`,
+  bonus: (_l, company) => `Extra pay from ${company}.`,
+  reimbursement: () => 'Repayment of expenses you covered for the company.',
+}
+
 export function printStaffStub(s: StaffPayStub, company: StubCompany): void {
+  const is1099 = s.worker_type === '1099'
   const earnings = s.lines.filter(l => l.kind !== 'deduction')
   const deductions = s.lines.filter(l => l.kind === 'deduction')
-  const issued = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-  const stubNo = s.id.slice(0, 8).toUpperCase()
-  const is1099 = s.worker_type === '1099'
+  const hours = s.lines.find(l => l.kind === 'hourly')
+  const commission = s.lines.find(l => l.kind === 'commission')
 
-  const html = STUB_HTML_HEAD(`Pay Stub — ${esc(s.employee_name)}`) + `
-<body>
-<div class="brand-strip"></div>
-<div class="header">
-  <div>
-    ${companyBlock(company, is1099 ? 'Contractor Payment Statement' : 'Employee Pay Statement')}
-  </div>
-  <div class="doc-block">
-    <span class="doc-type">Pay Stub</span>
-    <div class="doc-meta">
-      Statement <b>#${stubNo}</b><br>
-      Pay period <b>${day(s.period_start)} – ${day(s.period_end)}</b><br>
-      Issued <b>${issued}</b>${s.paid_at ? `<br>Paid <b>${day(s.paid_at)}</b>` : ''}
-    </div>
-  </div>
-</div>
+  // Activity first (what they did), then who they are — at most four tiles.
+  const stats: StatementStat[] = []
+  if (commission) {
+    stats.push({ icon: 'box', value: String(commission.load_ids?.length ?? 0), label: 'Loads dispatched' })
+    stats.push({ icon: 'dollar', value: stMoney(commission.quantity ?? 0), label: 'Load revenue' })
+  }
+  if (hours) stats.push({ icon: 'clock', value: `${hours.quantity ?? 0} hrs`, label: 'Hours worked' })
+  stats.push({ icon: 'user', value: s.position || 'Staff', label: 'Position' })
+  stats.push({ icon: 'calendar', value: periodDays(s.period_start, s.period_end) === 7 ? 'Weekly' : `${periodDays(s.period_start, s.period_end)} days`, label: 'Pay schedule' })
+  stats.push({ icon: 'id', value: is1099 ? '1099' : 'W-2', label: 'Classification' })
 
-<div class="meta-row">
-  <div class="meta-item"><label>${is1099 ? 'Contractor' : 'Employee'}</label><span>${esc(s.employee_name)}</span>${s.employee_email ? `<div class="sub">${esc(s.employee_email)}</div>` : ''}</div>
-  <div class="meta-item"><label>Position</label><span>${esc(s.position) || '—'}</span></div>
-  <div class="meta-item"><label>Classification</label><span>${is1099 ? '1099 contractor' : 'W-2 employee'}</span></div>
-  <div class="meta-item"><label>Pay schedule</label><span>${schedule(s)}</span></div>
-</div>
+  const glossary = [
+    { term: 'Earnings', meaning: 'Everything you earned this period, before deductions.' },
+    { term: 'Deductions', meaning: 'Amounts taken out of this payment.' },
+    { term: 'Net pay', meaning: 'What you are paid for this period, after deductions.' },
+  ]
+  if (commission) glossary.push({ term: 'Commission', meaning: 'A percentage of the revenue of loads you dispatched.' })
+  if (is1099) glossary.push({ term: '1099 contractor', meaning: 'Paid as an independent contractor; no taxes are withheld.' })
 
-<div class="section-title">Earnings</div>
-<table>
-  <thead><tr><th>Description</th><th>Detail</th><th style="width:120px" class="num">Amount</th></tr></thead>
-  <tbody>
-    ${earnings.map(l => `<tr><td style="font-weight:600">${esc(l.label)}</td><td class="sub">${esc(detail(l))}</td><td class="num">${money(l.amount)}</td></tr>`).join('')}
-    <tr class="total-row"><td colspan="2" style="text-align:right">Gross Pay</td><td class="num">${money(s.gross_pay)}</td></tr>
-  </tbody>
-</table>
-
-<div class="section-title">Deductions</div>
-<table>
-  <thead><tr><th>Description</th><th style="width:120px" class="num">Amount</th></tr></thead>
-  <tbody>
-    ${deductions.map(l => `<tr><td style="font-weight:600">${esc(l.label)}</td><td class="num ded">(${money(l.amount)})</td></tr>`).join('')
-      || '<tr><td colspan="2" style="color:var(--faint)">No deductions this period</td></tr>'}
-    <tr class="total-row"><td style="text-align:right">Total Deductions</td><td class="num ded">(${money(s.deductions_total)})</td></tr>
-  </tbody>
-</table>
-
-<div class="summary-wrap">
-  <div class="tax-note">
-    ${is1099
-      ? 'Paid as an independent contractor. No income tax, Social Security or Medicare was withheld; the contractor is responsible for their own taxes. Annual totals are reported on Form 1099-NEC.'
-      : 'Tax withholding is handled outside Olink Dispatch by the employer’s payroll provider.'}
-    ${s.notes ? `<br><br><b>Notes:</b> ${esc(s.notes)}` : ''}
-  </div>
-  <div class="summary">
-    <div class="summary-line"><span class="lbl">Gross pay</span><span class="val">${money(s.gross_pay)}</span></div>
-    <div class="summary-line"><span class="lbl">Deductions</span><span class="val ded">(${money(s.deductions_total)})</span></div>
-    <div class="net-box"><span class="lbl">Net Pay</span><span class="val">${money(s.net_pay)}</span></div>
-  </div>
-</div>
-
-${signatures(company, is1099)}
-${finePrint(company)}
-</body>
-</html>`
-
-  openPrintWindow('Pay Stub Preview', html)
+  const html = payStatementHtml({
+    company,
+    periodStart: s.period_start,
+    periodEnd: s.period_end,
+    generatedAt: new Date(),
+    statementNo: s.id.replace(/-/g, '').slice(0, 8).toUpperCase(),
+    status: s.status,
+    paidAt: s.paid_at,
+    payee: {
+      name: s.employee_name,
+      taxIdMasked: s.tax_id_masked,
+      details: [s.position || '', is1099 ? '1099 contractor' : 'W-2 employee', s.employee_email || ''].filter(Boolean),
+    },
+    totalsTitle: s.position === 'Dispatcher' ? 'Dispatch totals' : 'Work totals',
+    totalsIntro: `Here is a summary of your pay for this period. Thanks for being part of ${company.name}!`,
+    stats: stats.slice(0, 4),
+    earnings: earnings.map(l => ({ label: l.label, amount: l.amount, note: EARNING_NOTE[l.kind]?.(l, company.name) ?? null })),
+    deductions: deductions.map(l => ({ label: l.label, amount: l.amount, note: deductionNote(l.label) ?? 'Taken out of this payment.' })),
+    grossPay: s.gross_pay,
+    deductionsTotal: s.deductions_total,
+    netPay: s.net_pay,
+    notes: s.notes,
+    taxNote: is1099
+      ? "This isn't a tax document. No taxes were withheld; annual totals are reported on Form 1099-NEC."
+      : "This isn't a tax document. Tax withholding is handled by the employer's payroll provider.",
+    glossary,
+  })
+  openPrintWindow('Pay Statement Preview', html)
 }
 
 function openPrintWindow(title: string, html: string): void {
@@ -297,7 +274,6 @@ export function printPaymentSummary(stubs: StaffPayStub[], company: StubCompany,
   </div>
 </div>
 
-${signatures(company, is1099)}
 ${finePrint(company)}
 </body>
 </html>`

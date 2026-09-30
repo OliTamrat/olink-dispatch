@@ -60,12 +60,20 @@ export interface DriverProfile {
   id: string; full_name: string; phone: string; email: string | null
   cdl_number: string | null; cdl_state: string | null; cdl_expiry: string | null
   status: string; preferred_language: string; truck_unit: string | null
+  tax_id_masked?: string | null   // "SSN xxx-xx-1234" — only the last four exist
 }
 
 export interface Settlement {
   id: string; period_start: string; period_end: string
   gross_pay: number; net_pay: number; status: string
   loads: any[]; deductions: any[]
+  truck_unit?: string | null; notes?: string | null
+}
+
+/** The carrier's business details, printed on settlement statements. */
+export interface CarrierInfo {
+  name: string; address: string | null; phone: string | null; email: string | null
+  mc_number: string | null; dot_number: string | null
 }
 
 export interface FuelEntry {
@@ -139,6 +147,7 @@ export const getDriverProfile = async (): Promise<DriverProfile | null> => { try
 // ── Settlements ──
 
 /** GET /driver/settlements */
+export const getCarrierInfo = async (): Promise<CarrierInfo | null> => { try { return (await getClient().get('/driver/carrier')).data } catch { return null } }
 export const getSettlements = async (): Promise<Settlement[]> => { try { return (await getClient().get('/driver/settlements')).data || [] } catch { return [] } }
 
 // ── Fuel Entries ──

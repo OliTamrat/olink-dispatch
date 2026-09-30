@@ -117,7 +117,10 @@
     "fuelExpenses": "Fuel Expenses",
     "netEarnings": "Net Earnings",
     "netPay": "Net Pay",
-    "settlementHistory": "Settlement History"
+    "settlementHistory": "Settlement History",
+    "downloadEstimate": "Download Pay Estimate (PDF)",
+    "pdfFailed": "Could not create the PDF",
+    "tapToDownload": "Tap a settlement to download it as a PDF"
   },
   "account": {
     "manage": "Manage",

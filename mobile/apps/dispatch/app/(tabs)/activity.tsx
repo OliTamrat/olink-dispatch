@@ -18,175 +18,37 @@ import { getInbox, getApprovals, getSettlements, getCarrier, getDrivers, approve
 import { getMe } from '../../src/services/auth';
 import { useAuth } from '../../src/services/AuthContext';
 import type { InboxThread, ApprovalItem, Settlement, CarrierProfile, UserProfile, Driver, Subscription } from '../../src/types';
+import { driverSettlementStatement, type SettlementForStatement } from '../../src/lib/payStatement';
 
 type Section = 'inbox' | 'approvals' | 'settlements' | 'settings';
 
-function generatePaystubHTML(
-  st: Settlement,
-  carrier?: CarrierProfile | null,
-  ytd?: { gross: number; deductions: number; net: number; count: number } | null,
-): string {
-  const loads = (st.loads || []) as { route?: string; pickDate?: string; delDate?: string; amount?: number }[];
-  const deductions = (st.deductions || []) as { label?: string; amount?: number }[];
-  const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const fmtD = (iso?: string | null) => {
-    if (!iso) return '—';
-    const d = new Date(iso.length <= 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  };
-  const totalDed = deductions.reduce((s, d) => s + (d.amount || 0), 0);
-  const stmtNo = st.id.replace(/-/g, '').slice(0, 10).toUpperCase();
-  const issued = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const carrierLine2 = [carrier?.address, carrier?.contact_phone].filter(Boolean).join(' · ');
-  const carrierLine3 = [
-    carrier?.mc_number ? `MC# ${carrier.mc_number}` : null,
-    carrier?.dot_number ? `DOT# ${carrier.dot_number}` : null,
-    carrier?.contact_email,
-  ].filter(Boolean).join(' · ');
-
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;padding:0 34px 28px;color:#18181b;font-size:11.5px;line-height:1.45}
-.num{text-align:right;font-variant-numeric:tabular-nums}
-.strip{height:4px;background:linear-gradient(90deg,#4c1d95,#7c3aed);margin:0 -34px 22px}
-.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}
-.carrier{font-size:19px;font-weight:800;letter-spacing:-.4px}
-.carrier-sub{font-size:9.5px;color:#52525b;margin-top:4px;line-height:1.6}
-.doc-title{font-size:13px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:#4c1d95;text-align:right}
-.doc-meta{margin-top:8px;font-size:9.5px;color:#52525b;text-align:right;line-height:1.8}
-.doc-meta b{color:#18181b;font-weight:700;font-variant-numeric:tabular-nums}
-.info-band{display:flex;border-top:2px solid #18181b;border-bottom:1px solid #d4d4d8;margin-bottom:20px}
-.info-cell{flex:1;padding:9px 12px 9px 0}
-.info-cell+.info-cell{border-left:1px solid #e4e4e7;padding-left:12px}
-.info-cell label{display:block;font-size:7.5px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#71717a;margin-bottom:2px}
-.info-cell span{font-size:12px;font-weight:700}
-.sec{background:#f4f4f5;border-left:3px solid #7c3aed;padding:5px 10px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:1.6px;color:#18181b;margin:16px 0 0}
-table{width:100%;border-collapse:collapse}
-thead th{padding:7px 8px;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#71717a;text-align:left;border-bottom:1.5px solid #18181b}
-thead th.num{text-align:right}
-td{padding:7px 8px;border-bottom:1px solid #ececef;font-size:11px;vertical-align:top}
-tbody tr:nth-child(even) td{background:#fafafa}
-.subtotal td{border-top:1.5px solid #18181b;border-bottom:none;background:none!important;font-weight:800;font-size:11.5px;padding-top:9px}
-.ded{color:#b91c1c}
-.bottom{display:flex;gap:24px;margin-top:22px;align-items:flex-start}
-.ytd{flex:1}
-.ytd-title{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:1.4px;color:#71717a;margin-bottom:7px}
-.ytd-grid{display:flex;border:1px solid #e4e4e7;border-radius:6px;overflow:hidden}
-.ytd-cell{flex:1;padding:9px 12px;background:#fafafa}
-.ytd-cell+.ytd-cell{border-left:1px solid #e4e4e7}
-.ytd-cell label{display:block;font-size:7.5px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#71717a}
-.ytd-cell b{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
-.summary{width:265px}
-.sum-line{display:flex;justify-content:space-between;padding:5px 12px;font-size:11px}
-.sum-line .l{color:#52525b}.sum-line b{font-variant-numeric:tabular-nums;font-weight:700}
-.net{display:flex;justify-content:space-between;align-items:baseline;margin-top:7px;border:2px solid #18181b;border-left:5px solid #7c3aed;border-radius:6px;padding:11px 14px}
-.net .l{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:1.6px}
-.net b{font-size:21px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-.notes{margin-top:16px;font-size:10.5px;color:#52525b;background:#fafafa;border:1px solid #ececef;border-radius:6px;padding:9px 12px}
-.sigs{display:flex;gap:44px;margin-top:30px}
-.sig{flex:1}
-.sig-line{border-top:1px solid #a1a1aa;padding-top:4px;font-size:8.5px;color:#71717a;margin-top:32px}
-.fine{margin-top:22px;padding-top:9px;border-top:1px solid #e4e4e7;display:flex;justify-content:space-between;font-size:7.8px;color:#a1a1aa}
-.fine .brand{font-weight:800;color:#7c3aed}
-</style></head><body>
-<div class="strip"></div>
-
-<div class="header">
-  <div>
-    <div class="carrier">${carrier?.name || st.carrier_name || 'Olink Dispatch'}</div>
-    <div class="carrier-sub">${carrierLine2 || ''}${carrierLine2 && carrierLine3 ? '<br/>' : ''}${carrierLine3 || ''}</div>
-  </div>
-  <div>
-    <div class="doc-title">Driver Settlement</div>
-    <div class="doc-meta">
-      Statement № <b>${stmtNo}</b><br/>
-      Pay Period <b>${fmtD(st.period_start)} – ${fmtD(st.period_end)}</b><br/>
-      Issue Date <b>${issued}</b>
-    </div>
-  </div>
-</div>
-
-<div class="info-band">
-  <div class="info-cell"><label>Driver</label><span>${st.driver_name}</span></div>
-  <div class="info-cell"><label>Phone</label><span>${st.driver_phone || '—'}</span></div>
-  <div class="info-cell"><label>Truck Unit</label><span>${st.truck_unit || '—'}</span></div>
-  <div class="info-cell"><label>Loads This Period</label><span>${loads.length}</span></div>
-  <div class="info-cell"><label>Status</label><span style="text-transform:capitalize">${st.status || 'draft'}</span></div>
-</div>
-
-<div class="sec">Earnings</div>
-<table>
-  <thead><tr>
-    <th style="width:24px">#</th><th>Route</th><th style="width:88px">Picked Up</th><th style="width:88px">Delivered</th><th style="width:92px" class="num">Amount</th>
-  </tr></thead>
-  <tbody>
-    ${loads.map((l, i) => `<tr>
-      <td style="color:#a1a1aa">${String(i + 1).padStart(2, '0')}</td>
-      <td style="font-weight:600">${l.route || 'Load'}</td>
-      <td>${fmtD(l.pickDate)}</td>
-      <td>${fmtD(l.delDate)}</td>
-      <td class="num" style="font-weight:700">$${money(l.amount || 0)}</td>
-    </tr>`).join('')}
-    <tr class="subtotal"><td colspan="4" style="text-align:right">Gross Earnings</td><td class="num">$${money(st.gross_pay)}</td></tr>
-  </tbody>
-</table>
-
-<div class="sec">Deductions</div>
-<table>
-  <thead><tr><th>Description</th><th style="width:92px" class="num">Amount</th></tr></thead>
-  <tbody>
-    ${deductions.length
-      ? deductions.map((d) => `<tr><td style="font-weight:600">${d.label || 'Deduction'}</td><td class="num ded" style="font-weight:700">($${money(d.amount || 0)})</td></tr>`).join('')
-      : '<tr><td colspan="2" style="color:#a1a1aa">No deductions this period</td></tr>'}
-    <tr class="subtotal"><td style="text-align:right">Total Deductions</td><td class="num ded">($${money(totalDed)})</td></tr>
-  </tbody>
-</table>
-
-<div class="bottom">
-  <div class="ytd">
-    ${ytd ? `
-    <div class="ytd-title">Year to Date · ${ytd.count} settlement${ytd.count === 1 ? '' : 's'}</div>
-    <div class="ytd-grid">
-      <div class="ytd-cell"><label>YTD Gross</label><b>$${money(ytd.gross)}</b></div>
-      <div class="ytd-cell"><label>YTD Deductions</label><b class="ded">($${money(ytd.deductions)})</b></div>
-      <div class="ytd-cell"><label>YTD Net</label><b>$${money(ytd.net)}</b></div>
-    </div>` : ''}
-    ${st.notes ? `<div class="notes"><b style="font-size:8.5px;text-transform:uppercase;letter-spacing:1px;color:#71717a">Notes</b><br/>${st.notes}</div>` : ''}
-  </div>
-  <div class="summary">
-    <div class="sum-line"><span class="l">Gross earnings</span><b>$${money(st.gross_pay)}</b></div>
-    <div class="sum-line"><span class="l">Total deductions</span><b class="ded">($${money(totalDed)})</b></div>
-    <div class="net"><span class="l">Net Pay</span><b>$${money(st.net_pay)}</b></div>
-  </div>
-</div>
-
-<div class="sigs">
-  <div class="sig"><div class="sig-line">Driver Signature &nbsp;·&nbsp; Date</div></div>
-  <div class="sig"><div class="sig-line">Authorized Signature &nbsp;·&nbsp; Date</div></div>
-</div>
-
-<div class="fine">
-  <span>Statement ${stmtNo} · This is an official settlement document. Please retain for your records.</span>
-  <span>Generated by <span class="brand">Olink Dispatch</span> · olinkgo.us</span>
-</div>
-</body></html>`;
-}
-
-/** Year-to-date totals for the driver on a settlement, computed from the loaded settlement list. */
-function ytdFor(
-  all: Settlement[],
-  st: Settlement,
-): { gross: number; deductions: number; net: number; count: number } {
-  const year = (st.period_end || st.created_at || '').slice(0, 4);
-  const sameDriver = (x: Settlement) =>
-    st.driver_id ? x.driver_id === st.driver_id : x.driver_name === st.driver_name;
-  const inYear = (x: Settlement) => (x.period_end || x.created_at || '').slice(0, 4) === year;
-  const rows = all.filter((x) => sameDriver(x) && inYear(x));
-  const base = rows.some((x) => x.id === st.id) ? rows : [...rows, st];
-  const gross = base.reduce((sum, x) => sum + (x.gross_pay || 0), 0);
-  const net = base.reduce((sum, x) => sum + (x.net_pay || 0), 0);
-  return { gross, net, deductions: Math.max(0, gross - net), count: base.length };
+/** Settlement statement — the shared Lyft-style design (src/lib/payStatement.ts, same file as web + driver app). */
+function generatePaystubHTML(st: Settlement, carrier?: CarrierProfile | null): string {
+  return driverSettlementStatement(
+    {
+      id: st.id,
+      period_start: st.period_start || st.created_at || '',
+      period_end: st.period_end || st.created_at || '',
+      loads: (st.loads || []) as SettlementForStatement['loads'],
+      deductions: (st.deductions || []) as SettlementForStatement['deductions'],
+      gross_pay: st.gross_pay,
+      net_pay: st.net_pay,
+      status: st.status,
+      notes: st.notes,
+      truck_unit: st.truck_unit,
+      driver_name: st.driver_name,
+      driver_phone: st.driver_phone,
+      tax_id_masked: st.driver_tax_id_masked ?? null,
+    },
+    {
+      name: carrier?.name || st.carrier_name || 'Carrier',
+      address: carrier?.address ?? null,
+      phone: carrier?.contact_phone ?? null,
+      email: carrier?.contact_email ?? null,
+      mc_number: carrier?.mc_number ?? null,
+      dot_number: carrier?.dot_number ?? null,
+    },
+  );
 }
 
 export default function ActivityScreen() {
@@ -896,7 +758,7 @@ export default function ActivityScreen() {
                   <View style={s.pdfActions}>
                     <Pressable style={({ pressed }) => [s.pdfBtn, pressed && { opacity: 0.7 }]}
                       onPress={async () => {
-                        const html = generatePaystubHTML(detailSettlement, carrier, ytdFor(settlements, detailSettlement));
+                        const html = generatePaystubHTML(detailSettlement, carrier);
                         const { uri } = await Print.printToFileAsync({ html, base64: false });
                         await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: `${detailSettlement.driver_name} Settlement` });
                       }}>
@@ -904,14 +766,14 @@ export default function ActivityScreen() {
                     </Pressable>
                     <Pressable style={({ pressed }) => [s.pdfBtn, pressed && { opacity: 0.7 }]}
                       onPress={async () => {
-                        const html = generatePaystubHTML(detailSettlement, carrier, ytdFor(settlements, detailSettlement));
+                        const html = generatePaystubHTML(detailSettlement, carrier);
                         await Print.printAsync({ html });
                       }}>
                       <Printer size={16} color={colors.info} /><Text style={s.pdfBtnText}>Print</Text>
                     </Pressable>
                     <Pressable style={({ pressed }) => [s.pdfBtn, pressed && { opacity: 0.7 }]}
                       onPress={async () => {
-                        const html = generatePaystubHTML(detailSettlement, carrier, ytdFor(settlements, detailSettlement));
+                        const html = generatePaystubHTML(detailSettlement, carrier);
                         const { uri } = await Print.printToFileAsync({ html, base64: false });
                         await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
                       }}>

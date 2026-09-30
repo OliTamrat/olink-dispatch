@@ -410,9 +410,57 @@ function DriverDetail({ driver }: { driver: ApiDriver }) {
         ))}
       </dl>
 
+      <TaxIdEditor driver={driver} />
+
       <p className="text-[11px] text-t-subtle flex items-center gap-1.5">
         <Truck size={11} />
         Assigned loads and settlement history live on the Loads and Payroll pages.
+      </p>
+    </div>
+  )
+}
+
+/** Masked SSN/EIN printed on this driver's settlements. Only the last four digits are ever sent or stored. */
+function TaxIdEditor({ driver }: { driver: ApiDriver }) {
+  const [kind, setKind] = useState<'ssn' | 'ein'>(driver.tax_id_type ?? 'ssn')
+  const [last4, setLast4] = useState(driver.tax_id_last4 ?? '')
+  const [saved, setSaved] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function save() {
+    if (last4 && !/^\d{4}$/.test(last4)) { setError('Enter exactly 4 digits.'); return }
+    setBusy(true); setError(null)
+    try {
+      const r = await api.setDriverTaxId(driver.id, last4 ? kind : null, last4 || null)
+      driver.tax_id_type = last4 ? kind : null
+      driver.tax_id_last4 = last4 || null
+      setSaved(r.tax_id_masked ?? 'Cleared')
+    } catch (e) { setError((e as Error).message) }
+    finally { setBusy(false) }
+  }
+
+  return (
+    <div className="rounded-lg border border-border p-4 space-y-2">
+      <p className="text-[12px] font-semibold text-t-primary">Tax ID on settlements</p>
+      <div className="flex gap-2">
+        <select value={kind} onChange={e => setKind(e.target.value as 'ssn' | 'ein')}
+          className="rounded-md border border-border bg-surface px-2 py-1.5 text-[13px] text-t-primary focus:border-cyan focus:outline-none">
+          <option value="ssn">SSN</option>
+          <option value="ein">EIN</option>
+        </select>
+        <input value={last4} onChange={e => { setLast4(e.target.value.replace(/\D/g, '').slice(0, 4)); setSaved(null) }}
+          inputMode="numeric" maxLength={4} placeholder="Last 4 digits"
+          className="flex-1 min-w-0 rounded-md border border-border bg-surface px-3 py-1.5 text-[13px] font-mono tracking-widest text-t-primary placeholder-t-subtle focus:border-cyan focus:outline-none" />
+        <button onClick={save} disabled={busy}
+          className="px-3 py-1.5 rounded-md bg-cyan text-black text-[12px] font-semibold hover:opacity-90 disabled:opacity-40">
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+      <p className="text-[11px] text-t-subtle">
+        {error ? <span className="text-critical">{error}</span>
+          : saved ? `Saved — settlements will show ${saved}.`
+          : 'Only the last 4 digits are stored, and statements print them masked.'}
       </p>
     </div>
   )

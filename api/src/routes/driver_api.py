@@ -44,6 +44,7 @@ from src.db.models import (
 from src.db.session import get_db
 from src.integrations import storage
 from src.services.hos import HosClocks, from_eld_payload, unavailable
+from src.services.tax_id import masked
 from src.utils.time import utcnow
 from src.middleware.ratelimit import RateLimit
 
@@ -236,6 +237,29 @@ async def get_me(current: CurrentDriver, db: AsyncSession = Depends(get_db)) -> 
         "cdl_number": driver.cdl_number,
         "cdl_state": driver.cdl_state,
         "cdl_expiry": driver.cdl_expiry.isoformat() if driver.cdl_expiry else None,
+        # "SSN xxx-xx-1234" for the settlement PDF — only the last four are stored.
+        "tax_id_masked": masked(driver.tax_id_type, driver.tax_id_last4),
+    }
+
+
+@router.get("/carrier")
+async def get_my_carrier(
+    current: CurrentDriver, db: AsyncSession = Depends(get_db)
+) -> dict[str, Any]:
+    """The carrier's business details, printed on the driver's settlement statements."""
+    _, carrier_id = current
+    carrier = (
+        await db.execute(select(Carrier).where(Carrier.id == carrier_id))
+    ).scalar_one_or_none()
+    if carrier is None:
+        raise HTTPException(status_code=404, detail="Carrier not found")
+    return {
+        "name": carrier.name,
+        "address": carrier.address,
+        "phone": carrier.contact_phone,
+        "email": carrier.contact_email,
+        "mc_number": carrier.mc_number,
+        "dot_number": carrier.dot_number,
     }
 
 

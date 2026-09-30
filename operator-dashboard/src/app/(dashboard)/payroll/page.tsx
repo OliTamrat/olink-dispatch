@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import DataTable from '@/components/DataTable'
 import { api, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction, type StaffRole } from '@/lib/api'
 import StaffPayroll from '@/components/StaffPayroll'
+import { driverSettlementStatement, type StatementCompany } from '@/lib/payStatement'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -27,6 +28,8 @@ interface Settlement {
   deductions: DeductionLine[]
   createdAt: string
   status: 'draft' | 'finalized'
+  notes?: string | null
+  taxIdMasked?: string | null
 }
 
 // ── API ↔ Local mapping ───────────────────────────────────────────────────────
@@ -44,6 +47,8 @@ function fromApi(s: ApiSettlement): Settlement {
     deductions: (s.deductions ?? []) as DeductionLine[],
     createdAt: s.created_at ?? '',
     status: (s.status as 'draft' | 'finalized') ?? 'draft',
+    notes: s.notes,
+    taxIdMasked: s.driver_tax_id_masked ?? null,
   }
 }
 
@@ -85,180 +90,26 @@ const emptySettlement = (): Omit<Settlement, 'id' | 'createdAt'> => ({
 
 // ── Print function ─────────────────────────────────────────────────────────────
 
-function printSettlement(s: Settlement, carrierName: string) {
-  const gross = calcGross(s.loads)
-  const totalDed = calcDeductions(s.deductions)
-  const net = gross - totalDed
-  const issued = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-  const settlementNo = s.id.slice(0, 8).toUpperCase()
+function printSettlement(s: Settlement, company: StatementCompany) {
+  // Same Lyft-style statement as the driver app and dispatch app (src/lib/payStatement.ts).
+  const html = driverSettlementStatement({
+    id: s.id,
+    period_start: s.periodStart,
+    period_end: s.periodEnd,
+    loads: s.loads,
+    deductions: s.deductions,
+    gross_pay: calcGross(s.loads),
+    net_pay: calcGross(s.loads) - calcDeductions(s.deductions),
+    status: s.status,
+    notes: s.notes,
+    truck_unit: s.truckUnit,
+    driver_name: s.driverName,
+    driver_phone: s.driverPhone,
+    tax_id_masked: s.taxIdMasked,
+  }, { ...company, name: company.name || s.carrierName })
 
-  const html = `<!DOCTYPE html>
-<html>
-<head>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<meta charset="utf-8">
-<title>Driver Settlement — ${s.driverName}</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  :root { --purple: #7c3aed; --purple-dark: #5b21b6; --ink: #18181b; --muted: #71717a; --faint: #a1a1aa; --line: #e4e4e7; --wash: #fafafa; }
-  body { font-family: 'IBM Plex Sans','Segoe UI',system-ui,sans-serif; font-size: 10.5pt; color: var(--ink); background: #fff; max-width: 820px; margin: 0 auto; padding: 0 40px 32px; }
-  .num { text-align: right; font-variant-numeric: tabular-nums; font-family: 'IBM Plex Mono','Consolas',ui-monospace,monospace; }
-
-  /* Brand strip + header */
-  .brand-strip { height: 6px; background: linear-gradient(90deg, var(--purple-dark) 0%, var(--purple) 55%, #a78bfa 100%); margin: 0 -40px 26px; }
-  .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 26px; }
-  .carrier-name { font-size: 20pt; font-weight: 800; letter-spacing: -0.6px; line-height: 1.1; }
-  .carrier-sub { font-size: 9pt; color: var(--muted); margin-top: 5px; }
-  .doc-block { text-align: right; }
-  .doc-type { font-size: 12pt; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: var(--purple-dark); }
-  .doc-meta { margin-top: 10px; font-size: 9pt; color: var(--muted); line-height: 1.7; }
-  .doc-meta b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-
-  /* Info band */
-  .meta-row { display: flex; border-top: 2px solid var(--ink); border-bottom: 1px solid #d4d4d8; margin-bottom: 26px; }
-  .meta-item { flex: 1; padding: 9px 12px 9px 0; }
-  .meta-item + .meta-item { border-left: 1px solid var(--line); padding-left: 12px; }
-  .meta-item label { font-size: 7.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
-  .meta-item span { display: block; font-size: 10.5pt; font-weight: 700; margin-top: 3px; letter-spacing: -0.2px; }
-
-  /* Sections + tables */
-  .section-title { background: #f4f4f5; border-left: 3px solid var(--purple); padding: 5px 10px; font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.6px; color: var(--ink); margin-bottom: 0; }
-  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 22px; }
-  thead th { padding: 7px 10px; text-align: left; font-size: 8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); border-bottom: 2px solid var(--ink); }
-  thead th.num { text-align: right; }
-  td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  tbody tr:nth-child(even) td { background: var(--wash); }
-  .total-row td { border-top: 2px solid var(--ink); border-bottom: none; font-weight: 800; background: none !important; padding-top: 9px; }
-  .ded { color: #b91c1c; }
-
-  /* Summary */
-  .summary-wrap { display: flex; justify-content: flex-end; margin-bottom: 28px; }
-  .summary { width: 320px; }
-  .summary-line { display: flex; justify-content: space-between; padding: 6px 14px; font-size: 10pt; }
-  .summary-line .lbl { color: var(--muted); }
-  .summary-line .val { font-weight: 700; font-variant-numeric: tabular-nums; }
-  .net-box { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; border: 2px solid var(--ink); border-left: 5px solid var(--purple); border-radius: 6px; padding: 12px 15px; }
-  .net-box .lbl { font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.6px; color: var(--ink); }
-  .net-box .val { font-size: 18pt; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
-
-  /* Signatures + footer */
-  .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 14px; page-break-inside: avoid; }
-  .sig-head { font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 2px; }
-  .sig-line { border-top: 1px solid var(--faint); padding-top: 4px; font-size: 8.5pt; color: var(--muted); margin-top: 34px; }
-  .fine-print { margin-top: 28px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 7.5pt; color: var(--faint); }
-  .fine-print .brand { font-weight: 700; color: var(--purple); }
-  @page { margin: 14mm 0; }
-  @media print { body { padding: 0 40px; } button { display: none; } .brand-strip { margin-top: 0; } }
-</style>
-</head>
-<body>
-<div class="brand-strip"></div>
-
-<div class="header">
-  <div>
-    <div class="carrier-name">${s.carrierName || carrierName}</div>
-    <div class="carrier-sub">Driver Settlement Statement</div>
-  </div>
-  <div class="doc-block">
-    <span class="doc-type">Settlement</span>
-    <div class="doc-meta">
-      Statement <b>#${settlementNo}</b><br>
-      Pay period <b>${fmtDate(s.periodStart)} – ${fmtDate(s.periodEnd)}</b><br>
-      Issued <b>${issued}</b>
-    </div>
-  </div>
-</div>
-
-<div class="meta-row">
-  <div class="meta-item"><label>Driver</label><span>${s.driverName}</span></div>
-  <div class="meta-item"><label>Phone</label><span>${s.driverPhone || '—'}</span></div>
-  <div class="meta-item"><label>Truck Unit</label><span>${s.truckUnit || '—'}</span></div>
-  <div class="meta-item"><label>Loads Hauled</label><span>${s.loads.length}</span></div>
-</div>
-
-<div class="section-title">Earnings</div>
-<table>
-  <thead>
-    <tr>
-      <th style="width:28px">#</th>
-      <th>Route</th>
-      <th style="width:86px">Picked Up</th>
-      <th style="width:86px">Delivered</th>
-      <th style="width:100px" class="num">Amount</th>
-    </tr>
-  </thead>
-  <tbody>
-    ${s.loads.map((l, i) => `
-    <tr>
-      <td style="color:var(--faint)">${String(i + 1).padStart(2, '0')}</td>
-      <td style="font-weight:600">${l.route || '—'}</td>
-      <td>${fmtDate(l.pickDate)}</td>
-      <td>${fmtDate(l.delDate)}</td>
-      <td class="num">${fmtMoney(l.amount)}</td>
-    </tr>`).join('')}
-    <tr class="total-row">
-      <td colspan="4" style="text-align:right">Gross Pay</td>
-      <td class="num">${fmtMoney(gross)}</td>
-    </tr>
-  </tbody>
-</table>
-
-<div class="section-title">Deductions</div>
-<table>
-  <thead>
-    <tr>
-      <th>Description</th>
-      <th style="width:120px" class="num">Amount</th>
-    </tr>
-  </thead>
-  <tbody>
-    ${s.deductions.filter(d => d.amount > 0).map(d => `
-    <tr>
-      <td style="font-weight:600">${d.label}</td>
-      <td class="num ded">(${fmtMoney(d.amount)})</td>
-    </tr>`).join('') || '<tr><td colspan="2" style="color:var(--faint)">No deductions this period</td></tr>'}
-    <tr class="total-row">
-      <td style="text-align:right">Total Deductions</td>
-      <td class="num ded">(${fmtMoney(totalDed)})</td>
-    </tr>
-  </tbody>
-</table>
-
-<div class="summary-wrap">
-  <div class="summary">
-    <div class="summary-line"><span class="lbl">Gross pay</span><span class="val">${fmtMoney(gross)}</span></div>
-    <div class="summary-line"><span class="lbl">Deductions</span><span class="val ded">(${fmtMoney(totalDed)})</span></div>
-    <div class="net-box"><span class="lbl">Net Pay</span><span class="val">${fmtMoney(net)}</span></div>
-  </div>
-</div>
-
-<div class="footer">
-  <div>
-    <div class="sig-head">Driver Acknowledgment</div>
-    <div class="sig-line">Driver Signature</div>
-    <div class="sig-line">Printed Name &amp; Date</div>
-  </div>
-  <div>
-    <div class="sig-head">Authorized By</div>
-    <div class="sig-line">Carrier Signature</div>
-    <div class="sig-line">Title &amp; Date</div>
-  </div>
-</div>
-
-<div class="fine-print">
-  <span>This is an official settlement document. Please retain for your records.</span>
-  <span>Generated by <span class="brand">Olink Dispatch</span> · olinkgo.us</span>
-</div>
-</body>
-</html>`
-
-  const printBar = `<div id="pbar" style="background:#111;color:#fff;padding:10px 20px;display:flex;gap:10px;align-items:center;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;border-bottom:1px solid #333;"><span style="flex:1;font-weight:700;font-size:13px;">Settlement Preview</span><button onclick="window.print()" style="padding:7px 16px;background:#555;color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">Print</button><button onclick="window.print()" style="padding:7px 16px;background:#06b6d4;color:#000;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">Save as PDF</button><button onclick="window.close()" style="padding:7px 14px;background:#333;color:#aaa;border:none;border-radius:6px;cursor:pointer;font-size:12px;">Close</button></div>`
-
-  const fullHtml = html.replace(
-    '<style>',
-    '<style>#pbar { } @media print { #pbar { display:none!important; } }\n  '
-  )
-
+  const printBar = `<div id="pbar" style="background:#111;color:#fff;padding:10px 20px;display:flex;gap:10px;align-items:center;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;border-bottom:1px solid #333;"><span style="flex:1;font-weight:700;font-size:13px;">Settlement Preview</span><button onclick="window.print()" style="padding:7px 16px;background:#06b6d4;color:#000;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">Print / Save as PDF</button><button onclick="window.close()" style="padding:7px 14px;background:#333;color:#aaa;border:none;border-radius:6px;cursor:pointer;font-size:12px;">Close</button></div>`
+  const fullHtml = html.replace('<style>', '<style>@media print { #pbar { display:none!important; } }\n  ')
   const w = window.open('', '_blank', 'width=900,height=750')
   if (!w) return
   w.document.write(printBar + fullHtml)
@@ -732,6 +583,7 @@ export default function PayrollPage() {
   const [settlements, setSettlements] = useState<Settlement[]>([])
   const [drivers,     setDrivers]     = useState<ApiDriver[]>([])
   const [carrierName, setCarrierName] = useState('')
+  const [company,     setCompany]     = useState<StatementCompany>({ name: '', address: null, phone: null, email: null, mc_number: null, dot_number: null })
   const [showForm,    setShowForm]    = useState(false)
   const [editing,     setEditing]     = useState<Settlement | null>(null)
   const [saving,      setSaving]      = useState(false)
@@ -742,6 +594,10 @@ export default function PayrollPage() {
     api.settlements.list().then(list => setSettlements(list.map(fromApi))).catch(() => {})
     api.drivers().then(setDrivers).catch(() => {})
     api.me().then(me => { setCarrierName(me.carrier_name || ''); setMyRole(me.role) }).catch(() => {})
+    api.carrier.get().then(c => setCompany({
+      name: c.name, address: c.address, phone: c.contact_phone, email: c.contact_email,
+      mc_number: c.mc_number, dot_number: c.dot_number,
+    })).catch(() => {})
   }, [])
 
   const save = useCallback(async (data: Omit<Settlement, 'id' | 'createdAt'>) => {
@@ -968,7 +824,7 @@ export default function PayrollPage() {
                     <div className="flex items-center gap-0.5 justify-end">
                       <button
                         type="button"
-                        onClick={e => { e.stopPropagation(); printSettlement(s, carrierName) }}
+                        onClick={e => { e.stopPropagation(); printSettlement(s, { ...company, name: company.name || carrierName }) }}
                         aria-label={`Print settlement for ${s.driverName}`}
                         className="p-1.5 rounded text-t-subtle hover:text-cyan hover:bg-raised transition-colors"
                       >
