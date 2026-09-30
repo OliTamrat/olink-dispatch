@@ -10,7 +10,7 @@ import {
   api, type StaffPayLine, type StaffPayMember, type StaffPayPreview, type StaffPayProfileIn,
   type StaffPayStatus, type StaffPayStub, type StaffRole,
 } from '@/lib/api'
-import { printStaffStub } from '@/lib/staffPayStub'
+import { printPaymentSummary, printStaffStub, type StubCompany } from '@/lib/staffPayStub'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -394,7 +394,7 @@ function StubPanel({ member, existing, onClose, onSaved }: {
 
 // ── Manager view (owner / accountant) ─────────────────────────────────────────
 
-function ManageStaffPay({ myRole, carrierName }: { myRole: StaffRole; carrierName: string }) {
+function ManageStaffPay({ myRole, company }: { myRole: StaffRole; company: StubCompany }) {
   const [members, setMembers] = useState<StaffPayMember[]>([])
   const [stubs, setStubs] = useState<StaffPayStub[]>([])
   const [loading, setLoading] = useState(true)
@@ -417,7 +417,6 @@ function ManageStaffPay({ myRole, carrierName }: { myRole: StaffRole; carrierNam
     api.me().then(u => setMe(u.user_id)).catch(() => {})
   }, [load])
 
-  const ytd = useMemo(() => Object.fromEntries(members.map(m => [m.user_id, m.ytd_paid])), [members])
 
   async function setStatus(s: StaffPayStub, status: StaffPayStatus) {
     if (status === 'paid' && !window.confirm(`Mark ${money(s.net_pay)} to ${s.employee_name} as paid? A paid stub can't be edited.`)) return
@@ -474,6 +473,13 @@ function ManageStaffPay({ myRole, carrierName }: { myRole: StaffRole; carrierNam
                     className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan text-black text-[12px] font-semibold rounded-md hover:opacity-90 disabled:opacity-30">
                     <Plus size={12} /> New pay stub
                   </button>
+                  {m.ytd_paid > 0 && (
+                    <button onClick={() => printPaymentSummary(stubs.filter(s => s.user_id === m.user_id), company, new Date().getFullYear())}
+                      title="All payments this year with the total"
+                      className="flex items-center gap-1.5 px-3 py-1.5 border border-border text-t-primary text-[12px] rounded-md hover:bg-raised">
+                      <Printer size={12} /> Year summary
+                    </button>
+                  )}
                 </>)}
               </div>
             </div>
@@ -501,7 +507,7 @@ function ManageStaffPay({ myRole, carrierName }: { myRole: StaffRole; carrierNam
                   <span className="text-[14px] font-bold font-mono text-t-primary">{money(s.net_pay)}</span>
                   <span className={cn('text-[10px] font-bold uppercase px-2 py-0.5 rounded border', STATUS_BADGE[s.status])}>{s.status}</span>
                   <div className="flex items-center gap-1">
-                    <button onClick={() => printStaffStub(s, carrierName, s.user_id ? ytd[s.user_id] : undefined)}
+                    <button onClick={() => printStaffStub(s, company)}
                       title="Print / PDF" className="p-1.5 text-t-subtle hover:text-t-primary"><Printer size={14} /></button>
                     {!locked && s.status === 'draft' && member && (
                       <button onClick={() => setStubFor({ member, stub: s })} title="Edit" className="p-1.5 text-t-subtle hover:text-t-primary"><Pencil size={14} /></button>
@@ -545,7 +551,7 @@ function ManageStaffPay({ myRole, carrierName }: { myRole: StaffRole; carrierNam
 
 // ── Employee view (everyone else) ─────────────────────────────────────────────
 
-function MyPayStubs({ carrierName }: { carrierName: string }) {
+function MyPayStubs({ company }: { company: StubCompany }) {
   const [stubs, setStubs] = useState<StaffPayStub[]>([])
   const [ytd, setYtd] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -563,9 +569,17 @@ function MyPayStubs({ carrierName }: { carrierName: string }) {
   return (
     <div className="space-y-4">
       <ErrorBar error={error} onClose={() => setError(null)} />
-      <div className="rounded-lg border border-border bg-card px-4 py-3 inline-block">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">Paid to you this year</p>
-        <p className="text-xl font-bold font-mono text-available">{money(ytd)}</p>
+      <div className="flex items-end gap-3">
+        <div className="rounded-lg border border-border bg-card px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">Paid to you this year</p>
+          <p className="text-xl font-bold font-mono text-available">{money(ytd)}</p>
+        </div>
+        {ytd > 0 && (
+          <button onClick={() => printPaymentSummary(stubs, company, new Date().getFullYear())}
+            className="flex items-center gap-1.5 px-3 py-2 border border-border text-t-primary text-[12px] rounded-md hover:bg-raised">
+            <Printer size={12} /> Year summary
+          </button>
+        )}
       </div>
       {stubs.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border py-10 text-center text-[12px] text-t-subtle">
@@ -581,7 +595,7 @@ function MyPayStubs({ carrierName }: { carrierName: string }) {
               </div>
               <span className="text-[14px] font-bold font-mono text-t-primary">{money(s.net_pay)}</span>
               <span className={cn('text-[10px] font-bold uppercase px-2 py-0.5 rounded border', STATUS_BADGE[s.status])}>{s.status}</span>
-              <button onClick={() => printStaffStub(s, carrierName, ytd)} title="Print / PDF"
+              <button onClick={() => printStaffStub(s, company)} title="Print / PDF"
                 className="p-1.5 text-t-subtle hover:text-t-primary"><Printer size={14} /></button>
             </div>
           ))}
@@ -594,6 +608,18 @@ function MyPayStubs({ carrierName }: { carrierName: string }) {
 // ── Entry ─────────────────────────────────────────────────────────────────────
 
 export default function StaffPayroll({ myRole, carrierName }: { myRole: StaffRole | null; carrierName: string }) {
+  // Pay stubs are issued under the carrier's real business details (Settings → Carrier).
+  const [company, setCompany] = useState<StubCompany>({
+    name: carrierName, address: null, phone: null, email: null, mc_number: null, dot_number: null,
+  })
+  useEffect(() => {
+    api.carrier.get().then(c => setCompany({
+      name: c.name || carrierName,
+      address: c.address, phone: c.contact_phone, email: c.contact_email,
+      mc_number: c.mc_number, dot_number: c.dot_number,
+    })).catch(() => {})
+  }, [carrierName])
+
   if (myRole === null) {
     return <div className="flex justify-center py-16 text-t-subtle"><Loader2 size={18} className="animate-spin" /></div>
   }
@@ -608,7 +634,7 @@ export default function StaffPayroll({ myRole, carrierName }: { myRole: StaffRol
             : 'Your pay stubs from the company.'}
         </p>
       </div>
-      {manages ? <ManageStaffPay myRole={myRole} carrierName={carrierName} /> : <MyPayStubs carrierName={carrierName} />}
+      {manages ? <ManageStaffPay myRole={myRole} company={company} /> : <MyPayStubs company={company} />}
     </div>
   )
 }

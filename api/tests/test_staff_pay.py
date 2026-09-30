@@ -354,3 +354,54 @@ async def test_other_carriers_pay_is_out_of_reach(
     assert [
         p["user_id"] for p in (await client.get("/operator/staff-pay/profiles", headers=b_h)).json()
     ] == [str(owner_b.id)]
+
+
+@pytest.mark.asyncio
+@requires_postgres
+async def test_stub_shows_position_and_running_paid_this_year(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    carrier = Carrier(name="Nehim Trucking")
+    db_session.add(carrier)
+    await db_session.flush()
+    owner = await _user(db_session, carrier, "owner", "Owner")
+    oli = await _user(db_session, carrier, "dispatcher", "Oli")
+    h = _h(owner, carrier)
+    await client.put(
+        f"/operator/staff-pay/profiles/{oli.id}", json={"weekly_salary": 200}, headers=h
+    )
+
+    ids = []
+    for start, end, amount in [
+        ("2026-09-14", "2026-09-20", 200),
+        ("2026-09-21", "2026-09-27", 230),
+    ]:
+        r = await client.post(
+            "/operator/staff-pay/stubs",
+            json={
+                "user_id": str(oli.id),
+                "period_start": start,
+                "period_end": end,
+                "lines": [{"kind": "salary", "amount": amount}],
+                "status": "finalized",
+            },
+            headers=h,
+        )
+        assert r.json()["position"] == "Dispatcher"
+        ids.append(r.json()["id"])
+
+    # Nothing paid yet → 0 on both.
+    stubs = {s["id"]: s for s in (await client.get("/operator/staff-pay/stubs", headers=h)).json()}
+    assert [stubs[i]["ytd_paid_to_date"] for i in ids] == [0.0, 0.0]
+
+    for i in ids:
+        await client.put(f"/operator/staff-pay/stubs/{i}", json={"status": "paid"}, headers=h)
+    stubs = {s["id"]: s for s in (await client.get("/operator/staff-pay/stubs", headers=h)).json()}
+    # Each stub shows the total paid up to its own week, not today's total.
+    assert [stubs[i]["ytd_paid_to_date"] for i in ids] == [200.0, 430.0]
+
+    # A later promotion doesn't rewrite what the old stubs say.
+    await client.patch(f"/operator/team/members/{oli.id}", json={"role": "accountant"}, headers=h)
+    mine = (await client.get("/operator/staff-pay/me", headers=_h(oli, carrier))).json()
+    assert {s["position"] for s in mine["stubs"]} == {"Dispatcher"}
+    assert mine["ytd_paid"] == 430.0

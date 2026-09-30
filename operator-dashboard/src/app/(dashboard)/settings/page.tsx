@@ -127,6 +127,9 @@ export default function SettingsPage() {
   const [dotNumber,      setDotNumber]      = useState('')
   const [mcNumber,       setMcNumber]       = useState('')
   const [dispatchEmail,  setDispatchEmail]  = useState('')
+  const [bizAddress,     setBizAddress]     = useState('')
+  const [bizPhone,       setBizPhone]       = useState('')
+  const [bizEmail,       setBizEmail]       = useState('')
   const [carrierId,      setCarrierId]      = useState('')
   const [gmailConnected, setGmailConnected] = useState(false)
   const [carrierLoading, setCarrierLoading] = useState(true)
@@ -176,6 +179,9 @@ export default function SettingsPage() {
       setDotNumber(c.dot_number ?? '')
       setMcNumber(c.mc_number ?? '')
       setDispatchEmail(c.email_address ?? '')
+      setBizAddress(c.address ?? '')
+      setBizPhone(c.contact_phone ?? '')
+      setBizEmail(c.contact_email ?? '')
       setGmailConnected(c.gmail_connected)
     }).catch(() => {}).finally(() => setCarrierLoading(false))
 
@@ -188,7 +194,10 @@ export default function SettingsPage() {
   async function saveCarrier() {
     setCarrierSaving(true)
     try {
-      await api.carrier.update({ name: carrierName, dot_number: dotNumber, mc_number: mcNumber, email_address: dispatchEmail })
+      await api.carrier.update({
+        name: carrierName, dot_number: dotNumber, mc_number: mcNumber, email_address: dispatchEmail,
+        address: bizAddress, contact_phone: bizPhone, contact_email: bizEmail,
+      })
       setCarrierSaved(true)
       setTimeout(() => setCarrierSaved(false), 2000)
     } catch { /* ignore */ } finally {
@@ -738,7 +747,7 @@ export default function SettingsPage() {
 
             {/* ── Carrier ── */}
             {tab === 'carrier' && (<>
-              <Card title="Carrier details" subtitle="Your DOT, MC, and dispatch email">
+              <Card title="Carrier details" subtitle="Your DOT, MC, dispatch email and business information">
                 {carrierLoading ? (
                   <div className="flex items-center justify-center py-10">
                     <Loader2 size={20} className="animate-spin text-t-subtle" />
@@ -752,6 +761,18 @@ export default function SettingsPage() {
                     </div>
                     <Field label="Dispatch email" value={dispatchEmail} onChange={setDispatchEmail}
                       note="The Gmail inbox where broker emails arrive. Must match your Gmail OAuth connection." />
+                    <div className="pt-2 border-t border-border">
+                      <p className="text-[12px] font-semibold text-t-primary mb-1">Business information</p>
+                      <p className="text-xs text-t-subtle mb-3">Printed on pay stubs and settlement statements.</p>
+                      <div className="space-y-4">
+                        <Field label="Business address" value={bizAddress} onChange={setBizAddress}
+                          placeholder="123 Main St, Suite 4, Columbus, OH 43215" />
+                        <div className="grid grid-cols-2 gap-4">
+                          <Field label="Business phone" value={bizPhone} onChange={setBizPhone} placeholder="+1 (555) 555-0100" />
+                          <Field label="Business email" value={bizEmail} onChange={setBizEmail} placeholder="office@yourcompany.com" />
+                        </div>
+                      </div>
+                    </div>
                     <div className="pt-1">
                       <button onClick={saveCarrier} disabled={carrierSaving}
                         className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-50">

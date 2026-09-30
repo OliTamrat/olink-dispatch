@@ -864,6 +864,8 @@ export interface StaffPayStub {
   user_id: string | null
   employee_name: string
   employee_email: string | null
+  position: string | null          // role at the time, e.g. "Dispatcher"
+  ytd_paid_to_date: number | null  // paid this year up to and including this period
   worker_type: '1099' | 'w2'
   period_start: string
   period_end: string

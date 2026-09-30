@@ -38,6 +38,7 @@ from src.services.staff_pay import (
     salary_for_period,
     totals,
 )
+from src.services.team import ROLE_LABELS
 from src.utils.time import utcnow
 
 log = structlog.get_logger()
@@ -109,12 +110,18 @@ def _profile_out(p: StaffPayProfile | None) -> dict[str, Any] | None:
     }
 
 
-def _stub_out(s: StaffPayStub) -> dict[str, Any]:
+def _stub_out(
+    s: StaffPayStub, ytd_to_date: float | None = None, position: str | None = None
+) -> dict[str, Any]:
     return {
         "id": str(s.id),
         "user_id": str(s.user_id) if s.user_id else None,
         "employee_name": s.employee_name,
         "employee_email": s.employee_email,
+        "position": s.position or position,
+        # Paid to this person in the stub's calendar year, up to and including
+        # this stub's period (only paid stubs count) — what the printed stub shows.
+        "ytd_paid_to_date": ytd_to_date,
         "worker_type": s.worker_type,
         "period_start": s.period_start.isoformat(),
         "period_end": s.period_end.isoformat(),
@@ -127,6 +134,54 @@ def _stub_out(s: StaffPayStub) -> dict[str, Any]:
         "notes": s.notes,
         "created_at": s.created_at.isoformat() if s.created_at else None,
     }
+
+
+async def _stubs_out(
+    db: AsyncSession, carrier_id: uuid.UUID, stubs: list[StaffPayStub]
+) -> list[dict[str, Any]]:
+    """Serialize stubs with their running paid-this-year and a position fallback."""
+    user_ids = {s.user_id for s in stubs if s.user_id is not None}
+    if not user_ids:
+        return [_stub_out(s) for s in stubs]
+    paid = (
+        await db.execute(
+            select(StaffPayStub.user_id, StaffPayStub.period_end, StaffPayStub.net_pay).where(
+                StaffPayStub.carrier_id == carrier_id,
+                StaffPayStub.status == "paid",
+                StaffPayStub.user_id.in_(list(user_ids)),
+            )
+        )
+    ).all()
+    role_rows = await db.execute(
+        select(UserRole.user_id, UserRole.role).where(
+            UserRole.carrier_id == carrier_id, UserRole.user_id.in_(list(user_ids))
+        )
+    )
+    held: dict[uuid.UUID, list[str]] = {}
+    for uid, role in role_rows.all():
+        held.setdefault(uid, []).append(role)
+    current_label = {
+        uid: ROLE_LABELS.get(r, r) for uid, roles in held.items() if (r := effective_role(roles))
+    }
+
+    out = []
+    for s in stubs:
+        ytd: float | None = None
+        if s.user_id is not None:
+            ytd = float(
+                sum(
+                    (
+                        net
+                        for uid, end, net in paid
+                        if uid == s.user_id
+                        and end.year == s.period_end.year
+                        and end <= s.period_end
+                    ),
+                    Decimal(0),
+                )
+            )
+        out.append(_stub_out(s, ytd, current_label.get(s.user_id) if s.user_id else None))
+    return out
 
 
 def _check_period(start: date, end: date) -> None:
@@ -409,7 +464,7 @@ async def list_stubs(
     rows = await db.execute(
         q.order_by(StaffPayStub.period_end.desc(), StaffPayStub.created_at.desc())
     )
-    return [_stub_out(s) for s in rows.scalars().all()]
+    return await _stubs_out(db, carrier_id, list(rows.scalars().all()))
 
 
 @router.post("/staff-pay/stubs", status_code=201)
@@ -424,12 +479,19 @@ async def create_stub(
     _check_period(body.period_start, body.period_end)
     member = await _team_member(db, carrier_id, body.user_id)
     profile = await _profile(db, carrier_id, body.user_id)
+    held = await db.execute(
+        select(UserRole.role).where(
+            UserRole.user_id == member.id, UserRole.carrier_id == carrier_id
+        )
+    )
+    role = effective_role(held.scalars().all()) or ""
 
     stub = StaffPayStub(
         carrier_id=carrier_id,
         user_id=member.id,
         employee_name=member.full_name,
         employee_email=member.email,
+        position=ROLE_LABELS.get(role, role),
         worker_type=profile.worker_type if profile else "1099",
         period_start=body.period_start,
         period_end=body.period_end,
@@ -456,7 +518,8 @@ async def create_stub(
     )
     await db.commit()
     log.info("staff_pay_stub_created", carrier_id=str(carrier_id), stub_id=str(stub.id))
-    return _stub_out(stub)
+    [out] = await _stubs_out(db, carrier_id, [stub])
+    return out
 
 
 async def _get_stub(db: AsyncSession, carrier_id: uuid.UUID, stub_id: uuid.UUID) -> StaffPayStub:
@@ -521,7 +584,8 @@ async def update_stub(
         )
     )
     await db.commit()
-    return _stub_out(stub)
+    [out] = await _stubs_out(db, carrier_id, [stub])
+    return out
 
 
 @router.delete("/staff-pay/stubs/{stub_id}")
@@ -562,6 +626,6 @@ async def my_stubs(
     )
     ytd = await _ytd_paid(db, carrier_id)
     return {
-        "stubs": [_stub_out(s) for s in rows.scalars().all()],
+        "stubs": await _stubs_out(db, carrier_id, list(rows.scalars().all())),
         "ytd_paid": ytd.get(user.id, 0.0),
     }
