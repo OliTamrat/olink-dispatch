@@ -17,6 +17,7 @@ from src.routes import (
     ifta_api,
     operator_api,
     sse_api,
+    staff_pay_api,
     team_api,
     webhooks_gmail,
     webhooks_stripe,
@@ -88,6 +89,7 @@ app.include_router(gmail_watch.router, prefix="/gmail", tags=["gmail-watch"])
 app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
 app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
 app.include_router(team_api.router, prefix="/operator", tags=["team"])
+app.include_router(staff_pay_api.router, prefix="/operator", tags=["staff-pay"])
 app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
 app.include_router(eld_api.router, prefix="/operator", tags=["eld"])
 app.include_router(sse_api.router, prefix="/operator", tags=["sse"])

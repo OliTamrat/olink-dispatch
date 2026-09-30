@@ -7,7 +7,8 @@ reach these checks.
 Enforcement lives in one place — `get_current_user` (src/auth/deps.py) — so every
 operator route is covered without per-route edits:
 
-  * Reads (GET/HEAD/OPTIONS) are open to every office role.
+  * Reads (GET/HEAD/OPTIONS) are open to every office role, except the few
+    listed in READ_POLICY (other people's pay).
   * Writes are looked up in WRITE_POLICY by (method, route path template).
   * A write route missing from the policy falls back to owner + dispatcher, and
     tests/test_team.py fails until it is listed, so a new route forces a decision.
@@ -21,6 +22,7 @@ from collections.abc import Iterable
 
 __all__ = [
     "OFFICE_ROLES",
+    "READ_POLICY",
     "ROLE_PRIORITY",
     "WRITE_POLICY",
     "allowed_roles",
@@ -47,6 +49,8 @@ MONEY = frozenset({"owner", "dispatcher", "accountant"})
 TAX = frozenset({"owner", "accountant"})
 DOCS = frozenset({"owner", "dispatcher", "driver_manager", "accountant"})
 ANY_EDITOR = frozenset({"owner", "dispatcher", "driver_manager", "accountant"})
+# Office staff pay: what colleagues earn is private, so not even dispatchers.
+STAFF_PAY = frozenset({"owner", "accountant"})
 EVERYONE = OFFICE_ROLES
 
 # Fallback for a write route nobody has classified yet.
@@ -99,6 +103,19 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("DELETE", "/operator/team/invites/{invite_id}"): OWNER,
     ("PATCH", "/operator/team/members/{user_id}"): OWNER,
     ("DELETE", "/operator/team/members/{user_id}"): OWNER,
+    # Office staff pay
+    ("PUT", "/operator/staff-pay/profiles/{user_id}"): STAFF_PAY,
+    ("POST", "/operator/staff-pay/stubs"): STAFF_PAY,
+    ("PUT", "/operator/staff-pay/stubs/{stub_id}"): STAFF_PAY,
+    ("DELETE", "/operator/staff-pay/stubs/{stub_id}"): STAFF_PAY,
+}
+
+# Reads that are NOT open to every office role. Everything else a GET can reach
+# is shared team data. (Each person's own stubs are at /operator/staff-pay/me.)
+READ_POLICY: dict[str, frozenset[str]] = {
+    "/operator/staff-pay/profiles": STAFF_PAY,
+    "/operator/staff-pay/preview": STAFF_PAY,
+    "/operator/staff-pay/stubs": STAFF_PAY,
 }
 
 
@@ -109,7 +126,7 @@ def is_read_method(method: str) -> bool:
 def allowed_roles(method: str, path: str) -> frozenset[str]:
     """Roles permitted to call `method path` (path is the route template)."""
     if is_read_method(method):
-        return EVERYONE
+        return READ_POLICY.get(path, EVERYONE)
     return WRITE_POLICY.get((method.upper(), path), DEFAULT_WRITE_ROLES)
 
 
