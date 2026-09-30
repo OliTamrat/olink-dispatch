@@ -115,7 +115,6 @@ export function printStaffStub(s: StaffPayStub, carrierName: string): void {
   <div class="meta-item"><label>Position</label><span>${esc(s.position) || '—'}</span></div>
   <div class="meta-item"><label>Classification</label><span>${is1099 ? '1099 contractor' : 'W-2 employee'}</span></div>
   <div class="meta-item"><label>Pay schedule</label><span>${schedule(s)}</span></div>
-  ${s.ytd_paid_to_date != null ? `<div class="meta-item"><label>Paid this year</label><span>${money(s.ytd_paid_to_date)}</span></div>` : ''}
 </div>
 
 <div class="section-title">Earnings</div>
