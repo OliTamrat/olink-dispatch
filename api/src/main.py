@@ -17,6 +17,7 @@ from src.routes import (
     ifta_api,
     operator_api,
     sse_api,
+    team_api,
     webhooks_gmail,
     webhooks_stripe,
     webhooks_twilio,
@@ -77,6 +78,7 @@ app.add_middleware(
 app.add_middleware(TraceLoggingMiddleware)
 
 app.include_router(auth_api.router, prefix="/auth", tags=["auth"])
+app.include_router(team_api.public_router, prefix="/auth", tags=["team"])
 app.include_router(billing_api.router, prefix="/billing", tags=["billing"])
 app.include_router(webhooks_gmail.router, prefix="/webhooks", tags=["webhooks"])
 app.include_router(webhooks_twilio.router, prefix="/webhooks", tags=["webhooks"])
@@ -85,6 +87,7 @@ app.include_router(gmail_oauth.router, prefix="/gmail", tags=["gmail-oauth"])
 app.include_router(gmail_watch.router, prefix="/gmail", tags=["gmail-watch"])
 app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
 app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
+app.include_router(team_api.router, prefix="/operator", tags=["team"])
 app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
 app.include_router(eld_api.router, prefix="/operator", tags=["eld"])
 app.include_router(sse_api.router, prefix="/operator", tags=["sse"])

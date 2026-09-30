@@ -30,6 +30,19 @@ async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
   return res.json()
 }
 
+/** For public endpoints (invite accept): a 401 is a wrong password, not an expired session. */
+async function publicReq<T>(path: string, opts: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', ...(opts.headers ?? {}) },
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { detail?: string }).detail ?? `HTTP ${res.status}`)
+  }
+  return res.json()
+}
+
 export const api = {
   login: (email: string, password: string) =>
     req<{ access_token: string; role: string; carrier_id: string }>('/auth/token', {
@@ -49,7 +62,31 @@ export const api = {
   // Public pricing catalog (no auth) — powers the register plan picker.
   plans: () => req<{ plans: Plan[]; billing_enabled: boolean }>('/billing/plans'),
 
-  me: () => req<{ email: string; full_name: string; carrier_name: string }>('/auth/me'),
+  me: () => req<{ email: string; full_name: string; carrier_name: string; role: StaffRole | null }>('/auth/me'),
+
+  // Office staff (owner manages; everyone can view)
+  team: {
+    get: () => req<TeamResponse>('/operator/team'),
+    invite: (body: { email: string; full_name: string; role: StaffRole }) =>
+      req<InviteCreated>('/operator/team/invites', { method: 'POST', body: JSON.stringify(body) }),
+    resend: (inviteId: string) =>
+      req<InviteCreated>(`/operator/team/invites/${inviteId}/resend`, { method: 'POST', body: '{}' }),
+    revoke: (inviteId: string) =>
+      req<{ status: string }>(`/operator/team/invites/${inviteId}`, { method: 'DELETE' }),
+    changeRole: (userId: string, role: StaffRole) =>
+      req<{ user_id: string; role: StaffRole }>(`/operator/team/members/${userId}`, {
+        method: 'PATCH', body: JSON.stringify({ role }),
+      }),
+    remove: (userId: string) =>
+      req<{ status: string }>(`/operator/team/members/${userId}`, { method: 'DELETE' }),
+  },
+
+  // Public — the invitee has no session yet.
+  invitePreview: (token: string) =>
+    publicReq<InvitePreview>(`/auth/invites/${encodeURIComponent(token)}`),
+  acceptInvite: (body: { token: string; password: string; full_name?: string }) =>
+    publicReq<{ access_token: string; carrier_id: string; user_id: string; role: StaffRole }>(
+      '/auth/accept-invite', { method: 'POST', body: JSON.stringify(body) }),
 
   inbox:        () => req<Thread[]>('/operator/inbox'),
   threadDetail: (id: string) => req<ThreadDetail>(`/operator/inbox/${id}`),
@@ -714,4 +751,49 @@ export interface FailedEmail {
   resolved: boolean
   created_at: string | null
   resolved_at: string | null
+}
+
+// ── Office staff ────────────────────────────────────────────────────────────
+
+export type StaffRole = 'owner' | 'dispatcher' | 'driver_manager' | 'accountant' | 'read_only'
+
+export interface TeamMember {
+  user_id: string
+  full_name: string
+  email: string
+  phone: string | null
+  role: StaffRole
+  is_active: boolean
+  last_login_at: string | null
+  is_you: boolean
+}
+
+export interface StaffInvite {
+  id: string
+  email: string
+  full_name: string
+  role: StaffRole
+  created_at: string | null
+  expires_at: string
+  expired: boolean
+}
+
+export interface InviteCreated extends StaffInvite {
+  email_sent: boolean
+  invite_url: string
+}
+
+export interface TeamResponse {
+  my_role: StaffRole | null
+  members: TeamMember[]
+  invites: StaffInvite[]
+}
+
+export interface InvitePreview {
+  email: string
+  full_name: string
+  role: StaffRole
+  carrier_name: string
+  expires_at: string
+  has_account: boolean
 }

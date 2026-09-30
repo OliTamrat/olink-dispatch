@@ -2,14 +2,15 @@
 
 Endpoints:
   POST /auth/token   — email + password → Bearer JWT
-  GET  /auth/me      — returns current user profile + carrier info
+  GET  /auth/me      — returns current user profile, role + carrier info
+  (Staff invite preview/accept live in team_api.py, also under /auth.)
 """
 
 from datetime import datetime
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -17,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.deps import CurrentUser
 from src.auth.jwt import create_access_token, hash_password, verify_password
+from src.auth.roles import OFFICE_ROLES, effective_role
 from src.db.models import Carrier, User, UserRole
 from src.db.session import get_db
 from src.middleware.ratelimit import RateLimit
@@ -86,24 +88,20 @@ async def login(
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account inactive")
 
-    # Find highest-privilege role for this user (owner > dispatcher > others)
-    role_priority = ["owner", "dispatcher", "driver_manager", "accountant", "read_only"]
+    # Pick the highest-privilege office role (owner > dispatcher > …). Driver
+    # roles are excluded — drivers log in through /driver/auth, not here.
     role_result = await db.execute(
         select(UserRole)
-        .where(UserRole.user_id == user.id)
+        .where(UserRole.user_id == user.id, UserRole.role.in_(list(OFFICE_ROLES)))
         .order_by(UserRole.granted_at.asc())
     )
     roles = role_result.scalars().all()
-    if not roles:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No carrier role assigned")
-
-    # Pick best role
-    chosen = roles[0]
-    for priority_role in role_priority:
-        for r in roles:
-            if r.role == priority_role:
-                chosen = r
-                break
+    best = effective_role(r.role for r in roles)
+    if best is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="No carrier role assigned"
+        )
+    chosen = next(r for r in roles if r.role == best)
 
     # Update last_login_at
     user.last_login_at = datetime.utcnow()
@@ -126,6 +124,7 @@ async def login(
 
 @router.get("/me")
 async def get_me(
+    request: Request,
     current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
@@ -141,6 +140,8 @@ async def get_me(
         "full_name": user.full_name,
         "carrier_id": str(carrier_id),
         "carrier_name": carrier.name if carrier else None,
+        # Office role on this carrier (owner/dispatcher/…) — the UI hides actions it can't take.
+        "role": getattr(request.state, "role", None),
         "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
     }
 

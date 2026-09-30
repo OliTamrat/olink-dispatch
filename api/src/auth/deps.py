@@ -4,14 +4,15 @@ import uuid
 from typing import Annotated
 
 import structlog
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.jwt import decode_access_token
-from src.db.models import Carrier, User
+from src.auth.roles import allowed_roles, effective_role
+from src.db.models import Carrier, User, UserRole
 from src.db.session import get_db, set_tenant_id
 from src.services.subscription import access_blocked
 
@@ -21,13 +22,16 @@ _bearer = HTTPBearer(auto_error=True)
 
 
 async def get_current_user(
+    request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer)],
     db: AsyncSession = Depends(get_db),
 ) -> tuple[User, uuid.UUID]:
     """Decode Bearer token → return (User, carrier_id).
 
     Raises 401 for missing/invalid/expired tokens.
-    Raises 403 if the user is inactive.
+    Raises 403 if the user is inactive, no longer holds an office role on the
+    token's carrier (removed from the team), or their role may not call this
+    route (see src/auth/roles.py). The role is stored on `request.state.role`.
 
     Side effect: sets the Postgres session variable `app.current_carrier_id`
     for Row-Level Security (Phase 7). This ensures that even if application
@@ -58,6 +62,31 @@ async def get_current_user(
     user = result.scalar_one_or_none()
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User not found or inactive")
+
+    # Role comes from the database, not the token, so removing someone from the
+    # team or changing their role takes effect on their very next request.
+    role_rows = await db.execute(
+        select(UserRole.role).where(
+            UserRole.user_id == user.id,
+            UserRole.carrier_id == carrier_uuid,
+        )
+    )
+    role = effective_role(role_rows.scalars().all())
+    if role is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You no longer have access to this carrier.",
+        )
+
+    route = request.scope.get("route")
+    path = getattr(route, "path_format", request.url.path)
+    if role not in allowed_roles(request.method, path):
+        log.info("role_denied", user_id=str(user.id), role=role, method=request.method, path=path)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Your role ({role}) can't do this. Ask the account owner for access.",
+        )
+    request.state.role = role
 
     return user, carrier_uuid
 

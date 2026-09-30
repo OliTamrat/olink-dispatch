@@ -19,3 +19,4 @@ ADR naming what they supersede.
 | 0011 | Expo SDK 56 pin — never downgrade |
 | 0012 | Design tokens are the single source of colour |
 | 0013 | Settlements are never model-generated |
+| 0014 | Office staff roles are enforced centrally, from the database |
