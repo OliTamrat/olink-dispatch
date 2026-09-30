@@ -4,11 +4,13 @@ import { Bell, Lock, Users, Zap, Globe, Check, User, Shield, Plus, Mail, Eye, Ey
 import { useState, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import { api, type Subscription, type RecurringDeduction, type ApiDriver } from '@/lib/api'
+import TeamSettings from '@/components/TeamSettings'
 
-type Tab = 'account' | 'notifications' | 'ai' | 'carrier' | 'billing' | 'deductions'
+type Tab = 'account' | 'team' | 'notifications' | 'ai' | 'carrier' | 'billing' | 'deductions'
 
 const TABS: { key: Tab; label: string; icon: React.ElementType }[] = [
   { key: 'account',       label: 'Account',       icon: User       },
+  { key: 'team',          label: 'Team',          icon: Users      },
   { key: 'billing',       label: 'Billing',        icon: CreditCard },
   { key: 'deductions',    label: 'Deductions',     icon: Receipt    },
   { key: 'notifications', label: 'Notifications',  icon: Bell       },
@@ -96,20 +98,6 @@ function Field({ label, value, onChange, type = 'text', placeholder, disabled, n
   )
 }
 
-const INITIAL_TEAM = [
-  { id: '1', name: 'Mesfin Tebbeno', role: 'driver',   phone: '+1 (717) 330-3104', status: 'available' },
-  { id: '2', name: 'Sisay Beyene',   role: 'driver',   phone: '+1 (202) 345-1588', status: 'available' },
-  { id: '3', name: 'Getu Michael',   role: 'driver',   phone: '+1 (301) 258-9700', status: 'available' },
-  { id: '4', name: 'Ayele Kassaye',  role: 'operator', phone: '+1 (202) 945-8518', status: 'active'    },
-]
-
-const STATUS_COLOR: Record<string, string> = {
-  'on-load':   '#3B82F6',
-  'available': '#10B981',
-  'idle':      '#F59E0B',
-  'active':    '#8B5CF6',
-}
-
 export default function SettingsPage() {
   const [tab, setTab]         = useState<Tab>('account')
 
@@ -133,13 +121,6 @@ export default function SettingsPage() {
   const [curPwd, setCurPwd] = useState('')
   const [newPwd, setNewPwd] = useState('')
   const [cfmPwd, setCfmPwd] = useState('')
-
-  // Team
-  const [team, setTeam]           = useState(INITIAL_TEAM)
-  const [showAddMember, setShowAddMember] = useState(false)
-  const [newName,  setNewName]  = useState('')
-  const [newRole,  setNewRole]  = useState<'driver' | 'operator'>('driver')
-  const [newPhone, setNewPhone] = useState('')
 
   // Carrier form — loaded from API
   const [carrierName,    setCarrierName]    = useState('')
@@ -213,15 +194,6 @@ export default function SettingsPage() {
     } catch { /* ignore */ } finally {
       setCarrierSaving(false)
     }
-  }
-
-  function addMember() {
-    if (!newName.trim()) return
-    setTeam(t => [...t, {
-      id: String(Date.now()), name: newName.trim(), role: newRole,
-      phone: newPhone.trim() || '—', status: newRole === 'driver' ? 'available' : 'active',
-    }])
-    setNewName(''); setNewPhone(''); setShowAddMember(false)
   }
 
   useEffect(() => {
@@ -370,85 +342,10 @@ export default function SettingsPage() {
                   )}
                 </div>
               </Card>
-
-              {/* Team members card */}
-              <Card
-                title="Team members"
-                subtitle={`${team.filter(m => m.role === 'operator').length} operators · ${team.filter(m => m.role === 'driver').length} drivers`}
-                action={
-                  <button onClick={() => setShowAddMember(v => !v)}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-black bg-cyan hover:opacity-90 transition-opacity rounded-md px-3 py-1.5">
-                    <Plus size={12} /> Add member
-                  </button>
-                }
-              >
-                {/* Add member form */}
-                {showAddMember && (
-                  <div className="px-6 py-4 bg-raised border-b border-border space-y-3">
-                    <p className="text-[12px] font-semibold text-t-primary">New team member</p>
-                    <div className="grid grid-cols-2 gap-3">
-                      <Field label="Full name" value={newName} onChange={setNewName} placeholder="Name" />
-                      <Field label="Phone" value={newPhone} onChange={setNewPhone} placeholder="+1 (555) ..." />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-t-muted mb-1.5">Role</label>
-                      <div className="flex gap-2">
-                        {(['driver', 'operator'] as const).map(r => (
-                          <button key={r} type="button" onClick={() => setNewRole(r)}
-                            className={cn(
-                              'px-3 py-1.5 rounded-md text-xs font-medium border transition-colors capitalize',
-                              newRole === r ? 'bg-cyan/10 border-cyan/40 text-cyan' : 'border-border text-t-muted hover:bg-raised'
-                            )}>
-                            {r}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button onClick={addMember}
-                        className="px-4 py-1.5 bg-cyan text-black text-xs font-semibold rounded-md hover:opacity-90 transition-opacity">
-                        Add
-                      </button>
-                      <button onClick={() => setShowAddMember(false)}
-                        className="px-4 py-1.5 border border-border text-t-muted text-xs rounded-md hover:bg-raised transition-colors">
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Member list */}
-                <div className="divide-y divide-border/50">
-                  {team.map(m => (
-                    <div key={m.id} className="flex items-center gap-3 px-6 py-3 hover:bg-raised transition-colors group">
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
-                        style={{ background: `${STATUS_COLOR[m.status]}18`, color: STATUS_COLOR[m.status], border: `1.5px solid ${STATUS_COLOR[m.status]}40` }}>
-                        {m.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-medium text-t-primary truncate">{m.name}</p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[10px] font-semibold uppercase tracking-wide"
-                            style={{ color: STATUS_COLOR[m.status] }}>
-                            {m.role}
-                          </span>
-                          <span className="text-[10px] text-t-subtle">·</span>
-                          <span className="text-[11px] text-t-subtle">{m.phone}</span>
-                        </div>
-                      </div>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded shrink-0"
-                        style={{ color: STATUS_COLOR[m.status], background: `${STATUS_COLOR[m.status]}18` }}>
-                        {m.status.replace('-', ' ')}
-                      </span>
-                      <button onClick={() => setTeam(t => t.filter(x => x.id !== m.id))}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-t-subtle hover:text-critical ml-2 shrink-0">
-                        <X size={13} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </Card>
             </>)}
+
+            {/* ── Team ── */}
+            {tab === 'team' && <TeamSettings />}
 
             {/* ── Billing ── */}
             {tab === 'billing' && (<>

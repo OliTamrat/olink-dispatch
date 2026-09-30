@@ -1,7 +1,7 @@
 """SQLAlchemy 2.x ORM models — mirrors migrations 0001 + 0002.
 
 Table inventory (28 total):
-  Identity & Access  : users, user_roles
+  Identity & Access  : users, user_roles, staff_invites
   Tenants            : carriers
   Fleet              : drivers, trucks
   Loads              : loads
@@ -96,6 +96,43 @@ class UserRole(Base):
 
     user: Mapped["User"] = relationship(back_populates="roles", foreign_keys=[user_id])
     carrier: Mapped["Carrier"] = relationship(back_populates="user_roles")
+
+
+class StaffInvite(Base):
+    """A pending invitation for an office employee to join a carrier.
+
+    Only a SHA-256 of the invite token is stored; the plaintext exists only in
+    the emailed link. An invite is pending while accepted_at and revoked_at are
+    both NULL and expires_at is in the future.
+    """
+
+    __tablename__ = "staff_invites"
+    __table_args__ = (
+        CheckConstraint(
+            "role IN ('owner','dispatcher','driver_manager','accountant','read_only')",
+            name="ck_staff_invite_role",
+        ),
+        Index("idx_staff_invite_carrier", "carrier_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    email: Mapped[str] = mapped_column(Text, nullable=False)
+    full_name: Mapped[str] = mapped_column(Text, nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    expires_at: Mapped[datetime] = mapped_column(nullable=False)
+    accepted_at: Mapped[datetime | None] = mapped_column()
+    accepted_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 # =========================================================================== #

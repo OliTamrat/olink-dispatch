@@ -1,0 +1,122 @@
+"""Office staff roles and the write-permission policy.
+
+A carrier's office staff are `users` linked to the carrier through `user_roles`.
+Drivers authenticate separately (driver OTP → `role='driver'` token) and never
+reach these checks.
+
+Enforcement lives in one place — `get_current_user` (src/auth/deps.py) — so every
+operator route is covered without per-route edits:
+
+  * Reads (GET/HEAD/OPTIONS) are open to every office role.
+  * Writes are looked up in WRITE_POLICY by (method, route path template).
+  * A write route missing from the policy falls back to owner + dispatcher, and
+    tests/test_team.py fails until it is listed, so a new route forces a decision.
+
+The role is read from the database on every request, not trusted from the JWT, so
+a role change or removal takes effect immediately rather than when the token
+expires.
+"""
+
+from collections.abc import Iterable
+
+__all__ = [
+    "OFFICE_ROLES",
+    "ROLE_PRIORITY",
+    "WRITE_POLICY",
+    "allowed_roles",
+    "effective_role",
+    "is_read_method",
+]
+
+# Highest privilege first. `effective_role` picks the first one a user holds.
+ROLE_PRIORITY: tuple[str, ...] = (
+    "owner",
+    "dispatcher",
+    "driver_manager",
+    "accountant",
+    "read_only",
+)
+OFFICE_ROLES: frozenset[str] = frozenset(ROLE_PRIORITY)
+
+_READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+OWNER = frozenset({"owner"})
+OPS = frozenset({"owner", "dispatcher"})
+OPS_AND_DRIVERS = frozenset({"owner", "dispatcher", "driver_manager"})
+MONEY = frozenset({"owner", "dispatcher", "accountant"})
+TAX = frozenset({"owner", "accountant"})
+DOCS = frozenset({"owner", "dispatcher", "driver_manager", "accountant"})
+ANY_EDITOR = frozenset({"owner", "dispatcher", "driver_manager", "accountant"})
+EVERYONE = OFFICE_ROLES
+
+# Fallback for a write route nobody has classified yet.
+DEFAULT_WRITE_ROLES = OPS
+
+WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
+    # Personal device registration — harmless, needed for push on any role.
+    ("POST", "/operator/push-token"): EVERYONE,
+    # Broker email pipeline
+    ("POST", "/operator/approvals/{approval_id}/approve"): OPS,
+    ("POST", "/operator/approvals/{approval_id}/edit"): OPS,
+    ("POST", "/operator/approvals/{approval_id}/reject"): OPS,
+    ("POST", "/operator/approvals/{approval_id}/counter"): OPS,
+    ("POST", "/operator/simulate-email"): OPS,
+    ("POST", "/operator/failed-emails/{failed_id}/resolve"): OPS,
+    # Loads and drivers
+    ("POST", "/operator/loads"): OPS,
+    ("PATCH", "/operator/loads/{load_id}/assign"): OPS_AND_DRIVERS,
+    ("POST", "/operator/drivers/{driver_id}/invite"): OPS_AND_DRIVERS,
+    ("POST", "/operator/loads/search"): OPS,
+    ("POST", "/operator/loads/search/bid"): OPS,
+    ("POST", "/operator/loads/search/profiles"): OPS,
+    # Documents
+    ("POST", "/operator/loads/{load_id}/documents"): DOCS,
+    ("POST", "/operator/loads/{load_id}/documents/send"): DOCS,
+    ("DELETE", "/operator/loads/{load_id}/documents/{doc_id}"): DOCS,
+    ("POST", "/operator/carrier/documents/{doc_type}"): OPS,
+    ("DELETE", "/operator/carrier/documents/{doc_type}"): OPS,
+    # Payroll
+    ("POST", "/operator/settlements"): MONEY,
+    ("PUT", "/operator/settlements/{settlement_id}"): MONEY,
+    ("DELETE", "/operator/settlements/{settlement_id}"): MONEY,
+    ("POST", "/operator/recurring-deductions"): MONEY,
+    ("PATCH", "/operator/recurring-deductions/{deduction_id}"): MONEY,
+    ("DELETE", "/operator/recurring-deductions/{deduction_id}"): MONEY,
+    # IFTA fuel tax
+    ("POST", "/operator/ifta/returns"): TAX,
+    ("PUT", "/operator/ifta/tax-rates"): TAX,
+    ("PUT", "/operator/ifta/mileage"): TAX,
+    # ELD
+    ("POST", "/operator/eld/connect"): OWNER,
+    ("POST", "/operator/eld/sync"): OPS_AND_DRIVERS,
+    # Metrics
+    ("POST", "/operator/metrics/refresh"): ANY_EDITOR,
+    # Company, billing and team — owner only
+    ("PUT", "/operator/carrier"): OWNER,
+    ("POST", "/operator/subscription/checkout"): OWNER,
+    ("POST", "/operator/team/invites"): OWNER,
+    ("POST", "/operator/team/invites/{invite_id}/resend"): OWNER,
+    ("DELETE", "/operator/team/invites/{invite_id}"): OWNER,
+    ("PATCH", "/operator/team/members/{user_id}"): OWNER,
+    ("DELETE", "/operator/team/members/{user_id}"): OWNER,
+}
+
+
+def is_read_method(method: str) -> bool:
+    return method.upper() in _READ_METHODS
+
+
+def allowed_roles(method: str, path: str) -> frozenset[str]:
+    """Roles permitted to call `method path` (path is the route template)."""
+    if is_read_method(method):
+        return EVERYONE
+    return WRITE_POLICY.get((method.upper(), path), DEFAULT_WRITE_ROLES)
+
+
+def effective_role(roles: Iterable[str]) -> str | None:
+    """Highest-privilege office role in `roles`, or None if there is none."""
+    held = set(roles)
+    for role in ROLE_PRIORITY:
+        if role in held:
+            return role
+    return None
