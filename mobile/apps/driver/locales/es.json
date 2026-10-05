@@ -160,12 +160,15 @@
     "hapticFeedback": "Vibracion tactil",
     "privacyData": "PRIVACIDAD Y DATOS",
     "deleteAccount": "Eliminar cuenta",
-    "deleteWarning": "Esto eliminara permanentemente tu cuenta y todos los datos. Esta accion no se puede deshacer.",
+    "deleteWarning": "Tu cuenta y tus datos personales se eliminarán en un plazo de 30 días. Tu transportista y el soporte de Olink reciben un aviso cuando envías la solicitud. Se conservan los registros de liquidaciones y cargas que tu transportista debe guardar por motivos fiscales.",
     "notifications": "Notificaciones",
     "gpsLocation": "GPS y ubicacion",
     "privacyPolicy": "Politica de privacidad",
     "account": "CUENTA",
-    "contactSupport": "Contactar soporte"
+    "contactSupport": "Contactar soporte",
+    "requestDeletion": "Solicitar eliminación",
+    "deletionRequested": "Solicitud recibida. Tu cuenta se eliminará en un plazo de 30 días.",
+    "deletionFailed": "No se pudo enviar la solicitud. Revisa tu conexión e inténtalo de nuevo."
   },
   "loadDetail": {
     "loadNotFound": "Carga no encontrada",
@@ -265,9 +268,7 @@
     "enableToReceive": "Habilita la ubicacion para recibir cargas y navegacion",
     "locationSettings": "CONFIGURACION DE UBICACION",
     "locationSharing": "Compartir ubicacion",
-    "locationSharingSub": "Compartir ubicacion con despacho mientras estas de servicio",
-    "backgroundTracking": "Seguimiento en segundo plano",
-    "backgroundTrackingSub": "Rastrear ubicacion cuando la app esta en segundo plano",
+    "locationSharingSub": "Se envía a despacho aproximadamente cada minuto mientras Olink Driver está abierta",
     "howWeUse": "COMO USAMOS TU UBICACION",
     "navigation": "Navegacion",
     "dispatchTracking": "Seguimiento de despacho",
@@ -275,7 +276,12 @@
     "permissionRequired": "Permiso requerido",
     "locationNeeded": "Se necesita acceso a la ubicacion para navegacion y seguimiento de despacho. Habilitalo en Configuracion.",
     "locationSharingAlert": "Compartir ubicacion",
-    "disableInSettings": "Para deshabilitar la ubicacion, ve a Configuracion del dispositivo > Olink Driver > Ubicacion."
+    "disableInSettings": "Para deshabilitar la ubicacion, ve a Configuracion del dispositivo > Olink Driver > Ubicacion.",
+    "foregroundOnly": "Solo con la app abierta",
+    "foregroundOnlySub": "Olink Driver nunca te rastrea en segundo plano. Si cierras la app, se detienen las actualizaciones de ubicación.",
+    "navigationBody": "Proporciona indicaciones hacia los lugares de recogida y entrega.",
+    "dispatchTrackingBody": "Tu despachador ve tu ubicación en el mapa de la flota para asignar cargas y dar a los brokers horarios de llegada precisos.",
+    "dataRetentionBody": "El historial de ubicación se guarda 90 días y luego se borra automáticamente. Puedes pedir que se borre antes en Configuración → Eliminar cuenta."
   },
   "help": {
     "title": "Ayuda y soporte",

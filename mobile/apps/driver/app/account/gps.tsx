@@ -14,7 +14,6 @@ export default function GpsScreen() {
   const router = useRouter()
   const { t } = useTranslation()
   const [locationEnabled, setLocationEnabled] = useState(false)
-  const [bgTracking, setBgTracking] = useState(false)
 
   useEffect(() => {
     Location.getForegroundPermissionsAsync().then(({ status }) => {
@@ -71,23 +70,19 @@ export default function GpsScreen() {
             <Switch value={locationEnabled} onValueChange={toggleLocation} trackColor={{ false: colors.border, true: colors.brand }} thumbColor={colors.white} />
           </View>
           <View style={s.divider} />
-          <View style={s.row}>
-            <Navigation size={20} color={colors.textSecondary} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.label}>{t('gps.backgroundTracking')}</Text>
-              <Text style={s.sub}>{t('gps.backgroundTrackingSub')}</Text>
-            </View>
-            <Switch value={bgTracking} onValueChange={() => { Haptics.selectionAsync(); setBgTracking(!bgTracking) }} trackColor={{ false: colors.border, true: colors.brand }} thumbColor={colors.white} />
-          </View>
+          {/* Location is read only while the app is open (foreground permission,
+              every 60 s from Home). Say exactly that — App Review compares this
+              screen with the permission the app asks for. */}
+          <InfoItem icon={Clock} title={t('gps.foregroundOnly')} body={t('gps.foregroundOnlySub')} />
         </View>
 
         <Text style={[s.sectionTitle, { marginTop: 24 }]}>{t('gps.howWeUse')}</Text>
         <View style={s.card}>
-          <InfoItem icon={MapPin} title={t('gps.navigation')} body="Provides turn-by-turn directions to pickup and delivery locations." />
+          <InfoItem icon={MapPin} title={t('gps.navigation')} body={t('gps.navigationBody')} />
           <View style={s.divider} />
-          <InfoItem icon={Shield} title={t('gps.dispatchTracking')} body="Your dispatcher sees your location on the fleet map to assign loads efficiently and provide ETAs to brokers." />
+          <InfoItem icon={Shield} title={t('gps.dispatchTracking')} body={t('gps.dispatchTrackingBody')} />
           <View style={s.divider} />
-          <InfoItem icon={Clock} title={t('gps.dataRetention')} body="Location history is retained for 90 days, then automatically deleted. You can request early deletion by contacting support." />
+          <InfoItem icon={Clock} title={t('gps.dataRetention')} body={t('gps.dataRetentionBody')} />
         </View>
       </ScrollView>
     </View>

@@ -20,7 +20,7 @@ from typing import Any
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from twilio.rest import Client as TwilioClient
@@ -29,6 +29,7 @@ from src.auth.driver_deps import CurrentDriver
 from src.auth.jwt import create_access_token
 from src.config import settings
 from src.db.models import (
+    AuditLog,
     DeviceToken,
     Driver,
     DriverCurrentLocation,
@@ -43,6 +44,7 @@ from src.db.models import (
 )
 from src.db.session import get_db
 from src.integrations import storage
+from src.services.account_deletion import DELETION_WINDOW_DAYS, send_deletion_request_email
 from src.services.hos import HosClocks, from_eld_payload, unavailable
 from src.services.tax_id import masked
 from src.utils.time import utcnow
@@ -260,6 +262,60 @@ async def get_my_carrier(
         "email": carrier.contact_email,
         "mc_number": carrier.mc_number,
         "dot_number": carrier.dot_number,
+    }
+
+
+class DeletionRequestBody(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
+
+
+@router.post(
+    "/account/delete-request",
+    # A real person reads each request; cap repeats.
+    dependencies=[Depends(RateLimit("driver_delete_request", times=3, seconds=3600))],
+)
+async def request_account_deletion(
+    body: DeletionRequestBody,
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Driver asks, from the app, for their account and personal data to be deleted.
+
+    Recorded in audit_log and emailed to the carrier and Olink support, who remove
+    the driver within DELETION_WINDOW_DAYS. Records the carrier must keep for tax
+    and compliance (settlements, loads) are retained, per the privacy policy.
+    """
+    driver, carrier_id = current
+    carrier = (
+        await db.execute(select(Carrier).where(Carrier.id == carrier_id))
+    ).scalar_one_or_none()
+    requested_at = utcnow()
+    reason = (body.reason or "").strip() or None
+    db.add(
+        AuditLog(
+            carrier_id=carrier_id,
+            actor=f"driver:{driver.id}",
+            action="driver.account_deletion_requested",
+            entity_type="driver",
+            entity_id=str(driver.id),
+            log_metadata={"reason": reason} if reason else {},
+        )
+    )
+    await db.commit()
+    emailed = await send_deletion_request_email(
+        carrier_email=carrier.contact_email if carrier else None,
+        carrier_name=carrier.name if carrier else "Unknown carrier",
+        driver_name=driver.full_name,
+        driver_phone=driver.phone,
+        driver_id=str(driver.id),
+        requested_at=requested_at.strftime("%B %d, %Y %H:%M UTC"),
+        reason=reason,
+    )
+    log.info("driver_account_deletion_requested", driver_id=str(driver.id), emailed=emailed)
+    return {
+        "status": "received",
+        "requested_at": requested_at.isoformat(),
+        "complete_within_days": DELETION_WINDOW_DAYS,
     }
 
 

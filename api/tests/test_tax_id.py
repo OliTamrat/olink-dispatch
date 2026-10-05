@@ -88,10 +88,10 @@ async def test_driver_tax_id_reaches_settlements_and_driver_app(
     assert half.status_code == 400
     ok = await client.patch(
         f"/operator/drivers/{driver.id}/tax-id",
-        json={"tax_id_type": "ssn", "tax_id_last4": "1411"},
+        json={"tax_id_type": "ssn", "tax_id_last4": "4321"},
         headers=h,
     )
-    assert ok.status_code == 200 and ok.json()["tax_id_masked"] == "SSN xxx-xx-1411"
+    assert ok.status_code == 200 and ok.json()["tax_id_masked"] == "SSN xxx-xx-4321"
 
     # The digits never land in the audit log.
     meta = (
@@ -99,10 +99,10 @@ async def test_driver_tax_id_reaches_settlements_and_driver_app(
             select(AuditLog.log_metadata).where(AuditLog.action == "driver_tax_id_set")
         )
     ).scalar_one()
-    assert "1411" not in str(meta)
+    assert "4321" not in str(meta)
 
     drivers = (await client.get("/operator/drivers", headers=h)).json()
-    assert drivers[0]["tax_id_last4"] == "1411"
+    assert drivers[0]["tax_id_last4"] == "4321"
 
     s = DriverSettlement(
         carrier_id=carrier.id,
@@ -118,11 +118,11 @@ async def test_driver_tax_id_reaches_settlements_and_driver_app(
     db_session.add(s)
     await db_session.commit()
     listed = (await client.get("/operator/settlements", headers=h)).json()
-    assert listed[0]["driver_tax_id_masked"] == "SSN xxx-xx-1411"
+    assert listed[0]["driver_tax_id_masked"] == "SSN xxx-xx-4321"
 
     dh = _h(driver.id, carrier, role="driver")
     me = (await client.get("/driver/me", headers=dh)).json()
-    assert me["tax_id_masked"] == "SSN xxx-xx-1411"
+    assert me["tax_id_masked"] == "SSN xxx-xx-4321"
     company = (await client.get("/driver/carrier", headers=dh)).json()
     assert company == {
         "name": "Nehim Trucking",
@@ -162,10 +162,10 @@ async def test_staff_pay_setup_tax_id_prints_masked(
     assert bad.status_code == 422
     r = await client.put(
         f"/operator/staff-pay/profiles/{oli.id}",
-        json={"weekly_salary": 200, "tax_id_type": "ssn", "tax_id_last4": "1411"},
+        json={"weekly_salary": 200, "tax_id_type": "ssn", "tax_id_last4": "4321"},
         headers=h,
     )
-    assert r.status_code == 200 and r.json()["tax_id_last4"] == "1411"
+    assert r.status_code == 200 and r.json()["tax_id_last4"] == "4321"
     stub = await client.post(
         "/operator/staff-pay/stubs",
         json={
@@ -176,7 +176,7 @@ async def test_staff_pay_setup_tax_id_prints_masked(
         },
         headers=h,
     )
-    assert stub.json()["tax_id_masked"] == "SSN xxx-xx-1411"
+    assert stub.json()["tax_id_masked"] == "SSN xxx-xx-4321"
 
 
 @pytest.mark.asyncio

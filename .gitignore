@@ -30,3 +30,6 @@ Thumbs.db
 
 # Expo local state — build/dev logs, not source
 .expo/
+
+# Generated store listing images (scripts/store_screenshots.py)
+store-assets/
