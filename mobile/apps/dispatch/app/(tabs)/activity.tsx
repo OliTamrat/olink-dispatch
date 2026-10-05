@@ -9,9 +9,10 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { Receipt, Mail, CheckCircle, DollarSign, Settings, LogOut, ChevronRight, Clock, Edit3, Send, X, Plus, User, Calendar, FileText, TruckIcon, Printer, Share2, Download, Pencil, CreditCard, RefreshCw } from 'lucide-react-native';
+import { Receipt, Mail, CheckCircle, DollarSign, Settings, LogOut, ChevronRight, Clock, Edit3, Send, X, Plus, User, Calendar, FileText, TruckIcon, Printer, Share2, Download, Pencil, CreditCard, RefreshCw, Briefcase } from 'lucide-react-native';
 import ApprovalCard from '../../src/components/ApprovalCard';
 import StatusBadge from '../../src/components/StatusBadge';
+import StaffPayStubs from '../../src/components/StaffPayStubs';
 import { ListSkeleton } from '../../src/components/LoadingSkeleton';
 import ErrorRetry from '../../src/components/ErrorRetry';
 import { getInbox, getApprovals, getSettlements, getCarrier, getDrivers, approveItem, rejectItem, counterOffer, suggestSettlement, createSettlement, updateCarrier, getSubscription, startCheckout } from '../../src/services/operator';
@@ -94,6 +95,7 @@ export default function ActivityScreen() {
 
   // Settlement detail
   const [detailSettlement, setDetailSettlement] = useState<Settlement | null>(null);
+  const [payrollView, setPayrollView] = useState<'drivers' | 'staff'>('drivers');
 
   // Carrier edit
   const [showEditCarrier, setShowEditCarrier] = useState(false);
@@ -315,6 +317,23 @@ export default function ActivityScreen() {
         {/* ═══ PAYROLL ═══ */}
         {section === 'settlements' && (
           <>
+            {/* Drivers | Office staff — same split as the web Payroll page. */}
+            <View style={s.segmentWrap}>
+              {(['drivers', 'staff'] as const).map((v) => (
+                <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: payrollView === v }}
+                  style={[s.segment, payrollView === v && s.segmentActive]}
+                  onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setPayrollView(v); }}>
+                  {v === 'drivers'
+                    ? <TruckIcon size={15} color={payrollView === v ? colors.white : colors.textMuted} />
+                    : <Briefcase size={15} color={payrollView === v ? colors.white : colors.textMuted} />}
+                  <Text style={[s.segmentText, payrollView === v && s.segmentTextActive]}>
+                    {v === 'drivers' ? i18n.t('staffPay.drivers') : i18n.t('staffPay.office')}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            {payrollView === 'staff' ? <StaffPayStubs role={user ? (user.role ?? null) : undefined} carrier={carrier} /> : (<>
             {/* Create Payroll Button */}
             <Pressable style={({ pressed }) => [s.createPayrollBtn, pressed && { opacity: 0.85 }]}
               onPress={() => { setShowPayroll(true); setDefaultPeriod(); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
@@ -379,6 +398,7 @@ export default function ActivityScreen() {
                 </View>
               </Pressable>
             ))}
+            </>)}
           </>
         )}
 
@@ -939,6 +959,11 @@ const s = StyleSheet.create({
   suggestBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.brand, borderRadius: 14, height: 52, marginTop: 20 },
   suggestBtnText: { fontSize: 16, fontWeight: '800', color: colors.white },
 
+  segmentWrap: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, padding: 3, marginBottom: 14, borderWidth: 0.5, borderColor: colors.border },
+  segment: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 10 },
+  segmentActive: { backgroundColor: colors.brand },
+  segmentText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
+  segmentTextActive: { color: colors.white },
   // Paystub
   paystub: { marginTop: 20 },
   paystubHeader: { borderBottomWidth: 2, borderBottomColor: colors.brand, paddingBottom: 16, marginBottom: 16, gap: 4 },

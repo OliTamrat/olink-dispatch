@@ -77,5 +77,29 @@
     "slide3Feature1": "Mapa GPS de la flota en vivo",
     "slide3Feature2": "Llama a cualquier conductor al instante",
     "slide3Feature3": "Liquidaciones y recibos con tu marca"
+  },
+  "staffPay": {
+    "office": "Personal de oficina",
+    "drivers": "Conductores",
+    "introManage": "Recibos de pago de despachadores y personal de oficina. Toca Guardar PDF o Imprimir para emitir uno.",
+    "introMine": "Tus recibos de pago de la empresa.",
+    "everyone": "Todos",
+    "stubs": "Recibos de pago",
+    "paidThisYear": "Pagado este año",
+    "emptyTitle": "Aún no hay recibos de pago",
+    "emptyManage": "Los recibos se crean en el panel web en Nómina → Personal de oficina.",
+    "emptyMine": "Tus recibos aparecerán aquí cuando nómina los finalice.",
+    "gross": "Bruto",
+    "net": "Pago neto",
+    "savePdf": "Guardar PDF",
+    "print": "Imprimir",
+    "status": {
+      "draft": "Borrador",
+      "finalized": "Finalizado",
+      "paid": "Pagado"
+    },
+    "webHint": "Para configurar el pago o crear y editar recibos, usa el panel web: Nómina → Personal de oficina.",
+    "pdfFailed": "No se pudo crear el PDF. Inténtalo de nuevo.",
+    "loadFailed": "No se pudieron cargar los recibos. Toca para reintentar."
   }
 }

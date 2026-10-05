@@ -14,6 +14,8 @@ export interface UserProfile {
   carrier_id: string;
   carrier_name: string | null;
   last_login_at: string | null;
+  /** owner | dispatcher | driver_manager | accountant | read_only */
+  role?: string | null;
 }
 
 export interface CarrierProfile {
@@ -161,4 +163,43 @@ export interface Settlement {
   notes: string | null;
   created_at: string | null;
   updated_at: string | null;
+}
+
+// ── Office staff pay (records only — Olink doesn't withhold tax or move money) ─
+
+export interface StaffPayLine {
+  kind: 'salary' | 'hourly' | 'commission' | 'bonus' | 'reimbursement' | 'deduction';
+  label: string;
+  quantity: number | null;   // hours (hourly) or load total (commission)
+  rate: number | null;       // $/hr (hourly) or percent (commission)
+  amount: number;
+  load_ids?: string[];
+}
+
+export interface StaffPayStub {
+  id: string;
+  user_id: string | null;
+  employee_name: string;
+  employee_email: string | null;
+  position: string | null;          // role at the time, e.g. "Dispatcher"
+  tax_id_masked: string | null;     // "SSN xxx-xx-1234" — only the last four are ever stored
+  worker_type: '1099' | 'w2';
+  period_start: string;
+  period_end: string;
+  lines: StaffPayLine[];
+  gross_pay: number;
+  deductions_total: number;
+  net_pay: number;
+  status: 'draft' | 'finalized' | 'paid';
+  paid_at: string | null;
+  notes: string | null;
+  created_at: string | null;
+}
+
+export interface StaffPayMember {
+  user_id: string;
+  full_name: string;
+  email: string;
+  role: string;
+  ytd_paid: number;
 }

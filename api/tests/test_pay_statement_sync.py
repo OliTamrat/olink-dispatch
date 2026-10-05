@@ -29,3 +29,17 @@ def test_template_has_no_signature_block_and_prints_masked_ids_only() -> None:
     src = COPIES[0].read_text()
     assert "signature" not in src.lower()
     assert "taxIdMasked" in src and "never a full number" in src
+
+
+def test_every_pay_document_renders_through_the_shared_adapters() -> None:
+    """Each surface maps its data through the same adapter, so a stub printed on
+    the web and in the dispatch app is the same document."""
+    users = {
+        "operator-dashboard/src/lib/staffPayStub.ts": "staffStubStatement(",
+        "mobile/apps/dispatch/src/components/StaffPayStubs.tsx": "staffStubStatement(",
+        "operator-dashboard/src/app/(dashboard)/payroll/page.tsx": "driverSettlementStatement(",
+        "mobile/apps/dispatch/app/(tabs)/activity.tsx": "driverSettlementStatement(",
+        "mobile/apps/driver/lib/settlementPdf.ts": "driverSettlementStatement(",
+    }
+    for rel, call in users.items():
+        assert call in (ROOT / rel).read_text(), f"{rel} must render via {call.rstrip('(')}"

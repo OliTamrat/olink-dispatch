@@ -398,3 +398,97 @@ export function driverSettlementStatement(
     ],
   })
 }
+
+// ── Office staff pay stub ─────────────────────────────────────────────────────
+// The web Payroll page and the dispatch app both print stubs through this, so a
+// stub looks the same wherever it is opened (ADR-0016).
+
+export interface StaffStubForStatement {
+  id: string
+  employee_name: string
+  employee_email?: string | null
+  position?: string | null
+  tax_id_masked?: string | null
+  worker_type: string
+  period_start: string
+  period_end: string
+  lines: { kind: string; label: string; quantity: number | null; rate: number | null; amount: number; load_ids?: string[] }[]
+  gross_pay: number
+  deductions_total: number
+  net_pay: number
+  status: string
+  paid_at?: string | null
+  notes?: string | null
+}
+
+type StubLine = StaffStubForStatement['lines'][number]
+
+const EARNING_NOTE: Record<string, (l: StubLine, company: string) => string> = {
+  salary: () => 'Your fixed pay for this period.',
+  hourly: l => `${l.quantity ?? 0} hrs × ${money(l.rate ?? 0)}/hr for the time you worked.`,
+  commission: l => `${l.rate ?? 0}% of ${money(l.quantity ?? 0)} in loads you dispatched.`,
+  bonus: (_l, company) => `Extra pay from ${company}.`,
+  reimbursement: () => 'Repayment of expenses you covered for the company.',
+}
+
+export function staffStubStatement(
+  s: StaffStubForStatement,
+  company: StatementCompany,
+  generatedAt: Date = new Date(),
+): string {
+  const is1099 = s.worker_type === '1099'
+  const earnings = s.lines.filter(l => l.kind !== 'deduction')
+  const deductions = s.lines.filter(l => l.kind === 'deduction')
+  const hours = s.lines.find(l => l.kind === 'hourly')
+  const commission = s.lines.find(l => l.kind === 'commission')
+  const days = periodDays(s.period_start.slice(0, 10), s.period_end.slice(0, 10))
+
+  // Activity first (what they did), then who they are — at most four tiles.
+  const stats: StatementStat[] = []
+  if (commission) {
+    stats.push({ icon: 'box', value: String(commission.load_ids?.length ?? 0), label: 'Loads dispatched' })
+    stats.push({ icon: 'dollar', value: money(commission.quantity ?? 0), label: 'Load revenue' })
+  }
+  if (hours) stats.push({ icon: 'clock', value: `${hours.quantity ?? 0} hrs`, label: 'Hours worked' })
+  stats.push({ icon: 'user', value: s.position || 'Staff', label: 'Position' })
+  stats.push({ icon: 'calendar', value: days === 7 ? 'Weekly' : `${days} days`, label: 'Pay schedule' })
+  stats.push({ icon: 'id', value: is1099 ? '1099' : 'W-2', label: 'Classification' })
+
+  const glossary = [
+    { term: 'Earnings', meaning: 'Everything you earned this period, before deductions.' },
+    { term: 'Deductions', meaning: 'Amounts taken out of this payment.' },
+    { term: 'Net pay', meaning: 'What you are paid for this period, after deductions.' },
+  ]
+  if (commission) glossary.push({ term: 'Commission', meaning: 'A percentage of the revenue of loads you dispatched.' })
+  if (is1099) glossary.push({ term: '1099 contractor', meaning: 'Paid as an independent contractor; no taxes are withheld.' })
+
+  const status = s.status === 'finalized' || s.status === 'paid' ? (s.status as 'finalized' | 'paid') : 'draft'
+
+  return payStatementHtml({
+    company,
+    periodStart: s.period_start.slice(0, 10),
+    periodEnd: s.period_end.slice(0, 10),
+    generatedAt,
+    statementNo: s.id.replace(/-/g, '').slice(0, 8).toUpperCase(),
+    status,
+    paidAt: s.paid_at ?? null,
+    payee: {
+      name: s.employee_name,
+      taxIdMasked: s.tax_id_masked ?? null,
+      details: [s.position || '', is1099 ? '1099 contractor' : 'W-2 employee', s.employee_email || ''].filter(Boolean),
+    },
+    totalsTitle: s.position === 'Dispatcher' ? 'Dispatch totals' : 'Work totals',
+    totalsIntro: `Here is a summary of your pay for this period. Thanks for being part of ${company.name}!`,
+    stats: stats.slice(0, 4),
+    earnings: earnings.map(l => ({ label: l.label, amount: l.amount, note: EARNING_NOTE[l.kind]?.(l, company.name) ?? null })),
+    deductions: deductions.map(l => ({ label: l.label, amount: l.amount, note: deductionNote(l.label) ?? 'Taken out of this payment.' })),
+    grossPay: s.gross_pay,
+    deductionsTotal: s.deductions_total,
+    netPay: s.net_pay,
+    notes: s.notes,
+    taxNote: is1099
+      ? "This isn't a tax document. No taxes were withheld; annual totals are reported on Form 1099-NEC."
+      : "This isn't a tax document. Tax withholding is handled by the employer's payroll provider.",
+    glossary,
+  })
+}
