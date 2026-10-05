@@ -160,7 +160,7 @@
     "hapticFeedback": "Vibracion tactil",
     "privacyData": "PRIVACIDAD Y DATOS",
     "deleteAccount": "Eliminar cuenta",
-    "deleteWarning": "Tu cuenta y tus datos personales se eliminarán en un plazo de 30 días. Se conservan los registros de liquidaciones y cargas que tu transportista debe guardar por motivos fiscales. Se cerrará tu sesión en Olink Driver cuando termine.",
+    "deleteWarning": "Tu cuenta y tus datos personales se eliminarán en un plazo de 30 días. Tu transportista y el soporte de Olink reciben un aviso cuando envías la solicitud. Se conservan los registros de liquidaciones y cargas que tu transportista debe guardar por motivos fiscales.",
     "notifications": "Notificaciones",
     "gpsLocation": "GPS y ubicacion",
     "privacyPolicy": "Politica de privacidad",

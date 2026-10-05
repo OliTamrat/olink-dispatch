@@ -160,7 +160,7 @@
     "hapticFeedback": "Haptic Feedback",
     "privacyData": "PRIVACY & DATA",
     "deleteAccount": "Delete Account",
-    "deleteWarning": "Your account and personal data will be deleted within 30 days. Settlement and load records your carrier must keep for tax purposes are retained. You'll be signed out of Olink Driver once it's done.",
+    "deleteWarning": "Your account and personal data will be deleted within 30 days. Your carrier and Olink support are notified when you send the request. Settlement and load records your carrier must keep for tax purposes are retained.",
     "notifications": "Notifications",
     "gpsLocation": "GPS & Location",
     "privacyPolicy": "Privacy Policy",

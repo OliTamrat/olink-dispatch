@@ -35,7 +35,11 @@ async def send_deletion_request_email(
         log.warning("account_deletion_email_skipped", reason="RESEND_API_KEY not set")
         return False
 
-    recipients = [SUPPORT_EMAIL] + ([carrier_email] if carrier_email else [])
+    # Support, the operator notification list that already receives approval-queue
+    # mail (so a request can't land only in an unwatched inbox), and the carrier.
+    cc = [e.strip() for e in settings.operator_notify_cc.split(",") if e.strip()]
+    carrier = [carrier_email] if carrier_email else []
+    recipients = list(dict.fromkeys([SUPPORT_EMAIL, *cc, *carrier]))
     h_driver = html.escape(driver_name)
     h_carrier = html.escape(carrier_name)
     reason_html = (

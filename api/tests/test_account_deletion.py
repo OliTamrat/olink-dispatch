@@ -78,3 +78,46 @@ async def test_driver_can_request_deletion_from_the_app(
 async def test_deletion_request_needs_a_driver_token(client: AsyncClient) -> None:
     resp = await client.post("/driver/account/delete-request", json={})
     assert resp.status_code in (401, 403)
+
+
+@pytest.mark.asyncio
+async def test_request_email_reaches_support_ops_and_carrier(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Never only an unwatched inbox: support, the ops notify list and the carrier, deduped."""
+    import httpx
+
+    from src.config import settings
+    from src.services import account_deletion
+
+    captured: dict[str, Any] = {}
+
+    class FakeClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None: ...
+
+        async def __aenter__(self) -> "FakeClient":
+            return self
+
+        async def __aexit__(self, *args: Any) -> None: ...
+
+        async def post(self, url: str, json: dict[str, Any], headers: dict[str, str]) -> Any:
+            captured.update(json)
+            return httpx.Response(200)
+
+    monkeypatch.setattr(account_deletion.httpx, "AsyncClient", FakeClient)
+    monkeypatch.setattr(settings, "resend_api_key", "test-key")
+    monkeypatch.setattr(settings, "operator_notify_cc", "ops@example.com, support@olinkgo.us")
+
+    ok = await account_deletion.send_deletion_request_email(
+        carrier_email="carrier@example.com",
+        carrier_name="Nehim Trucking",
+        driver_name="<Mesfin>",
+        driver_phone="+17173303104",
+        driver_id="d-1",
+        requested_at="October 05, 2026 17:00 UTC",
+        reason="leaving & moving",
+    )
+    assert ok
+    assert captured["to"] == ["support@olinkgo.us", "ops@example.com", "carrier@example.com"]
+    assert "&lt;Mesfin&gt;" in captured["html"] and "<Mesfin>" not in captured["html"]
+    assert "leaving &amp; moving" in captured["html"]
