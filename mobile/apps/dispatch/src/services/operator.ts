@@ -10,6 +10,8 @@ import type {
   CarrierProfile,
   Subscription,
   Plan,
+  StaffPayMember,
+  StaffPayStub,
 } from '../types';
 
 // Dashboard
@@ -104,6 +106,15 @@ export const getThreadDetail = (threadId: string) =>
     draft_reply: string | null;
     action_summary: string | null;
   }>(`/operator/inbox/${threadId}`).then((r) => r.data);
+
+// Office staff pay — read-only here; stubs are built on the web dashboard.
+// Other people's pay is owner/accountant-only (server enforces READ_POLICY).
+export const getStaffPayMembers = () =>
+  api.get<StaffPayMember[]>('/operator/staff-pay/profiles').then((r) => r.data);
+export const getStaffPayStubs = () =>
+  api.get<StaffPayStub[]>('/operator/staff-pay/stubs').then((r) => r.data);
+export const getMyStaffPayStubs = () =>
+  api.get<{ stubs: StaffPayStub[]; ytd_paid: number }>('/operator/staff-pay/me').then((r) => r.data);
 
 // Settlements
 export const getSettlements = () => api.get<Settlement[]>('/operator/settlements').then((r) => r.data);

@@ -77,5 +77,29 @@
     "slide3Feature1": "Live GPS fleet map",
     "slide3Feature2": "Call any driver in one tap",
     "slide3Feature3": "Branded settlements & paystubs"
+  },
+  "staffPay": {
+    "office": "Office staff",
+    "drivers": "Drivers",
+    "introManage": "Pay stubs for dispatchers and office staff. Tap Save PDF or Print to issue one.",
+    "introMine": "Your pay stubs from the company.",
+    "everyone": "Everyone",
+    "stubs": "Pay stubs",
+    "paidThisYear": "Paid this year",
+    "emptyTitle": "No pay stubs yet",
+    "emptyManage": "Pay stubs are created on the web dashboard under Payroll → Office staff.",
+    "emptyMine": "Your stubs appear here once payroll finalizes them.",
+    "gross": "Gross",
+    "net": "Net pay",
+    "savePdf": "Save PDF",
+    "print": "Print",
+    "status": {
+      "draft": "Draft",
+      "finalized": "Finalized",
+      "paid": "Paid"
+    },
+    "webHint": "To set up pay or create and edit stubs, use the web dashboard: Payroll → Office staff.",
+    "pdfFailed": "Couldn't create the PDF. Please try again.",
+    "loadFailed": "Couldn't load pay stubs. Tap to retry."
   }
 }
