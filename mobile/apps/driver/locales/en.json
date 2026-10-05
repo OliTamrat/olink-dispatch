@@ -160,12 +160,15 @@
     "hapticFeedback": "Haptic Feedback",
     "privacyData": "PRIVACY & DATA",
     "deleteAccount": "Delete Account",
-    "deleteWarning": "This will permanently delete your account and all data. This action cannot be undone.",
+    "deleteWarning": "Your account and personal data will be deleted within 30 days. Settlement and load records your carrier must keep for tax purposes are retained. You'll be signed out of Olink Driver once it's done.",
     "notifications": "Notifications",
     "gpsLocation": "GPS & Location",
     "privacyPolicy": "Privacy Policy",
     "account": "ACCOUNT",
-    "contactSupport": "Contact Support"
+    "contactSupport": "Contact Support",
+    "requestDeletion": "Request deletion",
+    "deletionRequested": "Request received. Your account will be deleted within 30 days.",
+    "deletionFailed": "Couldn't send the request. Check your connection and try again."
   },
   "loadDetail": {
     "loadNotFound": "Load not found",
@@ -265,9 +268,7 @@
     "enableToReceive": "Enable location to receive loads and navigation",
     "locationSettings": "LOCATION SETTINGS",
     "locationSharing": "Location Sharing",
-    "locationSharingSub": "Share location with dispatch while on duty",
-    "backgroundTracking": "Background Tracking",
-    "backgroundTrackingSub": "Track location when app is in background",
+    "locationSharingSub": "Sent to dispatch about once a minute while Olink Driver is open",
     "howWeUse": "HOW WE USE YOUR LOCATION",
     "navigation": "Navigation",
     "dispatchTracking": "Dispatch Tracking",
@@ -275,7 +276,12 @@
     "permissionRequired": "Permission Required",
     "locationNeeded": "Location access is needed for navigation and dispatch tracking. Please enable it in Settings.",
     "locationSharingAlert": "Location Sharing",
-    "disableInSettings": "To disable location sharing, go to your device Settings > Olink Driver > Location."
+    "disableInSettings": "To disable location sharing, go to your device Settings > Olink Driver > Location.",
+    "foregroundOnly": "Only while the app is open",
+    "foregroundOnlySub": "Olink Driver never tracks you in the background. Close the app and location updates stop.",
+    "navigationBody": "Provides directions to pickup and delivery locations.",
+    "dispatchTrackingBody": "Your dispatcher sees your location on the fleet map to assign loads and give brokers accurate ETAs.",
+    "dataRetentionBody": "Location history is kept for 90 days, then deleted automatically. You can ask for earlier deletion from Settings → Delete Account."
   },
   "help": {
     "title": "Help & Support",

@@ -11,6 +11,8 @@ import {
   ChevronLeft, ChevronRight, Globe, Bell, MapPin, Moon,
   Volume2, Vibrate, Shield, Trash2,
 } from 'lucide-react-native'
+import { requestAccountDeletion } from '../../lib/api'
+import { toast } from '../../components/Toast'
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets()
@@ -88,7 +90,18 @@ export default function SettingsScreen() {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
           Alert.alert(t('settings.deleteAccount'), t('settings.deleteWarning'), [
             { text: t('common.cancel'), style: 'cancel' },
-            { text: t('settings.contactSupport'), onPress: () => router.push('/account/help') },
+            {
+              text: t('settings.requestDeletion'),
+              style: 'destructive',
+              onPress: async () => {
+                try {
+                  await requestAccountDeletion()
+                  toast.success(t('settings.deletionRequested'))
+                } catch {
+                  toast.error(t('settings.deletionFailed'))
+                }
+              },
+            },
           ])
         }}>
           <Trash2 size={18} color={colors.error} />

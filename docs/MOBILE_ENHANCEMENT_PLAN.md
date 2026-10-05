@@ -38,6 +38,8 @@ Effort key: **S** ≤ ½ day · **M** ≤ 2 days · **L** ≥ 3 days.
 | 0.15 | Trimble: remove the "API key may not be configured" copy that renders on **every** load; hide the route card when unconfigured. Follow-up (Phase 1): proxy Trimble + Warp calls through the API — both third-party keys currently ship in the JS bundle | dispatch | S |
 | 0.16 | ~~Double-approve guard on Approve/Reject~~ ✅ shipped in v1.1.0 (PR #10) | dispatch | — |
 
+**Status (2026-10-05) — store/build configuration rows:** 0.1 permission strings ✅ · 0.2 Android Maps key ✅ wired (`GOOGLE_MAPS_ANDROID_API_KEY` EAS env var — key itself still to be created and set) · 0.3 privacy manifests ✅ · 0.5 eas.json ✅ · 0.6 `GestureHandlerRootView` ✅ both apps · 0.7 driver account deletion ✅ (`POST /driver/account/delete-request` → audit_log + email to carrier and support, 30-day completion) · 0.8 location copy ✅ (inert background switch removed; copy and purpose string say foreground-only). 0.4 and 0.9–0.15 not re-audited here.
+
 **Exit gate:** both apps pass `tsc --noEmit`, EAS iOS builds succeed, a rejection-checklist pass (0.1–0.8) is re-verified, and v1.2.0 is confirmed on-device.
 
 ---

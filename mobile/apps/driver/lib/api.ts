@@ -99,6 +99,10 @@ export const getLoadById = async (id: string): Promise<DriverLoad | null> => { t
 // ── Push Token ──
 
 /** POST /driver/push-token — register Expo push notification token */
+/** Ask for this driver account and its personal data to be deleted (App Store 5.1.1(v)).
+ *  The carrier and Olink support complete it within `complete_within_days`. Throws on failure. */
+export const requestAccountDeletion = async (reason?: string): Promise<{ status: string; complete_within_days: number }> =>
+  (await getClient().post('/driver/account/delete-request', { reason: reason || null })).data
 export const registerPushToken = async (token: string) => { try { await getClient().post('/driver/push-token', { token }) } catch {} }
 
 // ── Location ──

@@ -5,6 +5,7 @@ import React, { useEffect } from 'react';
 import { Platform, View, ActivityIndicator, StyleSheet } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   useFonts,
   IBMPlexSans_400Regular,
@@ -91,9 +92,14 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <RootNavigator />
-    </AuthProvider>
+    // Required for every pan gesture (SwipeableRow's swipe-to-approve on
+    // Command). Without it the rows render but never respond to a swipe on
+    // Android.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AuthProvider>
+        <RootNavigator />
+      </AuthProvider>
+    </GestureHandlerRootView>
   );
 }
 

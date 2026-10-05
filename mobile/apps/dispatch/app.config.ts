@@ -18,6 +18,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     entitlements: {
       'aps-environment': 'production',
     },
+    // Apple requires a declared reason for each "required reason" API. These
+    // are the ones React Native, SecureStore/AsyncStorage and the file system
+    // touch. No tracking.
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1'] },
+      ],
+    },
   },
   android: {
     adaptiveIcon: {
@@ -27,6 +39,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     package: 'us.olinkgo.dispatch',
+    // react-native-maps renders a blank grey grid on Android without a Maps
+    // SDK key. Set GOOGLE_MAPS_ANDROID_API_KEY as an EAS environment variable
+    // (restricted to this package + its signing SHA-1); it is never committed.
+    ...(process.env.GOOGLE_MAPS_ANDROID_API_KEY
+      ? { config: { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY } } }
+      : {}),
   },
   web: {
     favicon: './assets/favicon.png',
