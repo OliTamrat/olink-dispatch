@@ -130,7 +130,9 @@ def feature_graphic(app: dict[str, object]) -> Image.Image:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--app", choices=sorted(APPS), required=True)
     ap.add_argument("--out", default="store-assets")
     ap.add_argument("shots", nargs="+", help="screenshots in listing order")
@@ -148,7 +150,8 @@ def main() -> None:
         print(f"{path}: {src.size[0]}x{src.size[1]} {src.mode} -> ios 1320x2868, play 1080x1920")
 
     feature_graphic(app).save(out / "play" / "feature-graphic.png")
-    rgb(Image.open(str(app["icon"]))).resize((512, 512), Image.LANCZOS).save(out / "play" / "icon-512.png")
+    icon = rgb(Image.open(str(app["icon"]))).resize((512, 512), Image.LANCZOS)
+    icon.save(out / "play" / "icon-512.png")
     print(f"wrote {out}")
 
 
