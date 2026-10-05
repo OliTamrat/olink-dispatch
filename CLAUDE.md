@@ -51,6 +51,7 @@ advertised prices, ADR numbering) are enforced by
 8. **Tests before merge.** Every agent tool needs a unit test. Every webhook needs a contract test. CI runs `pytest` + `ruff` + `mypy --strict` on `api/`.
 9. **Secrets.** Never commit `.env`. Use `.env.example` as the template. Production secrets live in Google Secret Manager.
 10. **Logging.** Structured JSON logs only. Every agent action writes to `audit_log` with `actor`, `action`, `entity_type`, `entity_id`, `metadata`.
+11. **No AI attribution in git.** Commits are authored as the repo owner; no `Co-Authored-By`, `Claude-Session` or "Generated with" lines in commit messages or PR descriptions.
 
 ## Coding conventions
 
