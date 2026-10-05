@@ -102,6 +102,10 @@ export const api = {
     req<{ draft_reply: string }>(`/operator/approvals/${id}/counter`, { method: 'POST', body: JSON.stringify({ counter_rate: rate }) }),
 
   inviteDriver: (id: string) => req(`/operator/drivers/${id}/invite`, { method: 'POST', body: '{}' }),
+  setDriverTaxId: (id: string, tax_id_type: 'ssn' | 'ein' | null, tax_id_last4: string | null) =>
+    req<{ tax_id_masked: string | null }>(`/operator/drivers/${id}/tax-id`, {
+      method: 'PATCH', body: JSON.stringify({ tax_id_type, tax_id_last4 }),
+    }),
 
   // Load Search (AI Load Finder)
   searchLoads: (body: { query?: string; origin_city?: string; origin_state?: string; destination_city?: string; destination_state?: string; equipment_type?: string; min_rpm?: number }) =>
@@ -317,6 +321,9 @@ export interface ApiDriver {
   gps_source: string | null
   /** Per-driver dispatch fee percentage. */
   commission_rate: number | null
+  /** Masked tax ID for settlements — only the type and last four digits exist. */
+  tax_id_type?: 'ssn' | 'ein' | null
+  tax_id_last4?: string | null
 }
 
 export interface ThreadDetail extends Thread {
@@ -487,6 +494,7 @@ export interface ApiSettlement {
   driver_id: string | null
   driver_name: string
   driver_phone: string | null
+  driver_tax_id_masked?: string | null   // "SSN xxx-xx-1234"
   truck_unit: string | null
   carrier_name: string | null
   period_start: string
@@ -837,6 +845,8 @@ export interface StaffPayProfile {
   commission_pct: number | null
   commission_scope: 'dispatched_by' | 'all_loads'
   notes: string | null
+  tax_id_type: 'ssn' | 'ein' | null
+  tax_id_last4: string | null
 }
 
 export type StaffPayProfileIn = Omit<StaffPayProfile, 'notes'> & { notes?: string | null }
@@ -865,6 +875,7 @@ export interface StaffPayStub {
   employee_name: string
   employee_email: string | null
   position: string | null          // role at the time, e.g. "Dispatcher"
+  tax_id_masked: string | null     // "SSN xxx-xx-1234" — only the last four are ever stored
   ytd_paid_to_date: number | null  // paid this year up to and including this period
   worker_type: '1099' | 'w2'
   period_start: string

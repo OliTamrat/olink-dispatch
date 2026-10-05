@@ -60,6 +60,7 @@ from src.integrations import storage, stripe_client
 from src.integrations.routing import get_truck_route, routing_provider
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
+from src.services.tax_id import TaxId, masked
 from src.services.metrics import compute_metrics_range, get_metrics_summary
 from src.services.plans import is_valid_tier, plan_for_tier
 from src.services.hos import from_eld_payload, unavailable
@@ -287,6 +288,8 @@ async def list_drivers(
             "cdl_state": d.cdl_state,
             "cdl_expiry": d.cdl_expiry.isoformat() if d.cdl_expiry else None,
             "commission_rate": float(d.commission_rate) if d.commission_rate else None,
+            "tax_id_type": d.tax_id_type,
+            "tax_id_last4": d.tax_id_last4,
             "lat": loc.lat if loc else None,
             "lng": loc.lng if loc else None,
             "load_status": loc.load_status if loc else None,
@@ -1139,6 +1142,43 @@ async def list_trucks(
     ]
 
 
+@router.patch("/drivers/{driver_id}/tax-id")
+async def set_driver_tax_id(
+    driver_id: uuid.UUID,
+    body: TaxId,
+    current: CurrentUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Set the masked SSN/EIN printed on this driver's settlements (last four digits only)."""
+    user, carrier_uuid = current
+    if (body.tax_id_type is None) != (body.tax_id_last4 is None):
+        raise HTTPException(status_code=400, detail="Give both the ID type and its last 4 digits.")
+    result = await db.execute(
+        select(Driver).where(Driver.id == driver_id, Driver.carrier_id == carrier_uuid)
+    )
+    driver = result.scalar_one_or_none()
+    if driver is None:
+        raise HTTPException(status_code=404, detail="Driver not found")
+    driver.tax_id_type = body.tax_id_type
+    driver.tax_id_last4 = body.tax_id_last4
+    db.add(AuditLog(
+        carrier_id=carrier_uuid,
+        actor=f"user:{user.id}",
+        action="driver_tax_id_set",
+        entity_type="driver",
+        entity_id=str(driver.id),
+        # Never log the digits themselves.
+        log_metadata={"tax_id_type": body.tax_id_type, "cleared": body.tax_id_last4 is None},
+    ))
+    await db.commit()
+    return {
+        "driver_id": str(driver.id),
+        "tax_id_type": driver.tax_id_type,
+        "tax_id_last4": driver.tax_id_last4,
+        "tax_id_masked": masked(driver.tax_id_type, driver.tax_id_last4),
+    }
+
+
 # ---------------------------------------------------------------------------
 # Driver invite
 # ---------------------------------------------------------------------------
@@ -1221,12 +1261,14 @@ class SettlementIn(BaseModel):
     notes: str | None = None
 
 
-def _settlement_out(s: DriverSettlement) -> dict[str, Any]:
+def _settlement_out(s: DriverSettlement, tax_id: str | None = None) -> dict[str, Any]:
     return {
         "id": str(s.id),
         "carrier_id": str(s.carrier_id),
         "driver_id": str(s.driver_id) if s.driver_id else None,
         "driver_name": s.driver_name,
+        # "SSN xxx-xx-1234" from the driver's record — only the last four are stored.
+        "driver_tax_id_masked": tax_id,
         "driver_phone": s.driver_phone,
         "truck_unit": s.truck_unit,
         "carrier_name": s.carrier_name,
@@ -1241,6 +1283,30 @@ def _settlement_out(s: DriverSettlement) -> dict[str, Any]:
         "created_at": s.created_at.isoformat() if s.created_at else None,
         "updated_at": s.updated_at.isoformat() if s.updated_at else None,
     }
+
+
+async def _driver_tax_ids(
+    db: AsyncSession, carrier_id: uuid.UUID, settlements: list[DriverSettlement]
+) -> dict[uuid.UUID, str | None]:
+    driver_ids = {s.driver_id for s in settlements if s.driver_id is not None}
+    if not driver_ids:
+        return {}
+    rows = await db.execute(
+        select(Driver.id, Driver.tax_id_type, Driver.tax_id_last4).where(
+            Driver.carrier_id == carrier_id, Driver.id.in_(list(driver_ids))
+        )
+    )
+    return {did: masked(kind, last4) for did, kind, last4 in rows.all()}
+
+
+async def _settlements_out(
+    db: AsyncSession, carrier_id: uuid.UUID, settlements: list[DriverSettlement]
+) -> list[dict[str, Any]]:
+    tax_ids = await _driver_tax_ids(db, carrier_id, settlements)
+    return [
+        _settlement_out(s, tax_ids.get(s.driver_id) if s.driver_id else None)
+        for s in settlements
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -1693,7 +1759,7 @@ async def list_settlements(
         .where(DriverSettlement.carrier_id == carrier_uuid)
         .order_by(DriverSettlement.created_at.desc())
     )
-    return [_settlement_out(s) for s in result.scalars().all()]
+    return await _settlements_out(db, carrier_uuid, list(result.scalars().all()))
 
 
 @router.post("/settlements")
@@ -1723,7 +1789,8 @@ async def create_settlement(
     db.add(s)
     await db.commit()
     await db.refresh(s)
-    return _settlement_out(s)
+    [out] = await _settlements_out(db, carrier_uuid, [s])
+    return out
 
 
 @router.get("/settlements/{settlement_id}")
@@ -1742,7 +1809,8 @@ async def get_settlement(
     s = result.scalar_one_or_none()
     if not s:
         raise HTTPException(status_code=404, detail="Settlement not found")
-    return _settlement_out(s)
+    [out] = await _settlements_out(db, carrier_uuid, [s])
+    return out
 
 
 @router.put("/settlements/{settlement_id}")
@@ -1779,7 +1847,8 @@ async def update_settlement(
     s.updated_at = utcnow()
     await db.commit()
     await db.refresh(s)
-    return _settlement_out(s)
+    [out] = await _settlements_out(db, carrier_uuid, [s])
+    return out
 
 
 @router.delete("/settlements/{settlement_id}")

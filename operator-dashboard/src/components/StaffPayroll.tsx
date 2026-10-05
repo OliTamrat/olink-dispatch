@@ -128,6 +128,8 @@ function ProfilePanel({ member, onClose, onSaved }: {
   const [pct, setPct] = useState(p?.commission_pct?.toString() ?? '')
   const [scope, setScope] = useState<'dispatched_by' | 'all_loads'>(p?.commission_scope ?? 'dispatched_by')
   const [notes, setNotes] = useState(p?.notes ?? '')
+  const [taxType, setTaxType] = useState<'ssn' | 'ein'>(p?.tax_id_type ?? 'ssn')
+  const [last4, setLast4] = useState(p?.tax_id_last4 ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -138,7 +140,9 @@ function ProfilePanel({ member, onClose, onSaved }: {
       worker_type: workerType,
       weekly_salary: num(salary), hourly_rate: num(hourly), commission_pct: num(pct),
       commission_scope: scope, notes: notes.trim() || null,
+      tax_id_type: last4 ? taxType : null, tax_id_last4: last4 || null,
     }
+    if (last4 && !/^\d{4}$/.test(last4)) { setError('Enter exactly the last 4 digits of the SSN or EIN.'); return }
     if ([body.weekly_salary, body.hourly_rate, body.commission_pct].some(v => v != null && (!Number.isFinite(v) || v < 0))) {
       setError('Amounts must be positive numbers.'); return
     }
@@ -200,6 +204,21 @@ function ProfilePanel({ member, onClose, onSaved }: {
             ))}
           </div>
         )}
+      </div>
+      <div>
+        <label className={labelCls}>Tax ID on pay statements (optional)</label>
+        <div className="grid grid-cols-[auto_1fr] gap-2">
+          <select value={taxType} onChange={e => setTaxType(e.target.value as 'ssn' | 'ein')}
+            className="rounded-md border border-border bg-surface px-3 py-2 text-[13px] text-t-primary focus:border-cyan focus:outline-none">
+            <option value="ssn">SSN</option>
+            <option value="ein">EIN</option>
+          </select>
+          <input className={cn(inputCls, 'font-mono tracking-widest')} inputMode="numeric" maxLength={4}
+            value={last4} onChange={e => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Last 4 digits" />
+        </div>
+        <p className="text-[11px] text-t-subtle mt-1">
+          Only the last 4 digits are stored. Statements print it masked, e.g. {taxType === 'ein' ? 'EIN xx-xxx' : 'SSN xxx-xx-'}{last4 || '1234'}.
+        </p>
       </div>
       <div>
         <label className={labelCls}>Notes (optional)</label>

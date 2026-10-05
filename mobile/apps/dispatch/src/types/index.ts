@@ -148,6 +148,7 @@ export interface Settlement {
   driver_id: string | null;
   driver_name: string;
   driver_phone: string | null;
+  driver_tax_id_masked?: string | null; // "SSN xxx-xx-1234"
   truck_unit: string | null;
   carrier_name: string | null;
   period_start: string | null;

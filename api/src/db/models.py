@@ -267,6 +267,9 @@ class Driver(Base):
     eld_driver_id: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="available")
     commission_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))  # e.g. 7.00 = 7%
+    # Masked taxpayer ID for pay statements — type + last four digits only (migration 0030).
+    tax_id_type: Mapped[str | None] = mapped_column(Text)
+    tax_id_last4: Mapped[str | None] = mapped_column(Text)
 
     # SMS consent (Phase 6 trust hardening)
     sms_consent_at: Mapped[datetime | None] = mapped_column()
@@ -1254,6 +1257,9 @@ class StaffPayProfile(Base):
     commission_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     # dispatched_by: only loads this person dispatched; all_loads: every carrier load.
     commission_scope: Mapped[str] = mapped_column(Text, nullable=False, server_default="dispatched_by")
+    # Masked taxpayer ID for pay statements — type + last four digits only (migration 0030).
+    tax_id_type: Mapped[str | None] = mapped_column(Text)
+    tax_id_last4: Mapped[str | None] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())

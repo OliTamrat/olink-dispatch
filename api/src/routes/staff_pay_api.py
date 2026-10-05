@@ -38,6 +38,7 @@ from src.services.staff_pay import (
     salary_for_period,
     totals,
 )
+from src.services.tax_id import TaxIdType, masked
 from src.services.team import ROLE_LABELS
 from src.utils.time import utcnow
 
@@ -69,6 +70,9 @@ class ProfileBody(BaseModel):
     commission_pct: Decimal | None = Field(default=None, ge=0, le=100)
     commission_scope: Literal["dispatched_by", "all_loads"] = "dispatched_by"
     notes: str | None = None
+    # Last four digits only — never a full SSN/EIN.
+    tax_id_type: TaxIdType | None = None
+    tax_id_last4: str | None = Field(default=None, pattern=r"^\d{4}$")
 
 
 class StubBody(BaseModel):
@@ -107,11 +111,16 @@ def _profile_out(p: StaffPayProfile | None) -> dict[str, Any] | None:
         "commission_pct": _f(p.commission_pct),
         "commission_scope": p.commission_scope,
         "notes": p.notes,
+        "tax_id_type": p.tax_id_type,
+        "tax_id_last4": p.tax_id_last4,
     }
 
 
 def _stub_out(
-    s: StaffPayStub, ytd_to_date: float | None = None, position: str | None = None
+    s: StaffPayStub,
+    ytd_to_date: float | None = None,
+    position: str | None = None,
+    tax_id: str | None = None,
 ) -> dict[str, Any]:
     return {
         "id": str(s.id),
@@ -119,6 +128,8 @@ def _stub_out(
         "employee_name": s.employee_name,
         "employee_email": s.employee_email,
         "position": s.position or position,
+        # "SSN xxx-xx-1234" from the pay setup — only the last four are ever stored.
+        "tax_id_masked": tax_id,
         # Paid to this person in the stub's calendar year, up to and including
         # this stub's period (only paid stubs count) — what the printed stub shows.
         "ytd_paid_to_date": ytd_to_date,
@@ -163,6 +174,14 @@ async def _stubs_out(
     current_label = {
         uid: ROLE_LABELS.get(r, r) for uid, roles in held.items() if (r := effective_role(roles))
     }
+    profiles = await db.execute(
+        select(
+            StaffPayProfile.user_id, StaffPayProfile.tax_id_type, StaffPayProfile.tax_id_last4
+        ).where(
+            StaffPayProfile.carrier_id == carrier_id, StaffPayProfile.user_id.in_(list(user_ids))
+        )
+    )
+    tax_ids = {uid: masked(kind, last4) for uid, kind, last4 in profiles.all()}
 
     out = []
     for s in stubs:
@@ -180,7 +199,14 @@ async def _stubs_out(
                     Decimal(0),
                 )
             )
-        out.append(_stub_out(s, ytd, current_label.get(s.user_id) if s.user_id else None))
+        out.append(
+            _stub_out(
+                s,
+                ytd,
+                current_label.get(s.user_id) if s.user_id else None,
+                tax_ids.get(s.user_id) if s.user_id else None,
+            )
+        )
     return out
 
 
@@ -331,6 +357,10 @@ async def upsert_profile(
     profile.commission_pct = body.commission_pct
     profile.commission_scope = body.commission_scope
     profile.notes = body.notes
+    if (body.tax_id_type is None) != (body.tax_id_last4 is None):
+        raise HTTPException(status_code=400, detail="Give both the ID type and its last 4 digits.")
+    profile.tax_id_type = body.tax_id_type
+    profile.tax_id_last4 = body.tax_id_last4
     await db.flush()
     db.add(
         _audit(

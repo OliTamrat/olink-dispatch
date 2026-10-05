@@ -70,6 +70,7 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/operator/loads"): OPS,
     ("PATCH", "/operator/loads/{load_id}/assign"): OPS_AND_DRIVERS,
     ("POST", "/operator/drivers/{driver_id}/invite"): OPS_AND_DRIVERS,
+    ("PATCH", "/operator/drivers/{driver_id}/tax-id"): MONEY,
     ("POST", "/operator/loads/search"): OPS,
     ("POST", "/operator/loads/search/bid"): OPS,
     ("POST", "/operator/loads/search/profiles"): OPS,

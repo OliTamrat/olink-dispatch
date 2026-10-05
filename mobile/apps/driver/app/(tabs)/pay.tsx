@@ -12,7 +12,8 @@ import {
 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { getSettlements, getLoadHistory, getFuelEntries, getDriverProfile, type Settlement, type DriverLoad, type FuelEntry } from '@/lib/api'
-import { generateSettlementPdf } from '@/lib/settlementPdf'
+import { generateSettlementPdf, shareSettlementPdf } from '@/lib/settlementPdf'
+import { toast } from '@/components/Toast'
 
 const DISPATCH_FEE_RATE = 0.09
 
@@ -214,7 +215,7 @@ export default function PayScreen() {
               await generateSettlementPdf(profile?.full_name || 'Driver', deliveredLoads, totalFuel, DISPATCH_FEE_RATE)
             }}>
               <Download size={16} color={colors.brand} />
-              <Text style={s.pdfBtnText}>Download Settlement PDF</Text>
+              <Text style={s.pdfBtnText}>{t('pay.downloadEstimate')}</Text>
             </Pressable>
           </View>
         )}
@@ -223,9 +224,14 @@ export default function PayScreen() {
         {settlements.length > 0 && (
           <>
             <Text style={[s.sectionHeader, { marginTop: 24 }]}>{t('pay.settlementHistory')}</Text>
+            <Text style={s.settlementHint}>{t('pay.tapToDownload')}</Text>
             <View style={{ paddingHorizontal: 16 }}>
               {settlements.map(st => (
-                <Pressable key={st.id} style={s.settlementRow}>
+                <Pressable key={st.id} style={s.settlementRow} accessibilityLabel="Download settlement PDF"
+                  onPress={async () => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+                    try { await shareSettlementPdf(st) } catch { toast.error(t('pay.pdfFailed')) }
+                  }}>
                   <View style={s.settlementIcon}><DollarSign size={18} color={colors.success} /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.settlementAmount}>${(st.net_pay || 0).toFixed(2)}</Text>
@@ -272,6 +278,7 @@ function TotalRow({ label, value, color, icon: Icon }: { label: string; value: s
 }
 
 const s = StyleSheet.create({
+  settlementHint: { color: colors.textMuted, fontSize: 12, paddingHorizontal: 16, marginTop: -4, marginBottom: 8 },
   root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
   title: { fontSize: 34, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },

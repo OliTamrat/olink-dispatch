@@ -117,7 +117,10 @@
     "fuelExpenses": "Gastos de combustible",
     "netEarnings": "Ganancias netas",
     "netPay": "Pago neto",
-    "settlementHistory": "Historial de liquidaciones"
+    "settlementHistory": "Historial de liquidaciones",
+    "downloadEstimate": "Descargar estimado de pago (PDF)",
+    "pdfFailed": "No se pudo crear el PDF",
+    "tapToDownload": "Toca una liquidación para descargarla en PDF"
   },
   "account": {
     "manage": "Administrar",
