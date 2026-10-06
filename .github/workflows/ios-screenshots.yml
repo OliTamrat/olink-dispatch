@@ -1,0 +1,93 @@
+name: iOS store screenshots (simulator)
+
+# Builds the dispatch app for the iOS simulator, signs in with the App Review
+# demo account against the live API and captures each main screen on a 6.9"
+# iPhone (1320x2868) with Apple's 9:41 status bar. The PNGs are committed back
+# to this branch under store-assets/raw/. Runs on push to ops/ios-shots-*.
+on:
+  push:
+    branches: ['ops/ios-shots-**']
+    paths-ignore: ['store-assets/**']
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: Install workspace deps
+        working-directory: mobile
+        run: npm install
+      - name: Prebuild iOS
+        working-directory: mobile/apps/dispatch
+        run: npx expo prebuild --platform ios --clean
+      - name: Build for simulator (Release)
+        working-directory: mobile/apps/dispatch/ios
+        run: |
+          WS=$(ls -d *.xcworkspace | head -1); SCHEME="${WS%.xcworkspace}"
+          echo "workspace=$WS scheme=$SCHEME"
+          set -o pipefail
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tail -40
+      - name: Boot a 6.9-inch iPhone
+        run: |
+          xcrun simctl list devices available
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone (17|16) Pro Max" | head -1 | sed -E 's/^ *(.*) \(([-0-9A-F]+)\).*/\2/')
+          NAME=$(xcrun simctl list devices available | grep -E "iPhone (17|16) Pro Max" | head -1 | sed -E 's/^ *(.*) \(([-0-9A-F]+)\).*/\1/')
+          echo "Using $NAME $DEV"; echo "SIM=$DEV" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl status_bar "$DEV" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl location "$DEV" set 33.7490,-84.3880
+      - name: Install app
+        working-directory: mobile/apps/dispatch/ios
+        run: |
+          APP=$(find build/Build/Products/Release-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          xcrun simctl install "$SIM" "$APP"
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Sign in and capture
+        run: |
+          mkdir -p store-assets/raw/dispatch
+          shot() { sleep 4; xcrun simctl io "$SIM" screenshot "store-assets/raw/dispatch/$1.png"; }
+          maestro --device "$SIM" test .github/maestro/login.yaml
+          sleep 8; shot 01-dashboard
+          maestro --device "$SIM" test -e TAB="Find Loads" .github/maestro/tab.yaml; shot 02-find-loads
+          maestro --device "$SIM" test -e TAB="Loads" .github/maestro/tab.yaml; shot 03-loads
+          maestro --device "$SIM" test -e TAB="Fleet" .github/maestro/tab.yaml; shot 04-fleet
+          maestro --device "$SIM" test -e TAB="More" .github/maestro/tab.yaml; shot 05-more
+          maestro --device "$SIM" test -e TAB="Approvals" .github/maestro/tab.yaml || true; shot 06-approvals
+          maestro --device "$SIM" test -e TAB="Payroll" .github/maestro/tab.yaml || true; shot 07-payroll
+          ls -la store-assets/raw/dispatch
+      - name: Debug screenshot on failure
+        if: failure()
+        run: |
+          mkdir -p store-assets/raw/debug
+          xcrun simctl io "$SIM" screenshot store-assets/raw/debug/failure.png || true
+          cp -r ~/.maestro/tests store-assets/raw/debug/maestro 2>/dev/null || true
+      - name: Commit captures to this branch
+        if: always()
+        run: |
+          git config user.name "Oli T. Oli"
+          git config user.email "120649391+OliTamrat@users.noreply.github.com"
+          git add -f store-assets/raw || true
+          git commit -m "ops: raw iOS simulator captures" || exit 0
+          git push origin HEAD:${GITHUB_REF_NAME}

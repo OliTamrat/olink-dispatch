@@ -1,0 +1,25 @@
+appId: us.olinkgo.dispatch
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    when:
+      visible: "Skip"
+    commands:
+      - tapOn: "Skip"
+- tapOn: "operator@company.com"
+- inputText: "review@olinkgo.us"
+- tapOn: "Enter password"
+- inputText: "OlinkReview2026!"
+- hideKeyboard
+- tapOn: "Sign In"
+- extendedWaitUntil:
+    visible: "Dashboard"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Allow"
+    commands:
+      - tapOn: "Allow"
