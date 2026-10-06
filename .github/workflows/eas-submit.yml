@@ -1,0 +1,28 @@
+name: EAS submit iOS build (one-off)
+
+# Uploads one finished EAS iOS build to App Store Connect using the credentials
+# already stored in Expo. Uploading does not submit the app for review.
+on:
+  push:
+    branches: ['ops/eas-submit-**']
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install workspace deps
+        working-directory: mobile
+        run: npm install
+      - name: Submit build 4696df01 (v1.1.0 build 4)
+        working-directory: mobile/apps/dispatch
+        run: eas submit --platform ios --id 4696df01-f37d-48d0-9a50-2bcb365adcba --profile production --non-interactive --wait
