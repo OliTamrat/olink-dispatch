@@ -92,7 +92,7 @@ jobs:
           maestro --device "$SIM" test -e POINT="50%,96%" .github/maestro/tab.yaml; shot 02-loads
           maestro --device "$SIM" test -e POINT="70%,96%" .github/maestro/tab.yaml; shot 03-fleet
           maestro --device "$SIM" test -e POINT="90%,96%" .github/maestro/tab.yaml; shot 04-inbox
-          maestro --device "$SIM" test -e SEG="Approvals" .github/maestro/segment.yaml || true; shot 05-approvals
+          maestro --device "$SIM" test -e POINT="38%,16%" .github/maestro/tab.yaml; shot 05-approvals
           maestro --device "$SIM" test -e SEG="Payroll" .github/maestro/segment.yaml || true; shot 06-payroll
           ls -la store-assets/raw/dispatch
       - name: Debug screenshot on failure
