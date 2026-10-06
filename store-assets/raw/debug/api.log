@@ -1,0 +1,8 @@
+INFO:     Started server process [4083]
+INFO:     Waiting for application startup.
+2026-10-06 17:59:30 [info     ] olink_dispatch_starting
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+2026-10-06 17:59:31 [info     ] request_started                method=GET path=/health trace_id=03c732b6-2a5e-4733-ad45-728954f9b915
+2026-10-06 17:59:31 [info     ] request_completed              duration_ms=0 method=GET path=/health status_code=200 trace_id=03c732b6-2a5e-4733-ad45-728954f9b915
+INFO:     127.0.0.1:49241 - "GET /health HTTP/1.1" 200 OK
