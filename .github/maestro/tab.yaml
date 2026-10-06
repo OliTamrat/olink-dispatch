@@ -1,5 +1,8 @@
 appId: us.olinkgo.dispatch
 ---
-- tapOn: ${TAB}
+# Tab bar labels aren't matchable as plain text on iOS, so tabs are tapped by
+# position: five equal tabs along the bottom bar.
+- tapOn:
+    point: ${POINT}
 - waitForAnimationToEnd:
     timeout: 8000

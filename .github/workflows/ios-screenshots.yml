@@ -89,11 +89,11 @@ jobs:
           shot() { sleep 4; xcrun simctl io "$SIM" screenshot "store-assets/raw/dispatch/$1.png"; }
           maestro --device "$SIM" test .github/maestro/login.yaml
           sleep 10; shot 01-dashboard
-          maestro --device "$SIM" test -e TAB="Loads" .github/maestro/tab.yaml; shot 02-loads
-          maestro --device "$SIM" test -e TAB="Fleet" .github/maestro/tab.yaml; shot 03-fleet
-          maestro --device "$SIM" test -e TAB="More" .github/maestro/tab.yaml; shot 04-inbox
-          maestro --device "$SIM" test -e TAB="Approvals" .github/maestro/tab.yaml || true; shot 05-approvals
-          maestro --device "$SIM" test -e TAB="Payroll" .github/maestro/tab.yaml || true; shot 06-payroll
+          maestro --device "$SIM" test -e POINT="50%,96%" .github/maestro/tab.yaml; shot 02-loads
+          maestro --device "$SIM" test -e POINT="70%,96%" .github/maestro/tab.yaml; shot 03-fleet
+          maestro --device "$SIM" test -e POINT="90%,96%" .github/maestro/tab.yaml; shot 04-inbox
+          maestro --device "$SIM" test -e SEG="Approvals" .github/maestro/segment.yaml || true; shot 05-approvals
+          maestro --device "$SIM" test -e SEG="Payroll" .github/maestro/segment.yaml || true; shot 06-payroll
           ls -la store-assets/raw/dispatch
       - name: Debug screenshot on failure
         if: failure()
