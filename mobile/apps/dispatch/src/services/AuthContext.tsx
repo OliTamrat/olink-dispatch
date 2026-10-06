@@ -29,10 +29,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    SecureStore.getItemAsync('auth_token').then((token) => {
-      setIsLoggedIn(!!token);
-      setIsReady(true);
-    });
+    // A keychain read can fail (restored backup, missing entitlement). Treat that
+    // as signed out; never leave the app on the startup spinner.
+    SecureStore.getItemAsync('auth_token')
+      .then((token) => setIsLoggedIn(!!token))
+      .catch(() => setIsLoggedIn(false))
+      .finally(() => setIsReady(true));
 
     // Register 401 handler so API interceptor can trigger logout
     setAuthExpiredHandler(() => {
