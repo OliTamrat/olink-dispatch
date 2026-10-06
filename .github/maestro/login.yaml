@@ -4,11 +4,20 @@ appId: us.olinkgo.dispatch
     clearState: true
     permissions:
       all: allow
+- takeScreenshot: "boot-0s"
+- extendedWaitUntil:
+    visible:
+      text: "Skip|Sign In"
+    timeout: 120000
+- takeScreenshot: "boot-ready"
 - runFlow:
     when:
       visible: "Skip"
     commands:
       - tapOn: "Skip"
+- extendedWaitUntil:
+    visible: "Sign In"
+    timeout: 30000
 - tapOn: "operator@company.com"
 - inputText: "review@olinkgo.us"
 - tapOn: "Enter password"

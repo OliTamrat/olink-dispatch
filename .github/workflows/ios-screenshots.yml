@@ -82,7 +82,8 @@ jobs:
         run: |
           mkdir -p store-assets/raw/debug
           xcrun simctl io "$SIM" screenshot store-assets/raw/debug/failure.png || true
-          cp -r ~/.maestro/tests store-assets/raw/debug/maestro 2>/dev/null || true
+          find ~/.maestro/tests -name "*.png" -exec cp {} store-assets/raw/debug/ \; 2>/dev/null || true
+          xcrun simctl spawn "$SIM" log show --last 5m --predicate 'process CONTAINS "Olink" OR subsystem CONTAINS "olinkgo"' 2>/dev/null | grep -iE "error|exception|warn|js" | tail -80 > store-assets/raw/debug/app.log || true
       - name: Commit captures to this branch
         if: always()
         run: |
