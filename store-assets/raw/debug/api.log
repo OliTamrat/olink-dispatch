@@ -1,0 +1,40 @@
+2026-10-06 17:57:42 [info     ] request_completed              duration_ms=14 method=GET path=/operator/inbox status_code=200 trace_id=40eaae7d-194f-449b-b042-371032f4f32c
+INFO:     127.0.0.1:51336 - "GET /operator/inbox HTTP/1.1" 200 OK
+2026-10-06 17:57:42 [info     ] request_completed              duration_ms=16 method=GET path=/operator/approvals status_code=200 trace_id=1f763ae8-ee39-4200-a875-269c63cffe1c
+INFO:     127.0.0.1:51335 - "GET /operator/approvals HTTP/1.1" 200 OK
+2026-10-06 17:57:42 [info     ] request_completed              duration_ms=13 method=GET path=/operator/drivers status_code=200 trace_id=d0ca2d9b-0b63-431a-976a-3deeb7094664
+INFO:     127.0.0.1:51337 - "GET /operator/drivers HTTP/1.1" 200 OK
+2026-10-06 17:57:42 [info     ] request_completed              duration_ms=19 method=GET path=/auth/me status_code=200 trace_id=5a37cea3-2ed3-4428-8fea-f9dab03d2725
+INFO:     127.0.0.1:51339 - "GET /auth/me HTTP/1.1" 200 OK
+2026-10-06 17:57:42 [info     ] request_completed              duration_ms=33 method=GET path=/operator/stats status_code=200 trace_id=9de9a8f8-1e17-48de-9059-c972b8bbd565
+INFO:     127.0.0.1:51334 - "GET /operator/stats HTTP/1.1" 200 OK
+2026-10-06 17:57:49 [info     ] request_started                method=GET path=/operator/stats trace_id=28285ec2-ca7b-4f61-9976-c6a8d413b487
+2026-10-06 17:57:49 [info     ] request_started                method=GET path=/operator/inbox trace_id=513b1451-bc0c-45f1-b774-887c868395b1
+2026-10-06 17:57:49 [info     ] request_started                method=GET path=/operator/approvals trace_id=69975d08-2a1b-46a7-99f6-fb7bb8efcd4c
+2026-10-06 17:57:49 [info     ] request_started                method=GET path=/operator/drivers trace_id=a302251c-d968-4f75-97a6-62ef571835b4
+2026-10-06 17:57:49 [info     ] request_started                method=GET path=/auth/me trace_id=733452c4-6e67-42a6-a073-29420906c01b
+2026-10-06 17:57:49 [info     ] request_completed              duration_ms=14 method=GET path=/operator/inbox status_code=200 trace_id=513b1451-bc0c-45f1-b774-887c868395b1
+INFO:     127.0.0.1:51419 - "GET /operator/inbox HTTP/1.1" 200 OK
+2026-10-06 17:57:49 [info     ] request_completed              duration_ms=12 method=GET path=/auth/me status_code=200 trace_id=733452c4-6e67-42a6-a073-29420906c01b
+INFO:     127.0.0.1:51422 - "GET /auth/me HTTP/1.1" 200 OK
+2026-10-06 17:57:49 [info     ] request_completed              duration_ms=18 method=GET path=/operator/approvals status_code=200 trace_id=69975d08-2a1b-46a7-99f6-fb7bb8efcd4c
+INFO:     127.0.0.1:51420 - "GET /operator/approvals HTTP/1.1" 200 OK
+2026-10-06 17:57:49 [info     ] request_completed              duration_ms=15 method=GET path=/operator/drivers status_code=200 trace_id=a302251c-d968-4f75-97a6-62ef571835b4
+INFO:     127.0.0.1:51421 - "GET /operator/drivers HTTP/1.1" 200 OK
+2026-10-06 17:57:50 [info     ] request_completed              duration_ms=44 method=GET path=/operator/stats status_code=200 trace_id=28285ec2-ca7b-4f61-9976-c6a8d413b487
+INFO:     127.0.0.1:51418 - "GET /operator/stats HTTP/1.1" 200 OK
+2026-10-06 17:57:57 [info     ] request_started                method=GET path=/operator/stats trace_id=c12e0355-2bdc-4de0-84eb-b8fa23606349
+2026-10-06 17:57:57 [info     ] request_started                method=GET path=/operator/approvals trace_id=441f6112-b256-4854-b353-d5e312584286
+2026-10-06 17:57:57 [info     ] request_started                method=GET path=/operator/inbox trace_id=96bc72d0-107c-473f-ab8b-c3ce742e90be
+2026-10-06 17:57:57 [info     ] request_started                method=GET path=/operator/drivers trace_id=b3124436-e625-4e07-a189-85f41db34814
+2026-10-06 17:57:57 [info     ] request_started                method=GET path=/auth/me trace_id=b0973be1-9cfa-4680-94e8-9dca4fa59aab
+2026-10-06 17:57:57 [info     ] request_completed              duration_ms=12 method=GET path=/operator/inbox status_code=200 trace_id=96bc72d0-107c-473f-ab8b-c3ce742e90be
+INFO:     127.0.0.1:51503 - "GET /operator/inbox HTTP/1.1" 200 OK
+2026-10-06 17:57:57 [info     ] request_completed              duration_ms=18 method=GET path=/operator/approvals status_code=200 trace_id=441f6112-b256-4854-b353-d5e312584286
+INFO:     127.0.0.1:51502 - "GET /operator/approvals HTTP/1.1" 200 OK
+2026-10-06 17:57:57 [info     ] request_completed              duration_ms=17 method=GET path=/operator/drivers status_code=200 trace_id=b3124436-e625-4e07-a189-85f41db34814
+INFO:     127.0.0.1:51504 - "GET /operator/drivers HTTP/1.1" 200 OK
+2026-10-06 17:57:58 [info     ] request_completed              duration_ms=18 method=GET path=/auth/me status_code=200 trace_id=b0973be1-9cfa-4680-94e8-9dca4fa59aab
+INFO:     127.0.0.1:51505 - "GET /auth/me HTTP/1.1" 200 OK
+2026-10-06 17:57:58 [info     ] request_completed              duration_ms=25 method=GET path=/operator/stats status_code=200 trace_id=c12e0355-2bdc-4de0-84eb-b8fa23606349
+INFO:     127.0.0.1:51501 - "GET /operator/stats HTTP/1.1" 200 OK
