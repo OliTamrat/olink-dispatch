@@ -18,6 +18,10 @@ jobs:
     timeout-minutes: 90
     env:
       SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      # Demo carrier served by a local API on the runner (the simulator shares
+      # the host network), so the listing shows a realistic, controlled fleet.
+      API_BASE_URL: http://localhost:8000
+      DATABASE_URL: postgresql+asyncpg://runner@localhost:5432/olink_demo
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +29,21 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      - name: Demo API (Postgres + seeded carrier)
+        run: |
+          brew install postgresql@16 >/dev/null
+          brew services start postgresql@16
+          export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+          for i in $(seq 1 30); do pg_isready -h localhost && break; sleep 1; done
+          createdb -h localhost olink_demo
+          pipx install uv >/dev/null 2>&1 || brew install uv >/dev/null
+          cd api && uv sync --frozen
+          uv run alembic upgrade head
+          uv run python ../scripts/seed_dev.py
+          uv run python ../scripts/seed_weekly_loads.py
+          uv run python ../scripts/ops/seed_screenshots.py
+          nohup uv run uvicorn src.main:app --port 8000 > ../api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
       - name: Newest Xcode
         run: |
           X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
@@ -69,19 +88,19 @@ jobs:
           mkdir -p store-assets/raw/dispatch
           shot() { sleep 4; xcrun simctl io "$SIM" screenshot "store-assets/raw/dispatch/$1.png"; }
           maestro --device "$SIM" test .github/maestro/login.yaml
-          sleep 8; shot 01-dashboard
-          maestro --device "$SIM" test -e TAB="Find Loads" .github/maestro/tab.yaml; shot 02-find-loads
-          maestro --device "$SIM" test -e TAB="Loads" .github/maestro/tab.yaml; shot 03-loads
-          maestro --device "$SIM" test -e TAB="Fleet" .github/maestro/tab.yaml; shot 04-fleet
-          maestro --device "$SIM" test -e TAB="More" .github/maestro/tab.yaml; shot 05-more
-          maestro --device "$SIM" test -e TAB="Approvals" .github/maestro/tab.yaml || true; shot 06-approvals
-          maestro --device "$SIM" test -e TAB="Payroll" .github/maestro/tab.yaml || true; shot 07-payroll
+          sleep 10; shot 01-dashboard
+          maestro --device "$SIM" test -e TAB="Loads" .github/maestro/tab.yaml; shot 02-loads
+          maestro --device "$SIM" test -e TAB="Fleet" .github/maestro/tab.yaml; shot 03-fleet
+          maestro --device "$SIM" test -e TAB="More" .github/maestro/tab.yaml; shot 04-inbox
+          maestro --device "$SIM" test -e TAB="Approvals" .github/maestro/tab.yaml || true; shot 05-approvals
+          maestro --device "$SIM" test -e TAB="Payroll" .github/maestro/tab.yaml || true; shot 06-payroll
           ls -la store-assets/raw/dispatch
       - name: Debug screenshot on failure
         if: failure()
         run: |
           mkdir -p store-assets/raw/debug
           xcrun simctl io "$SIM" screenshot store-assets/raw/debug/failure.png || true
+          tail -40 api.log > store-assets/raw/debug/api.log 2>/dev/null || true
           find ~/.maestro/tests -name "*.png" -exec cp {} store-assets/raw/debug/ \; 2>/dev/null || true
           xcrun simctl spawn "$SIM" log show --last 5m --predicate 'process CONTAINS "Olink" OR subsystem CONTAINS "olinkgo"' 2>/dev/null | grep -iE "error|exception|warn|js" | tail -80 > store-assets/raw/debug/app.log || true
       - name: Commit captures to this branch

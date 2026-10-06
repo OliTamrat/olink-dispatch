@@ -19,11 +19,16 @@ appId: us.olinkgo.dispatch
     visible: "Sign In"
     timeout: 30000
 - tapOn: "operator@company.com"
-- inputText: "review@olinkgo.us"
+- inputText: "olitamratoli@gmail.com"
 - tapOn: "Enter password"
-- inputText: "OlinkReview2026!"
+- inputText: "OlinkDispatch2026!"
 - hideKeyboard
 - tapOn: "Sign In"
+- runFlow:
+    when:
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
 - extendedWaitUntil:
     visible: "Dashboard"
     timeout: 30000
