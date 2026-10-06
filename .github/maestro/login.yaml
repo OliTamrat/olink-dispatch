@@ -22,9 +22,9 @@ appId: us.olinkgo.dispatch
 - inputText: "olitamratoli@gmail.com"
 - tapOn: "Enter password"
 - inputText: "OlinkDispatch2026!"
-# Return on the password field already submits the form; tap Sign In only if
-# the login screen is still showing.
-- pressKey: Enter
+# Dismissing the keyboard submits the form on iOS; tap Sign In only if the
+# login screen is still showing.
+- hideKeyboard
 - tapOn:
     text: "Sign In"
     optional: true
