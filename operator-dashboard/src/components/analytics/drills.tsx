@@ -363,7 +363,7 @@ export function DrillBrokers({ a }: { a: Analytics }) {
   const maxRev = Math.max(...a.brokerRevenue.map(b => b.revenue), 1)
   return (
     <Pane>
-      <Headline eyebrow="Brokers on your loads" value={a.brokerRevenue.length} sub="Ranked by confirmed rates, all time" />
+      <Headline eyebrow="Brokers on your loads" value={a.brokerRevenue.length} sub="Across every load, all time" />
       <SectionLabel>All brokers</SectionLabel>
       {a.brokerRevenue.length > 0 ? (
         <Panel>

@@ -106,7 +106,7 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
 
   return (
     <div className="flex flex-col min-h-full">
-      <div className="p-6 space-y-1 flex-1">
+      <div className="p-6 flex-1">
         {/* Score + verdict */}
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -288,12 +288,10 @@ export default function FindLoadsPage() {
     setBidding(true)
     try {
       const res = await api.searchBid(selected.cache_id, rate, false)
-      // The API names these email_draft / email_sent; accept either shape.
-      const raw = res as typeof res & { email_draft?: string; email_sent?: boolean }
       setBidDraft({
-        draft: raw.draft ?? raw.email_draft ?? '',
-        broker: raw.broker_email ?? selected.broker_email ?? '',
-        sent: raw.sent ?? raw.email_sent ?? false,
+        draft: res.email_draft,
+        broker: res.broker_email ?? selected.broker_email ?? '',
+        sent: res.email_sent,
       })
     } catch (e) {
       alert(e instanceof Error ? e.message : 'Bid failed')
@@ -452,7 +450,7 @@ export default function FindLoadsPage() {
                   ld.miles ? `${ld.miles.toLocaleString()} mi` : null,
                   ld.pickup_date ? `pickup ${ld.pickup_date}` : null,
                   ld.broker_name,
-                  sourceName(ld.source),
+                  ld.broker_name === sourceName(ld.source) ? null : sourceName(ld.source),
                 ].filter(Boolean).join(' · ')
                 return (
                   <Row

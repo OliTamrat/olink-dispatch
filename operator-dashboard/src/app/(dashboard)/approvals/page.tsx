@@ -347,9 +347,9 @@ export default function ApprovalsPage() {
           ) : !item ? (
             <Empty />
           ) : (
-            <div className="rounded-xl border border-accent/30 bg-card/70 overflow-hidden">
+            <div className="rounded-xl border border-accent/30 bg-card/70">
               {/* Head */}
-              <div className="px-6 pt-6 pb-5 bg-accent/[0.05] border-b border-border">
+              <div className="px-6 pt-6 pb-5 rounded-t-xl bg-accent/[0.05] border-b border-border">
                 <div className="flex items-center justify-between gap-3">
                   <p className="eyebrow !text-accent">{intentLabel(ctx.intent ?? item.intent)} · AI draft</p>
                   <span className="text-[12.5px] text-t-subtle">{fmtTime(item.created_at)}</span>
@@ -394,7 +394,7 @@ export default function ApprovalsPage() {
                               onChange={e => setCounterInput(e.target.value)}
                               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleCounter() } }}
                               placeholder={laneHist?.avg_rate ? String(laneHist.avg_rate) : '0'}
-                              className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[14px] text-t-primary tabular-nums outline-none focus:border-accent transition-colors"
+                              className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[14px] text-t-primary tabular-nums placeholder:text-t-subtle/60 outline-none focus:border-accent transition-colors"
                             />
                           </div>
                         </div>
@@ -441,7 +441,7 @@ export default function ApprovalsPage() {
               </div>
 
               {/* Footer actions */}
-              <div className="px-6 py-4 border-t border-border bg-card flex flex-wrap items-center justify-between gap-3">
+              <div className="sticky bottom-0 z-10 px-6 py-4 rounded-b-xl border-t border-border bg-card flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[13px] text-t-subtle">
                   {Math.max(queue.length - idx - 1, 0)} more after this one
                 </p>

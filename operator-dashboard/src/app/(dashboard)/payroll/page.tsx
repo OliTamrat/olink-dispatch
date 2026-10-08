@@ -135,12 +135,12 @@ const netOf = (s: { loads: LoadLine[]; deductions: DeductionLine[] }) => calcGro
 
 /** Quiet input that sits inside a label/value row; the row is the frame. */
 const fieldCls =
-  'h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[14px] text-t-primary placeholder:text-t-subtle ' +
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[14px] text-t-primary placeholder:text-t-subtle ' +
   'hover:bg-raised/60 focus:bg-surface focus:border-accent/50 focus:outline-none transition-colors'
 
 /** Input on its own (line items): a hairline box. */
 const boxCls =
-  'h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[13.5px] text-t-primary placeholder:text-t-subtle ' +
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[13.5px] text-t-primary placeholder:text-t-subtle ' +
   'focus:border-accent/50 focus:outline-none transition-colors'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -284,8 +284,6 @@ function SettlementForm({
   const totDed = calcDeductions(form.deductions)
   const net    = gross - totDed
 
-  const LOAD_GRID = { gridTemplateColumns: 'minmax(0,1fr) 128px 128px 96px 28px' }
-
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-5 pb-8">
@@ -355,7 +353,7 @@ function SettlementForm({
                 <input
                   id={`date-${field}`}
                   type="date"
-                  className={cn(fieldCls, 'pr-9')}
+                  className={cn(fieldCls, 'pr-9 [&::-webkit-calendar-picker-indicator]:hidden')}
                   value={form[field]}
                   onChange={e => set(field, e.target.value)}
                 />
@@ -414,25 +412,30 @@ function SettlementForm({
 
         <SectionLabel className="mt-6" action="Add load" onAction={addLoad}>Loads · {form.loads.length}</SectionLabel>
         <Panel>
-          <div className="grid gap-2 px-4 py-2" style={LOAD_GRID}>
-            {['Route', 'Picked up', 'Delivered', 'Amount', ''].map(h => (
-              <span key={h} className={cn('text-[12px] text-t-subtle', h === 'Amount' && 'text-right')}>{h}</span>
-            ))}
-          </div>
           {form.loads.map((l, i) => (
-            <div key={l.id} className="grid gap-2 items-center px-4 py-2" style={LOAD_GRID}>
-              <input className={boxCls} placeholder={`Load ${i + 1} route, e.g. Sterling VA → York PA`}
-                value={l.route} onChange={e => updateLoad(l.id, 'route', e.target.value)} />
-              <input type="date" className={boxCls} aria-label="Pickup date"
-                value={l.pickDate} onChange={e => updateLoad(l.id, 'pickDate', e.target.value)} />
-              <input type="date" className={boxCls} aria-label="Delivery date"
-                value={l.delDate} onChange={e => updateLoad(l.id, 'delDate', e.target.value)} />
-              <input type="number" className={cn(boxCls, 'text-right tabular-nums')} placeholder="$0" aria-label="Amount"
-                value={l.amount || ''} onChange={e => updateLoad(l.id, 'amount', parseFloat(e.target.value) || 0)} />
-              <button type="button" onClick={() => removeLoad(l.id)} aria-label="Remove load"
-                className="flex items-center justify-center h-8 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors">
-                <X size={14} />
-              </button>
+            <div key={l.id} className="px-4 py-3 space-y-2">
+              <div className="grid gap-2 items-center" style={{ gridTemplateColumns: 'minmax(0,1fr) 120px 28px' }}>
+                <input className={boxCls} placeholder={`Load ${i + 1} route, e.g. Sterling VA → York PA`} aria-label="Route"
+                  value={l.route} onChange={e => updateLoad(l.id, 'route', e.target.value)} />
+                <input type="number" className={cn(boxCls, 'text-right tabular-nums')} placeholder="$0" aria-label="Amount"
+                  value={l.amount || ''} onChange={e => updateLoad(l.id, 'amount', parseFloat(e.target.value) || 0)} />
+                <button type="button" onClick={() => removeLoad(l.id)} aria-label="Remove load"
+                  className="flex items-center justify-center h-8 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors">
+                  <X size={14} />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 pr-[36px]">
+                <label className="flex items-center gap-2">
+                  <span className="w-[68px] shrink-0 text-[12px] text-t-subtle">Picked up</span>
+                  <input type="date" className={boxCls}
+                    value={l.pickDate} onChange={e => updateLoad(l.id, 'pickDate', e.target.value)} />
+                </label>
+                <label className="flex items-center gap-2">
+                  <span className="w-[68px] shrink-0 text-[12px] text-t-subtle">Delivered</span>
+                  <input type="date" className={boxCls}
+                    value={l.delDate} onChange={e => updateLoad(l.id, 'delDate', e.target.value)} />
+                </label>
+              </div>
             </div>
           ))}
           {form.loads.length === 0 && (
@@ -702,7 +705,7 @@ export default function PayrollPage() {
           {/* A three-across card grid meant one settlement per driver per week
               filled the page and then some. A fleet of 100 produces 100 a week;
               this has to be scannable and sortable by who has not been paid. */}
-          <div className="rounded-xl border border-border bg-card/70 overflow-hidden" style={{ height: 'calc(100vh - 360px)', minHeight: 420 }}>
+          <div className="flex flex-col rounded-xl border border-border bg-card/70 overflow-hidden" style={{ maxHeight: 'max(420px, calc(100vh - 360px))' }}>
             <DataTable
               rows={shown}
               loading={!loaded}

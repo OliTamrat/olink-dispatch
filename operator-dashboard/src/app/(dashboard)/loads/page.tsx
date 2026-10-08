@@ -384,7 +384,10 @@ function AssignDriver({ load, onCancel, onAssigned }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const boxRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => { api.drivers().then(setDrivers).catch(() => setDrivers([])) }, [])
+  useEffect(() => { boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [])
 
   async function submit() {
     if (!driverId) return
@@ -401,7 +404,7 @@ function AssignDriver({ load, onCancel, onAssigned }: {
   }
 
   return (
-    <div>
+    <div ref={boxRef}>
       <SectionLabel>Assign a driver</SectionLabel>
       <Panel>
         <div className="px-4 py-4 space-y-3">

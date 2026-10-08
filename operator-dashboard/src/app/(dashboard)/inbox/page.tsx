@@ -266,11 +266,11 @@ export default function InboxPage() {
                     checked={isSelected}
                     onChange={() => toggleSelect(t.id)}
                     aria-label={`Select ${t.subject || 'thread'}`}
-                    className="rounded border-border bg-transparent accent-[rgb(var(--accent))] w-3.5 h-3.5"
+                    className="appearance-none w-4 h-4 rounded-[4px] border border-border bg-transparent cursor-pointer transition-colors checked:bg-accent checked:border-accent hover:border-t-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   />
                 </div>
 
-                <Avatar initials={brokerInitials(t.broker_email)} size={32} />
+                <Avatar initials={brokerInitials(t.broker_email).slice(0, 2)} size={32} />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-3">

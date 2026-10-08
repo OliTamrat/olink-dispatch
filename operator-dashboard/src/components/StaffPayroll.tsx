@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Briefcase, Check, ChevronDown, ChevronRight, Loader2, Pencil, Plus, Printer,
-  RefreshCw, Settings2, Trash2, Undo2, Wallet, X,
+  Check, ChevronDown, ChevronRight, Loader2, Pencil, Plus, Printer,
+  RefreshCw, Settings2, Trash2, Undo2, X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { tone, alpha } from '@/lib/palette'
+import { SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
 import {
   api, type StaffPayLine, type StaffPayMember, type StaffPayPreview, type StaffPayProfileIn,
   type StaffPayStatus, type StaffPayStub, type StaffRole,
@@ -17,12 +19,6 @@ import { printPaymentSummary, printStaffStub, type StubCompany } from '@/lib/sta
 const ROLE_LABEL: Record<StaffRole, string> = {
   owner: 'Owner', dispatcher: 'Dispatcher', driver_manager: 'Driver manager',
   accountant: 'Accountant', read_only: 'Read-only',
-}
-
-const STATUS_BADGE: Record<StaffPayStatus, string> = {
-  draft:     'bg-warning/10 text-warning border-warning/30',
-  finalized: 'bg-cyan/10 text-cyan border-cyan/30',
-  paid:      'bg-available/10 text-available border-available/30',
 }
 
 function money(n: number) {
@@ -80,27 +76,70 @@ function paySummary(m: StaffPayMember): string {
   return parts.join(' + ')
 }
 
-const inputCls = 'w-full rounded-md border border-border bg-surface px-3 py-2 text-[13px] text-t-primary placeholder-t-subtle focus:border-cyan focus:outline-none transition-colors'
-const labelCls = 'block text-[11px] font-semibold text-t-muted mb-1.5'
+const STATUS_COLOR: Record<StaffPayStatus, string> = {
+  draft:     tone.warning,
+  finalized: tone.accent,
+  paid:      tone.success,
+}
+const STATUS_WORD: Record<StaffPayStatus, string> = { draft: 'Draft', finalized: 'Finalized', paid: 'Paid' }
 
-function Panel({ open, title, subtitle, onClose, children, footer }: {
-  open: boolean; title: string; subtitle?: string; onClose: () => void
+function initialsOf(name: string) {
+  return (name || '?').split(/\s+/).filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'
+}
+
+/** Quiet input inside a label/value row; the row is the frame. */
+const fieldCls =
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[14px] text-t-primary placeholder:text-t-subtle ' +
+  'hover:bg-raised/60 focus:bg-surface focus:border-accent/50 focus:outline-none transition-colors'
+/** Free-standing input: a hairline box. */
+const inputCls =
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[13.5px] text-t-primary placeholder:text-t-subtle ' +
+  'focus:border-accent/50 focus:outline-none transition-colors'
+const smallBtn = 'h-8 px-3 text-[13px]'
+const iconBtn = 'p-2 rounded-md text-t-subtle hover:text-t-primary hover:bg-raised transition-colors disabled:opacity-40'
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-3 px-4 py-1.5 min-h-[48px]">
+      <span className="text-[13px] text-t-subtle">
+        {label}
+        {hint && <span className="block text-[11.5px] text-t-subtle/80">{hint}</span>}
+      </span>
+      {children}
+    </div>
+  )
+}
+
+/** Right-hand slide-out with a serif header and a button footer. */
+function Drawer({ open, eyebrow, title, subtitle, onClose, children, footer }: {
+  open: boolean; eyebrow: string; title: string; subtitle?: string; onClose: () => void
   children: React.ReactNode; footer?: React.ReactNode
 }) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
   if (!open) return null
   return (
     <>
       <div className="fixed inset-0 bg-black/50 z-[9998]" onClick={onClose} />
-      <div className="fixed right-0 top-0 h-screen w-full max-w-[620px] bg-surface border-l border-border z-[9999] flex flex-col shadow-2xl">
-        <div className="flex items-start justify-between px-6 py-4 border-b border-border">
-          <div>
-            <h2 className="text-[15px] font-bold text-t-primary">{title}</h2>
-            {subtitle && <p className="text-[12px] text-t-subtle mt-0.5">{subtitle}</p>}
+      <div role="dialog" aria-modal="true" aria-label={title}
+        className="fixed right-0 top-0 h-screen w-full max-w-[640px] bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl">
+        <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-border shrink-0">
+          <div className="min-w-0">
+            <p className="eyebrow mb-1.5">{eyebrow}</p>
+            <h2 className="font-display text-[26px] leading-tight text-t-primary truncate">{title}</h2>
+            {subtitle && <p className="text-[13px] text-t-subtle mt-1">{subtitle}</p>}
           </div>
-          <button onClick={onClose} className="text-t-subtle hover:text-t-primary" aria-label="Close"><X size={16} /></button>
+          <button onClick={onClose} className="mt-1 p-1.5 rounded-md text-t-subtle hover:text-t-primary hover:bg-raised transition-colors" aria-label="Close">
+            <X size={18} />
+          </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">{children}</div>
-        {footer && <div className="px-6 py-4 border-t border-border flex items-center gap-2">{footer}</div>}
+        <div className="flex-1 overflow-y-auto px-6 pt-1 pb-8">{children}</div>
+        {footer && <div className="shrink-0 px-6 py-4 border-t border-border bg-surface flex items-center gap-2">{footer}</div>}
       </div>
     </>
   )
@@ -109,10 +148,28 @@ function Panel({ open, title, subtitle, onClose, children, footer }: {
 function ErrorBar({ error, onClose }: { error: string | null; onClose: () => void }) {
   if (!error) return null
   return (
-    <div className="flex items-start gap-2 rounded-md border border-critical/30 bg-critical/10 px-4 py-3 text-[13px] text-critical">
+    <div className="mt-4 flex items-start gap-2 rounded-xl border px-4 py-3 text-[13px]"
+      style={{ color: tone.error, background: alpha(tone.error, 0.07), borderColor: alpha(tone.error, 0.3) }}>
+      <span className="mt-[6px] w-[7px] h-[7px] rounded-full shrink-0" style={{ background: tone.error }} />
       <span className="flex-1">{error}</span>
       <button onClick={onClose} aria-label="Dismiss"><X size={14} /></button>
     </div>
+  )
+}
+
+function Loading() {
+  return (
+    <Panel>
+      {[0, 1, 2].map(i => (
+        <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+          <div className="w-8 h-8 rounded-full bg-raised animate-pulse" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3 rounded bg-raised animate-pulse" style={{ width: `${30 + i * 12}%` }} />
+            <div className="h-2.5 rounded bg-raised/70 animate-pulse" style={{ width: `${20 + i * 8}%` }} />
+          </div>
+        </div>
+      ))}
+    </Panel>
   )
 }
 
@@ -153,82 +210,89 @@ function ProfilePanel({ member, onClose, onSaved }: {
   }
 
   return (
-    <Panel open title={`Pay setup — ${member.full_name}`} subtitle="Fill in any combination. Leave a field blank if it doesn't apply."
+    <Drawer open eyebrow="Pay setup" title={member.full_name}
+      subtitle="Fill in any combination. Leave a field blank if it doesn't apply."
       onClose={onClose}
       footer={<>
-        <button onClick={save} disabled={busy}
-          className="flex items-center gap-1.5 px-4 py-2 bg-cyan text-accent-ink text-[12px] font-bold rounded-md hover:opacity-90 disabled:opacity-40">
-          {busy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Save pay setup
+        <button onClick={onClose} className={btn.secondary}>Cancel</button>
+        <span className="flex-1" />
+        <button onClick={save} disabled={busy} className={btn.primary}>
+          {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Save pay setup
         </button>
-        <button onClick={onClose} className="px-4 py-2 border border-border text-t-muted text-[12px] rounded-md hover:bg-raised">Cancel</button>
       </>}>
       <ErrorBar error={error} onClose={() => setError(null)} />
-      <div>
-        <label className={labelCls}>Classification</label>
-        <div className="grid grid-cols-2 gap-2">
-          {([['1099', '1099 contractor', 'No taxes withheld'], ['w2', 'W-2 employee', 'Withholding handled outside Olink']] as const).map(([v, t, d]) => (
-            <button key={v} type="button" onClick={() => setWorkerType(v)}
-              className={cn('text-left rounded-md border px-3 py-2', workerType === v ? 'bg-cyan/10 border-cyan/40' : 'border-border hover:bg-raised')}>
-              <p className={cn('text-[12px] font-semibold', workerType === v ? 'text-cyan' : 'text-t-primary')}>{t}</p>
-              <p className="text-[11px] text-t-subtle">{d}</p>
-            </button>
-          ))}
-        </div>
+
+      <SectionLabel className="mt-6">Classification</SectionLabel>
+      <div className="grid grid-cols-2 p-[3px] rounded-xl bg-surface border border-border">
+        {([['1099', '1099 contractor', 'No taxes withheld'], ['w2', 'W-2 employee', 'Withholding handled outside Olink']] as const).map(([v, t, d]) => (
+          <button key={v} type="button" onClick={() => setWorkerType(v)} aria-pressed={workerType === v}
+            className={cn('text-left rounded-[9px] px-3.5 py-2.5 transition-colors', workerType === v ? 'bg-raised' : 'hover:bg-raised/50')}>
+            <p className={cn('text-[13.5px]', workerType === v ? 'text-t-primary font-medium' : 'text-t-muted')}>{t}</p>
+            <p className="text-[12px] text-t-subtle">{d}</p>
+          </button>
+        ))}
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className={labelCls}>Weekly salary ($)</label>
-          <input className={inputCls} inputMode="decimal" value={salary} onChange={e => setSalary(e.target.value)} placeholder="e.g. 500" />
-        </div>
-        <div>
-          <label className={labelCls}>Hourly rate ($/hr)</label>
-          <input className={inputCls} inputMode="decimal" value={hourly} onChange={e => setHourly(e.target.value)} placeholder="e.g. 20" />
-        </div>
-      </div>
-      <div>
-        <label className={labelCls}>Commission (% of load revenue)</label>
-        <input className={inputCls} inputMode="decimal" value={pct} onChange={e => setPct(e.target.value)} placeholder="e.g. 5" />
+
+      <SectionLabel className="mt-6">Pay</SectionLabel>
+      <Panel>
+        <Field label="Weekly salary" hint="Dollars">
+          <input className={cn(fieldCls, 'tabular-nums')} inputMode="decimal" value={salary} onChange={e => setSalary(e.target.value)} placeholder="e.g. 500" />
+        </Field>
+        <Field label="Hourly rate" hint="Dollars per hour">
+          <input className={cn(fieldCls, 'tabular-nums')} inputMode="decimal" value={hourly} onChange={e => setHourly(e.target.value)} placeholder="e.g. 20" />
+        </Field>
+        <Field label="Commission" hint="% of load revenue">
+          <input className={cn(fieldCls, 'tabular-nums')} inputMode="decimal" value={pct} onChange={e => setPct(e.target.value)} placeholder="e.g. 5" />
+        </Field>
         {pct.trim() !== '' && (
-          <div className="mt-2 space-y-1.5">
+          <div className="px-4 py-3 space-y-2">
+            <p className="text-[12.5px] text-t-subtle">Commission counts</p>
             {([
               ['dispatched_by', 'Loads they dispatch', 'Counts loads where they assigned the driver or created the load. Starts counting from today.'],
               ['all_loads', 'All company loads', 'Every load the company moves in the period. Use this if they are the only dispatcher.'],
             ] as const).map(([v, t, d]) => (
-              <label key={v} className={cn('flex gap-2.5 rounded-md border px-3 py-2 cursor-pointer', scope === v ? 'border-cyan/40 bg-cyan/5' : 'border-border')}>
-                <input type="radio" name="scope" checked={scope === v} onChange={() => setScope(v)} className="mt-0.5 accent-cyan" />
+              <label key={v} className={cn('flex gap-3 rounded-lg border px-3.5 py-2.5 cursor-pointer transition-colors',
+                scope === v ? 'border-accent/40 bg-accent/[0.06]' : 'border-border hover:bg-raised/50')}>
+                <input type="radio" name="scope" checked={scope === v} onChange={() => setScope(v)} className="mt-1 accent-accent" />
                 <span>
-                  <span className="block text-[12px] font-semibold text-t-primary">{t}</span>
-                  <span className="block text-[11px] text-t-subtle">{d}</span>
+                  <span className="block text-[13.5px] text-t-primary">{t}</span>
+                  <span className="block text-[12px] text-t-subtle leading-relaxed">{d}</span>
                 </span>
               </label>
             ))}
           </div>
         )}
-      </div>
-      <div>
-        <label className={labelCls}>Tax ID on pay statements (optional)</label>
-        <div className="grid grid-cols-[auto_1fr] gap-2">
-          <select value={taxType} onChange={e => setTaxType(e.target.value as 'ssn' | 'ein')}
-            className="rounded-md border border-border bg-surface px-3 py-2 text-[13px] text-t-primary focus:border-cyan focus:outline-none">
+      </Panel>
+
+      <SectionLabel className="mt-6">Tax ID on pay statements</SectionLabel>
+      <Panel>
+        <Field label="Type">
+          <select value={taxType} onChange={e => setTaxType(e.target.value as 'ssn' | 'ein')} className={fieldCls}>
             <option value="ssn">SSN</option>
             <option value="ein">EIN</option>
           </select>
-          <input className={cn(inputCls, 'font-mono tracking-widest')} inputMode="numeric" maxLength={4}
-            value={last4} onChange={e => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="Last 4 digits" />
-        </div>
-        <p className="text-[11px] text-t-subtle mt-1">
-          Only the last 4 digits are stored. Statements print it masked, e.g. {taxType === 'ein' ? 'EIN xx-xxx' : 'SSN xxx-xx-'}{last4 || '1234'}.
-        </p>
-      </div>
-      <div>
-        <label className={labelCls}>Notes (optional)</label>
-        <textarea className={cn(inputCls, 'min-h-[70px]')} value={notes} onChange={e => setNotes(e.target.value)} placeholder="e.g. Paid Fridays by Zelle" />
-      </div>
-    </Panel>
+        </Field>
+        <Field label="Last 4 digits" hint="Optional">
+          <input className={cn(fieldCls, 'font-mono tracking-widest')} inputMode="numeric" maxLength={4}
+            value={last4} onChange={e => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="1234" />
+        </Field>
+      </Panel>
+      <p className="text-[12.5px] text-t-subtle mt-2 px-1">
+        Only the last 4 digits are stored. Statements print it masked, e.g. <span className="font-mono">{taxType === 'ein' ? 'EIN xx-xxx' : 'SSN xxx-xx-'}{last4 || '1234'}</span>.
+      </p>
+
+      <SectionLabel className="mt-6">Notes</SectionLabel>
+      <textarea className={cn(inputCls, 'h-auto min-h-[76px] py-2 rounded-xl')} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional, e.g. paid Fridays by Zelle" />
+    </Drawer>
   )
 }
 
 // ── Pay stub builder ──────────────────────────────────────────────────────────
+
+const KIND_WORD: Record<string, string> = {
+  salary: 'Salary', hourly: 'Hourly', commission: 'Commission', bonus: 'Bonus',
+  reimbursement: 'Reimbursement', deduction: 'Deduction',
+}
 
 function StubPanel({ member, existing, onClose, onSaved }: {
   member: StaffPayMember; existing: StaffPayStub | null; onClose: () => void; onSaved: () => void
@@ -293,121 +357,146 @@ function StubPanel({ member, existing, onClose, onSaved }: {
     finally { setBusy(null) }
   }
 
-  const numInput = (value: number | null, onChange: (n: number) => void, placeholder = '0') => (
-    <input className={cn(inputCls, 'text-right font-mono')} inputMode="decimal" placeholder={placeholder}
-      value={value ?? ''} onChange={e => onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+  const numInput = (label: string, value: number | null, onChange: (n: number) => void, placeholder = '0') => (
+    <label className="block">
+      <span className="block text-[12px] text-t-subtle mb-1">{label}</span>
+      <input className={cn(inputCls, 'text-right tabular-nums')} inputMode="decimal" placeholder={placeholder}
+        value={value ?? ''} onChange={e => onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
+    </label>
   )
 
+  const cantSave = !!busy || lines.length === 0 || t.net < 0
+
   return (
-    <Panel open title={`${existing ? 'Edit' : 'New'} pay stub — ${member.full_name}`}
+    <Drawer open eyebrow={`${existing ? 'Edit' : 'New'} pay stub`} title={member.full_name}
       subtitle={member.profile?.worker_type === 'w2' ? 'W-2 employee' : '1099 contractor · no taxes withheld'}
       onClose={onClose}
       footer={<>
-        <button onClick={() => save('finalized')} disabled={!!busy || lines.length === 0 || t.net < 0}
-          className="flex items-center gap-1.5 px-4 py-2 bg-cyan text-accent-ink text-[12px] font-bold rounded-md hover:opacity-90 disabled:opacity-40">
-          {busy === 'finalized' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Save &amp; finalize
+        <div className="mr-auto">
+          <p className="text-[12px] text-t-subtle">Net pay</p>
+          <p className="font-display text-[22px] leading-none tabular-nums" style={{ color: t.net < 0 ? tone.error : tone.success }}>{money(t.net)}</p>
+        </div>
+        <button onClick={() => save('draft')} disabled={cantSave} className={btn.secondary}>
+          {busy === 'draft' && <Loader2 size={15} className="animate-spin" />} Save draft
         </button>
-        <button onClick={() => save('draft')} disabled={!!busy || lines.length === 0 || t.net < 0}
-          className="flex items-center gap-1.5 px-4 py-2 border border-border text-t-primary text-[12px] font-semibold rounded-md hover:bg-raised disabled:opacity-40">
-          {busy === 'draft' && <Loader2 size={13} className="animate-spin" />} Save draft
+        <button onClick={() => save('finalized')} disabled={cantSave} className={btn.primary}>
+          {busy === 'finalized' ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Save and finalize
         </button>
-        <span className="flex-1" />
-        <span className="text-[12px] text-t-subtle">Net</span>
-        <span className={cn('text-[16px] font-bold font-mono', t.net < 0 ? 'text-critical' : 'text-available')}>{money(t.net)}</span>
       </>}>
       <ErrorBar error={error} onClose={() => setError(null)} />
 
-      <div className="grid grid-cols-[1fr_1fr_auto] gap-3 items-end">
-        <div><label className={labelCls}>Period start</label>
-          <input type="date" className={inputCls} value={start} onChange={e => setStart(e.target.value)} /></div>
-        <div><label className={labelCls}>Period end</label>
-          <input type="date" className={inputCls} value={end} onChange={e => setEnd(e.target.value)} /></div>
-        <button onClick={() => refresh(start, end)} disabled={loadingPreview}
-          className="flex items-center gap-1.5 h-[38px] px-3 border border-cyan/30 text-cyan text-[12px] font-semibold rounded-md hover:bg-cyan/10 disabled:opacity-40"
-          title="Rebuild salary, hours and commission from the pay setup">
-          {loadingPreview ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Recalculate
-        </button>
-      </div>
-
-      <div className="space-y-2">
-        {lines.map((l, i) => (
-          <div key={i} className="rounded-md border border-border bg-card px-3 py-2.5">
-            <div className="flex items-center gap-2">
-              <span className={cn('text-[10px] font-bold uppercase tracking-wide w-24 shrink-0',
-                l.kind === 'deduction' ? 'text-critical' : 'text-t-subtle')}>{l.kind}</span>
-              <input className={cn(inputCls, 'py-1.5')} value={l.label} onChange={e => update(i, { label: e.target.value })} />
-              <span className={cn('w-28 text-right font-mono text-[13px] shrink-0', l.kind === 'deduction' ? 'text-critical' : 'text-t-primary')}>
-                {l.kind === 'deduction' ? `(${money(lineAmount(l))})` : money(lineAmount(l))}
-              </span>
-              <button onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="text-t-subtle hover:text-critical p-1" aria-label="Remove line"><X size={13} /></button>
-            </div>
-            {l.kind === 'hourly' && (
-              <div className="grid grid-cols-2 gap-2 mt-2 pl-[104px] pr-9">
-                <div><label className={labelCls}>Hours worked</label>{numInput(l.quantity, n => update(i, { quantity: n }))}</div>
-                <div><label className={labelCls}>Rate ($/hr)</label>{numInput(l.rate, n => update(i, { rate: n }))}</div>
-              </div>
-            )}
-            {l.kind === 'commission' && (
-              <div className="mt-2 pl-[104px] pr-9 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <div><label className={labelCls}>Load revenue ($)</label>{numInput(l.quantity, n => update(i, { quantity: n }))}</div>
-                  <div><label className={labelCls}>Commission (%)</label>{numInput(l.rate, n => update(i, { rate: n }))}</div>
-                </div>
-                {loads.length > 0 && (
-                  <button onClick={() => setShowLoads(v => !v)} className="flex items-center gap-1 text-[11px] text-cyan">
-                    {showLoads ? <ChevronDown size={12} /> : <ChevronRight size={12} />} {loads.length} loads in this period
-                  </button>
-                )}
-                {showLoads && (
-                  <div className="rounded border border-border divide-y divide-border/50">
-                    {loads.map(ld => (
-                      <div key={ld.id} className="flex items-center gap-2 px-2.5 py-1.5 text-[11px]">
-                        <span className="text-t-subtle w-14 shrink-0">{ld.date ? fmtDay(ld.date) : '—'}</span>
-                        <span className="flex-1 truncate text-t-primary">{ld.load_number ? `#${ld.load_number} · ` : ''}{ld.route}</span>
-                        <span className="font-mono text-t-muted">{money(ld.rate)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {loads.length === 0 && !existing && (
-                  <p className="text-[11px] text-t-subtle">
-                    No loads credited to {member.full_name} in this period. Loads are credited when they assign a driver or create the load.
-                  </p>
-                )}
-              </div>
-            )}
-            {['salary', 'bonus', 'reimbursement', 'deduction'].includes(l.kind) && (
-              <div className="mt-2 pl-[104px] pr-9 w-[calc(104px+11rem)]">
-                <label className={labelCls}>Amount ($)</label>{numInput(l.amount, n => update(i, { amount: n }))}
-              </div>
-            )}
-          </div>
-        ))}
-        {lines.length === 0 && !loadingPreview && (
-          <p className="text-[12px] text-t-subtle">No lines yet. Recalculate from the pay setup or add one below.</p>
-        )}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {(['bonus', 'reimbursement', 'deduction'] as const).map(k => (
-          <button key={k} onClick={() => add(k)}
-            className="flex items-center gap-1 px-3 py-1.5 border border-border text-t-muted text-[12px] rounded-md hover:bg-raised capitalize">
-            <Plus size={12} /> {k}
+      <SectionLabel className="mt-6">Pay period</SectionLabel>
+      <Panel>
+        <Field label="From">
+          <input type="date" className={fieldCls} value={start} onChange={e => setStart(e.target.value)} />
+        </Field>
+        <Field label="To">
+          <input type="date" className={fieldCls} value={end} onChange={e => setEnd(e.target.value)} />
+        </Field>
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <p className="text-[12.5px] text-t-subtle">Rebuild salary, hours and commission from the pay setup.</p>
+          <button onClick={() => refresh(start, end)} disabled={loadingPreview} className={cn(btn.ghost, smallBtn, 'shrink-0')}>
+            {loadingPreview ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Recalculate
           </button>
-        ))}
-      </div>
+        </div>
+      </Panel>
 
-      <div className="rounded-md border border-border bg-card px-4 py-3 space-y-1 text-[13px]">
-        <div className="flex justify-between"><span className="text-t-subtle">Gross pay</span><span className="font-mono text-t-primary">{money(t.gross)}</span></div>
-        <div className="flex justify-between"><span className="text-t-subtle">Deductions</span><span className="font-mono text-critical">({money(t.ded)})</span></div>
-        <div className="flex justify-between pt-1 border-t border-border font-bold"><span className="text-t-primary">Net pay</span><span className="font-mono text-available">{money(t.net)}</span></div>
-      </div>
+      <SectionLabel className="mt-6">Lines</SectionLabel>
+      <Panel>
+        {lines.map((l, i) => {
+          const isDed = l.kind === 'deduction'
+          return (
+            <div key={i} className="px-4 py-3">
+              <div className="flex items-center gap-3">
+                <span className="w-[104px] shrink-0 text-[12.5px]" style={{ color: isDed ? tone.error : tone.muted }}>
+                  {KIND_WORD[l.kind] ?? l.kind}
+                </span>
+                <input className={cn(inputCls, 'flex-1')} value={l.label} aria-label="Line label" onChange={e => update(i, { label: e.target.value })} />
+                <span className="w-28 text-right text-[14px] font-medium tabular-nums shrink-0" style={{ color: isDed ? tone.error : undefined }}>
+                  {isDed ? `(${money(lineAmount(l))})` : money(lineAmount(l))}
+                </span>
+                <button onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className={cn(iconBtn, 'hover:text-danger')} aria-label="Remove line"><X size={14} /></button>
+              </div>
+              {l.kind === 'hourly' && (
+                <div className="grid grid-cols-2 gap-3 mt-2.5 pl-[116px] pr-11">
+                  {numInput('Hours worked', l.quantity, n => update(i, { quantity: n }))}
+                  {numInput('Rate, $/hr', l.rate, n => update(i, { rate: n }))}
+                </div>
+              )}
+              {l.kind === 'commission' && (
+                <div className="mt-2.5 pl-[116px] pr-11 space-y-2.5">
+                  <div className="grid grid-cols-2 gap-3">
+                    {numInput('Load revenue, $', l.quantity, n => update(i, { quantity: n }))}
+                    {numInput('Commission, %', l.rate, n => update(i, { rate: n }))}
+                  </div>
+                  {loads.length > 0 && (
+                    <button onClick={() => setShowLoads(v => !v)} className="flex items-center gap-1 text-[12.5px] text-accent hover:underline">
+                      {showLoads ? <ChevronDown size={13} /> : <ChevronRight size={13} />} {loads.length} {loads.length === 1 ? 'load' : 'loads'} in this period
+                    </button>
+                  )}
+                  {showLoads && (
+                    <div className="rounded-lg border border-border divide-y divide-border">
+                      {loads.map(ld => (
+                        <div key={ld.id} className="flex items-center gap-3 px-3 py-2 text-[12.5px]">
+                          <span className="text-t-subtle w-14 shrink-0">{ld.date ? fmtDay(ld.date) : '—'}</span>
+                          <span className="flex-1 truncate text-t-primary">
+                            {ld.load_number && <span className="font-mono text-t-subtle">#{ld.load_number} · </span>}{ld.route}
+                          </span>
+                          <span className="text-t-muted tabular-nums">{money(ld.rate)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {loads.length === 0 && !existing && (
+                    <p className="text-[12.5px] text-t-subtle">
+                      No loads credited to {member.full_name} in this period. Loads are credited when they assign a driver or create the load.
+                    </p>
+                  )}
+                </div>
+              )}
+              {['salary', 'bonus', 'reimbursement', 'deduction'].includes(l.kind) && (
+                <div className="mt-2.5 pl-[116px] w-[calc(116px+11rem)]">
+                  {numInput('Amount, $', l.amount, n => update(i, { amount: n }))}
+                </div>
+              )}
+            </div>
+          )
+        })}
+        {lines.length === 0 && !loadingPreview && (
+          <p className="px-4 py-4 text-[13px] text-t-subtle">No lines yet. Recalculate from the pay setup or add one below.</p>
+        )}
+        {lines.length === 0 && loadingPreview && (
+          <p className="px-4 py-4 text-[13px] text-t-subtle flex items-center gap-2"><Loader2 size={13} className="animate-spin" /> Building from the pay setup…</p>
+        )}
+        <div className="flex flex-wrap gap-2 px-4 py-3">
+          {(['bonus', 'reimbursement', 'deduction'] as const).map(k => (
+            <button key={k} onClick={() => add(k)} className={cn(btn.secondary, smallBtn)}>
+              <Plus size={13} /> {KIND_WORD[k]}
+            </button>
+          ))}
+        </div>
+      </Panel>
 
-      <div>
-        <label className={labelCls}>Notes (optional, printed on the stub)</label>
-        <textarea className={cn(inputCls, 'min-h-[60px]')} value={notes} onChange={e => setNotes(e.target.value)} />
-      </div>
-    </Panel>
+      <SectionLabel className="mt-6">Summary</SectionLabel>
+      <Panel>
+        <div className="flex items-baseline justify-between px-4 py-3">
+          <span className="text-[13px] text-t-subtle">Gross pay</span>
+          <span className="font-display text-[18px] tabular-nums text-t-primary">{money(t.gross)}</span>
+        </div>
+        <div className="flex items-baseline justify-between px-4 py-3">
+          <span className="text-[13px] text-t-subtle">Deductions</span>
+          <span className="font-display text-[18px] tabular-nums" style={{ color: t.ded ? tone.error : undefined }}>({money(t.ded)})</span>
+        </div>
+        <div className="flex items-baseline justify-between px-4 py-4">
+          <span className="text-[14px] font-medium text-t-primary">Net pay</span>
+          <span className="font-display text-[30px] leading-none tabular-nums" style={{ color: t.net < 0 ? tone.error : tone.success }}>{money(t.net)}</span>
+        </div>
+      </Panel>
+
+      <SectionLabel className="mt-6">Notes</SectionLabel>
+      <textarea className={cn(inputCls, 'h-auto min-h-[70px] py-2 rounded-xl')} value={notes} onChange={e => setNotes(e.target.value)}
+        placeholder="Optional, printed on the stub" />
+    </Drawer>
   )
 }
 
@@ -453,119 +542,145 @@ function ManageStaffPay({ myRole, company }: { myRole: StaffRole; company: StubC
     finally { setBusy(null) }
   }
 
-  if (loading) return <div className="flex justify-center py-16 text-t-subtle"><Loader2 size={18} className="animate-spin" /></div>
+  const closeSetup = useCallback(() => setSetupFor(null), [])
+  const closeStub = useCallback(() => setStubFor(null), [])
 
   const isSelf = (m: StaffPayMember) => m.user_id === me && myRole !== 'owner'
+  const ytdTotal = members.reduce((sum, m) => sum + (m.ytd_paid || 0), 0)
+  const owed = stubs.filter(s => s.status === 'finalized')
+  const drafts = stubs.filter(s => s.status === 'draft').length
 
   return (
-    <div className="space-y-6">
+    <div>
+      <StatRow items={[
+        { value: money0(ytdTotal), label: 'paid this year' },
+        { value: money0(owed.reduce((sum, s) => sum + s.net_pay, 0)), label: 'finalized, not yet paid', color: owed.length ? tone.accent : undefined },
+        { value: drafts, label: 'in draft', color: drafts ? tone.warning : undefined },
+        { value: members.length, label: members.length === 1 ? 'person on the team' : 'people on the team' },
+      ]} />
+
       <ErrorBar error={error} onClose={() => setError(null)} />
 
-      <section>
-        <h2 className="text-[13px] font-bold text-t-primary mb-3">Office team</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <SectionLabel>Office team</SectionLabel>
+      {loading ? <Loading /> : members.length === 0 ? (
+        <Panel>
+          <div className="px-5 py-10 text-center">
+            <p className="font-display text-[22px] text-t-primary">No office staff yet</p>
+            <p className="text-[13.5px] text-t-subtle mt-1">Invite people from Settings → Team, then set up their pay here.</p>
+          </div>
+        </Panel>
+      ) : (
+        <Panel>
           {members.map(m => (
-            <div key={m.user_id} className="rounded-lg border border-border bg-card p-4">
-              <div className="flex items-start justify-between gap-3">
+            <div key={m.user_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5">
+              <div className="flex items-center gap-3 min-w-0 flex-1 basis-[280px]">
+                <Avatar initials={initialsOf(m.full_name)} ring={m.profile ? tone.accent : undefined} />
                 <div className="min-w-0">
-                  <p className="text-[14px] font-semibold text-t-primary truncate">{m.full_name}</p>
-                  <p className="text-[11px] text-t-subtle">
+                  <p className="text-[14px] font-medium text-t-primary truncate">{m.full_name}</p>
+                  <p className="text-[12.5px] text-t-subtle truncate">
                     {ROLE_LABEL[m.role]}{m.profile ? ` · ${m.profile.worker_type === '1099' ? '1099 contractor' : 'W-2 employee'}` : ''}
+                    {' · '}
+                    <span className={m.profile ? 'text-t-muted' : 'italic'}>{paySummary(m)}</span>
                   </p>
                 </div>
-                <div className="text-right shrink-0">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">Paid this year</p>
-                  <p className="text-[14px] font-bold font-mono text-available">{money(m.ytd_paid)}</p>
-                </div>
               </div>
-              <p className={cn('text-[12px] mt-3', m.profile ? 'text-t-muted' : 'text-t-subtle italic')}>{paySummary(m)}</p>
-              <div className="flex gap-2 mt-3">
+              <div className="text-right shrink-0 w-[120px]">
+                <p className="font-display text-[18px] leading-tight tabular-nums text-t-primary">{money(m.ytd_paid)}</p>
+                <p className="text-[12px] text-t-subtle">paid this year</p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0 justify-end min-w-[320px]">
                 {isSelf(m) ? (
-                  <p className="text-[11px] text-t-subtle">The owner handles your pay.</p>
+                  <p className="text-[12.5px] text-t-subtle">The owner handles your pay.</p>
                 ) : (<>
-                  <button onClick={() => setSetupFor(m)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 border border-border text-t-primary text-[12px] rounded-md hover:bg-raised">
-                    <Settings2 size={12} /> {m.profile ? 'Edit pay setup' : 'Set up pay'}
-                  </button>
-                  <button onClick={() => setStubFor({ member: m, stub: null })} disabled={!m.profile}
-                    title={m.profile ? '' : 'Set up pay first'}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan text-accent-ink text-[12px] font-semibold rounded-md hover:opacity-90 disabled:opacity-30">
-                    <Plus size={12} /> New pay stub
-                  </button>
                   {m.ytd_paid > 0 && (
                     <button onClick={() => printPaymentSummary(stubs.filter(s => s.user_id === m.user_id), company, new Date().getFullYear())}
-                      title="All payments this year with the total"
-                      className="flex items-center gap-1.5 px-3 py-1.5 border border-border text-t-primary text-[12px] rounded-md hover:bg-raised">
-                      <Printer size={12} /> Year summary
+                      title="All payments this year with the total" className={cn(btn.secondary, smallBtn)}>
+                      <Printer size={13} /> Year summary
                     </button>
                   )}
+                  <button onClick={() => setSetupFor(m)} className={cn(btn.secondary, smallBtn)}>
+                    <Settings2 size={13} /> {m.profile ? 'Edit pay' : 'Set up pay'}
+                  </button>
+                  <button onClick={() => setStubFor({ member: m, stub: null })} disabled={!m.profile}
+                    title={m.profile ? '' : 'Set up pay first'} className={cn(btn.ghost, smallBtn, 'disabled:opacity-40')}>
+                    <Plus size={13} /> New pay stub
+                  </button>
                 </>)}
               </div>
             </div>
           ))}
-        </div>
-      </section>
+        </Panel>
+      )}
 
-      <section>
-        <h2 className="text-[13px] font-bold text-t-primary mb-3">Pay stubs</h2>
-        {stubs.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border py-10 text-center text-[12px] text-t-subtle">
-            No pay stubs yet. Set up someone&apos;s pay, then create their first weekly stub.
+      <SectionLabel>Pay stubs</SectionLabel>
+      {loading ? <Loading /> : stubs.length === 0 ? (
+        <Panel>
+          <div className="px-5 py-10 text-center">
+            <p className="font-display text-[22px] text-t-primary">No pay stubs yet</p>
+            <p className="text-[13.5px] text-t-subtle mt-1">Set up someone&apos;s pay, then create their first weekly stub.</p>
           </div>
-        ) : (
-          <div className="rounded-lg border border-border bg-card divide-y divide-border/50">
-            {stubs.map(s => {
-              const member = members.find(m => m.user_id === s.user_id)
-              const locked = member ? isSelf(member) : false
-              return (
-                <div key={s.id} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-medium text-t-primary truncate">{s.employee_name}</p>
-                    <p className="text-[11px] text-t-subtle">{fmtDay(s.period_start)} – {fmtDay(s.period_end)} · gross {money(s.gross_pay)}</p>
-                  </div>
-                  <span className="text-[14px] font-bold font-mono text-t-primary">{money(s.net_pay)}</span>
-                  <span className={cn('text-[10px] font-bold uppercase px-2 py-0.5 rounded border', STATUS_BADGE[s.status])}>{s.status}</span>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => printStaffStub(s, company)}
-                      title="Print / PDF" className="p-1.5 text-t-subtle hover:text-t-primary"><Printer size={14} /></button>
-                    {!locked && s.status === 'draft' && member && (
-                      <button onClick={() => setStubFor({ member, stub: s })} title="Edit" className="p-1.5 text-t-subtle hover:text-t-primary"><Pencil size={14} /></button>
-                    )}
-                    {!locked && s.status === 'draft' && (
-                      <button onClick={() => setStatus(s, 'finalized')} disabled={busy === s.id}
-                        className="px-2.5 py-1 text-[11px] font-semibold text-cyan border border-cyan/30 rounded hover:bg-cyan/10">Finalize</button>
-                    )}
-                    {!locked && s.status === 'finalized' && (<>
-                      <button onClick={() => setStatus(s, 'draft')} disabled={busy === s.id} title="Back to draft"
-                        className="p-1.5 text-t-subtle hover:text-t-primary"><Undo2 size={14} /></button>
-                      <button onClick={() => setStatus(s, 'paid')} disabled={busy === s.id}
-                        className="px-2.5 py-1 text-[11px] font-semibold text-black bg-available rounded hover:opacity-90">Mark paid</button>
-                    </>)}
-                    {!locked && s.status === 'draft' && (
-                      <button onClick={() => del(s)} disabled={busy === s.id} title="Delete draft"
-                        className="p-1.5 text-t-subtle hover:text-critical"><Trash2 size={14} /></button>
-                    )}
-                  </div>
+        </Panel>
+      ) : (
+        <Panel>
+          {stubs.map(s => {
+            const member = members.find(m => m.user_id === s.user_id)
+            const locked = member ? isSelf(member) : false
+            return (
+              <div key={s.id} className="flex items-center gap-4 px-4 py-3 min-h-[60px]">
+                <Avatar initials={initialsOf(s.employee_name)} size={30} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[14px] font-medium text-t-primary truncate">{s.employee_name}</p>
+                  <p className="text-[12.5px] text-t-subtle truncate">
+                    {fmtDay(s.period_start)} – {fmtDay(s.period_end)}
+                    {s.position ? ` · ${s.position}` : ''} · gross {money(s.gross_pay)}
+                  </p>
                 </div>
-              )
-            })}
-          </div>
-        )}
-        <p className="text-[11px] text-t-subtle mt-2">
-          Olink records pay; it doesn&apos;t send money or withhold tax. Pay the employee the usual way, then mark the stub paid.
-        </p>
-      </section>
+                <span className="font-display text-[18px] font-medium tabular-nums text-t-primary w-[120px] text-right shrink-0">{money(s.net_pay)}</span>
+                <span className="w-[92px] shrink-0"><StatusDot color={STATUS_COLOR[s.status]} label={STATUS_WORD[s.status]} /></span>
+                <div className="flex items-center gap-1 justify-end shrink-0 w-[236px]">
+                  {!locked && s.status === 'draft' && (
+                    <button onClick={() => setStatus(s, 'finalized')} disabled={busy === s.id} className={cn(btn.ghost, smallBtn)}>Finalize</button>
+                  )}
+                  {!locked && s.status === 'finalized' && (<>
+                    <button onClick={() => setStatus(s, 'draft')} disabled={busy === s.id} title="Back to draft" aria-label="Back to draft" className={iconBtn}>
+                      <Undo2 size={15} />
+                    </button>
+                    <button onClick={() => setStatus(s, 'paid')} disabled={busy === s.id} className={cn(btn.ghost, smallBtn)}>
+                      <Check size={13} /> Mark paid
+                    </button>
+                  </>)}
+                  {!locked && s.status === 'draft' && member && (
+                    <button onClick={() => setStubFor({ member, stub: s })} title="Edit" aria-label="Edit" className={iconBtn}><Pencil size={15} /></button>
+                  )}
+                  <button onClick={() => printStaffStub(s, company)} title="Print / PDF" aria-label="Print" className={iconBtn}><Printer size={15} /></button>
+                  {!locked && s.status === 'draft' && (
+                    <button onClick={() => del(s)} disabled={busy === s.id} title="Delete draft" aria-label="Delete draft"
+                      className={cn(iconBtn, 'hover:text-danger')}><Trash2 size={15} /></button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </Panel>
+      )}
+      <p className="text-[12.5px] text-t-subtle mt-3 px-1">
+        Olink records pay; it doesn&apos;t send money or withhold tax. Pay the employee the usual way, then mark the stub paid.
+      </p>
 
       {setupFor && (
-        <ProfilePanel member={setupFor} onClose={() => setSetupFor(null)}
+        <ProfilePanel member={setupFor} onClose={closeSetup}
           onSaved={() => { setSetupFor(null); load() }} />
       )}
       {stubFor && (
-        <StubPanel member={stubFor.member} existing={stubFor.stub} onClose={() => setStubFor(null)}
+        <StubPanel member={stubFor.member} existing={stubFor.stub} onClose={closeStub}
           onSaved={() => { setStubFor(null); load() }} />
       )}
     </div>
   )
+}
+
+function money0(n: number) {
+  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 }
 
 // ── Employee view (everyone else) ─────────────────────────────────────────────
@@ -583,42 +698,41 @@ function MyPayStubs({ company }: { company: StubCompany }) {
       .finally(() => setLoading(false))
   }, [])
 
-  if (loading) return <div className="flex justify-center py-16 text-t-subtle"><Loader2 size={18} className="animate-spin" /></div>
-
   return (
-    <div className="space-y-4">
+    <div>
+      <StatRow items={[
+        { value: money(ytd), label: 'paid to you this year' },
+        { value: stubs.length, label: stubs.length === 1 ? 'pay stub' : 'pay stubs' },
+      ]} />
       <ErrorBar error={error} onClose={() => setError(null)} />
-      <div className="flex items-end gap-3">
-        <div className="rounded-lg border border-border bg-card px-4 py-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">Paid to you this year</p>
-          <p className="text-xl font-bold font-mono text-available">{money(ytd)}</p>
-        </div>
-        {ytd > 0 && (
-          <button onClick={() => printPaymentSummary(stubs, company, new Date().getFullYear())}
-            className="flex items-center gap-1.5 px-3 py-2 border border-border text-t-primary text-[12px] rounded-md hover:bg-raised">
-            <Printer size={12} /> Year summary
-          </button>
-        )}
-      </div>
-      {stubs.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border py-10 text-center text-[12px] text-t-subtle">
-          No pay stubs yet. They appear here once the owner finalizes them.
-        </div>
+
+      <SectionLabel
+        action={ytd > 0 ? 'Print year summary' : undefined}
+        onAction={() => printPaymentSummary(stubs, company, new Date().getFullYear())}
+      >
+        Your pay stubs
+      </SectionLabel>
+      {loading ? <Loading /> : stubs.length === 0 ? (
+        <Panel>
+          <div className="px-5 py-10 text-center">
+            <p className="font-display text-[22px] text-t-primary">No pay stubs yet</p>
+            <p className="text-[13.5px] text-t-subtle mt-1">They appear here once the owner finalizes them.</p>
+          </div>
+        </Panel>
       ) : (
-        <div className="rounded-lg border border-border bg-card divide-y divide-border/50">
+        <Panel>
           {stubs.map(s => (
-            <div key={s.id} className="flex items-center gap-3 px-4 py-3">
-              <div className="flex-1">
-                <p className="text-[13px] font-medium text-t-primary">{fmtDay(s.period_start)} – {fmtDay(s.period_end)}</p>
-                <p className="text-[11px] text-t-subtle">gross {money(s.gross_pay)}</p>
+            <div key={s.id} className="flex items-center gap-4 px-4 py-3 min-h-[60px]">
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-medium text-t-primary">{fmtDay(s.period_start)} – {fmtDay(s.period_end)}</p>
+                <p className="text-[12.5px] text-t-subtle">Gross {money(s.gross_pay)}</p>
               </div>
-              <span className="text-[14px] font-bold font-mono text-t-primary">{money(s.net_pay)}</span>
-              <span className={cn('text-[10px] font-bold uppercase px-2 py-0.5 rounded border', STATUS_BADGE[s.status])}>{s.status}</span>
-              <button onClick={() => printStaffStub(s, company)} title="Print / PDF"
-                className="p-1.5 text-t-subtle hover:text-t-primary"><Printer size={14} /></button>
+              <span className="font-display text-[18px] font-medium tabular-nums text-t-primary w-[120px] text-right">{money(s.net_pay)}</span>
+              <span className="w-[92px]"><StatusDot color={STATUS_COLOR[s.status]} label={STATUS_WORD[s.status]} /></span>
+              <button onClick={() => printStaffStub(s, company)} title="Print / PDF" aria-label="Print" className={iconBtn}><Printer size={15} /></button>
             </div>
           ))}
-        </div>
+        </Panel>
       )}
     </div>
   )
@@ -626,6 +740,7 @@ function MyPayStubs({ company }: { company: StubCompany }) {
 
 // ── Entry ─────────────────────────────────────────────────────────────────────
 
+/** The page header (PageHeader in payroll/page.tsx) carries the title and the who-sees-what sentence. */
 export default function StaffPayroll({ myRole, carrierName }: { myRole: StaffRole | null; carrierName: string }) {
   // Pay stubs are issued under the carrier's real business details (Settings → Carrier).
   const [company, setCompany] = useState<StubCompany>({
@@ -639,21 +754,7 @@ export default function StaffPayroll({ myRole, carrierName }: { myRole: StaffRol
     })).catch(() => {})
   }, [carrierName])
 
-  if (myRole === null) {
-    return <div className="flex justify-center py-16 text-t-subtle"><Loader2 size={18} className="animate-spin" /></div>
-  }
+  if (myRole === null) return <Loading />
   const manages = myRole === 'owner' || myRole === 'accountant'
-  return (
-    <div>
-      <div className="flex items-center gap-2 mb-5">
-        {manages ? <Briefcase size={15} className="text-cyan" /> : <Wallet size={15} className="text-cyan" />}
-        <p className="text-[12px] text-t-subtle">
-          {manages
-            ? 'Weekly pay for dispatchers and office staff: salary, hours, commission on loads, bonuses.'
-            : 'Your pay stubs from the company.'}
-        </p>
-      </div>
-      {manages ? <ManageStaffPay myRole={myRole} company={company} /> : <MyPayStubs company={company} />}
-    </div>
-  )
+  return manages ? <ManageStaffPay myRole={myRole} company={company} /> : <MyPayStubs company={company} />
 }

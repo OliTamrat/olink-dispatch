@@ -113,7 +113,7 @@ export const api = {
   searchResults: (status?: string) =>
     req<LoadSearchResult[]>(`/operator/loads/search/results${status ? `?status=${status}` : ''}`),
   searchBid: (cache_id: string, bid_rate?: number, send_immediately?: boolean) =>
-    req<{ bid_id: string; draft: string; sent: boolean; broker_email: string }>(
+    req<{ bid_id: string; email_draft: string; email_sent: boolean; broker_email: string }>(
       '/operator/loads/search/bid',
       { method: 'POST', body: JSON.stringify({ cache_id, bid_rate, send_immediately }) }
     ),

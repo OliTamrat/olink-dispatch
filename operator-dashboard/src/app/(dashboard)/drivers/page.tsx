@@ -319,7 +319,7 @@ function DriverRow({ d, onOpen }: { d: ApiDriver; onOpen: () => void }) {
                 ? <StatusDot color={tone.error} label="CDL expired" />
                 : soon
                   ? <StatusDot color={tone.warning} label={`CDL expires in ${days}d`} />
-                  : <span className="text-[12px] text-t-subtle">CDL</span>}
+                  : <span className="text-[12px] text-t-subtle">{d.cdl_expiry ? `Valid to ${new Date(d.cdl_expiry).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : 'No expiry on file'}</span>}
             </div>
           </>
         ) : (
@@ -328,11 +328,10 @@ function DriverRow({ d, onOpen }: { d: ApiDriver; onOpen: () => void }) {
       </div>
 
       {/* Fee */}
-      <div className="hidden lg:block w-20 shrink-0 text-right">
-        <p className="text-[13.5px] tabular-nums text-t-muted">
-          {d.commission_rate != null ? `${d.commission_rate}%` : '—'}
-        </p>
-        <p className="text-[12px] text-t-subtle mt-0.5">fee</p>
+      <div className="hidden lg:block w-24 shrink-0 text-right">
+        {d.commission_rate != null
+          ? <p className="text-[13px] text-t-muted"><span className="tabular-nums text-t-primary">{d.commission_rate}%</span> fee</p>
+          : <p className="text-[12.5px] text-t-subtle">No fee set</p>}
       </div>
 
       <div className="w-28 shrink-0">
@@ -522,7 +521,7 @@ function DriverDetail({ driver }: { driver: ApiDriver }) {
       </div>
 
       {/* Footer actions */}
-      <div className="sticky bottom-0 border-t border-border bg-card/95 backdrop-blur px-6 py-4 space-y-2">
+      <div className="sticky bottom-0 border-t border-border bg-bg/95 backdrop-blur px-6 py-4 space-y-2">
         {invite.error && <p className="text-[12.5px] text-danger">{invite.error}</p>}
         <div className="flex flex-wrap gap-2">
           {driver.phone && (
