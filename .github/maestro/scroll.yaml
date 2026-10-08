@@ -1,0 +1,5 @@
+appId: us.olinkgo.dispatch
+---
+- scroll
+- waitForAnimationToEnd:
+    timeout: 4000
