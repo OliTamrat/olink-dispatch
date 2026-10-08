@@ -28,10 +28,10 @@ export const PIPELINE_LABEL: Record<LoadStatus, string> = {
 }
 
 export const STATUS_META: Record<string, { label: string; color: string; description: string }> = {
-  dispatched:  { label: 'Dispatched',   color: colors.accent, description: 'Load assigned — head to pickup' },
+  dispatched:  { label: 'Dispatched',   color: colors.info, description: 'Load assigned — head to pickup' },
   at_pickup:   { label: 'At pickup',    color: colors.warning, description: 'You are at the pickup location' },
-  picked_up:   { label: 'Picked up',    color: colors.accent, description: 'Cargo loaded — begin delivery' },
-  in_transit:  { label: 'In transit',   color: colors.accent, description: 'Driving to delivery location' },
+  picked_up:   { label: 'Picked up',    color: colors.info, description: 'Cargo loaded — begin delivery' },
+  in_transit:  { label: 'In transit',   color: colors.info, description: 'Driving to delivery location' },
   at_delivery: { label: 'At delivery',  color: colors.warning, description: 'You are at the delivery location' },
   delivered:   { label: 'Delivered',    color: colors.success, description: 'Load delivered successfully' },
 }

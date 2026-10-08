@@ -16,7 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { ChevronRight, ChevronLeft, X } from 'lucide-react-native';
+import { ChevronRight, ChevronLeft, X, Truck, PhoneCall, MessageSquare, FileText, BadgeDollarSign, AlertTriangle, Mail } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import Text from './AppText';
 import { colors, fonts } from '../constants/theme';
@@ -205,6 +205,30 @@ export function IconTile({ icon: I, tone = colors.accent }: { icon: Icon; tone?:
   return (
     <View style={[s.iconTile, { borderColor: colors.border }]}>
       <I size={16} color={tone} />
+    </View>
+  );
+}
+
+/** One colour and icon per kind of broker email (ADR-0017 addendum). */
+export const INTENT_STYLE: Record<string, { label: string; color: string; icon: Icon }> = {
+  load_offer:        { label: 'Load offer',        color: colors.accent,  icon: Truck },
+  check_call:        { label: 'Check call',        color: colors.info,    icon: PhoneCall },
+  info_request:      { label: 'Info request',      color: colors.info,    icon: MessageSquare },
+  document_request:  { label: 'Document request',  color: colors.warning, icon: FileText },
+  rate_confirmation: { label: 'Rate confirmation', color: colors.success, icon: BadgeDollarSign },
+  escalated:         { label: 'Escalated',         color: colors.error,   icon: AlertTriangle },
+};
+
+export function intentStyle(intent?: string | null) {
+  return INTENT_STYLE[intent ?? ''] ?? { label: 'Email', color: colors.textMuted, icon: Mail };
+}
+
+/** Rounded tile with the email type's icon on a tint of its colour. */
+export function IntentTile({ intent, size = 34 }: { intent?: string | null; size?: number }) {
+  const { color, icon: I } = intentStyle(intent);
+  return (
+    <View style={{ width: size, height: size, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}26`, borderWidth: StyleSheet.hairlineWidth, borderColor: `${color}40` }}>
+      <I size={Math.round(size * 0.47)} color={color} />
     </View>
   );
 }

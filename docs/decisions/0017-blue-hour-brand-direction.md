@@ -52,3 +52,14 @@ Kinfolio, as the style to follow without copying their colours. A brand board
   one screen.
 - Section headers keep the board's form: mono eyebrow over a serif title, with
   hairline borders between rows and around panels.
+- **Colour carries meaning (owner-approved, 2026-10-08).** The first build used
+  colour only as a 7px dot, so screens read as black and lilac. Now:
+  status is a soft tinted chip (dot + word on a tint of its colour);
+  each broker-email type has an icon tile — load offer lilac, check call and
+  info request blue, document request amber, rate confirmation green,
+  escalated coral; headline numbers take a colour only when they need
+  attention (amber "need a driver" / "to approve", coral late), totals stay
+  white. Meanings: green done/paid, amber waiting on you, coral late/failed,
+  blue moving, grey planned/idle/off. Lilac is reserved for "do this next"
+  (primary button, selected tab, links) and is never a status colour.
+  Colour is always paired with a word, for colour-blind users and cab glare.

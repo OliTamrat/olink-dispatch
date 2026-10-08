@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, TextInput } from 'react-native';
 import Text from './AppText';
 import { Check, X, PenLine, Send } from 'lucide-react-native';
-import { Button } from './ui';
+import { Button, IntentTile, intentStyle } from './ui';
 import { timeAgo } from '../lib/format';
 import type { ApprovalItem } from '../types';
 
@@ -49,7 +49,10 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress, onCounter, high
     <View style={[s.card, highlight && s.cardHighlight]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Open thread: ${item.subject}`} onPress={onPress} disabled={!onPress}>
         <View style={s.top}>
-          <Text style={s.intent}>{intent}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <IntentTile intent={item.intent} size={26} />
+            <Text style={[s.intent, { color: intentStyle(item.intent).color }]}>{intent}</Text>
+          </View>
           <Text style={s.time}>{timeAgo(item.created_at)} ago</Text>
         </View>
         <Text style={s.subject} numberOfLines={2}>{item.subject}</Text>

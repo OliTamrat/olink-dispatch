@@ -213,7 +213,7 @@ export default function LoadDetailScreen() {
 
         <SectionLabel>Details</SectionLabel>
         <Panel>
-          <InfoRow label="Driver" value={load.driver_name || 'Unassigned'} valueColor={load.driver_name ? colors.accent : colors.warning} />
+          <InfoRow label="Driver" value={load.driver_name || 'Unassigned'} valueColor={load.driver_name ? colors.textPrimary : colors.warning} />
           <InfoRow label="Equipment" value={equipment} />
           <InfoRow label="Commodity" value={load.commodity || '—'} />
           <InfoRow label="Weight" value={load.weight_lbs ? `${load.weight_lbs.toLocaleString('en-US')} lbs` : '—'} />

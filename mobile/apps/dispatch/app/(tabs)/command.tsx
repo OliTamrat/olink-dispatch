@@ -147,7 +147,7 @@ export default function HomeScreen() {
 
             <StatRow items={[
               { value: onRoad, label: 'on the road', onPress: () => router.push('/(tabs)/fleet') },
-              { value: approvals.length, label: 'to approve', color: approvals.length ? colors.accent : undefined, onPress: () => router.push('/(tabs)/approvals') },
+              { value: approvals.length, label: 'to approve', color: approvals.length ? colors.warning : undefined, onPress: () => router.push('/(tabs)/approvals') },
               { value: compactMoney(stats?.loads.revenue), label: `${stats?.loads.delivered ?? 0} delivered`, onPress: () => router.push('/(tabs)/loads') },
             ]} />
 

@@ -4,46 +4,58 @@ import { View, StyleSheet } from 'react-native';
 import Text from './AppText';
 
 /**
- * Status as a small dot and a plain word (Blue Hour, ADR-0017): the colour
- * carries the state, the word stays calm. No filled pill, no capitals.
+ * Status as a soft tinted chip: a dot and a plain word on a tint of the same
+ * colour (ADR-0017 addendum). Colour carries meaning, never decoration:
+ * green = done/paid, amber = waiting on you, coral = late/failed,
+ * blue = moving, grey = planned/idle/off. Lilac is kept for "do this next".
  */
 const STATUS_COLOR: Record<string, string> = {
   available: colors.success,
-  on_load: colors.brandLight,
-  off_duty: colors.textMuted,
-  dispatched: colors.info,
-  at_pickup: colors.warning,
-  picked_up: colors.brandLight,
-  in_transit: colors.brandLight,
-  at_delivery: colors.warning,
   delivered: colors.success,
-  booked: colors.info,
-  offered: colors.textMuted,
-  awaiting_approval: colors.warning,
   auto_replied: colors.success,
-  escalated: colors.error,
-  draft: colors.textMuted,
   finalized: colors.success,
   paid: colors.success,
+  on_load: colors.info,
+  picked_up: colors.info,
+  in_transit: colors.info,
+  loaded: colors.info,
+  at_pickup: colors.warning,
+  at_delivery: colors.warning,
+  awaiting_approval: colors.warning,
+  draft: colors.warning,
+  escalated: colors.error,
+  failed: colors.error,
+  late: colors.error,
+  dispatched: colors.textMuted,
+  booked: colors.textMuted,
+  offered: colors.textMuted,
+  off_duty: colors.textMuted,
 };
+
+export function statusColor(status: string): string {
+  return STATUS_COLOR[status] ?? colors.textMuted;
+}
 
 export function statusLabel(status: string): string {
   const words = status.replace(/_/g, ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export default function StatusBadge({ status }: { status: string }) {
-  const color = STATUS_COLOR[status] ?? colors.textMuted;
+export default function StatusBadge({ status, label, color }: { status: string; label?: string; color?: string }) {
+  const c = color ?? statusColor(status);
   return (
-    <View style={s.row}>
-      <View style={[s.dot, { backgroundColor: color }]} />
-      <Text style={[s.text, { color }]} numberOfLines={1}>{statusLabel(status)}</Text>
+    <View style={[s.chip, { backgroundColor: `${c}24`, borderColor: `${c}38` }]}>
+      <View style={[s.dot, { backgroundColor: c }]} />
+      <Text style={[s.text, { color: c }]} numberOfLines={1}>{label ?? statusLabel(status)}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
-  dot: { width: 7, height: 7, borderRadius: 3.5 },
-  text: { fontSize: 12.5, fontWeight: '500' },
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
+    paddingHorizontal: 8, height: 22, borderRadius: 11, borderWidth: StyleSheet.hairlineWidth,
+  },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  text: { fontSize: 12.5, fontWeight: '600' },
 });

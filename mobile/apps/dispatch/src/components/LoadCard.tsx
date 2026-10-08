@@ -70,7 +70,7 @@ const s = StyleSheet.create({
   rate: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   route: { flex: 1, fontSize: 13.5, color: colors.textSecondary },
   meta: { fontSize: 12.5, color: colors.textTertiary },
-  driver: { color: colors.brandLight, fontWeight: '500' },
+  driver: { color: colors.textBody, fontWeight: '500' },
   unassigned: { color: colors.warning, fontWeight: '500' },
 });
 

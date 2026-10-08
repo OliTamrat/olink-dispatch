@@ -19,6 +19,7 @@ import ErrorRetry from '../../src/components/ErrorRetry';
 import {
   Screen, PageHeader, Segmented, Panel, ListRow, InfoRow, StatRow, SectionLabel, Avatar, IconTile, Button, EmptyState,
   Sheet, Field, FormSection, Notice, Chips, GUTTER,
+  IntentTile,
 } from '../../src/components/ui';
 import { getInbox, getSettlements, getCarrier, getDrivers, suggestSettlement, createSettlement, updateCarrier, getSubscription, startCheckout } from '../../src/services/operator';
 import { getMe } from '../../src/services/auth';
@@ -246,7 +247,7 @@ export default function MoreScreen() {
   const netTotal = settlements.reduce((sum, st) => sum + st.net_pay, 0);
   const grossTotal = settlements.reduce((sum, st) => sum + st.gross_pay, 0);
   const subStatus = sub ? (sub.tier === 'trial' ? 'Trial' : sub.status === 'past_due' ? 'Past due' : sub.status === 'canceled' ? 'Canceled' : 'Active') : '';
-  const subColor = sub?.status === 'past_due' ? colors.error : sub?.tier === 'trial' ? colors.accent : colors.success;
+  const subColor = sub?.status === 'past_due' ? colors.error : sub?.tier === 'trial' ? colors.info : colors.success;
 
   return (
     <Screen>
@@ -281,6 +282,7 @@ export default function MoreScreen() {
                 {inbox.map((t) => (
                   <ListRow
                     key={t.id}
+                    leading={<IntentTile intent={t.intent} />}
                     title={t.subject}
                     trailing={<Text style={s.time}>{timeAgo(t.created_at)}</Text>}
                     subtitle={`${INTENT[t.intent] ?? (t.intent ? t.intent.replace(/_/g, ' ') : 'Email')} · ${t.broker_email}`}

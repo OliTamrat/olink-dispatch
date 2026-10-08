@@ -69,7 +69,7 @@ export default function FleetScreen() {
         <PageHeader title="Fleet" subtitle={`${drivers.length} drivers · ${trucks.length} trucks`} />
         <StatRow items={[
           { value: available, label: 'available' },
-          { value: onLoad, label: 'on a load', color: onLoad ? colors.accent : undefined },
+          { value: onLoad, label: 'on a load' },
           { value: withGPS, label: 'reporting GPS' },
         ]} />
         <Segmented
@@ -135,6 +135,6 @@ export default function FleetScreen() {
 
 const s = StyleSheet.create({
   unit: { fontFamily: fonts.mono, fontSize: 14.5, color: colors.textPrimary },
-  driver: { fontSize: 13.5, color: colors.accent, maxWidth: 150 },
+  driver: { fontSize: 13.5, color: colors.textBody, maxWidth: 150 },
   plate: { fontFamily: fonts.monoRegular, fontSize: 12, color: colors.textTertiary },
 });

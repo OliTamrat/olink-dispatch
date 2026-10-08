@@ -336,7 +336,7 @@ export default function FindLoadsScreen() {
                 <View style={{ marginTop: 18 }}>
                   <StatRow items={[
                     { value: results.length, label: 'quotes' },
-                    { value: money(bestRate), label: 'best', color: colors.accent },
+                    { value: money(bestRate), label: 'best', color: colors.success },
                     { value: money(avgRate), label: 'average' },
                   ]} />
                 </View>
@@ -380,7 +380,7 @@ export default function FindLoadsScreen() {
                         </View>
                       ) : undefined}
                       title={`${getCityName(q.origin_zip)} → ${getCityName(q.dest_zip)}`}
-                      trailing={<Text style={[s.price, i === 0 && !compareMode && { color: colors.accent }]}>{money(q.price_usd)}</Text>}
+                      trailing={<Text style={[s.price, i === 0 && !compareMode && { color: colors.success }]}>{money(q.price_usd)}</Text>}
                       subtitle={`${q.vehicle} · ${q.pickup_date} · ${q.transit_days}d transit`}
                       trailingSub={i === 0 && !compareMode ? <Text style={s.best}>Best rate</Text> : undefined}
                       onPress={() => (compareMode ? toggleCompare(q) : setShowDetail(q))}
@@ -486,7 +486,7 @@ const s = StyleSheet.create({
   pick: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   pickOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   price: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
-  best: { fontSize: 12, color: colors.accent },
+  best: { fontSize: 12, color: colors.success },
   powered: { fontSize: 12, color: colors.textTertiary },
   toast: { position: 'absolute', bottom: 110, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 16, paddingVertical: 9 },
   toastText: { fontSize: 13.5, color: colors.accent, fontWeight: '500' },

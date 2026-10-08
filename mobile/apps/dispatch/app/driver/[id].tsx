@@ -93,7 +93,7 @@ export default function DriverDetailScreen() {
           <>
             <SectionLabel>Location</SectionLabel>
             <Panel>
-              {driver.load_status ? <InfoRow label="Load" value={driver.load_status.replace(/_/g, ' ')} valueColor={colors.accent} /> : null}
+              {driver.load_status ? <InfoRow label="Load" value={driver.load_status.replace(/_/g, ' ')} valueColor={colors.info} /> : null}
               <InfoRow label="Position" value={`${driver.lat!.toFixed(4)}, ${driver.lng!.toFixed(4)}`} mono />
               <InfoRow label="Last update" value={driver.last_ping ? `${timeAgo(driver.last_ping)} ago` : '—'} />
             </Panel>

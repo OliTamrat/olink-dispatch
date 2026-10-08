@@ -12,7 +12,7 @@ import type { FleetHos } from '../services/operator';
 
 const RING: Record<string, string> = {
   available: colors.success,
-  on_load: colors.accent,
+  on_load: colors.info,
   off_duty: colors.border,
 };
 
