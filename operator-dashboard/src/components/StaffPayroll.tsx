@@ -103,7 +103,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     <div className="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-3 px-4 py-1.5 min-h-[48px]">
       <span className="text-[13px] text-t-subtle">
         {label}
-        {hint && <span className="block text-[11.5px] text-t-subtle/80">{hint}</span>}
+        {hint && <span className="block text-[11.5px] text-t-subtle">{hint}</span>}
       </span>
       {children}
     </div>

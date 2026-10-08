@@ -210,7 +210,7 @@ export default function InboxPage() {
                 )}
               >
                 {f.label}
-                <span className={cn('ml-1.5 tabular-nums', active ? 'text-accent/80' : 'text-t-subtle/80')}>{counts[f.key]}</span>
+                <span className={cn('ml-1.5 tabular-nums', active ? 'text-accent/80' : 'text-t-subtle')}>{counts[f.key]}</span>
               </button>
             )
           })}

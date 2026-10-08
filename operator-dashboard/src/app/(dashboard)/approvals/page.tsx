@@ -394,7 +394,7 @@ export default function ApprovalsPage() {
                               onChange={e => setCounterInput(e.target.value)}
                               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleCounter() } }}
                               placeholder={laneHist?.avg_rate ? String(laneHist.avg_rate) : '0'}
-                              className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[14px] text-t-primary tabular-nums placeholder:text-t-subtle/60 outline-none focus:border-accent transition-colors"
+                              className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[14px] text-t-primary tabular-nums placeholder:text-t-subtle outline-none focus:border-accent transition-colors"
                             />
                           </div>
                         </div>
