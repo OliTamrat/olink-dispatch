@@ -87,5 +87,5 @@ const s = StyleSheet.create({
     maxWidth: '100%',
     shadowColor: colors.black, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8,
   },
-  text: { fontSize: 14, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
+  text: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
 });

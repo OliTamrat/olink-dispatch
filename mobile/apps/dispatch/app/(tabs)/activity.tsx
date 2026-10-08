@@ -580,16 +580,16 @@ export default function MoreScreen() {
 }
 
 const s = StyleSheet.create({
-  time: { fontFamily: fonts.monoRegular, fontSize: 12, color: colors.textTertiary },
-  amount: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  check: { fontSize: 12.5, color: colors.warning, fontWeight: '500' },
-  selected: { fontSize: 12.5, color: colors.accent },
+  time: { fontFamily: fonts.monoRegular, fontSize: 13, color: colors.textTertiary },
+  amount: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  check: { fontSize: 13.5, color: colors.warning, fontWeight: '500' },
+  selected: { fontSize: 13.5, color: colors.accent },
   billing: { marginTop: 12, gap: 10 },
-  price: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary },
-  priceUnit: { fontFamily: undefined, fontSize: 13, color: colors.textMuted },
-  note: { fontSize: 12, color: colors.textMuted, marginTop: 8, textAlign: 'center' },
+  price: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary },
+  priceUnit: { fontFamily: undefined, fontSize: 14, color: colors.textMuted },
+  note: { fontSize: 13, color: colors.textMuted, marginTop: 8, textAlign: 'center' },
   netRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4, paddingTop: 16 },
-  netLabel: { fontSize: 14, color: colors.textMuted },
-  netValue: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  notes: { fontSize: 13.5, color: colors.textMuted, marginTop: 14, lineHeight: 19 },
+  netLabel: { fontSize: 15, color: colors.textMuted },
+  netValue: { fontFamily: fonts.display, fontSize: 37, color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  notes: { fontSize: 14.5, color: colors.textMuted, marginTop: 14, lineHeight: 19 },
 });

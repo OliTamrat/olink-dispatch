@@ -56,7 +56,7 @@ function SearchSkeleton() {
       ))}
       <View style={{ alignItems: 'center', marginTop: 8 }}>
         <Animated.View style={{ opacity }}>
-          <Text style={{ fontSize: 13, color: colors.textTertiary }}>Searching across multiple destinations...</Text>
+          <Text style={{ fontSize: 14, color: colors.textTertiary }}>Searching across multiple destinations...</Text>
         </Animated.View>
       </View>
     </View>
@@ -473,25 +473,25 @@ export default function FindLoadsScreen() {
 
 const s = StyleSheet.create({
   ask: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.panel, borderRadius: 14, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 14 },
-  askInput: { flex: 1, paddingVertical: 14, fontSize: 15.5, color: colors.textPrimary },
+  askInput: { flex: 1, paddingVertical: 14, fontSize: 16.5, color: colors.textPrimary },
   filterToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 },
-  filterToggleText: { fontSize: 13.5, color: colors.accent, fontWeight: '500' },
-  label: { fontSize: 12.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
-  error: { fontSize: 13, color: colors.error, marginTop: 10, textAlign: 'center' },
+  filterToggleText: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
+  label: { fontSize: 13.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
+  error: { fontSize: 14, color: colors.error, marginTop: 10, textAlign: 'center' },
   parsed: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingHorizontal: 4 },
-  parsedText: { fontSize: 13.5, color: colors.textMuted },
+  parsedText: { fontSize: 14.5, color: colors.textMuted },
   sortRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18, marginBottom: 12 },
   compareToggle: { width: 36, height: 36, borderRadius: 18, borderWidth: 0.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   compareToggleOn: { borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
   pick: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   pickOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  price: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  best: { fontSize: 12, color: colors.success },
-  powered: { fontSize: 12, color: colors.textTertiary },
+  price: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  best: { fontSize: 13, color: colors.success },
+  powered: { fontSize: 13, color: colors.textTertiary },
   toast: { position: 'absolute', bottom: 110, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 16, paddingVertical: 9 },
-  toastText: { fontSize: 13.5, color: colors.accent, fontWeight: '500' },
+  toastText: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
   compareCard: { width: 200, backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, padding: 16, gap: 4 },
-  comparePrice: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },
-  compareTo: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
-  compareMeta: { fontSize: 12.5, color: colors.textMuted },
+  comparePrice: { fontFamily: fonts.display, fontSize: 34, color: colors.textPrimary },
+  compareTo: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
+  compareMeta: { fontSize: 13.5, color: colors.textMuted },
 });

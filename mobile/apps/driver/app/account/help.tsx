@@ -67,7 +67,7 @@ export default function HelpScreen() {
 
 const s = StyleSheet.create({
   faq: { padding: 16, gap: 6 },
-  q: { fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: colors.textPrimary },
-  a: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
-  info: { fontSize: 12, color: colors.textTertiary, textAlign: 'center', marginTop: 28 },
+  q: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.textPrimary },
+  a: { fontSize: 15, color: colors.textMuted, lineHeight: 20 },
+  info: { fontSize: 13, color: colors.textTertiary, textAlign: 'center', marginTop: 28 },
 })

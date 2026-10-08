@@ -96,12 +96,12 @@ export default function LoadsScreen() {
 }
 
 const s = StyleSheet.create({
-  num: { fontFamily: fonts.mono, fontSize: 15, color: colors.textPrimary },
-  rate: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  num: { fontFamily: fonts.mono, fontSize: 16, color: colors.textPrimary },
+  rate: { fontSize: 17, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
-  statusText: { fontSize: 13, fontWeight: '500' },
-  facts: { fontSize: 13, color: colors.textTertiary, marginTop: 2 },
+  statusText: { fontSize: 14, fontWeight: '500' },
+  facts: { fontSize: 14, color: colors.textTertiary, marginTop: 2 },
   track: { flexDirection: 'row', gap: 3, marginTop: 8 },
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
   segOn: { backgroundColor: colors.accent },

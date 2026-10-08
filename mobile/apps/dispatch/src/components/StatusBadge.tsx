@@ -57,5 +57,5 @@ const s = StyleSheet.create({
     paddingHorizontal: 8, height: 22, borderRadius: 11, borderWidth: StyleSheet.hairlineWidth,
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  text: { fontSize: 12.5, fontWeight: '600' },
+  text: { fontSize: 13.5, fontWeight: '600' },
 });

@@ -23,7 +23,7 @@ export default function TabLayout() {
           paddingTop: 8,
           paddingBottom: 28,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '500', marginTop: 2 },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '500', marginTop: 2 },
       }}
     >
       {/* One family (Lucide), one style (outline), one size token. Selection is

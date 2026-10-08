@@ -84,10 +84,10 @@ export default function SafetyScreen() {
 const s = StyleSheet.create({
   sos: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: colors.errorStrong, borderRadius: 18, padding: 20 },
   sosIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  sosTitle: { fontFamily: fonts.display, fontSize: 26, color: colors.white },
-  sosSub: { fontSize: 14, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  sosTitle: { fontFamily: fonts.display, fontSize: 30, color: colors.white },
+  sosSub: { fontSize: 15, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
   guide: { flexDirection: 'row', gap: 14, padding: 16 },
-  guideNum: { fontFamily: fonts.display, fontSize: 24, color: colors.accent, width: 18 },
-  guideTitle: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary },
-  guideBody: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
+  guideNum: { fontFamily: fonts.display, fontSize: 28, color: colors.accent, width: 18 },
+  guideTitle: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary },
+  guideBody: { fontSize: 15, color: colors.textMuted, lineHeight: 20 },
 })

@@ -68,5 +68,5 @@ export default function SettingsScreen() {
 }
 
 const s = StyleSheet.create({
-  version: { fontSize: 12, color: colors.textTertiary, textAlign: 'center', marginTop: 28 },
+  version: { fontSize: 13, color: colors.textTertiary, textAlign: 'center', marginTop: 28 },
 })

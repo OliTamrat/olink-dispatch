@@ -101,14 +101,14 @@ export const fonts = {
 };
 
 export const typography = {
-  largeTitle: { fontSize: 34, fontFamily: fonts.display, letterSpacing: -0.4 },
-  title: { fontSize: 24, fontFamily: fonts.display, letterSpacing: -0.2 },
+  largeTitle: { fontSize: 39, fontFamily: fonts.display, letterSpacing: -0.4 },
+  title: { fontSize: 28, fontFamily: fonts.display, letterSpacing: -0.2 },
   headline: { fontSize: 17, fontWeight: '600' as const },
   body: { fontSize: 17, fontWeight: '400' as const },
-  callout: { fontSize: 16, fontWeight: '400' as const },
-  subhead: { fontSize: 15, fontWeight: '400' as const },
-  footnote: { fontSize: 13, fontWeight: '400' as const },
-  caption: { fontSize: 12, fontWeight: '400' as const },
+  callout: { fontSize: 17, fontWeight: '400' as const },
+  subhead: { fontSize: 16, fontWeight: '400' as const },
+  footnote: { fontSize: 14, fontWeight: '400' as const },
+  caption: { fontSize: 13, fontWeight: '400' as const },
 };
 
 /**

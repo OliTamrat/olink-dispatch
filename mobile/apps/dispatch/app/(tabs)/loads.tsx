@@ -234,13 +234,13 @@ export default function LoadsScreen() {
 
 const s = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.panel, borderRadius: 12, borderWidth: 0.5, borderColor: colors.border, paddingHorizontal: 12, marginBottom: 12 },
-  searchInput: { flex: 1, paddingVertical: 11, fontSize: 15, color: colors.textPrimary },
-  fieldLabel: { fontSize: 12.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
+  searchInput: { flex: 1, paddingVertical: 11, fontSize: 16, color: colors.textPrimary },
+  fieldLabel: { fontSize: 13.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 0.5, borderColor: colors.border },
   chipOn: { backgroundColor: colors.accentSoft, borderColor: colors.accentLine },
-  chipText: { fontSize: 13, color: colors.textMuted, fontWeight: '500' },
+  chipText: { fontSize: 14, color: colors.textMuted, fontWeight: '500' },
   chipTextOn: { color: colors.accent },
   two: { flexDirection: 'row', gap: 10 },
-  rpm: { marginTop: 8, fontSize: 13, color: colors.textSecondary, fontVariant: ['lining-nums'] },
+  rpm: { marginTop: 8, fontSize: 14, color: colors.textSecondary, fontVariant: ['lining-nums'] },
 });

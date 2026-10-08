@@ -134,7 +134,7 @@ export default function FleetScreen() {
 }
 
 const s = StyleSheet.create({
-  unit: { fontFamily: fonts.mono, fontSize: 14.5, color: colors.textPrimary },
-  driver: { fontSize: 13.5, color: colors.textBody, maxWidth: 150 },
-  plate: { fontFamily: fonts.monoRegular, fontSize: 12, color: colors.textTertiary },
+  unit: { fontFamily: fonts.mono, fontSize: 15.5, color: colors.textPrimary },
+  driver: { fontSize: 14.5, color: colors.textBody, maxWidth: 150 },
+  plate: { fontFamily: fonts.monoRegular, fontSize: 13, color: colors.textTertiary },
 });

@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   panelLeft: { left: 0, right: undefined, alignItems: 'flex-start', paddingLeft: 20 },
   panelRight: { right: 0, left: undefined, alignItems: 'flex-end', paddingRight: 20 },
   panelInner: { alignItems: 'center', gap: 3 },
-  panelLabel: { fontSize: 11, fontWeight: '700' },
+  panelLabel: { fontSize: 12, fontWeight: '700' },
 });
 
 export default SwipeableRow;

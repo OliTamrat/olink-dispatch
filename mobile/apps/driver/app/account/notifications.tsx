@@ -60,5 +60,5 @@ export default function NotificationsScreen() {
 }
 
 const s = StyleSheet.create({
-  hint: { fontSize: 12.5, color: colors.textTertiary, marginTop: 12, lineHeight: 18 },
+  hint: { fontSize: 13.5, color: colors.textTertiary, marginTop: 12, lineHeight: 18 },
 })

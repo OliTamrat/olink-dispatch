@@ -78,9 +78,9 @@ function DriverCardInner({ driver, hos, onPress, onCall }: DriverCardProps) {
 
 const s = StyleSheet.create({
   call: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 0.5, borderColor: colors.accentLine },
-  callText: { fontSize: 12, color: colors.accent, fontWeight: '500' },
+  callText: { fontSize: 13, color: colors.accent, fontWeight: '500' },
   hosRow: { flexDirection: 'row' },
-  hos: { fontSize: 12, fontVariant: ['lining-nums'] },
+  hos: { fontSize: 13, fontVariant: ['lining-nums'] },
 });
 
 export default React.memo(DriverCardInner);

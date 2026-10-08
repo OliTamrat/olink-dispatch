@@ -33,11 +33,11 @@ export default function TabsLayout() {
         },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textTertiary,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '500' },
         tabBarBadgeStyle: {
           backgroundColor: colors.accent,
           color: colors.accentInk,
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: '700',
           minWidth: 17,
           height: 17,

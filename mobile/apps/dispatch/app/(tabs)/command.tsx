@@ -251,7 +251,7 @@ export default function HomeScreen() {
 const s = StyleSheet.create({
   mapWrap: { height: 190, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.surface },
   mapBadge: { position: 'absolute', left: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(10,11,14,0.82)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
-  mapBadgeText: { fontSize: 12, color: colors.textBody },
-  time: { fontSize: 12, color: colors.textTertiary, fontFamily: fonts.monoRegular },
-  foot: { fontSize: 12, color: colors.textTertiary, textAlign: 'center', marginTop: 24 },
+  mapBadgeText: { fontSize: 13, color: colors.textBody },
+  time: { fontSize: 13, color: colors.textTertiary, fontFamily: fonts.monoRegular },
+  foot: { fontSize: 13, color: colors.textTertiary, textAlign: 'center', marginTop: 24 },
 });

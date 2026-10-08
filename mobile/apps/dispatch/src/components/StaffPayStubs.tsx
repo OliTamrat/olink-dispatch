@@ -173,7 +173,7 @@ function range(start: string, end: string): string {
 
 
 const s = StyleSheet.create({
-  intro: { fontSize: 13.5, color: colors.textMuted, lineHeight: 19, marginBottom: 14 },
-  amount: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  hint: { fontSize: 12, color: colors.textTertiary, marginTop: 12, textAlign: 'center' },
+  intro: { fontSize: 14.5, color: colors.textMuted, lineHeight: 19, marginBottom: 14 },
+  amount: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  hint: { fontSize: 13, color: colors.textTertiary, marginTop: 12, textAlign: 'center' },
 });

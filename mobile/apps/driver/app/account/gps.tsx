@@ -85,6 +85,6 @@ function InfoItem({ icon, title, body }: { icon: React.ComponentType<{ size?: nu
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 16 },
-  label: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary },
-  sub: { fontSize: 13.5, color: colors.textMuted, marginTop: 3, lineHeight: 19 },
+  label: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary },
+  sub: { fontSize: 14.5, color: colors.textMuted, marginTop: 3, lineHeight: 19 },
 })

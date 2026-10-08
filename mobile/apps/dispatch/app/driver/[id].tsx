@@ -106,8 +106,8 @@ export default function DriverDetailScreen() {
 
 const s = StyleSheet.create({
   hero: { alignItems: 'center', gap: 10, marginTop: 12, marginBottom: 20 },
-  name: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, textAlign: 'center' },
+  name: { fontFamily: fonts.display, fontSize: 37, color: colors.textPrimary, textAlign: 'center' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  meta: { fontSize: 12.5, color: colors.textMuted },
+  meta: { fontSize: 13.5, color: colors.textMuted },
   actions: { flexDirection: 'row', gap: 8 },
 });
