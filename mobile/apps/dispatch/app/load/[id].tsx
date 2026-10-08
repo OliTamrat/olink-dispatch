@@ -1,4 +1,5 @@
 import { toast } from '../../src/components/Toast';
+import { initials } from '../../src/lib/initials';
 import { colors, fonts } from '../../src/constants/theme';
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Alert, ActivityIndicator } from 'react-native';
@@ -392,7 +393,7 @@ export default function LoadDetailScreen() {
               >
                 <View style={s.driverAvatar}>
                   <Text style={s.driverInitials}>
-                    {d.full_name.split(' ').map((w) => w[0]).join('').slice(0, 2)}
+                    {initials(d.full_name)}
                   </Text>
                 </View>
                 <View style={{ flex: 1 }}>

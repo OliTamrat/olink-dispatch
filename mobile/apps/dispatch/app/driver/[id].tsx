@@ -1,4 +1,5 @@
 import { toast } from '../../src/components/Toast';
+import { initials } from '../../src/lib/initials';
 import { colors } from '../../src/constants/theme';
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Linking, ActivityIndicator } from 'react-native';
@@ -33,7 +34,7 @@ export default function DriverDetailScreen() {
     catch { toast.error('Failed to send invite'); }
   };
 
-  const initials = driver?.full_name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '';
+  const driverInitials = driver ? initials(driver.full_name) : '';
   const statusColor = driver?.status === 'available' ? colors.success : driver?.status === 'on_load' ? colors.info : colors.textMuted;
   const hasGPS = driver?.lat != null && driver?.lng != null;
 
@@ -52,7 +53,7 @@ export default function DriverDetailScreen() {
         {/* Profile Hero */}
         <View style={s.hero}>
           <View style={[s.avatar, { borderColor: statusColor }]}>
-            <Text style={s.avatarText}>{initials}</Text>
+            <Text style={s.avatarText}>{driverInitials}</Text>
           </View>
           <View style={[s.statusRing, { backgroundColor: statusColor }]} />
           <Text style={s.name}>{driver.full_name}</Text>

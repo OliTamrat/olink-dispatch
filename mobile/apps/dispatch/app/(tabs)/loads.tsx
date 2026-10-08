@@ -114,9 +114,14 @@ export default function LoadsScreen() {
     } finally { setCreating(false); }
   };
 
-  const renderLoad = useCallback(({ item }: { item: Load }) => (
-    <LoadCard load={item} onPress={() => router.push(`/load/${item.id}`)} />
-  ), []);
+  const renderLoad = useCallback(({ item, index }: { item: Load; index: number }) => (
+    <LoadCard
+      load={item}
+      first={index === 0}
+      last={index === filtered.length - 1}
+      onPress={() => router.push(`/load/${item.id}`)}
+    />
+  ), [filtered.length]);
 
   const ListHeader = (
     <>

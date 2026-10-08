@@ -1,4 +1,5 @@
 import { colors, onColor } from '../constants/theme';
+import { initials } from '../lib/initials';
 import React from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import Text from './AppText';
@@ -30,12 +31,7 @@ interface DriverCardProps {
 }
 
 function DriverCardInner({ driver, hos, onPress, onCall }: DriverCardProps) {
-  const initials = driver.full_name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  const driverInitials = initials(driver.full_name);
 
   const statusColor = STATUS_COLORS[driver.status || 'off_duty'] || colors.textMuted;
   const hasGPS = driver.lat != null && driver.lng != null;
@@ -52,7 +48,7 @@ function DriverCardInner({ driver, hos, onPress, onCall }: DriverCardProps) {
         {/* Avatar with status ring */}
         <View style={s.avatarWrap}>
           <View style={[s.avatar, { borderColor: statusColor }]}>
-            <Text style={s.initials}>{initials}</Text>
+            <Text style={s.initials}>{driverInitials}</Text>
           </View>
           <View style={[s.statusDot, { backgroundColor: statusColor }]} />
         </View>

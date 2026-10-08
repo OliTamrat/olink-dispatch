@@ -1,4 +1,5 @@
 import { toast } from '../../src/components/Toast';
+import { initials } from '../../src/lib/initials';
 import i18n, { setLanguage } from '../../src/i18n';
 import { colors, fonts, onColor } from '../../src/constants/theme';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -376,7 +377,7 @@ export default function ActivityScreen() {
                 <View style={s.settlementHeader}>
                   <View style={s.settlementDriverWrap}>
                     <View style={s.settlementAvatar}>
-                      <Text style={s.settlementInitials}>{st.driver_name.split(' ').map(w => w[0]).join('').slice(0, 2)}</Text>
+                      <Text style={s.settlementInitials}>{initials(st.driver_name)}</Text>
                     </View>
                     <View>
                       <Text style={s.settlementName}>{st.driver_name}</Text>
@@ -722,7 +723,7 @@ export default function ActivityScreen() {
                   <View style={s.paystubHeader}>
                     <Text style={s.paystubTitle}>Settlement Statement</Text>
                     <View style={s.paystubDriverRow}>
-                      <View style={s.paystubAvatar}><Text style={s.paystubAvatarText}>{detailSettlement.driver_name.split(' ').map(w => w[0]).join('').slice(0, 2)}</Text></View>
+                      <View style={s.paystubAvatar}><Text style={s.paystubAvatarText}>{initials(detailSettlement.driver_name)}</Text></View>
                       <View>
                         <Text style={s.paystubDriver}>{detailSettlement.driver_name}</Text>
                         {detailSettlement.driver_phone && <Text style={s.paystubPhone}>{detailSettlement.driver_phone}</Text>}

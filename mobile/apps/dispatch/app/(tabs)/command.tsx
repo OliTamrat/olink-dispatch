@@ -1,4 +1,5 @@
 import { toast } from '../../src/components/Toast';
+import { initials } from '../../src/lib/initials';
 import { colors } from '../../src/constants/theme';
 import React, { useState, useCallback, useRef } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Dimensions, Linking, Alert } from 'react-native';
@@ -193,7 +194,7 @@ export default function CommandScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel="Close driver details" style={s.popupClose} onPress={() => setSelectedDriver(null)} hitSlop={8}><X size={14} color={colors.textSecondary} /></Pressable>
               <View style={s.popupRow}>
                 <View style={[s.popupAvatar, { borderColor: STATUS_COLOR[selectedDriver.status || 'off_duty'] }]}>
-                  <Text style={s.popupInitials}>{selectedDriver.full_name.split(' ').map(w => w[0]).join('').slice(0, 2)}</Text>
+                  <Text style={s.popupInitials}>{initials(selectedDriver.full_name)}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.popupName}>{selectedDriver.full_name}</Text>
