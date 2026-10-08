@@ -1,5 +1,6 @@
 'use client'
 
+import { tone, alpha } from '@/lib/palette'
 import { useEffect, useState, useCallback } from 'react'
 import { ClipboardList, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Filter, Clock, DollarSign, Shield } from 'lucide-react'
 import { api, type AgentAction } from '@/lib/api'
@@ -16,12 +17,12 @@ const INTENT_OPTIONS = ['', 'load_offer', 'info_request', 'check_call', 'documen
 const ACTION_OPTIONS = ['', 'auto_reply', 'queue_approval', 'classify', 'draft_reply', 'counter_offer', 'reject']
 
 const INTENT_COLORS: Record<string, string> = {
-  load_offer: '#3B82F6',
-  info_request: '#8B5CF6',
-  check_call: '#06B6D4',
-  document_request: '#F59E0B',
-  rate_confirm: '#10B981',
-  other: '#71717A',
+  load_offer: tone.info,
+  info_request: tone.accent,
+  check_call: tone.accent,
+  document_request: tone.warning,
+  rate_confirm: tone.success,
+  other: tone.muted,
 }
 
 export default function AuditPage() {
@@ -78,7 +79,7 @@ export default function AuditPage() {
 
         {/* Header */}
         <div>
-          <h1 className="text-xl font-bold text-t-primary">Agent Audit Log</h1>
+          <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">Agent Audit Log</h1>
           <p className="text-[13px] text-t-subtle mt-0.5">
             Complete history of AI agent actions, decisions, and costs
           </p>
@@ -199,7 +200,7 @@ export default function AuditPage() {
                 <tbody>
                   {items.map(item => {
                     const isExpanded = expanded === item.id
-                    const intentColor = INTENT_COLORS[item.intent ?? ''] ?? '#71717A'
+                    const intentColor = INTENT_COLORS[item.intent ?? ''] ?? tone.muted
                     return (
                       <>
                         <tr
@@ -219,7 +220,7 @@ export default function AuditPage() {
                           <td className="px-4 py-3">
                             {item.intent ? (
                               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full"
-                                style={{ color: intentColor, background: `${intentColor}18` }}>
+                                style={{ color: intentColor, background: `${alpha(intentColor, 0.09)}` }}>
                                 {item.intent.replace('_', ' ')}
                               </span>
                             ) : (
@@ -233,7 +234,7 @@ export default function AuditPage() {
                             {item.confidence != null ? (
                               <span className={cn(
                                 'text-[12px] font-mono font-bold',
-                                item.confidence >= 0.8 ? 'text-available' : item.confidence >= 0.5 ? 'text-amber-400' : 'text-critical'
+                                item.confidence >= 0.8 ? 'text-available' : item.confidence >= 0.5 ? 'text-warning' : 'text-critical'
                               )}>
                                 {Math.round(item.confidence * 100)}%
                               </span>
@@ -363,7 +364,7 @@ export default function AuditPage() {
                   onClick={() => setPage(p)}
                   className={cn(
                     'w-8 h-8 rounded-lg text-[12px] font-mono transition-colors',
-                    p === page ? 'bg-cyan text-black font-bold' : 'text-t-muted hover:bg-raised'
+                    p === page ? 'bg-cyan text-accent-ink font-bold' : 'text-t-muted hover:bg-raised'
                   )}
                 >
                   {p}

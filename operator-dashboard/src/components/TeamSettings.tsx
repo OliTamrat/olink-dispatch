@@ -180,7 +180,7 @@ export default function TeamSettings() {
         subtitle={`${members.length} ${members.length === 1 ? 'member' : 'members'}${invites.length ? ` · ${invites.length} pending` : ''} · Drivers are managed on the Drivers page`}
         action={isOwner ? (
           <button onClick={() => setShowForm(v => !v)}
-            className="flex items-center gap-1.5 text-xs font-semibold text-black bg-cyan hover:opacity-90 transition-opacity rounded-md px-3 py-1.5 shrink-0">
+            className="flex items-center gap-1.5 text-xs font-semibold text-accent-ink bg-cyan hover:opacity-90 transition-opacity rounded-md px-3 py-1.5 shrink-0">
             <Plus size={12} /> Invite employee
           </button>
         ) : undefined}
@@ -218,7 +218,7 @@ export default function TeamSettings() {
             </p>
             <div className="flex gap-2">
               <button onClick={sendInvite} disabled={busy === 'invite' || !invName.trim() || !invEmail.trim()}
-                className="flex items-center gap-1.5 px-4 py-1.5 bg-cyan text-black text-xs font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-40">
+                className="flex items-center gap-1.5 px-4 py-1.5 bg-cyan text-accent-ink text-xs font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-40">
                 {busy === 'invite' && <Loader2 size={12} className="animate-spin" />} Send invite
               </button>
               <button onClick={() => setShowForm(false)}

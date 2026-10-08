@@ -1,5 +1,6 @@
 'use client'
 
+import { tone } from '@/lib/palette'
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, Fuel, Loader2, Plus, CheckCircle2 } from 'lucide-react'
 import { api, type IftaCalculation, type ApiDriver } from '@/lib/api'
@@ -101,7 +102,7 @@ export default function IftaPage() {
         <div className="flex items-center gap-2.5">
           <Fuel size={18} className="text-cyan" />
           <div>
-            <h1 className="text-[16px] font-semibold text-t-primary">IFTA</h1>
+            <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">IFTA</h1>
             <p className="text-xs text-t-subtle mt-0.5">
               Quarterly fuel tax {calc ? `· due ${calc.deadline}` : ''}
             </p>
@@ -135,19 +136,19 @@ export default function IftaPage() {
               <div className="rounded-xl border p-5"
                 style={{ background: 'rgba(217,119,6,0.06)', borderColor: 'rgba(217,119,6,0.3)' }}>
                 <div className="flex items-center gap-2 mb-2">
-                  <AlertTriangle size={15} style={{ color: '#B45309' }} />
-                  <p className="text-[14px] font-bold" style={{ color: '#B45309' }}>
+                  <AlertTriangle size={15} style={{ color: tone.warning }} />
+                  <p className="text-[14px] font-bold" style={{ color: tone.warning }}>
                     This return is not ready to file
                   </p>
                 </div>
                 <ul className="space-y-1.5 mt-2">
                   {ready.blockers.map((b, i) => (
-                    <li key={i} className="text-[13px] leading-relaxed" style={{ color: '#B45309' }}>
+                    <li key={i} className="text-[13px] leading-relaxed" style={{ color: tone.warning }}>
                       • {b}
                     </li>
                   ))}
                 </ul>
-                <p className="text-[12px] mt-3" style={{ color: '#92400E' }}>
+                <p className="text-[12px] mt-3" style={{ color: 'rgb(var(--warning))' }}>
                   The totals below are computed from whatever data exists. With inputs
                   missing they are not a filing figure.
                 </p>
@@ -171,7 +172,7 @@ export default function IftaPage() {
               ].map(k => (
                 <div key={k.label} className="bg-raised border border-border rounded-xl p-4">
                   <p className="text-[11px] uppercase tracking-wider text-t-subtle mb-1.5">{k.label}</p>
-                  <p className={cn('text-[20px] font-bold', k.dim ? 'text-t-subtle' : 'text-t-primary')}>
+                  <p className={cn('font-display text-[24px]', k.dim ? 'text-t-subtle' : 'text-t-primary')}>
                     {k.value}
                   </p>
                 </div>
@@ -213,7 +214,7 @@ export default function IftaPage() {
                             <td className="px-4 py-2 text-right text-t-muted">{st.net_taxable_gallons.toLocaleString()}</td>
                             <td className="px-4 py-2 text-right">
                               {noRate
-                                ? <span className="text-[11px] px-1.5 py-0.5 rounded" style={{ background: 'rgba(217,119,6,0.15)', color: '#B45309' }}>no rate</span>
+                                ? <span className="text-[11px] px-1.5 py-0.5 rounded" style={{ background: 'rgba(217,119,6,0.15)', color: tone.warning }}>no rate</span>
                                 : <span className="text-t-muted">{st.tax_rate.toFixed(4)}</span>}
                             </td>
                             <td className="px-4 py-2 text-right font-semibold text-t-primary">{money(st.tax_due)}</td>
@@ -250,7 +251,7 @@ export default function IftaPage() {
                       onChange={e => setMMiles(e.target.value)} placeholder="Miles"
                       className="flex-1 bg-raised border border-border rounded-md px-2.5 py-2 text-[13px] text-t-primary outline-none focus:border-cyan" />
                     <button type="button" onClick={saveMileage} disabled={saving || !mDriver || !mState || mMiles === ''}
-                      className="flex items-center gap-1 bg-cyan text-black rounded-md px-3 text-[13px] font-medium disabled:opacity-40">
+                      className="flex items-center gap-1 bg-cyan text-accent-ink rounded-md px-3 text-[13px] font-medium disabled:opacity-40">
                       <Plus size={13} /> Add
                     </button>
                   </div>
@@ -276,7 +277,7 @@ export default function IftaPage() {
                     onChange={e => setRSurcharge(e.target.value)} placeholder="Surch."
                     className="w-20 bg-raised border border-border rounded-md px-2.5 py-2 text-[13px] text-t-primary outline-none focus:border-cyan" />
                   <button type="button" onClick={saveRate} disabled={saving || !rState || rRate === ''}
-                    className="flex items-center gap-1 bg-cyan text-black rounded-md px-3 text-[13px] font-medium disabled:opacity-40">
+                    className="flex items-center gap-1 bg-cyan text-accent-ink rounded-md px-3 text-[13px] font-medium disabled:opacity-40">
                     <Plus size={13} /> Add
                   </button>
                 </div>

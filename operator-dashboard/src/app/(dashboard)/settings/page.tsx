@@ -259,7 +259,7 @@ export default function SettingsPage() {
             <Shield size={16} className="text-cyan" />
           </div>
           <div>
-            <h1 className="text-[16px] font-semibold text-t-primary">Settings</h1>
+            <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">Settings</h1>
             <p className="text-xs text-t-subtle mt-0.5">Manage your account, notifications, and AI preferences</p>
           </div>
         </div>
@@ -307,7 +307,7 @@ export default function SettingsPage() {
                   <Field label="Email"        value={userEmail} disabled note="Contact support to change your login email" />
                   <Field label="Phone number" value={phone} onChange={setPhone} placeholder="+1 (555) ..." />
                   <div className="pt-1">
-                    <button className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
+                    <button className="px-4 py-2 bg-cyan text-accent-ink text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
                       Save changes
                     </button>
                   </div>
@@ -339,7 +339,7 @@ export default function SettingsPage() {
                       <Field label="New password"         value={newPwd} onChange={setNewPwd} type="password" placeholder="At least 8 characters" />
                       <Field label="Confirm new password" value={cfmPwd} onChange={setCfmPwd} type="password" />
                       <div className="flex gap-2 pt-1">
-                        <button className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
+                        <button className="px-4 py-2 bg-cyan text-accent-ink text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
                           Update password
                         </button>
                         <button onClick={() => { setShowPwdForm(false); setCurPwd(''); setNewPwd(''); setCfmPwd('') }}
@@ -420,7 +420,7 @@ export default function SettingsPage() {
                             <button key={opt} onClick={() => setBillingInterval(opt)}
                               className={cn(
                                 'px-4 py-1.5 rounded-md text-[13px] font-semibold capitalize transition-colors',
-                                billingInterval === opt ? 'bg-cyan text-black' : 'text-t-subtle hover:text-t-primary'
+                                billingInterval === opt ? 'bg-cyan text-accent-ink' : 'text-t-subtle hover:text-t-primary'
                               )}>
                               {opt}
                             </button>
@@ -447,7 +447,7 @@ export default function SettingsPage() {
                       <button
                         onClick={() => startCheckout()}
                         disabled={checkoutBusy || !sub.billing_enabled}
-                        className="flex items-center gap-2 px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-50"
+                        className="flex items-center gap-2 px-4 py-2 bg-cyan text-accent-ink text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-50"
                       >
                         <CreditCard size={14} />
                         {checkoutBusy ? 'Starting checkout…'
@@ -652,7 +652,7 @@ export default function SettingsPage() {
                     <button
                       type="button" onClick={addDeduction}
                       disabled={!newLabel.trim() || newAmount === '' || dedBusy === 'new'}
-                      className="flex items-center gap-1.5 bg-cyan text-black rounded-md px-4 py-2 text-[13px] font-medium disabled:opacity-40 hover:bg-cyan/90 transition-colors"
+                      className="flex items-center gap-1.5 bg-cyan text-accent-ink rounded-md px-4 py-2 text-[13px] font-medium disabled:opacity-40 hover:bg-cyan/90 transition-colors"
                     >
                       {dedBusy === 'new' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                       Add
@@ -775,7 +775,7 @@ export default function SettingsPage() {
                     </div>
                     <div className="pt-1">
                       <button onClick={saveCarrier} disabled={carrierSaving}
-                        className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-50">
+                        className="px-4 py-2 bg-cyan text-accent-ink text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-50">
                         {carrierSaving ? 'Saving…' : carrierSaved ? 'Saved!' : 'Save changes'}
                       </button>
                     </div>
@@ -818,7 +818,7 @@ export default function SettingsPage() {
                         'flex items-center gap-2 px-4 py-2 rounded-md text-[13px] font-semibold transition-colors',
                         gmailConnected
                           ? 'border border-border text-t-muted hover:bg-raised hover:text-t-primary'
-                          : 'bg-cyan text-black hover:opacity-90'
+                          : 'bg-cyan text-accent-ink hover:opacity-90'
                       )}
                     >
                       <Mail size={14} />

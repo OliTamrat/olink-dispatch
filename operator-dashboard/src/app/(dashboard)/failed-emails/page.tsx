@@ -1,5 +1,6 @@
 'use client'
 
+import { tone, alpha } from '@/lib/palette'
 import { useEffect, useState } from 'react'
 import { AlertCircle, CheckCircle, Mail, RotateCcw, Eye, EyeOff } from 'lucide-react'
 import { api, type FailedEmail } from '@/lib/api'
@@ -13,12 +14,12 @@ function fmtDate(iso: string | null): string {
 }
 
 const ERROR_COLORS: Record<string, string> = {
-  parse_error: '#EF4444',
-  timeout: '#F59E0B',
-  api_error: '#8B5CF6',
-  auth_error: '#EF4444',
-  rate_limit: '#F59E0B',
-  unknown: '#71717A',
+  parse_error: tone.error,
+  timeout: tone.warning,
+  api_error: tone.accent,
+  auth_error: tone.error,
+  rate_limit: tone.warning,
+  unknown: tone.muted,
 }
 
 export default function FailedEmailsPage() {
@@ -62,7 +63,7 @@ export default function FailedEmailsPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-t-primary">Failed Emails</h1>
+            <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">Failed Emails</h1>
             <p className="text-[13px] text-t-subtle mt-0.5">
               Emails that failed to process through the AI pipeline
             </p>
@@ -122,7 +123,7 @@ export default function FailedEmailsPage() {
           ) : (
             <div className="divide-y divide-border/40">
               {emails.map(email => {
-                const errColor = ERROR_COLORS[email.error_type ?? ''] ?? '#71717A'
+                const errColor = ERROR_COLORS[email.error_type ?? ''] ?? tone.muted
                 const isResolving = resolving === email.id
                 return (
                   <div
@@ -155,7 +156,7 @@ export default function FailedEmailsPage() {
                         <div className="flex items-center gap-3 mb-2">
                           {email.error_type && (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                              style={{ color: errColor, background: `${errColor}18` }}>
+                              style={{ color: errColor, background: `${alpha(errColor, 0.09)}` }}>
                               {email.error_type.replace('_', ' ')}
                             </span>
                           )}

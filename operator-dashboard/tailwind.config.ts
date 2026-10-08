@@ -23,33 +23,39 @@ const config: Config = {
         "t-muted":   "rgb(var(--t-muted)   / <alpha-value>)",
         "t-subtle":  "rgb(var(--t-subtle)  / <alpha-value>)",
 
-        // Brand accent — fixed regardless of theme
-        cyan:      "#06B6D4",
-        "cyan-dim":"#0891b2",
+        // The one accent (ADR-0017): lilac on Blue Hour, deep lilac on Daylight.
+        // `cyan` and `ai` are the historical names the pages use for it.
+        accent:      "rgb(var(--accent) / <alpha-value>)",
+        "accent-ink":"rgb(var(--accent-ink) / <alpha-value>)",
+        cyan:        "rgb(var(--accent) / <alpha-value>)",
+        "cyan-dim":  "rgb(var(--accent) / <alpha-value>)",
+        ai:          "rgb(var(--accent) / <alpha-value>)",
+        "ai-dim":    "rgb(var(--accent) / <alpha-value>)",
 
-        // AI accent
-        ai:      "#8B5CF6",
-        "ai-dim":"#7C3AED",
-
-        // Status palette
-        available: "#10B981",
-        "on-load": "#3B82F6",
-        "at-point":"#8B5CF6",
-        idle:      "#F59E0B",
-        critical:  "#EF4444",
+        // Status palette — theme-aware, same meaning everywhere
+        success:   "rgb(var(--success) / <alpha-value>)",
+        warning:   "rgb(var(--warning) / <alpha-value>)",
+        danger:    "rgb(var(--error) / <alpha-value>)",
+        info:      "rgb(var(--info) / <alpha-value>)",
+        available: "rgb(var(--success) / <alpha-value>)",
+        "on-load": "rgb(var(--accent) / <alpha-value>)",
+        "at-point":"rgb(var(--warning) / <alpha-value>)",
+        idle:      "rgb(var(--warning) / <alpha-value>)",
+        critical:  "rgb(var(--error) / <alpha-value>)",
       },
       fontFamily: {
         // Must match globals.css. `sans` previously named Inter, which was
         // never loaded, so every font-sans utility silently fell back.
-        sans: ["IBM Plex Sans", "Segoe UI", "system-ui", "sans-serif"],
-        mono: ["IBM Plex Mono", "Consolas", "ui-monospace", "monospace"],
+        sans: ["Geist", "Segoe UI", "system-ui", "sans-serif"],
+        mono: ["Geist Mono", "Consolas", "ui-monospace", "monospace"],
+        display: ["Newsreader", "Georgia", "serif"],
       },
       borderRadius: {
-        sm: "4px",
-        DEFAULT: "6px",
-        md: "8px",
-        lg: "10px",
-        xl: "14px",
+        sm: "6px",
+        DEFAULT: "8px",
+        md: "10px",
+        lg: "12px",
+        xl: "16px",
       },
       animation: {
         "pulse-soft": "pulse-soft 2.5s ease-in-out infinite",

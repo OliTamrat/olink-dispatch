@@ -1,5 +1,6 @@
 'use client'
 
+import { tone, alpha } from '@/lib/palette'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Truck, Phone, MessageSquare, MapPin, AlertTriangle, Wifi, WifiOff, Radio,
@@ -28,10 +29,10 @@ import SlideOut from '@/components/SlideOut'
 type DutyStatus = 'on-load' | 'available' | 'idle' | 'off-duty'
 
 const STATUS_META: Record<DutyStatus, { label: string; color: string }> = {
-  'on-load':   { label: 'On load',   color: '#3B82F6' },
-  available:   { label: 'Available', color: '#10B981' },
-  idle:        { label: 'Idle',      color: '#F59E0B' },
-  'off-duty':  { label: 'Off duty',  color: '#71717A' },
+  'on-load':   { label: 'On load',   color: tone.info },
+  available:   { label: 'Available', color: tone.success },
+  idle:        { label: 'Idle',      color: tone.warning },
+  'off-duty':  { label: 'Off duty',  color: tone.muted },
 }
 
 function toStatus(s: string): DutyStatus {
@@ -143,7 +144,7 @@ export default function DriversPage() {
         return (
           <span
             className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium"
-            style={{ background: `${meta.color}1A`, color: meta.color }}
+            style={{ background: `${alpha(meta.color, 0.1)}`, color: meta.color }}
           >
             <span className="w-1.5 h-1.5 rounded-full" style={{ background: meta.color }} />
             {meta.label}
@@ -261,7 +262,7 @@ export default function DriversPage() {
   return (
     <div className="flex flex-col h-screen">
       <header className="border-b border-border px-6 py-4 shrink-0">
-        <h1 className="text-[16px] font-semibold text-t-primary">Drivers</h1>
+        <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">Drivers</h1>
         <p className="text-xs text-t-subtle mt-0.5">
           {drivers.length} in the fleet · sorted so anything needing action sits on top
         </p>
@@ -371,7 +372,7 @@ function DriverDetail({ driver }: { driver: ApiDriver }) {
           <>
             <a
               href={`tel:${driver.phone}`}
-              className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md bg-cyan text-black text-[13px] font-medium hover:bg-cyan/90 transition-colors"
+              className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md bg-cyan text-accent-ink text-[13px] font-medium hover:bg-cyan/90 transition-colors"
             >
               <Phone size={13} /> Call
             </a>
@@ -453,7 +454,7 @@ function TaxIdEditor({ driver }: { driver: ApiDriver }) {
           inputMode="numeric" maxLength={4} placeholder="Last 4 digits"
           className="flex-1 min-w-0 rounded-md border border-border bg-surface px-3 py-1.5 text-[13px] font-mono tracking-widest text-t-primary placeholder-t-subtle focus:border-cyan focus:outline-none" />
         <button onClick={save} disabled={busy}
-          className="px-3 py-1.5 rounded-md bg-cyan text-black text-[12px] font-semibold hover:opacity-90 disabled:opacity-40">
+          className="px-3 py-1.5 rounded-md bg-cyan text-accent-ink text-[12px] font-semibold hover:opacity-90 disabled:opacity-40">
           {busy ? 'Saving…' : 'Save'}
         </button>
       </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { tone, alpha } from '@/lib/palette'
 import { useEffect, useState } from 'react'
 import { Bot, RefreshCw, CheckSquare, Archive, CornerUpRight, Inbox, ArrowLeft, Mail } from 'lucide-react'
 import { api, type Thread, type ThreadDetail } from '@/lib/api'
@@ -7,29 +8,29 @@ import SlideOut from '@/components/SlideOut'
 import { cn, fmtTime, brokerInitials, brokerName } from '@/lib/utils'
 
 const INTENT_META: Record<string, { label: string; color: string }> = {
-  load_offer:        { label: 'Load Offer',    color: '#3B82F6' },
-  info_request:      { label: 'Info Request',  color: '#8B5CF6' },
-  check_call:        { label: 'Check Call',    color: '#06B6D4' },
-  document_request:  { label: 'Doc Request',   color: '#F59E0B' },
-  rate_confirmation: { label: 'Rate Confirm',  color: '#10B981' },
-  other:             { label: 'Other',         color: '#71717a' },
+  load_offer:        { label: 'Load Offer',    color: tone.info },
+  info_request:      { label: 'Info Request',  color: tone.accent },
+  check_call:        { label: 'Check Call',    color: tone.accent },
+  document_request:  { label: 'Doc Request',   color: tone.warning },
+  rate_confirmation: { label: 'Rate Confirm',  color: tone.success },
+  other:             { label: 'Other',         color: tone.muted },
 }
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
-  auto_replied:      { label: 'Auto-Replied',     color: '#8B5CF6' },
-  awaiting_approval: { label: 'Needs Review',     color: '#EF4444' },
-  classifying:       { label: 'Classifying…',     color: '#F59E0B' },
-  escalated:         { label: 'Escalated',        color: '#F59E0B' },
-  rejected:          { label: 'Rejected',         color: '#52525b' },
+  auto_replied:      { label: 'Auto-Replied',     color: tone.accent },
+  awaiting_approval: { label: 'Needs Review',     color: tone.error },
+  classifying:       { label: 'Classifying…',     color: tone.warning },
+  escalated:         { label: 'Escalated',        color: tone.warning },
+  rejected:          { label: 'Rejected',         color: tone.faint },
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const m = STATUS_META[status] ?? { label: status, color: '#52525b' }
+  const m = STATUS_META[status] ?? { label: status, color: tone.faint }
   const isAI = status === 'auto_replied'
   return (
     <span
       className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border"
-      style={{ color: m.color, borderColor: `${m.color}40`, background: `${m.color}10` }}
+      style={{ color: m.color, borderColor: `${alpha(m.color, 0.25)}`, background: `${alpha(m.color, 0.06)}` }}
     >
       {isAI && <Bot size={9} />}
       {m.label}
@@ -42,7 +43,7 @@ function IntentChip({ intent }: { intent: string | null }) {
   return (
     <span
       className="inline-flex text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded shrink-0"
-      style={{ color: m.color, background: `${m.color}18` }}
+      style={{ color: m.color, background: `${alpha(m.color, 0.09)}` }}
     >
       {m.label}
     </span>
@@ -52,7 +53,7 @@ function IntentChip({ intent }: { intent: string | null }) {
 function ConfidenceBar({ value }: { value: number | null }) {
   if (value === null) return null
   const pct = Math.round(value * 100)
-  const color = pct >= 80 ? '#10B981' : pct >= 60 ? '#F59E0B' : '#EF4444'
+  const color = pct >= 80 ? tone.success : pct >= 60 ? tone.warning : tone.error
   return (
     <div className="flex items-center gap-1.5 shrink-0">
       <div className="w-12 h-1 bg-raised rounded-full overflow-hidden">
@@ -102,7 +103,7 @@ function ThreadSlideOut({ thread, onClose }: { thread: Thread; onClose: () => vo
                     : 'bg-ai/5 border-ai/20 text-t-muted'
                 )}>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wide" style={{color: msg.direction==='inbound'?'#06B6D4':'#8B5CF6'}}>
+                    <span className="text-[10px] font-bold uppercase tracking-wide" style={{color: msg.direction==='inbound'?tone.accent:tone.accent}}>
                       {msg.direction === 'inbound' ? `From: ${msg.from_addr ?? 'Broker'}` : 'AI Reply'}
                     </span>
                     <span className="text-[10px] font-mono text-t-subtle">{fmtTime(msg.sent_at)}</span>

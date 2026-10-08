@@ -1,5 +1,6 @@
 'use client'
 
+import { tone, alpha } from '@/lib/palette'
 import { useEffect, useState } from 'react'
 import { Bot, TrendingUp, Mail, Truck, DollarSign, ChevronRight, BarChart2, Route, Users, Package, Clock, Zap, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -42,12 +43,12 @@ interface Analytics {
 type DrillKey = 'emails' | 'auto_reply' | 'revenue' | 'loads' | 'intent' | 'ai_pipeline' | 'drivers' | 'lanes'
 
 const INTENT_META: Record<string, { label: string; color: string }> = {
-  load_offer:       { label: 'Load Offers',   color: '#3B82F6' },
-  info_request:     { label: 'Info Requests', color: '#8B5CF6' },
-  check_call:       { label: 'Check Calls',   color: '#06B6D4' },
-  document_request: { label: 'Doc Requests',  color: '#F59E0B' },
-  rate_confirm:     { label: 'Rate Confirms', color: '#10B981' },
-  other:            { label: 'Other',         color: '#52525b' },
+  load_offer:       { label: 'Load Offers',   color: tone.info },
+  info_request:     { label: 'Info Requests', color: tone.accent },
+  check_call:       { label: 'Check Calls',   color: tone.accent },
+  document_request: { label: 'Doc Requests',  color: tone.warning },
+  rate_confirm:     { label: 'Rate Confirms', color: tone.success },
+  other:            { label: 'Other',         color: tone.faint },
 }
 
 // ── SVG helpers ───────────────────────────────────────────────────────────────
@@ -59,7 +60,7 @@ function Donut({ pct, color, size = 80, label }: { pct: number; color: string; s
   return (
     <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#27272a" strokeWidth={7} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tone.border} strokeWidth={7} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={7}
           strokeDasharray={`${dash} ${circ - dash}`} strokeLinecap="round" />
       </svg>
@@ -189,7 +190,7 @@ function buildAnalytics(
     .map(([key, v]) => ({
       label: INTENT_META[key]?.label ?? key,
       count: v.count,
-      color: INTENT_META[key]?.color ?? '#52525b',
+      color: INTENT_META[key]?.color ?? tone.faint,
       autoRate: v.count > 0 ? Math.round((v.auto / v.count) * 100) : 0,
     }))
     .sort((a, b) => b.count - a.count)
@@ -250,11 +251,11 @@ function DrillEmails({ a }: { a: Analytics }) {
     <div className="px-6 py-5 space-y-6">
       <div className="flex items-start gap-6">
         <Donut pct={a.totalEmails > 0 ? (a.autoReplied / a.totalEmails) * 100 : 0}
-          color="#8B5CF6" size={100} label={`${a.totalEmails}`} />
+          color={tone.accent} size={100} label={`${a.totalEmails}`} />
         <div className="flex-1 space-y-2 pt-1">
           <StatRow label="Total emails"     value={a.totalEmails} />
           <StatRow label="Auto-replied"     value={a.autoReplied} color="text-ai" />
-          <StatRow label="Queued for review" value={a.pending}   color="text-amber-400" />
+          <StatRow label="Queued for review" value={a.pending}   color="text-warning" />
         </div>
       </div>
       <div>
@@ -291,7 +292,7 @@ function DrillAutoReply({ a }: { a: Analytics }) {
     <div className="px-6 py-5 space-y-6">
       <div className="flex items-center gap-8">
         <div className="flex flex-col items-center gap-2">
-          <Donut pct={rate} color="#8B5CF6" size={110} label={`${rate}%`} />
+          <Donut pct={rate} color={tone.accent} size={110} label={`${rate}%`} />
           <p className="text-[10px] text-t-subtle">Auto-Reply Rate</p>
         </div>
         <div className="flex-1 space-y-4">
@@ -301,7 +302,7 @@ function DrillAutoReply({ a }: { a: Analytics }) {
           </div>
           <div>
             <p className="text-[10px] text-t-subtle mb-1">Escalation rate</p>
-            <p className="text-2xl font-bold font-mono text-amber-400">{escRate}%</p>
+            <p className="text-2xl font-bold font-mono text-warning">{escRate}%</p>
           </div>
         </div>
       </div>
@@ -310,7 +311,7 @@ function DrillAutoReply({ a }: { a: Analytics }) {
         <div className="space-y-2">
           <StatRow label="Classified"     value={a.totalEmails} />
           <StatRow label="Auto-replied"   value={a.autoReplied}  color="text-ai" />
-          <StatRow label="Sent to queue"  value={a.pending}      color="text-amber-400" />
+          <StatRow label="Sent to queue"  value={a.pending}      color="text-warning" />
           <StatRow label="Avg confidence" value={`${a.avgConfidence}%`} color="text-available" />
         </div>
       </div>
@@ -356,7 +357,7 @@ function DrillRevenue({ a }: { a: Analytics }) {
                 </span>
                 <span className="font-mono text-available ml-2 shrink-0">${(l.rate ?? 0).toLocaleString()}</span>
               </div>
-              <MiniBar value={l.rate ?? 0} max={maxRate} color="#10B981" />
+              <MiniBar value={l.rate ?? 0} max={maxRate} color={tone.success} />
             </div>
           ))}
         </div>
@@ -386,13 +387,13 @@ function DrillLoads({ a }: { a: Analytics }) {
     offered:      a.loads.filter(l => l.status === 'offered').length,
     delivered:    a.loads.filter(l => l.status === 'delivered').length,
   }
-  const STATUS_C = { in_transit: '#3B82F6', at_pickup: '#F59E0B', dispatched: '#06B6D4', booked: '#8B5CF6', offered: '#52525b', delivered: '#10B981' }
+  const STATUS_C = { in_transit: tone.info, at_pickup: tone.warning, dispatched: tone.accent, booked: tone.accent, offered: tone.faint, delivered: tone.success }
   const STATUS_L = { in_transit: 'In Transit', at_pickup: 'At Pickup', dispatched: 'Dispatched', booked: 'Booked', offered: 'Offered', delivered: 'Delivered' }
   return (
     <div className="px-6 py-5 space-y-6">
       <div className="flex items-center gap-6">
         <Donut pct={a.loads.length > 0 ? (byStatus.delivered / a.loads.length) * 100 : 0}
-          color="#10B981" size={100} label={`${a.loads.length}`} />
+          color={tone.success} size={100} label={`${a.loads.length}`} />
         <div className="flex-1 space-y-1">
           {Object.entries(byStatus).filter(([, v]) => v > 0).map(([k, v]) => (
             <div key={k} className="flex items-center justify-between text-[12px]">
@@ -412,7 +413,7 @@ function DrillLoads({ a }: { a: Analytics }) {
             <div key={l.id} className="bg-raised border border-border/60 rounded-lg px-3 py-2.5">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-[11px] font-mono text-t-subtle">#{l.load_number ?? '—'}</span>
-                <span className="text-[10px] font-bold uppercase" style={{ color: STATUS_C[l.status as keyof typeof STATUS_C] ?? '#71717a' }}>
+                <span className="text-[10px] font-bold uppercase" style={{ color: STATUS_C[l.status as keyof typeof STATUS_C] ?? tone.muted }}>
                   {STATUS_L[l.status as keyof typeof STATUS_L] ?? l.status}
                 </span>
               </div>
@@ -474,10 +475,10 @@ function DrillAIPipeline({ a }: { a: Analytics }) {
     <div className="px-6 py-5 space-y-6">
       <div className="grid grid-cols-2 gap-3">
         {[
-          { label: 'Avg Confidence',    value: `${a.avgConfidence}%`, color: '#10B981', pct: a.avgConfidence },
-          { label: 'Auto-Reply Rate',   value: `${autoRate}%`,       color: '#8B5CF6', pct: autoRate },
-          { label: 'Escalation Rate',   value: `${escRate}%`,        color: '#F59E0B', pct: escRate },
-          { label: 'Queue Pending',     value: `${a.pending}`,       color: '#06B6D4', pct: a.pending > 0 ? 100 : 0 },
+          { label: 'Avg Confidence',    value: `${a.avgConfidence}%`, color: tone.success, pct: a.avgConfidence },
+          { label: 'Auto-Reply Rate',   value: `${autoRate}%`,       color: tone.accent, pct: autoRate },
+          { label: 'Escalation Rate',   value: `${escRate}%`,        color: tone.warning, pct: escRate },
+          { label: 'Queue Pending',     value: `${a.pending}`,       color: tone.accent, pct: a.pending > 0 ? 100 : 0 },
         ].map(s => (
           <div key={s.label} className="bg-raised border border-border/60 rounded-lg p-3 flex flex-col items-center gap-2">
             <Donut pct={s.pct} color={s.color} size={70} label={s.value} />
@@ -488,10 +489,10 @@ function DrillAIPipeline({ a }: { a: Analytics }) {
       <div>
         <p className="text-[11px] font-bold uppercase tracking-widest text-t-subtle mb-3">Pipeline Funnel</p>
         {[
-          { label: 'Emails received',    value: a.totalEmails,   color: '#06B6D4', pct: 100 },
-          { label: 'Successfully classified', value: a.totalEmails, color: '#8B5CF6', pct: 100 },
-          { label: 'Auto-replied',       value: a.autoReplied,   color: '#10B981', pct: autoRate },
-          { label: 'Sent to queue',      value: a.pending,       color: '#F59E0B', pct: escRate },
+          { label: 'Emails received',    value: a.totalEmails,   color: tone.accent, pct: 100 },
+          { label: 'Successfully classified', value: a.totalEmails, color: tone.accent, pct: 100 },
+          { label: 'Auto-replied',       value: a.autoReplied,   color: tone.success, pct: autoRate },
+          { label: 'Sent to queue',      value: a.pending,       color: tone.warning, pct: escRate },
         ].map(s => (
           <div key={s.label} className="py-2 border-b border-border/40 last:border-0">
             <div className="flex justify-between text-[11px] mb-1">
@@ -513,7 +514,7 @@ function DrillDrivers({ a }: { a: Analytics }) {
   return (
     <div className="px-6 py-5 space-y-6">
       <div className="flex items-center gap-6">
-        <Donut pct={util} color="#3B82F6" size={100} label={`${util}%`} />
+        <Donut pct={util} color={tone.info} size={100} label={`${util}%`} />
         <div className="flex-1 space-y-2">
           <StatRow label="Total drivers"  value={a.drivers.length} />
           <StatRow label="On load"        value={onLoad} color="text-on-load" />
@@ -551,12 +552,12 @@ function DrillDrivers({ a }: { a: Analytics }) {
                 sortValue: d => d.status,
                 render: d => {
                   const onLoad = d.status === 'on_load'
-                  const color = onLoad ? '#3B82F6' : d.status === 'available' ? '#10B981' : '#71717A'
+                  const color = onLoad ? tone.info : d.status === 'available' ? tone.success : tone.muted
                   const label = onLoad ? 'On load' : d.status === 'available' ? 'Available' : 'Off duty'
                   return (
                     <span
                       className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium"
-                      style={{ background: `${color}1A`, color }}
+                      style={{ background: `${alpha(color, 0.1)}`, color }}
                     >
                       <span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
                       {label}
@@ -587,7 +588,7 @@ function DrillLanes({ a }: { a: Analytics }) {
         <p className="text-[11px] font-bold uppercase tracking-widest text-t-subtle mb-4">Revenue by Lane</p>
         <div className="space-y-4">
           {a.laneRevenue.map((lane, i) => {
-            const colors = ['#10B981', '#3B82F6', '#8B5CF6', '#06B6D4', '#F59E0B', '#52525b']
+            const colors = [tone.success, tone.info, tone.accent, tone.accent, tone.warning, tone.faint]
             const color = colors[i % colors.length]
             return (
               <div key={lane.lane}>
@@ -817,7 +818,7 @@ export default function AnalyticsPage() {
         {/* ── Header: one period control, governing the whole page ── */}
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h1 className="text-[19px] font-bold text-t-primary tracking-tight">Analytics</h1>
+            <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">Analytics</h1>
             <p className="text-[11px] text-t-subtle mt-0.5">
               {RANGE_LABEL[dateRange]} · every figure below is scoped to this period unless labelled otherwise
             </p>
@@ -830,7 +831,7 @@ export default function AnalyticsPage() {
                 aria-pressed={dateRange === d}
                 className={cn(
                   'px-3 py-1 rounded-md text-[11px] font-medium transition-colors',
-                  dateRange === d ? 'bg-cyan text-black' : 'text-t-subtle hover:text-t-primary'
+                  dateRange === d ? 'bg-cyan text-accent-ink' : 'text-t-subtle hover:text-t-primary'
                 )}
               >
                 {d}d
@@ -1028,7 +1029,7 @@ export default function AnalyticsPage() {
                       value: metrics.cost.total_cogs_usd > 0
                         ? `$${metrics.cost.cost_per_email_usd.toFixed(3)}`
                         : '—',
-                      color: 'text-amber-400', icon: <DollarSign size={11} className="text-amber-400" />,
+                      color: 'text-warning', icon: <DollarSign size={11} className="text-warning" />,
                     },
                   ].map(m => (
                     <div key={m.label} className="bg-raised border border-border/60 rounded-lg px-4 py-3">
@@ -1057,9 +1058,9 @@ export default function AnalyticsPage() {
                         return <p className="text-[12px] text-t-subtle italic">No drafts reviewed in this period.</p>
                       }
                       const rows = [
-                        { label: 'Approved', value: approved, color: '#10B981' },
-                        { label: 'Edited',   value: edited,   color: '#F59E0B' },
-                        { label: 'Rejected', value: rejected, color: '#EF4444' },
+                        { label: 'Approved', value: approved, color: tone.success },
+                        { label: 'Edited',   value: edited,   color: tone.warning },
+                        { label: 'Rejected', value: rejected, color: tone.error },
                       ]
                       return (
                         <>
@@ -1094,9 +1095,9 @@ export default function AnalyticsPage() {
                     {metrics.cost.total_cogs_usd > 0 ? (
                       <div className="space-y-2">
                         {[
-                          { label: 'LLM',   value: metrics.cost.total_llm_cost_usd, color: '#8B5CF6' },
-                          { label: 'SMS',   value: metrics.cost.total_sms_cost_usd, color: '#06B6D4' },
-                          { label: 'Total', value: metrics.cost.total_cogs_usd,     color: '#F59E0B' },
+                          { label: 'LLM',   value: metrics.cost.total_llm_cost_usd, color: tone.accent },
+                          { label: 'SMS',   value: metrics.cost.total_sms_cost_usd, color: tone.accent },
+                          { label: 'Total', value: metrics.cost.total_cogs_usd,     color: tone.warning },
                         ].map(c => (
                           <div key={c.label} className="flex items-center justify-between text-[12px]">
                             <span className="text-t-subtle flex items-center gap-1.5">
@@ -1125,7 +1126,7 @@ export default function AnalyticsPage() {
               {a ? (
                 a.drivers.length > 0 ? a.drivers.slice(0, 8).map(d => {
                   const isOn = d.status === 'on_load'
-                  const color = isOn ? '#3B82F6' : d.status === 'available' ? '#10B981' : '#52525b'
+                  const color = isOn ? tone.info : d.status === 'available' ? tone.success : tone.faint
                   const pct   = isOn ? 100 : d.status === 'available' ? 60 : 0
                   return (
                     <div key={d.id}>
@@ -1155,7 +1156,7 @@ export default function AnalyticsPage() {
             <div className="flex-1 space-y-3">
               {a ? (
                 a.laneRevenue.length > 0 ? a.laneRevenue.map((lane, i) => {
-                  const colors = ['#10B981', '#3B82F6', '#8B5CF6', '#06B6D4', '#F59E0B', '#52525b']
+                  const colors = [tone.success, tone.info, tone.accent, tone.accent, tone.warning, tone.faint]
                   const color = colors[i % colors.length]
                   const maxRev = a.laneRevenue[0]?.revenue ?? 1
                   return (
@@ -1185,7 +1186,7 @@ export default function AnalyticsPage() {
               {a ? [
                 { label: 'Total loads',        value: a.loads.length,                                                             color: 'text-t-primary' },
                 { label: 'In transit',         value: a.loads.filter(l => l.status === 'in_transit').length,                      color: 'text-on-load'   },
-                { label: 'At pickup/delivery', value: a.loads.filter(l => ['at_pickup','at_delivery'].includes(l.status)).length,  color: 'text-amber-400' },
+                { label: 'At pickup/delivery', value: a.loads.filter(l => ['at_pickup','at_delivery'].includes(l.status)).length,  color: 'text-warning' },
                 { label: 'Dispatched',         value: a.loads.filter(l => l.status === 'dispatched').length,                      color: 'text-cyan'      },
                 { label: 'Offered/Booked',     value: a.loads.filter(l => ['offered','booked'].includes(l.status)).length,         color: 'text-ai'        },
                 { label: 'Delivered',          value: a.loads.filter(l => l.status === 'delivered').length,                       color: 'text-t-subtle'  },

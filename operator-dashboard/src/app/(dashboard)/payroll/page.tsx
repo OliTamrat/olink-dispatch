@@ -1,5 +1,6 @@
 'use client'
 
+import { tone } from '@/lib/palette'
 import { useEffect, useState, useCallback } from 'react'
 import {
   Plus, Printer, Trash2, FileText,
@@ -293,13 +294,13 @@ function SettlementForm({
         {/* Paystub header — mirrors the Dispatch app's Settlement Statement card:
             20px/800 title over a 2px violet rule, avatar, driver, truck chip. */}
         <div className="pb-4 mb-1" style={{ borderBottom: '2px solid #7c3aed' }}>
-          <p className="text-[20px] font-extrabold text-t-primary" style={{ letterSpacing: '-0.3px' }}>
+          <p className="font-display text-[24px] text-t-primary" style={{ letterSpacing: '-0.3px' }}>
             Settlement Statement
           </p>
           <div className="flex items-center gap-2.5 mt-2">
             <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
               style={{ background: 'rgba(124,58,237,0.12)' }}>
-              <span className="text-[13px] font-extrabold" style={{ color: '#a78bfa' }}>
+              <span className="text-[13px] font-extrabold" style={{ color: tone.accent }}>
                 {(form.driverName || '?').split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
               </span>
             </div>
@@ -314,7 +315,7 @@ function SettlementForm({
             </div>
             {form.truckUnit && (
               <span className="ml-auto inline-flex items-center gap-1 px-2 py-[3px] rounded-md text-[11px] font-semibold shrink-0"
-                style={{ background: 'rgba(124,58,237,0.10)', color: '#a78bfa' }}>
+                style={{ background: 'rgba(124,58,237,0.10)', color: tone.accent }}>
                 {form.truckUnit}
               </span>
             )}
@@ -402,7 +403,7 @@ function SettlementForm({
                   value={l.delDate} onChange={e => updateLoad(l.id, 'delDate', e.target.value)} />
                 <input type="number" className={inputCls} placeholder="$0"
                   value={l.amount || ''} onChange={e => updateLoad(l.id, 'amount', parseFloat(e.target.value) || 0)} />
-                <button onClick={() => removeLoad(l.id)} className="text-t-subtle hover:text-red-400 transition-colors">
+                <button onClick={() => removeLoad(l.id)} className="text-t-subtle hover:text-danger transition-colors">
                   <X size={14} />
                 </button>
               </div>
@@ -423,7 +424,7 @@ function SettlementForm({
           <div className="rounded-lg border px-3 py-2.5 mb-3"
             style={{ background: 'rgba(217,119,6,0.06)', borderColor: 'rgba(217,119,6,0.25)' }}>
             {warnings.map((w, i) => (
-              <p key={i} className="text-[12px] leading-relaxed" style={{ color: '#B45309' }}>{w}</p>
+              <p key={i} className="text-[12px] leading-relaxed" style={{ color: tone.warning }}>{w}</p>
             ))}
           </div>
         )}
@@ -435,13 +436,13 @@ function SettlementForm({
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
                 style={{ background: 'rgba(37,99,235,0.12)' }}>
-                <DollarSign size={13} color="#2563EB" />
+                <DollarSign size={13} color={tone.info} />
               </div>
               <div>
-                <p className="text-[12px] font-bold" style={{ color: '#2563EB' }}>
+                <p className="text-[12px] font-bold" style={{ color: tone.info }}>
                   Fleet Card Charges · {fuelCard.count} fill-up{fuelCard.count > 1 ? 's' : ''}
                 </p>
-                <p className="text-[10px]" style={{ color: '#93C5FD' }}>
+                <p className="text-[10px]" style={{ color: 'rgb(var(--info))' }}>
                   {fmtMoney(fuelCard.total)} logged by driver this period
                 </p>
               </div>
@@ -449,14 +450,14 @@ function SettlementForm({
             <button
               onClick={addFuelCardDeduction}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-white transition-colors"
-              style={{ background: '#2563EB' }}
+              style={{ background: tone.info }}
             >
               <Plus size={11} /> Add
             </button>
           </div>
         )}
         {fuelCard && fuelCardAdded && (
-          <p className="text-[11px] flex items-center gap-1.5 px-1" style={{ color: '#22C55E' }}>
+          <p className="text-[11px] flex items-center gap-1.5 px-1" style={{ color: 'rgb(var(--success))' }}>
             <Check size={12} /> Fleet Card Fuel ({fmtMoney(fuelCard.total)}) added to deductions
           </p>
         )}
@@ -479,7 +480,7 @@ function SettlementForm({
                   value={d.label} onChange={e => updateDed(d.id, 'label', e.target.value)} />
                 <input type="number" className={inputCls} placeholder="$0"
                   value={d.amount || ''} onChange={e => updateDed(d.id, 'amount', parseFloat(e.target.value) || 0)} />
-                <button onClick={() => removeDed(d.id)} className="text-t-subtle hover:text-red-400 transition-colors">
+                <button onClick={() => removeDed(d.id)} className="text-t-subtle hover:text-danger transition-colors">
                   <X size={14} />
                 </button>
               </div>
@@ -487,7 +488,7 @@ function SettlementForm({
           </div>
           <div className="flex justify-between items-center mt-3 pt-3 border-t border-border">
             <span className="text-[11px] font-bold uppercase tracking-wider text-t-subtle">Total Deductions</span>
-            <span className="font-mono font-bold text-red-400 text-[14px]">({fmtMoney(totDed)})</span>
+            <span className="font-mono font-bold text-danger text-[14px]">({fmtMoney(totDed)})</span>
           </div>
         </div>
 
@@ -503,7 +504,7 @@ function SettlementForm({
             </div>
             <div className="flex justify-between text-[12px]">
               <span className="text-t-subtle">Deductions</span>
-              <span className="font-mono text-red-400">({fmtMoney(totDed)})</span>
+              <span className="font-mono text-danger">({fmtMoney(totDed)})</span>
             </div>
             {/* Net pay — the mobile app's emphasis: 28px, green, 2px green rule */}
             <div className="flex justify-between items-baseline pt-3 mt-3"
@@ -532,7 +533,7 @@ function SettlementForm({
         <button
           onClick={() => onSave({ ...form, status: 'finalized' })}
           disabled={saving}
-          className="flex-1 py-2 rounded bg-cyan text-black text-[12px] font-bold hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 disabled:opacity-50">
+          className="flex-1 py-2 rounded bg-cyan text-accent-ink text-[12px] font-bold hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 disabled:opacity-50">
           <Check size={13} /> {saving ? 'Saving…' : 'Finalize'}
         </button>
       </div>
@@ -673,7 +674,7 @@ export default function PayrollPage() {
         {/* Page header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-[16px] font-bold text-t-primary flex items-center gap-2">
+            <h1 className="font-display text-[30px] leading-[1.1] text-t-primary flex items-center gap-2">
               <DollarSign size={16} className="text-available" /> Driver Payroll
             </h1>
             <p className="text-[12px] text-t-subtle mt-0.5">
@@ -682,7 +683,7 @@ export default function PayrollPage() {
           </div>
           <button
             onClick={() => { setEditing(null); setShowForm(true) }}
-            className="flex items-center gap-2 px-4 py-2 bg-cyan text-black text-[12px] font-bold rounded hover:opacity-90 transition-opacity"
+            className="flex items-center gap-2 px-4 py-2 bg-cyan text-accent-ink text-[12px] font-bold rounded hover:opacity-90 transition-opacity"
           >
             <Plus size={14} /> New Settlement
           </button>
@@ -694,7 +695,7 @@ export default function PayrollPage() {
             {[
               { label: 'Total Settlements', value: settlements.length, color: 'text-cyan' },
               { label: 'Finalized',         value: settlements.filter(s => s.status === 'finalized').length, color: 'text-available' },
-              { label: 'Drafts',            value: settlements.filter(s => s.status === 'draft').length, color: 'text-amber-400' },
+              { label: 'Drafts',            value: settlements.filter(s => s.status === 'draft').length, color: 'text-warning' },
               {
                 label: 'Total Net Paid',
                 value: fmtMoney(settlements.filter(s => s.status === 'finalized').reduce((sum, s) => sum + calcGross(s.loads) - calcDeductions(s.deductions), 0)),
@@ -717,7 +718,7 @@ export default function PayrollPage() {
             <p className="text-[12px] text-t-subtle mb-5">Create your first driver settlement statement</p>
             <button
               onClick={() => { setEditing(null); setShowForm(true) }}
-              className="flex items-center gap-2 px-4 py-2 bg-cyan text-black text-[12px] font-bold rounded hover:opacity-90 transition-opacity"
+              className="flex items-center gap-2 px-4 py-2 bg-cyan text-accent-ink text-[12px] font-bold rounded hover:opacity-90 transition-opacity"
             >
               <Plus size={13} /> New Settlement
             </button>
@@ -785,7 +786,7 @@ export default function PayrollPage() {
                   secondary: true,
                   sortValue: s => calcDeductions(s.deductions),
                   render: s => (
-                    <span className="text-red-400">({fmtMoney(calcDeductions(s.deductions))})</span>
+                    <span className="text-danger">({fmtMoney(calcDeductions(s.deductions))})</span>
                   ),
                 },
                 {
@@ -834,7 +835,7 @@ export default function PayrollPage() {
                         type="button"
                         onClick={e => { e.stopPropagation(); del(s.id) }}
                         aria-label={`Delete settlement for ${s.driverName}`}
-                        className="p-1.5 rounded text-t-subtle hover:text-red-400 hover:bg-raised transition-colors"
+                        className="p-1.5 rounded text-t-subtle hover:text-danger hover:bg-raised transition-colors"
                       >
                         <Trash2 size={13} />
                       </button>

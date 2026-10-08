@@ -20,7 +20,7 @@ const ROLE_LABEL: Record<StaffRole, string> = {
 }
 
 const STATUS_BADGE: Record<StaffPayStatus, string> = {
-  draft:     'bg-amber-400/10 text-amber-400 border-amber-400/30',
+  draft:     'bg-warning/10 text-warning border-warning/30',
   finalized: 'bg-cyan/10 text-cyan border-cyan/30',
   paid:      'bg-available/10 text-available border-available/30',
 }
@@ -157,7 +157,7 @@ function ProfilePanel({ member, onClose, onSaved }: {
       onClose={onClose}
       footer={<>
         <button onClick={save} disabled={busy}
-          className="flex items-center gap-1.5 px-4 py-2 bg-cyan text-black text-[12px] font-bold rounded-md hover:opacity-90 disabled:opacity-40">
+          className="flex items-center gap-1.5 px-4 py-2 bg-cyan text-accent-ink text-[12px] font-bold rounded-md hover:opacity-90 disabled:opacity-40">
           {busy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Save pay setup
         </button>
         <button onClick={onClose} className="px-4 py-2 border border-border text-t-muted text-[12px] rounded-md hover:bg-raised">Cancel</button>
@@ -304,7 +304,7 @@ function StubPanel({ member, existing, onClose, onSaved }: {
       onClose={onClose}
       footer={<>
         <button onClick={() => save('finalized')} disabled={!!busy || lines.length === 0 || t.net < 0}
-          className="flex items-center gap-1.5 px-4 py-2 bg-cyan text-black text-[12px] font-bold rounded-md hover:opacity-90 disabled:opacity-40">
+          className="flex items-center gap-1.5 px-4 py-2 bg-cyan text-accent-ink text-[12px] font-bold rounded-md hover:opacity-90 disabled:opacity-40">
           {busy === 'finalized' ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Save &amp; finalize
         </button>
         <button onClick={() => save('draft')} disabled={!!busy || lines.length === 0 || t.net < 0}
@@ -489,7 +489,7 @@ function ManageStaffPay({ myRole, company }: { myRole: StaffRole; company: StubC
                   </button>
                   <button onClick={() => setStubFor({ member: m, stub: null })} disabled={!m.profile}
                     title={m.profile ? '' : 'Set up pay first'}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan text-black text-[12px] font-semibold rounded-md hover:opacity-90 disabled:opacity-30">
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan text-accent-ink text-[12px] font-semibold rounded-md hover:opacity-90 disabled:opacity-30">
                     <Plus size={12} /> New pay stub
                   </button>
                   {m.ytd_paid > 0 && (

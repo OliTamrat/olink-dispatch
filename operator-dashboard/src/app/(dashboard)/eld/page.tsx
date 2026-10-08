@@ -1,17 +1,18 @@
 'use client'
 
+import { tone } from '@/lib/palette'
 import { useEffect, useState } from 'react'
 import { Wifi, Activity, Clock, Truck, RefreshCw, ChevronDown, Shield, AlertTriangle } from 'lucide-react'
 import { api, type EldStatus, type EldProvider, type HosClock } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const DUTY_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
-  driving:    { label: 'Driving',    color: '#10B981' },
-  on_duty:    { label: 'On Duty',    color: '#3B82F6' },
-  sleeper:    { label: 'Sleeper',    color: '#8B5CF6' },
-  off_duty:   { label: 'Off Duty',   color: '#71717A' },
-  yard_move:  { label: 'Yard Move',  color: '#F59E0B' },
-  personal:   { label: 'Personal',   color: '#06B6D4' },
+  driving:    { label: 'Driving',    color: tone.success },
+  on_duty:    { label: 'On Duty',    color: tone.info },
+  sleeper:    { label: 'Sleeper',    color: tone.accent },
+  off_duty:   { label: 'Off Duty',   color: tone.muted },
+  yard_move:  { label: 'Yard Move',  color: tone.warning },
+  personal:   { label: 'Personal',   color: tone.accent },
 }
 
 function fmtSeconds(s: number): string {
@@ -90,10 +91,10 @@ export default function EldPage() {
     setConnecting(false)
   }
 
-  const healthColor = status?.health === 'healthy' ? '#10B981'
-    : status?.health === 'degraded' ? '#F59E0B'
-    : status?.health === 'disconnected' ? '#EF4444'
-    : '#71717A'
+  const healthColor = status?.health === 'healthy' ? tone.success
+    : status?.health === 'degraded' ? tone.warning
+    : status?.health === 'disconnected' ? tone.error
+    : tone.muted
 
   return (
     <div className="h-[calc(100vh-48px)] overflow-y-auto">
@@ -102,7 +103,7 @@ export default function EldPage() {
         {/* Page header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-t-primary">ELD Integration</h1>
+            <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">ELD Integration</h1>
             <p className="text-[13px] text-t-subtle mt-0.5">Electronic Logging Device connection and HOS monitoring</p>
           </div>
           <button
@@ -234,7 +235,7 @@ export default function EldPage() {
                 className={cn(
                   'w-full py-2 rounded-lg text-sm font-medium transition-colors',
                   selProvider && apiKey
-                    ? 'bg-cyan text-black hover:bg-cyan/90'
+                    ? 'bg-cyan text-accent-ink hover:bg-cyan/90'
                     : 'bg-raised text-t-subtle cursor-not-allowed'
                 )}
               >
@@ -279,7 +280,7 @@ export default function EldPage() {
                 </thead>
                 <tbody>
                   {hos.map(h => {
-                    const cfg = DUTY_STATUS_CONFIG[h.duty_status] ?? { label: h.duty_status, color: '#71717A' }
+                    const cfg = DUTY_STATUS_CONFIG[h.duty_status] ?? { label: h.duty_status, color: tone.muted }
                     const driveWarning = h.drive_remaining_seconds < 3600
                     const shiftWarning = h.shift_remaining_seconds < 3600
                     return (
@@ -305,7 +306,7 @@ export default function EldPage() {
                         <td className="px-5 py-3">
                           <span className={cn(
                             'text-[13px] font-mono',
-                            shiftWarning ? 'text-amber-400 font-bold' : 'text-t-muted'
+                            shiftWarning ? 'text-warning font-bold' : 'text-t-muted'
                           )}>
                             {fmtSeconds(h.shift_remaining_seconds)}
                           </span>

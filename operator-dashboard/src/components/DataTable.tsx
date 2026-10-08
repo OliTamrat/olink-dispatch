@@ -185,7 +185,7 @@ export default function DataTable<T>({
       <div ref={bodyRef} className="flex-1 overflow-auto min-h-0" onKeyDown={onKeyDown} tabIndex={0}>
         <table className="w-full border-collapse">
           <thead className="sticky top-0 z-10">
-            <tr className="bg-raised">
+            <tr className="bg-bg/90 backdrop-blur">
               {attention && <th className="w-1 p-0" aria-hidden />}
               {columns.map(col => {
                 const sorted = sortKey === col.key
@@ -195,7 +195,7 @@ export default function DataTable<T>({
                     scope="col"
                     aria-sort={sorted ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                     className={cn(
-                      'text-[11px] font-semibold uppercase tracking-wider text-t-subtle border-b border-border whitespace-nowrap',
+                      'font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-t-subtle border-b border-border whitespace-nowrap',
                       cellPad, 'py-2',
                       col.numeric ? 'text-right' : 'text-left',
                       col.width,

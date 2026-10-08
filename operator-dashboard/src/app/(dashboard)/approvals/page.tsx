@@ -45,13 +45,13 @@ function RateVerdict({ offered, lane }: {
         {offered && (
           <div className="bg-raised rounded-md px-3 py-2.5">
             <p className="text-[9px] font-bold uppercase tracking-wider text-t-subtle mb-1">Offered Rate</p>
-            <p className="text-[18px] font-bold font-mono text-t-primary">${offered.toLocaleString()}</p>
+            <p className="font-display text-[26px] text-t-primary">${offered.toLocaleString()}</p>
           </div>
         )}
         {avg && (
           <div className="bg-raised rounded-md px-3 py-2.5">
             <p className="text-[9px] font-bold uppercase tracking-wider text-t-subtle mb-1">Lane Average</p>
-            <p className="text-[18px] font-bold font-mono text-t-primary">${avg.toLocaleString()}</p>
+            <p className="font-display text-[26px] text-t-primary">${avg.toLocaleString()}</p>
           </div>
         )}
       </div>
@@ -417,7 +417,7 @@ export default function ApprovalsPage() {
                 <button
                   onClick={() => act('approve')}
                   disabled={acting}
-                  className="flex items-center gap-2 px-5 py-2 rounded bg-cyan text-black font-semibold hover:bg-cyan-dim transition-all text-[13px] disabled:opacity-50"
+                  className="flex items-center gap-2 px-5 py-2 rounded bg-cyan text-accent-ink font-semibold hover:bg-cyan-dim transition-all text-[13px] disabled:opacity-50"
                 >
                   <Check size={14} />
                   {editing ? 'Send Edited Reply' : 'Approve & Send'}

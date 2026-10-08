@@ -66,7 +66,7 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
 
   return (
     <header
-      className="fixed top-0 right-0 h-12 bg-surface border-b border-border flex items-center justify-between px-4 z-[9997] transition-all duration-250"
+      className="fixed top-0 right-0 h-12 bg-bg/80 backdrop-blur border-b border-border flex items-center justify-between px-4 z-[9997] transition-all duration-250"
       style={{ left: sidebarWidth }}
     >
       {/* Left: hamburger (mobile) + search */}
@@ -102,7 +102,7 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
           >
             <Bell size={15} />
             {totalNotifs > 0 && (
-              <span className="absolute top-1 right-1 min-w-[14px] h-[14px] flex items-center justify-center bg-critical text-white text-[9px] font-bold rounded-full px-0.5">
+              <span className="absolute top-1 right-1 min-w-[14px] h-[14px] flex items-center justify-center bg-accent text-accent-ink text-[9px] font-bold rounded-full px-0.5">
                 {totalNotifs}
               </span>
             )}

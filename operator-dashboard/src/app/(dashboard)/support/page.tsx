@@ -1,5 +1,6 @@
 'use client'
 
+import { tone, alpha } from '@/lib/palette'
 import { MessageCircle, Book, Mail, ExternalLink, ChevronRight, Zap } from 'lucide-react'
 
 const FAQS = [
@@ -30,20 +31,20 @@ export default function SupportPage() {
     <div className="h-[calc(100vh-48px)] overflow-y-auto">
       <div className="max-w-2xl mx-auto p-6 space-y-6">
         <div>
-          <h1 className="text-[18px] font-semibold text-t-primary">Support</h1>
+          <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">Support</h1>
           <p className="text-[13px] text-t-subtle mt-1">Help resources and contact options</p>
         </div>
 
         {/* Contact cards */}
         <div className="grid grid-cols-3 gap-3">
           {[
-            { icon: MessageCircle, label: 'Live Chat',    sub: 'Avg reply: 5 min',    color: '#06B6D4', action: 'Start chat' },
-            { icon: Mail,          label: 'Email Support',sub: 'support@olink.io',    color: '#8B5CF6', action: 'Send email' },
-            { icon: Book,          label: 'Documentation',sub: 'Guides & API docs',   color: '#10B981', action: 'View docs'  },
+            { icon: MessageCircle, label: 'Live Chat',    sub: 'Avg reply: 5 min',    color: tone.accent, action: 'Start chat' },
+            { icon: Mail,          label: 'Email Support',sub: 'support@olink.io',    color: tone.accent, action: 'Send email' },
+            { icon: Book,          label: 'Documentation',sub: 'Guides & API docs',   color: tone.success, action: 'View docs'  },
           ].map(c => (
             <div key={c.label} className="bg-card border border-border rounded-lg p-4 hover:border-subtle transition-colors cursor-pointer group">
               <div className="w-9 h-9 rounded-lg flex items-center justify-center mb-3"
-                style={{ background: `${c.color}15`, border: `1px solid ${c.color}30` }}>
+                style={{ background: `${alpha(c.color, 0.08)}`, border: `1px solid ${alpha(c.color, 0.19)}` }}>
                 <c.icon size={16} style={{ color: c.color }} />
               </div>
               <p className="text-[13px] font-semibold text-t-primary">{c.label}</p>

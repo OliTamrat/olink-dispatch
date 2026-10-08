@@ -108,7 +108,7 @@ function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: Ma
     <div className="relative w-full h-full">
       <div ref={ref} className="w-full h-full" />
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-surface/90 border border-border rounded-lg px-4 py-2 flex items-center gap-2 text-[11px] text-t-subtle z-[500] pointer-events-none">
-        <Signal size={11} className={located > 0 ? 'text-green-400' : 'text-idle'} />
+        <Signal size={11} className={located > 0 ? 'text-success' : 'text-idle'} />
         {located > 0 ? `${located} driver${located > 1 ? 's' : ''} tracked via SMS` : 'Live GPS tracking — driver PWA coming soon'}
       </div>
     </div>
@@ -215,7 +215,7 @@ export default function FleetMapPage() {
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[9px] font-bold shrink-0"
-                    style={{ borderColor: d.color, color: d.color, background: '#09090b' }}>
+                    style={{ borderColor: d.color, color: d.color, background: 'rgb(var(--bg))' }}>
                     {d.init}
                   </div>
                   <div className="min-w-0">

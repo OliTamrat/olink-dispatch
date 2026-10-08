@@ -1,5 +1,6 @@
 'use client'
 
+import { tone, alpha } from '@/lib/palette'
 import { useEffect, useState } from 'react'
 import Modal from '@/components/Modal'
 import { Phone, MapPin, Signal, Clock, Truck, ShieldCheck, Radio, Check, Copy, X, Package } from 'lucide-react'
@@ -23,11 +24,11 @@ export interface MapDriver {
 }
 
 export const STATUS_META: Record<LoadStatus, { label: string; color: string }> = {
-  empty:       { label: 'Available',   color: '#10B981' },
-  loaded:      { label: 'In Transit',  color: '#3B82F6' },
-  at_pickup:   { label: 'At Pickup',   color: '#F59E0B' },
-  at_delivery: { label: 'At Delivery', color: '#06B6D4' },
-  idle:        { label: 'Idle',        color: '#71717a' },
+  empty:       { label: 'Available',   color: tone.success },
+  loaded:      { label: 'In Transit',  color: tone.info },
+  at_pickup:   { label: 'At Pickup',   color: tone.warning },
+  at_delivery: { label: 'At Delivery', color: tone.accent },
+  idle:        { label: 'Idle',        color: tone.muted },
 }
 
 /** Strip non-letters, take first letter of each word, max 2 */
@@ -129,7 +130,7 @@ function InfoRow({ label, value, mono = false, warn = false }: {
       <span className={cn(
         'text-[12px] text-right truncate max-w-[180px]',
         mono ? 'font-mono' : '',
-        warn ? 'text-amber-400' : 'text-t-primary',
+        warn ? 'text-warning' : 'text-t-primary',
         !value && 'text-t-subtle italic'
       )}>
         {value || '—'}
@@ -191,7 +192,7 @@ function AssignLoadModal({ driverId, driverName, onClose, onAssigned }: {
     <Modal open onClose={onClose} title="Assign Load" subtitle={`to ${driverName}`} width="w-[420px] max-w-[420px]">
       <>
         {error && (
-          <div className="mx-4 mt-3 px-3 py-2 bg-red-500/10 border border-red-500/30 rounded-lg text-[12px] text-red-400">
+          <div className="mx-4 mt-3 px-3 py-2 bg-danger/10 border border-danger/30 rounded-lg text-[12px] text-danger">
             {error}
           </div>
         )}
@@ -257,7 +258,7 @@ export function DriverDetailPanel({ driver, onRefresh }: { driver: MapDriver; on
     <div>
       {/* ── Hero header ── */}
       <div className="px-6 py-5 border-b border-border"
-        style={{ background: `linear-gradient(135deg, ${driver.color}08 0%, transparent 60%)` }}>
+        style={{ background: `linear-gradient(135deg, ${alpha(driver.color, 0.03)} 0%, transparent 60%)` }}>
         <div className="flex items-center gap-4">
           {/* Avatar with GPS ring */}
           <div className="relative shrink-0">
@@ -266,18 +267,18 @@ export function DriverDetailPanel({ driver, onRefresh }: { driver: MapDriver; on
                 style={{ background: driver.color }} />
             )}
             <div className="w-14 h-14 rounded-full flex items-center justify-center text-[18px] font-extrabold border-2 relative z-10"
-              style={{ borderColor: driver.color, color: driver.color, background: '#09090b' }}>
+              style={{ borderColor: driver.color, color: driver.color, background: 'rgb(var(--bg))' }}>
               {driver.init}
             </div>
             <span className={cn(
               'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-bg z-10',
               gpsActive && 'animate-pulse'
-            )} style={{ background: gpsActive ? '#10B981' : '#52525b' }} />
+            )} style={{ background: gpsActive ? tone.success : tone.faint }} />
           </div>
           <div className="min-w-0">
             <p className="text-[16px] font-bold text-t-primary leading-tight">{driver.name}</p>
             <span className="inline-flex items-center gap-1.5 mt-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border"
-              style={{ color: m.color, borderColor: `${m.color}40`, background: `${m.color}12` }}>
+              style={{ color: m.color, borderColor: `${alpha(m.color, 0.25)}`, background: `${alpha(m.color, 0.07)}` }}>
               <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: m.color }} />
               {m.label}
             </span>
@@ -296,7 +297,7 @@ export function DriverDetailPanel({ driver, onRefresh }: { driver: MapDriver; on
         {/* Quick actions */}
         <div className="flex gap-2 mt-2">
           <a href={`sms:${driver.phone}`}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-cyan text-black font-bold rounded text-[12px] hover:opacity-90 transition-opacity">
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-cyan text-accent-ink font-bold rounded text-[12px] hover:opacity-90 transition-opacity">
             <Phone size={12} /> SMS Driver
           </a>
           <button onClick={() => setShowAssign(true)}

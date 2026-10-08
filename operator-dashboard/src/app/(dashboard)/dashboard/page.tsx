@@ -1,22 +1,25 @@
 'use client'
 
+import { tone, alpha } from '@/lib/palette'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, Bot, Mail, TrendingUp, Truck, Activity, CheckSquare, Zap, DollarSign, MapPin } from 'lucide-react'
 import { api, type Thread, type Approval, type ApiDriver, type ApiLoad, type ActivityItem } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
+import Link from 'next/link'
+import { PageHeader, SectionLabel, Panel, Row, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
 import { DriverDetailPanel, apiToMapDriver, mkInitials, type MapDriver } from '@/components/DriverDetailPanel'
 
 // Maps an activity `kind` to its feed icon + accent colour (parity with mobile Command).
 const ACTIVITY_VISUAL: Record<string, { Icon: typeof Zap; color: string }> = {
-  approval: { Icon: CheckSquare, color: '#10B981' },
-  rate:     { Icon: DollarSign,  color: '#F59E0B' },
-  ai:       { Icon: Zap,         color: '#8B5CF6' },
-  load:     { Icon: Truck,       color: '#06B6D4' },
-  email:    { Icon: Mail,        color: '#3B82F6' },
-  driver:   { Icon: MapPin,      color: '#3B82F6' },
-  event:    { Icon: Activity,    color: '#8B5CF6' },
+  approval: { Icon: CheckSquare, color: tone.success },
+  rate:     { Icon: DollarSign,  color: tone.warning },
+  ai:       { Icon: Zap,         color: tone.accent },
+  load:     { Icon: Truck,       color: tone.accent },
+  email:    { Icon: Mail,        color: tone.info },
+  driver:   { Icon: MapPin,      color: tone.info },
+  event:    { Icon: Activity,    color: tone.accent },
 }
 
 function relTime(iso: string | null): string {
@@ -142,10 +145,10 @@ function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: Ap
 
     // 4-state color — matches Fleet Map exactly
     const loadStatusColor: Record<string, string> = {
-      at_pickup:   '#F59E0B',
-      at_delivery: '#06B6D4',
-      loaded:      '#3B82F6',
-      empty:       '#10B981',
+      at_pickup:   tone.warning,
+      at_delivery: tone.accent,
+      loaded:      tone.info,
+      empty:       tone.success,
     }
     const loadStatusLabel: Record<string, string> = {
       at_pickup:   'At Pickup',
@@ -155,9 +158,9 @@ function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: Ap
     }
     function driverColor(d: ApiDriver): string {
       if (d.load_status && loadStatusColor[d.load_status]) return loadStatusColor[d.load_status]
-      if (d.status === 'on_load')   return '#3B82F6'
-      if (d.status === 'available') return '#10B981'
-      return '#71717a'
+      if (d.status === 'on_load')   return tone.info
+      if (d.status === 'available') return tone.success
+      return tone.muted
     }
     function driverLabel(d: ApiDriver): string {
       if (d.load_status && loadStatusLabel[d.load_status]) return loadStatusLabel[d.load_status]
@@ -302,204 +305,161 @@ export default function DashboardPage() {
     {
       label: 'Loads in flight', value: inFlight.length,
       sub: `${loads.length} total · ${loads.length - inFlight.length} closed`,
-      color: '#3B82F6', pct: loads.length ? (inFlight.length / loads.length) * 100 : 0,
+      color: tone.info, pct: loads.length ? (inFlight.length / loads.length) * 100 : 0,
       href: '/loads',
     },
     {
       label: 'Unassigned', value: unassigned.length,
       sub: unassigned.length ? 'No driver on the load' : 'Every load has a driver',
-      color: unassigned.length ? '#EF4444' : '#10B981',
+      color: unassigned.length ? tone.error : tone.success,
       pct: inFlight.length ? (unassigned.length / inFlight.length) * 100 : 0,
       href: '/loads',
     },
     {
       label: 'Approvals', value: approvals.length,
       sub: approvals.length ? 'Awaiting your review' : 'Queue is clear',
-      color: '#F59E0B', pct: Math.min(100, approvals.length * 20),
+      color: tone.warning, pct: Math.min(100, approvals.length * 20),
       href: '/approvals',
     },
     {
       label: 'Needs reply', value: pending,
       sub: `of ${threads.length} · ${autoReplied} auto-replied`,
-      color: '#EF4444', pct: threads.length ? (pending / threads.length) * 100 : 0,
+      color: tone.error, pct: threads.length ? (pending / threads.length) * 100 : 0,
       href: '/inbox',
     },
     {
       label: 'Drivers', value: `${availableDrivers}/${drivers.length}`,
       sub: `${onLoadDrivers} on load · ${staleDrivers} without a fix`,
-      color: '#06B6D4', pct: drivers.length ? (availableDrivers / drivers.length) * 100 : 0,
+      color: tone.accent, pct: drivers.length ? (availableDrivers / drivers.length) * 100 : 0,
       href: '/drivers',
     },
     {
       label: 'Revenue in flight',
       value: `$${flightRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`,
       sub: 'Undelivered, confirmed rates',
-      color: '#10B981', pct: 100,
+      color: tone.success, pct: 100,
       href: '/loads',
     },
   ]
+  void KPIS
+
+  const [firstName, setFirstName] = useState('')
+  useEffect(() => {
+    try { setFirstName((localStorage.getItem('olink_user') || '').trim().split(/\s+/)[0] || '') } catch { /* private mode */ }
+  }, [])
+  const hour = new Date().getHours()
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  const first = approvals[0]
+  const statusOf = (d: ApiDriver) => d.load_status === 'at_pickup' || d.load_status === 'at_delivery' ? d.load_status : d.load_status === 'loaded' ? 'in_transit' : d.status
+  const rank = (d: ApiDriver) => (d.status === 'on_load' ? 0 : d.status === 'available' ? 1 : 2)
+  const roster = [...drivers].sort((x, y) => rank(x) - rank(y))
 
   return (
     <>
-    <div className="flex flex-col h-[calc(100vh-48px)]">
+    <div className="px-8 py-7 max-w-[1400px]">
+      <PageHeader
+        eyebrow={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+        title={firstName ? `${greeting}, ${firstName}` : greeting}
+        right={<Link href="/loads" className={btn.primary}>Create a load</Link>}
+      />
 
-      {/* ── KPI strip. This used to float over the bottom of the map, where it
-             was clipped on short viewports and covered the very region the
-             pins sit in. ── */}
-      <div className="grid grid-cols-6 divide-x divide-border border-b border-border bg-surface shrink-0">
-        {KPIS.map(k => (
-          <button
-            key={k.label}
-            onClick={() => k.href && router.push(k.href)}
-            className="px-4 py-3 flex items-center gap-3 text-left hover:bg-raised transition-colors focus:outline-none focus:ring-1 focus:ring-inset focus:ring-cyan"
-          >
-            <StatRing pct={k.pct} color={k.color} size={38} />
-            <div className="min-w-0">
-              <p className="text-[18px] font-bold font-mono leading-none tabular-nums" style={{ color: k.color }}>
-                {k.value}
-              </p>
-              <p className="text-[10px] text-t-subtle uppercase tracking-wider mt-1 truncate">{k.label}</p>
-              <p className="text-[10px] text-t-subtle/70 truncate mt-0.5">{k.sub}</p>
+      <StatRow items={[
+        { value: inFlight.length, label: 'loads in flight', href: '/loads' },
+        { value: unassigned.length, label: 'need a driver', href: '/loads', color: unassigned.length ? tone.warning : undefined },
+        { value: approvals.length, label: 'to approve', href: '/approvals', color: approvals.length ? tone.accent : undefined },
+        { value: `${onLoadDrivers}/${drivers.length}`, label: 'drivers on a load', href: '/drivers' },
+        { value: `$${flightRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`, label: 'revenue in flight', href: '/loads' },
+      ]} />
+
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-x-6">
+        <div className="min-w-0">
+          <SectionLabel action={approvals.length > 1 ? `${approvals.length - 1} more` : undefined} href="/approvals">Needs you</SectionLabel>
+          {first ? (
+            <div className="rounded-xl border border-accent/40 bg-accent/[0.07] p-5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="eyebrow !text-accent">{(first.intent || 'review').replace(/_/g, ' ')}</p>
+                <span className="text-[12px] text-t-subtle">{relTime(first.created_at)} ago</span>
+              </div>
+              <p className="text-[17px] font-semibold text-t-primary mt-2 leading-snug">{first.subject}</p>
+              <p className="text-[13px] text-t-subtle mt-1">{first.broker_email}</p>
+              {first.action_summary && <p className="text-[14px] text-t-muted mt-3 leading-relaxed">{first.action_summary}</p>}
+              {first.draft_reply && (
+                <div className="mt-4 border-l-2 border-accent/40 pl-3">
+                  <p className="eyebrow mb-1">Draft reply</p>
+                  <p className="text-[13.5px] text-t-subtle leading-relaxed line-clamp-3">{first.draft_reply.replace(/\s*\n\s*/g, " ")}</p>
+                </div>
+              )}
+              <div className="flex gap-2 mt-5">
+                <Link href="/approvals" className={btn.primary}>Review and send</Link>
+                <Link href={`/inbox`} className={btn.secondary}>Open inbox</Link>
+              </div>
             </div>
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-1 min-h-0">
-        {/* Map — isolation:isolate contains Leaflet's internal z-indexes (400-1000) */}
-        <div className="flex-1 relative min-w-0" style={{ isolation: 'isolate' }}>
-          <LiveMap drivers={drivers} onSelect={d => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))} />
-
-          {staleDrivers > 0 && (
-            <div className="absolute top-3 left-3 z-[1001] flex items-center gap-2 px-3 py-1.5 rounded-md bg-surface/95 backdrop-blur border border-border">
-              <AlertTriangle size={12} className="text-idle" />
-              <span className="text-[11px] text-t-muted">
-                {staleDrivers} of {drivers.length} drivers have no recent position
-              </span>
-            </div>
+          ) : (
+            <Panel>
+              <div className="px-5 py-8 text-center">
+                <p className="font-display text-[24px] text-t-primary">All clear</p>
+                <p className="text-[13.5px] text-t-subtle mt-1">Nothing is waiting on you. New broker emails that need a decision land here.</p>
+              </div>
+            </Panel>
           )}
-        </div>
+          {(pending > 0 || unassigned.length > 0) && (
+            <Panel className="mt-3">
+              {pending > 0 && <Row href="/inbox" title={`${pending} broker ${pending > 1 ? 'emails' : 'email'} waiting for a reply`} subtitle="Classified, not answered yet" trailingSub={<StatusDot status="awaiting_approval" label="Waiting" />} />}
+              {unassigned.length > 0 && <Row href="/loads" title={`${unassigned.length} ${unassigned.length > 1 ? 'loads' : 'load'} without a driver`} subtitle="In flight, nobody assigned" trailingSub={<StatusDot color={tone.warning} label="Needs driver" />} />}
+            </Panel>
+          )}
 
-        {/* Right panel */}
-        <div className="w-80 border-l border-border bg-surface flex flex-col shrink-0">
-          {/* Needs Attention */}
-          <div className="p-4 border-b border-border shrink-0">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-[13px] font-semibold text-t-primary flex items-center gap-2">
-                <AlertTriangle size={13} className="text-critical" />
-                Needs Attention
-              </h3>
-            </div>
-            <div className="space-y-0.5">
-              {pending > 0 && (
-                <AttentionItem icon={Mail} label={`${pending} email${pending > 1 ? 's' : ''} awaiting reply`} sub="Classified, not yet answered" color="critical" href="/inbox" />
-              )}
-              {approvals.length > 0 && (
-                <AttentionItem icon={TrendingUp} label={`${approvals.length} pending approval${approvals.length > 1 ? 's' : ''}`} sub="Load offers awaiting review" color="idle" href="/approvals" />
-              )}
-              {unassigned.length > 0 && (
-                <AttentionItem icon={Truck} label={`${unassigned.length} load${unassigned.length > 1 ? 's' : ''} unassigned`} sub="In flight with no driver" color="critical" href="/loads" />
-              )}
-              {pending === 0 && approvals.length === 0 && unassigned.length === 0 && (
-                <AttentionItem icon={Bot} label="All clear" sub="Nothing waiting on you" color="ai" />
-              )}
-            </div>
-          </div>
-
-          {/* Live fleet */}
-          <div className="p-4 border-b border-border shrink-0 max-h-[45%] overflow-y-auto">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-[13px] font-semibold text-t-primary flex items-center gap-2">
-                <Truck size={13} className="text-cyan" />
-                Live Fleet
-              </h3>
-              <span className="text-[10px] text-t-subtle">{drivers.length}</span>
-            </div>
-            <div className="space-y-1.5">
-              {drivers.length === 0 ? (
-                <p className="text-[11px] text-t-subtle px-2">No drivers loaded</p>
-              ) : drivers.map(d => {
-                const loadStatusColor: Record<string, string> = { at_pickup: '#F59E0B', at_delivery: '#06B6D4', loaded: '#3B82F6', empty: '#10B981' }
-                const loadStatusLabel: Record<string, string> = { at_pickup: 'At Pickup', at_delivery: 'At Delivery', loaded: 'In Transit', empty: 'Available' }
-                const color = (d.load_status && loadStatusColor[d.load_status]) ? loadStatusColor[d.load_status] : d.status === 'on_load' ? '#3B82F6' : d.status === 'available' ? '#10B981' : '#71717a'
-                const label = (d.load_status && loadStatusLabel[d.load_status]) ? loadStatusLabel[d.load_status] : d.status.replace('_', ' ')
-                const initials = mkInitials(d.full_name)
-                const pingMins = pingMinsOf(d)
-                // A 692-hour-old fix used to render as a normal amber/red stat
-                // beside a part-filled bar, which reads as a live signal that
-                // is merely late. Past the staleness cut-off it says so.
-                const stale = pingMins === null || pingMins > STALE_AFTER_MIN
-                const pingColor = stale ? '#71717a' : pingMins < 5 ? '#10B981' : '#F59E0B'
-                const pingPct = stale ? 0 : Math.max(5, 100 - Math.min(100, pingMins * 3))
-                return (
-                  <div key={d.id}
-                    onClick={() => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={e => { if (e.key === 'Enter') setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d)) }}
-                    className="flex items-center gap-2.5 px-2 py-2 rounded hover:bg-raised cursor-pointer transition-colors focus:outline-none focus:ring-1 focus:ring-cyan">
-                    <div className="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-bold shrink-0"
-                      style={{ borderColor: color, color, background: '#09090b' }}>
-                      {initials}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-medium text-t-primary truncate">{d.full_name}</p>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        {stale ? (
-                          <span className="text-[9px] text-t-subtle italic">
-                            {pingMins === null ? 'no position on file' : `last seen ${ago(pingMins)} ago`}
-                          </span>
-                        ) : (
-                          <>
-                            <div className="relative w-8 h-1 bg-raised rounded-full overflow-hidden">
-                              <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pingPct}%`, background: pingColor }} />
-                            </div>
-                            <span className="text-[9px] font-mono" style={{ color: pingColor }}>{ago(pingMins)}</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0"
-                      style={{ color, background: `${color}18` }}>
-                      {label}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Recent Activity — live, from the audit log */}
-          <div className="p-4 flex-1 min-h-0 flex flex-col">
-            <h3 className="text-[13px] font-semibold text-t-primary flex items-center gap-2 mb-3 shrink-0">
-              <Activity size={13} className="text-ai" />
-              Recent Activity
-            </h3>
-            {activity.length === 0 ? (
-              <p className="text-[11px] text-t-subtle px-1">No activity yet</p>
-            ) : (
-              <div className="space-y-2 flex-1 overflow-y-auto">
-                {activity.map(item => {
-                  const v = ACTIVITY_VISUAL[item.kind] ?? ACTIVITY_VISUAL.event
-                  // Some rows arrive with a bare reference number as the label
-                  // (a load or thread id), which on its own reads as noise.
-                  const bare = /^\d+$/.test(item.label ?? '')
-                  return (
-                    <div key={item.id} className="flex items-center gap-2.5">
-                      <v.Icon size={13} className="shrink-0" style={{ color: v.color }} />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[12px] text-t-primary truncate">
-                          {bare ? `${item.kind === 'load' ? 'Load' : 'Ref'} #${item.label}` : item.label}
-                        </p>
-                        {item.detail && <p className="text-[10px] text-t-subtle truncate">{item.detail}</p>}
-                      </div>
-                      <span className="text-[10px] text-t-subtle font-mono shrink-0">{relTime(item.created_at)}</span>
-                    </div>
-                  )
-                })}
+          <SectionLabel action="Fleet map" href="/fleet-map">On the road</SectionLabel>
+          <div className="relative h-[380px] rounded-xl border border-border overflow-hidden" style={{ isolation: 'isolate' }}>
+            <LiveMap drivers={drivers} onSelect={d => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))} />
+            {staleDrivers > 0 && (
+              <div className="absolute top-3 left-3 z-[1001] flex items-center gap-2 px-3 py-1.5 rounded-full bg-bg/90 backdrop-blur border border-border">
+                <span className="w-[7px] h-[7px] rounded-full bg-warning" />
+                <span className="text-[12px] text-t-muted">{staleDrivers} of {drivers.length} without a recent position</span>
               </div>
             )}
           </div>
+        </div>
+
+        <div className="min-w-0">
+          <SectionLabel action="All drivers" href="/drivers">Drivers</SectionLabel>
+          <Panel>
+            {roster.length === 0 ? (
+              <p className="px-4 py-6 text-[13px] text-t-subtle">No drivers yet. Invite them from Drivers.</p>
+            ) : roster.map(d => {
+              const pm = pingMinsOf(d)
+              const stale = pm === null || pm > STALE_AFTER_MIN
+              return (
+                <Row
+                  key={d.id}
+                  onClick={() => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))}
+                  leading={<Avatar initials={mkInitials(d.full_name)} ring={d.status === 'on_load' ? tone.accent : d.status === 'available' ? tone.success : undefined} />}
+                  title={d.full_name}
+                  subtitle={stale ? (pm === null ? 'No position on file' : `Last seen ${ago(pm)} ago`) : `GPS ${ago(pm)} ago`}
+                  trailingSub={<StatusDot status={statusOf(d)} />}
+                />
+              )
+            })}
+          </Panel>
+
+          <SectionLabel>Recent activity</SectionLabel>
+          <Panel>
+            {activity.length === 0 ? (
+              <p className="px-4 py-6 text-[13px] text-t-subtle">Nothing yet today.</p>
+            ) : activity.slice(0, 8).map(item => {
+              const v = ACTIVITY_VISUAL[item.kind] ?? ACTIVITY_VISUAL.event
+              const bare = /^\d+$/.test(item.label ?? '')
+              return (
+                <Row
+                  key={item.id}
+                  leading={<v.Icon size={15} className="shrink-0" style={{ color: v.color }} />}
+                  title={bare ? `${item.kind === 'load' ? 'Load' : 'Ref'} #${item.label}` : item.label}
+                  subtitle={item.detail || undefined}
+                  trailing={<span className="font-mono text-[11.5px] text-t-subtle">{relTime(item.created_at)}</span>}
+                />
+              )
+            })}
+          </Panel>
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { tone, alpha } from '@/lib/palette'
 import { useState } from 'react'
 import {
   Search, Truck, MapPin, DollarSign, TrendingUp, TrendingDown, Minus,
@@ -18,10 +19,10 @@ const QUICK_SEARCHES = [
 ]
 
 const VERDICT_META: Record<string, { label: string; color: string; icon: typeof TrendingUp }> = {
-  premium:      { label: 'Premium',      color: '#10B981', icon: TrendingUp },
-  recommended:  { label: 'Recommended',  color: '#3B82F6', icon: Star },
-  below_market: { label: 'Below Market', color: '#F59E0B', icon: TrendingDown },
-  skip:         { label: 'Skip',         color: '#52525b', icon: Minus },
+  premium:      { label: 'Premium',      color: tone.success, icon: TrendingUp },
+  recommended:  { label: 'Recommended',  color: tone.info, icon: Star },
+  below_market: { label: 'Below Market', color: tone.warning, icon: TrendingDown },
+  skip:         { label: 'Skip',         color: tone.faint, icon: Minus },
 }
 
 function MarketBar({ rate, avg }: { rate: number; avg: number }) {
@@ -47,7 +48,7 @@ function MarketBar({ rate, avg }: { rate: number; avg: number }) {
         {/* Rate position */}
         <div className="absolute top-0 h-full rounded-full" style={{
           left: 0, width: `${pct}%`,
-          background: isBelow ? '#F59E0B' : '#10B981',
+          background: isBelow ? tone.warning : tone.success,
         }} />
       </div>
       <p className="text-[9px] text-t-subtle text-center">Avg ${avg.toLocaleString()} based on lane history</p>
@@ -65,13 +66,13 @@ function LoadDetailPanel({ load, onBid }: { load: LoadSearchResult; onBid: (rate
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center"
-            style={{ borderColor: vm.color, background: `${vm.color}10` }}>
-            <span className="text-[20px] font-bold font-mono" style={{ color: vm.color }}>{load.ai_score}</span>
+            style={{ borderColor: vm.color, background: `${alpha(vm.color, 0.06)}` }}>
+            <span className="font-display text-[28px]" style={{ color: vm.color }}>{load.ai_score}</span>
             <span className="text-[8px] font-bold uppercase" style={{ color: vm.color }}>Score</span>
           </div>
           <div>
             <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border"
-              style={{ color: vm.color, borderColor: `${vm.color}40`, background: `${vm.color}10` }}>
+              style={{ color: vm.color, borderColor: `${alpha(vm.color, 0.25)}`, background: `${alpha(vm.color, 0.06)}` }}>
               <vm.icon size={10} /> {vm.label}
             </span>
             <p className="text-[11px] text-t-subtle mt-1">{load.driver_count} driver{load.driver_count !== 1 ? 's' : ''} available</p>
@@ -95,9 +96,9 @@ function LoadDetailPanel({ load, onBid }: { load: LoadSearchResult; onBid: (rate
           </div>
         </div>
         <div className="grid grid-cols-3 gap-3 pt-2 border-t border-border/50">
-          <div><p className="text-[18px] font-bold font-mono text-t-primary">{load.miles?.toLocaleString() ?? '—'}</p><p className="text-[10px] text-t-subtle">Miles</p></div>
-          <div><p className="text-[18px] font-bold font-mono text-t-primary">{load.rate ? `$${load.rate.toLocaleString()}` : '—'}</p><p className="text-[10px] text-t-subtle">Rate</p></div>
-          <div><p className="text-[18px] font-bold font-mono text-t-primary">{load.rate_per_mile ? `$${load.rate_per_mile.toFixed(2)}` : '—'}</p><p className="text-[10px] text-t-subtle">RPM</p></div>
+          <div><p className="font-display text-[26px] text-t-primary">{load.miles?.toLocaleString() ?? '—'}</p><p className="text-[10px] text-t-subtle">Miles</p></div>
+          <div><p className="font-display text-[26px] text-t-primary">{load.rate ? `$${load.rate.toLocaleString()}` : '—'}</p><p className="text-[10px] text-t-subtle">Rate</p></div>
+          <div><p className="font-display text-[26px] text-t-primary">{load.rate_per_mile ? `$${load.rate_per_mile.toFixed(2)}` : '—'}</p><p className="text-[10px] text-t-subtle">RPM</p></div>
         </div>
       </div>
 
@@ -168,7 +169,7 @@ function LoadDetailPanel({ load, onBid }: { load: LoadSearchResult; onBid: (rate
           </div>
           <button
             onClick={() => onBid(bidRate ? parseFloat(bidRate) : undefined)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-cyan text-black text-[12px] font-semibold hover:bg-cyan-dim transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-cyan text-accent-ink text-[12px] font-semibold hover:bg-cyan-dim transition-colors"
           >
             <Send size={12} /> Draft Email
           </button>
@@ -235,7 +236,7 @@ export default function FindLoadsPage() {
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
               <Zap size={16} className="text-cyan" />
-              <h1 className="text-[16px] font-semibold text-t-primary">Find Loads</h1>
+              <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">Find Loads</h1>
             </div>
             {response && (
               <span className="text-[11px] text-t-subtle">
@@ -259,7 +260,7 @@ export default function FindLoadsPage() {
             <button
               onClick={() => handleSearch()}
               disabled={searching || !query.trim()}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-cyan text-black font-semibold text-[13px] hover:bg-cyan-dim transition-colors disabled:opacity-40"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-cyan text-accent-ink font-semibold text-[13px] hover:bg-cyan-dim transition-colors disabled:opacity-40"
             >
               {searching ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
               Search
@@ -284,7 +285,7 @@ export default function FindLoadsPage() {
         {response && (
           <div className="flex items-center gap-1 px-6 py-2 border-b border-border bg-surface shrink-0">
             {(['all', 'premium', 'recommended', 'below_market'] as const).map(f => {
-              const meta = f === 'all' ? { label: 'All', color: '#06B6D4' } : VERDICT_META[f]
+              const meta = f === 'all' ? { label: 'All', color: tone.accent } : VERDICT_META[f]
               return (
                 <button key={f} onClick={() => setFilter(f)}
                   className={cn('px-3 py-1.5 rounded text-[12px] font-medium transition-all',
@@ -359,7 +360,7 @@ export default function FindLoadsPage() {
 
                     {/* Score circle */}
                     <div className="w-9 h-9 rounded-lg flex items-center justify-center text-[13px] font-bold shrink-0"
-                      style={{ background: `${vm.color}15`, color: vm.color }}>
+                      style={{ background: `${alpha(vm.color, 0.08)}`, color: vm.color }}>
                       {ld.ai_score}
                     </div>
 
@@ -377,7 +378,7 @@ export default function FindLoadsPage() {
                     <div className="w-20 shrink-0">
                       <p className="text-[14px] font-bold font-mono text-t-primary">{ld.rate ? `$${ld.rate.toLocaleString()}` : '—'}</p>
                       {ld.rate_per_mile && (
-                        <p className="text-[10px] font-mono" style={{ color: ld.rate_per_mile >= 3 ? '#10B981' : ld.rate_per_mile >= 2 ? '#F59E0B' : '#EF4444' }}>
+                        <p className="text-[10px] font-mono" style={{ color: ld.rate_per_mile >= 3 ? tone.success : ld.rate_per_mile >= 2 ? tone.warning : tone.error }}>
                           ${ld.rate_per_mile.toFixed(2)}/mi
                         </p>
                       )}
@@ -452,7 +453,7 @@ export default function FindLoadsPage() {
                   }
                 }}
                 disabled={bidDraft.sent}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-cyan text-black font-semibold text-[13px] hover:bg-cyan-dim transition-colors disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-cyan text-accent-ink font-semibold text-[13px] hover:bg-cyan-dim transition-colors disabled:opacity-50"
               >
                 {bidDraft.sent ? <><CheckCircle2 size={14} /> Sent</> : <><Send size={14} /> Send Email</>}
               </button>

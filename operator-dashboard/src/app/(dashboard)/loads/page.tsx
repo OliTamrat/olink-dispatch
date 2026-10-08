@@ -1,5 +1,6 @@
 'use client'
 
+import { tone, alpha } from '@/lib/palette'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { Package, MapPin, Truck, Search, ChevronRight, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Route, Hash, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -7,15 +8,15 @@ import SlideOut from '@/components/SlideOut'
 import { api, type ApiLoad, type ApiDriver, type ApiLoadDocument, type LoadCreate } from '@/lib/api'
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
-  offered:     { label: 'Offered',     color: '#8B5CF6' },
-  booked:      { label: 'Booked',      color: '#3B82F6' },
-  dispatched:  { label: 'Dispatched',  color: '#06B6D4' },
-  at_pickup:   { label: 'At Pickup',   color: '#F59E0B' },
-  picked_up:   { label: 'Picked Up',   color: '#F59E0B' },
-  in_transit:  { label: 'In Transit',  color: '#3B82F6' },
-  at_delivery: { label: 'At Delivery', color: '#10B981' },
-  delivered:   { label: 'Delivered',   color: '#52525b' },
-  cancelled:   { label: 'Cancelled',   color: '#EF4444' },
+  offered:     { label: 'Offered',     color: tone.accent },
+  booked:      { label: 'Booked',      color: tone.info },
+  dispatched:  { label: 'Dispatched',  color: tone.accent },
+  at_pickup:   { label: 'At Pickup',   color: tone.warning },
+  picked_up:   { label: 'Picked Up',   color: tone.warning },
+  in_transit:  { label: 'In Transit',  color: tone.info },
+  at_delivery: { label: 'At Delivery', color: tone.success },
+  delivered:   { label: 'Delivered',   color: tone.faint },
+  cancelled:   { label: 'Cancelled',   color: tone.error },
 }
 
 const EQUIPMENT_TYPES = [
@@ -49,11 +50,11 @@ function fmtRate(r: number | null) {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const m = STATUS_META[status] ?? { label: status, color: '#71717a' }
+  const m = STATUS_META[status] ?? { label: status, color: tone.muted }
   return (
     <span
       className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border"
-      style={{ color: m.color, borderColor: `${m.color}40`, background: `${m.color}10` }}
+      style={{ color: m.color, borderColor: `${alpha(m.color, 0.25)}`, background: `${alpha(m.color, 0.06)}` }}
     >
       {m.label}
     </span>
@@ -201,7 +202,7 @@ function DocumentsModal(
           </p>
         )}
         {error && (
-          <p className="mx-5 mt-2 text-[11px] text-red-400 bg-red-500/10 border border-red-500/20 rounded px-3 py-1.5 shrink-0">{error}</p>
+          <p className="mx-5 mt-2 text-[11px] text-danger bg-danger/10 border border-danger/20 rounded px-3 py-1.5 shrink-0">{error}</p>
         )}
         {sentTo && (
           <p className="mx-5 mt-2 text-[11px] text-available bg-available/10 border border-available/20 rounded px-3 py-1.5 shrink-0">
@@ -237,7 +238,7 @@ function DocumentsModal(
               <button
                 onClick={() => handleDelete(doc.id)}
                 disabled={deleting === doc.id}
-                className="p-1.5 hover:bg-red-500/10 rounded text-t-subtle hover:text-red-400 disabled:opacity-40"
+                className="p-1.5 hover:bg-danger/10 rounded text-t-subtle hover:text-danger disabled:opacity-40"
                 title="Delete"
               >
                 {deleting === doc.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
@@ -266,7 +267,7 @@ function DocumentsModal(
               <button
                 onClick={handleSend}
                 disabled={sending || !sendTo.trim() || selected.size === 0}
-                className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-black rounded text-[12px] font-medium disabled:opacity-40"
+                className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-accent-ink rounded text-[12px] font-medium disabled:opacity-40"
               >
                 {sending ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                 {sending ? 'Sending…' : 'Send'}
@@ -291,7 +292,7 @@ function DocumentsModal(
             {selected.size > 0 && !showSend && (
               <button
                 onClick={() => setShowSend(true)}
-                className="flex items-center gap-1.5 px-4 py-1.5 bg-cyan text-black rounded text-[12px] font-medium"
+                className="flex items-center gap-1.5 px-4 py-1.5 bg-cyan text-accent-ink rounded text-[12px] font-medium"
               >
                 <Send size={12} /> Send to broker
               </button>
@@ -396,7 +397,7 @@ function LoadPanel({ load }: { load: ApiLoad }) {
         <div className="bg-available/5 border border-available/20 rounded-lg p-4">
           <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1">Rate Confirmed</p>
           <div className="flex items-baseline gap-2">
-            <p className="text-[22px] font-bold text-available">{fmtRate(load.rate)}</p>
+            <p className="font-display text-[26px] text-available">{fmtRate(load.rate)}</p>
             {ratePerMile(load.rate, load.miles) && (
               <span className="text-[12px] font-mono text-available/70">{ratePerMile(load.rate, load.miles)}</span>
             )}
@@ -425,7 +426,7 @@ function LoadPanel({ load }: { load: ApiLoad }) {
       {/* Actions */}
       <div className="flex gap-2 pt-2">
         {!load.driver_name && (
-          <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-black font-semibold rounded text-[12px] hover:opacity-90 transition-opacity">
+          <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-accent-ink font-semibold rounded text-[12px] hover:opacity-90 transition-opacity">
             <Truck size={12} /> Assign Driver
           </button>
         )}
@@ -435,7 +436,7 @@ function LoadPanel({ load }: { load: ApiLoad }) {
         >
           <FileText size={12} /> Documents
           {docCount !== null && docCount > 0 && (
-            <span className="ml-1 bg-cyan text-black text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">
+            <span className="ml-1 bg-cyan text-accent-ink text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">
               {docCount}
             </span>
           )}
@@ -665,7 +666,7 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
           </div>
 
           {error && (
-            <p className="text-[12px] text-red-400 bg-red-500/10 border border-red-500/20 rounded px-3 py-2">{error}</p>
+            <p className="text-[12px] text-danger bg-danger/10 border border-danger/20 rounded px-3 py-2">{error}</p>
           )}
         </div>
 
@@ -676,7 +677,7 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
             Cancel
           </button>
           <button type="submit" disabled={saving}
-            className="flex items-center gap-2 px-5 py-2 rounded bg-cyan text-black font-semibold text-[13px] hover:opacity-90 transition-opacity disabled:opacity-50">
+            className="flex items-center gap-2 px-5 py-2 rounded bg-cyan text-accent-ink font-semibold text-[13px] hover:opacity-90 transition-opacity disabled:opacity-50">
             {saving ? <><Loader2 size={13} className="animate-spin" /> Saving…</> : <><Plus size={13} /> Add Load</>}
           </button>
         </div>
@@ -772,7 +773,7 @@ export default function LoadsPage() {
             </button>
             <button
               onClick={() => setShowAddLoad(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-cyan text-black text-[12px] font-semibold hover:opacity-90 transition-opacity"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-cyan text-accent-ink text-[12px] font-semibold hover:opacity-90 transition-opacity"
             >
               <Plus size={12} /> Add Load
             </button>
@@ -783,29 +784,29 @@ export default function LoadsPage() {
         <div className="grid grid-cols-5 divide-x divide-border border-b border-border bg-surface shrink-0">
           {(() => {
             const strip = [
-              { label: 'Total Loads',   value: loads.length,              hexColor: '#06B6D4',
+              { label: 'Total Loads',   value: loads.length,              hexColor: tone.accent,
                 pct: 100 },
-              { label: 'Active',        value: activeLoads,                hexColor: '#3B82F6',
+              { label: 'Active',        value: activeLoads,                hexColor: tone.info,
                 pct: loads.length > 0 ? (activeLoads / loads.length) * 100 : 0 },
-              { label: 'Offered',       value: counts['offered'] ?? 0,    hexColor: '#8B5CF6',
+              { label: 'Offered',       value: counts['offered'] ?? 0,    hexColor: tone.accent,
                 pct: loads.length > 0 ? ((counts['offered'] ?? 0) / loads.length) * 100 : 0 },
-              { label: 'Delivered',     value: counts['delivered'] ?? 0,  hexColor: '#52525b',
+              { label: 'Delivered',     value: counts['delivered'] ?? 0,  hexColor: tone.faint,
                 pct: loads.length > 0 ? ((counts['delivered'] ?? 0) / loads.length) * 100 : 0 },
-              { label: 'Total Revenue', value: fmtRate(totalRevenue) ?? '$0', hexColor: '#10B981',
+              { label: 'Total Revenue', value: fmtRate(totalRevenue) ?? '$0', hexColor: tone.success,
                 pct: Math.min(100, (totalRevenue / 50000) * 100) },
             ]
             const r = 11, size = 28, circ = 2 * Math.PI * r
             return strip.map(s => (
               <div key={s.label} className="px-4 py-3 flex items-center gap-2.5">
                 <svg width={size} height={size} className="shrink-0" aria-hidden>
-                  <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="#27272a" strokeWidth={2.5} />
+                  <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={tone.border} strokeWidth={2.5} />
                   <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={s.hexColor} strokeWidth={2.5}
                     strokeDasharray={`${Math.min(Math.max(s.pct,0),100)/100*circ} ${circ}`} strokeLinecap="round"
                     transform={`rotate(-90 ${size/2} ${size/2})`}
                     style={{ transition: 'stroke-dasharray 0.8s ease' }} />
                 </svg>
                 <div>
-                  <p className="text-[18px] font-bold font-mono leading-none" style={{ color: s.hexColor }}>{s.value}</p>
+                  <p className="font-display text-[26px] leading-none" style={{ color: s.hexColor }}>{s.value}</p>
                   <p className="text-[9px] text-t-subtle uppercase tracking-wider mt-1">{s.label}</p>
                 </div>
               </div>
@@ -832,7 +833,7 @@ export default function LoadsPage() {
               <p className="text-sm">{loads.length === 0 ? 'No loads yet — they will appear here once booked' : 'No loads match this filter'}</p>
             </div>
           ) : filtered.map(l => {
-            const statusColor = (STATUS_META[l.status] ?? { color: '#71717a' }).color
+            const statusColor = (STATUS_META[l.status] ?? { color: tone.muted }).color
             return (
             <button
               key={l.id}
@@ -849,12 +850,12 @@ export default function LoadsPage() {
               </div>
               {/* Pickup with orange origin dot */}
               <div className="flex items-center gap-1.5 min-w-0">
-                <div className="w-2 h-2 rounded-full shrink-0" style={{ background: '#F59E0B' }} />
+                <div className="w-2 h-2 rounded-full shrink-0" style={{ background: tone.warning }} />
                 <span className="text-[12px] text-t-muted truncate">{l.pickup_location ?? '—'}</span>
               </div>
               {/* Delivery with green dest dot */}
               <div className="flex items-center gap-1.5 min-w-0">
-                <div className="w-2 h-2 rounded-full shrink-0" style={{ background: '#10B981' }} />
+                <div className="w-2 h-2 rounded-full shrink-0" style={{ background: tone.success }} />
                 <span className="text-[12px] text-t-muted truncate">{l.delivery_location ?? '—'}</span>
               </div>
               <div className="flex items-center gap-1.5 min-w-0">
