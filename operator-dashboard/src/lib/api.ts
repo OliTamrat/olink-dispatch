@@ -7,6 +7,15 @@ function token() {
   return localStorage.getItem('olink_token') ?? ''
 }
 
+/** A sentence a person can act on, from FastAPI's `detail` (string or validation list). */
+function errorText(err: unknown, status: number): string {
+  const d = (err as { detail?: unknown }).detail
+  if (typeof d === 'string' && d) return d
+  if (Array.isArray(d) && d[0] && typeof d[0].msg === 'string') return d[0].msg
+  if (status >= 500) return `Something went wrong on our side (error ${status}). Please try again in a minute.`
+  return `Request failed (error ${status}).`
+}
+
 async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
   const isFormData = opts.body instanceof FormData
   const res = await fetch(`${BASE}${path}`, {
@@ -25,7 +34,7 @@ async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
   }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error((err as { detail?: string }).detail ?? `HTTP ${res.status}`)
+    throw new Error(errorText(err, res.status))
   }
   if (res.status === 204) return undefined as T
   return res.json()
@@ -39,7 +48,7 @@ async function publicReq<T>(path: string, opts: RequestInit = {}): Promise<T> {
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error((err as { detail?: string }).detail ?? `HTTP ${res.status}`)
+    throw new Error(errorText(err, res.status))
   }
   return res.json()
 }

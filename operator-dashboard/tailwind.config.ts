@@ -46,9 +46,9 @@ const config: Config = {
       fontFamily: {
         // Must match globals.css. `sans` previously named Inter, which was
         // never loaded, so every font-sans utility silently fell back.
-        sans: ["Geist", "Segoe UI", "system-ui", "sans-serif"],
-        mono: ["Geist Mono", "Consolas", "ui-monospace", "monospace"],
-        display: ["Newsreader", "Georgia", "serif"],
+        sans: ["Schibsted Grotesk", "Segoe UI", "system-ui", "sans-serif"],
+        mono: ["DM Mono", "Consolas", "ui-monospace", "monospace"],
+        display: ["Instrument Serif", "Georgia", "serif"],
       },
       borderRadius: {
         sm: "6px",

@@ -15,7 +15,7 @@ export function PageHeader({ eyebrow, title, subtitle, right }: {
     <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
       <div className="min-w-0">
         {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-        <h1 className="font-display text-[34px] leading-[1.05] text-t-primary">{title}</h1>
+        <h1 className="font-display text-[40px] leading-[1.02] text-t-primary">{title}</h1>
         {subtitle && <p className="text-[14px] text-t-subtle mt-2">{subtitle}</p>}
       </div>
       {right && <div className="flex items-center gap-2">{right}</div>}
