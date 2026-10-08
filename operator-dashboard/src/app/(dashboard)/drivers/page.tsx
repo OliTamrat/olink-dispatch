@@ -296,7 +296,7 @@ function DriverRow({ d, onOpen }: { d: ApiDriver; onOpen: () => void }) {
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } }}
-      className="flex items-center gap-4 px-4 min-h-[60px] py-2.5 cursor-pointer hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised"
+      className="flex items-center gap-3 md:gap-4 px-4 min-h-[60px] py-2.5 cursor-pointer hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised"
     >
       <Avatar initials={mkInitials(d.full_name)} ring={ring} size={36} />
 
@@ -334,11 +334,11 @@ function DriverRow({ d, onOpen }: { d: ApiDriver; onOpen: () => void }) {
           : <p className="text-[14px] text-t-subtle">No fee set</p>}
       </div>
 
-      <div className="w-28 shrink-0">
+      <div className="shrink-0 md:w-28">
         <StatusDot color={meta.color} label={meta.label} />
       </div>
 
-      <div className="w-[72px] shrink-0 flex items-center justify-end gap-1">
+      <div className="hidden sm:flex w-[72px] shrink-0 items-center justify-end gap-1">
         {d.phone && (
           <>
             <a

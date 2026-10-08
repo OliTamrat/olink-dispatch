@@ -348,10 +348,10 @@ export default function FindLoadsPage() {
         {/* Search hero */}
         <div className="rounded-xl border border-border bg-card/70 p-5">
           <form
-            className="flex items-center gap-3"
+            className="flex flex-wrap items-center gap-3"
             onSubmit={e => { e.preventDefault(); handleSearch() }}
           >
-            <div className="flex-1 flex items-center gap-3 h-12 rounded-xl border border-border bg-bg px-4 focus-within:border-accent/60 transition-colors">
+            <div className="flex-1 min-w-[min(100%,260px)] flex items-center gap-3 h-12 rounded-xl border border-border bg-bg px-4 focus-within:border-accent/60 transition-colors">
               <Search size={17} className="text-t-subtle shrink-0" />
               <input
                 value={query}
@@ -361,7 +361,7 @@ export default function FindLoadsPage() {
                 className="bg-transparent text-[17px] text-t-primary placeholder:text-subtle outline-none w-full"
               />
             </div>
-            <button type="submit" disabled={searching || !query.trim()} className={cn(btn.primary, 'h-12 px-6')}>
+            <button type="submit" disabled={searching || !query.trim()} className={cn(btn.primary, 'h-12 px-6 w-full sm:w-auto')}>
               {searching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
               Search
             </button>

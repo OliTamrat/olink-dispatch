@@ -916,8 +916,35 @@ export default function LoadsPage() {
         </div>
 
         {/* Table */}
-        <div className="rounded-xl border border-border bg-card/70 overflow-hidden">
-          <div className="overflow-x-auto">
+        <div className="rounded-2xl border border-border bg-card/50 overflow-hidden">
+          {/* Phones: two-line rows, as in the brand board's Loads screen */}
+          {!loading && filtered.length > 0 && (
+            <div className="md:hidden divide-y divide-border">
+              {filtered.map(l => {
+                const pu = fmtDay(l.pickup_time)
+                return (
+                  <button
+                    key={l.id}
+                    onClick={() => startTransition(() => setSelected(l))}
+                    className="w-full text-left px-4 py-3 hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised"
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-mono text-[14.5px] font-medium text-t-primary truncate">{l.load_number ?? l.id.slice(0, 8)}</span>
+                      <span className={cn('text-[15.5px] tabular-nums shrink-0', l.rate ? 'text-t-primary font-semibold' : 'text-t-subtle')}>{fmtRate(l.rate) ?? '—'}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 mt-1">
+                      <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">
+                        {l.pickup_location ?? '—'} → {l.delivery_location ?? '—'}
+                        {' · '}{l.driver_name ?? 'unassigned'}{pu ? ` · ${pu}` : ''}
+                      </span>
+                      <span className="shrink-0">{l.driver_name ? <LoadStatus status={l.status} /> : <StatusDot color={tone.warning} label="Needs driver" />}</span>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          <div className={cn('overflow-x-auto', !loading && filtered.length > 0 && 'hidden md:block')}>
             <div className="min-w-[860px]">
               <div className={cn('grid gap-4 px-5 py-3 border-b border-border', COLS)}>
                 {['Load', 'Route', 'Driver', 'Broker', 'Rate', 'Status', ''].map((h, i) => (

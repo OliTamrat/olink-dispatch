@@ -743,6 +743,14 @@ export default function PayrollPage() {
                         <p className="text-[14px] text-t-subtle truncate">
                           {s.truckUnit ? <>Unit <span className="font-mono">{s.truckUnit}</span></> : 'No unit'}
                           {' · '}{s.loads.length} {s.loads.length === 1 ? 'load' : 'loads'}
+                          <span className="lg:hidden">{' · '}{fmtRange(s.periodStart, s.periodEnd)}</span>
+                        </p>
+                      </div>
+                      {/* Phones: net pay and status ride in this row; their own columns are hidden. */}
+                      <div className="lg:hidden ml-auto shrink-0 text-right">
+                        <p className="text-[15.5px] font-semibold text-t-primary tabular-nums">{fmtMoney(netOf(s))}</p>
+                        <p className={cn('text-[13px] mt-0.5', calcGross(s.loads) === 0 ? 'text-warning' : s.status === 'finalized' ? 'text-success' : 'text-t-subtle')}>
+                          {calcGross(s.loads) === 0 ? '$0 · check' : s.status === 'finalized' ? 'Finalized' : 'Draft'}
                         </p>
                       </div>
                     </div>
@@ -751,6 +759,7 @@ export default function PayrollPage() {
                 {
                   key: 'period',
                   header: 'Period',
+                  secondary: true,
                   width: 'w-48',
                   sortValue: s => s.periodEnd || '',
                   render: s => <span className="text-[15px] text-t-muted tabular-nums">{fmtRange(s.periodStart, s.periodEnd)}</span>,
@@ -778,6 +787,7 @@ export default function PayrollPage() {
                 },
                 {
                   key: 'net',
+                  secondary: true,
                   header: 'Net pay',
                   width: 'w-36',
                   numeric: true,
@@ -788,6 +798,7 @@ export default function PayrollPage() {
                 },
                 {
                   key: 'status',
+                  secondary: true,
                   header: 'Status',
                   width: 'w-36',
                   sortValue: s => s.status,
@@ -797,6 +808,7 @@ export default function PayrollPage() {
                 },
                 {
                   key: 'actions',
+                  secondary: true,
                   header: '',
                   width: 'w-24',
                   render: s => (
