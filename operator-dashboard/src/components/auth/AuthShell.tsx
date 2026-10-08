@@ -26,7 +26,7 @@ export function Wordmark({ sub }: { sub?: string }) {
 /** The headline with its first words in lilac italic, as on the brand board. */
 export function BrandHeadline({ lead, rest, className }: { lead: string; rest: string; className?: string }) {
   return (
-    <h2 className={cn('font-display text-t-primary leading-[1.04] text-[44px] xl:text-[52px] max-w-[15ch]', className)} style={{ textWrap: 'balance' } as React.CSSProperties}>
+    <h2 className={cn('font-display text-t-primary text-[44px] xl:text-[52px] leading-[1.04] xl:leading-[1.04] max-w-[15ch]', className)} style={{ textWrap: 'balance' } as React.CSSProperties}>
       <em className="text-accent italic">{lead}</em> {rest}
     </h2>
   )
@@ -62,7 +62,7 @@ export function AuthShell({ aside, children, wide }: {
   return (
     <div className="min-h-screen flex">
       {/* Left: the dimmed road video under the Blue Hour wash */}
-      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden border-r border-border">
+      <div className="hidden lg:flex lg:w-[48%] lg:sticky lg:top-0 lg:h-screen lg:self-start shrink-0 relative overflow-hidden border-r border-border">
         <LoopingVideo className="absolute inset-0 w-full h-full object-cover" style={{ opacity: 0.38 }} />
         <div
           className="absolute inset-0"
@@ -70,7 +70,7 @@ export function AuthShell({ aside, children, wide }: {
             background:
               'radial-gradient(120% 70% at 0% 0%, var(--glow-cool), transparent 60%),' +
               'radial-gradient(110% 60% at 100% 100%, var(--glow-warm), transparent 60%),' +
-              'linear-gradient(to bottom, rgb(var(--bg) / 0.55), rgb(var(--bg) / 0.35) 40%, rgb(var(--bg) / 0.9))',
+              'linear-gradient(to bottom, rgb(var(--bg) / 0.6), rgb(var(--bg) / 0.45) 35%, rgb(var(--bg) / 0.92) 62%, rgb(var(--bg) / 0.97))',
           }}
         />
         <div className="relative z-10 flex flex-col justify-between p-12 w-full">
@@ -97,7 +97,7 @@ export function MobileWordmark() {
 }
 
 export const fieldCls =
-  'w-full h-11 rounded-[11px] border border-border bg-transparent px-3.5 text-[14px] text-t-primary placeholder:text-subtle ' +
+  'w-full h-11 rounded-[11px] border border-border bg-transparent px-3.5 text-[14px] text-t-primary placeholder:text-t-subtle ' +
   'outline-none transition-colors focus:border-accent/70 focus:bg-card/60 disabled:text-t-subtle disabled:bg-raised/40'
 
 export function Field({ label, hint, required, children }: {
@@ -125,7 +125,7 @@ export function ErrorNote({ children }: { children: React.ReactNode }) {
 
 export const primaryWide =
   'w-full inline-flex items-center justify-center gap-2 h-11 rounded-[11px] bg-accent text-accent-ink text-[14px] font-semibold ' +
-  'hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed'
+  'hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed'
 
 export function Spinner() {
   return <span className="w-4 h-4 border-2 border-accent-ink/30 border-t-accent-ink rounded-full animate-spin" />

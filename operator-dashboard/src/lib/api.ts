@@ -27,6 +27,7 @@ async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
     const err = await res.json().catch(() => ({}))
     throw new Error((err as { detail?: string }).detail ?? `HTTP ${res.status}`)
   }
+  if (res.status === 204) return undefined as T
   return res.json()
 }
 
@@ -62,7 +63,11 @@ export const api = {
   // Public pricing catalog (no auth) — powers the register plan picker.
   plans: () => req<{ plans: Plan[]; billing_enabled: boolean }>('/billing/plans'),
 
-  me: () => req<{ user_id: string; email: string; full_name: string; carrier_name: string; role: StaffRole | null }>('/auth/me'),
+  me: () => req<{ user_id: string; email: string; full_name: string; phone: string | null; carrier_name: string; role: StaffRole | null }>('/auth/me'),
+  updateMe: (body: { full_name?: string; phone?: string }) =>
+    req<{ full_name: string; phone: string | null; changed: string[] }>('/auth/me', { method: 'PATCH', body: JSON.stringify(body) }),
+  changePassword: (current_password: string, new_password: string) =>
+    req<void>('/auth/me/password', { method: 'POST', body: JSON.stringify({ current_password, new_password }) }),
 
   // Office staff (owner manages; everyone can view)
   team: {
@@ -219,12 +224,12 @@ export const api = {
     if (params?.end_date) p.set('end_date', params.end_date)
     if (params?.page) p.set('page', String(params.page))
     if (params?.per_page) p.set('per_page', String(params.per_page))
-    return req<{ items: AgentAction[]; total: number; page: number; per_page: number; total_pages: number }>(`/operator/agent-actions?${p}`)
+    return req<{ items: AgentAction[]; pagination: Pagination }>(`/operator/agent-actions?${p}`)
   },
 
   // Failed Emails
   failedEmails: {
-    list: (resolved?: boolean) => req<{ items: FailedEmail[]; total: number }>(`/operator/failed-emails${resolved !== undefined ? `?resolved=${resolved}` : ''}`),
+    list: (resolved?: boolean) => req<{ items: FailedEmail[]; pagination: Pagination }>(`/operator/failed-emails${resolved !== undefined ? `?resolved=${resolved}` : ''}`),
     resolve: (id: number) => req(`/operator/failed-emails/${id}/resolve`, { method: 'POST', body: '{}' }),
   },
 
@@ -669,6 +674,16 @@ export interface SettlementIn {
   net_pay: number
   status?: string
   notes?: string
+}
+
+/** Paged list envelope used by /operator/agent-actions and /operator/failed-emails. */
+export interface Pagination {
+  page: number
+  per_page: number
+  total: number
+  total_pages: number
+  has_next: boolean
+  has_prev: boolean
 }
 
 // ── ELD ──

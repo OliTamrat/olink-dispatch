@@ -1,7 +1,10 @@
 'use client'
 
-import { tone, alpha } from '@/lib/palette'
-import { MessageCircle, Book, Mail, ExternalLink, ChevronRight, Zap } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Book, Mail, Shield, ChevronRight } from 'lucide-react'
+import { PageHeader, SectionLabel, Panel, Row, StatusDot } from '@/components/ui'
+import { tone } from '@/lib/palette'
+import { api, type EldStatus } from '@/lib/api'
 
 const FAQS = [
   {
@@ -18,88 +21,84 @@ const FAQS = [
   },
   {
     q: 'Why is a driver showing as Idle?',
-    a: 'A driver is flagged Idle when no GPS ping has been received for more than 1 hour. Check the driver\'s phone signal or ask them to open the driver app.',
+    a: 'Idle means the driver is not marked available, on a load or off duty, usually because they have not set a status in the driver app. Ask them to open the app and update it. A driver whose phone has stopped sending a position is flagged separately on the Drivers page.',
   },
   {
     q: 'How do I add a new driver?',
-    a: 'Go to Settings → Team Members and invite a new driver by phone number. They\'ll receive an SMS with a link to download the driver app.',
+    a: 'Open Drivers and choose "Invite to driver app". The driver gets a text message with a link to the app. Office staff are invited from Settings → Team instead.',
   },
 ]
 
+const CONTACTS = [
+  { icon: Mail,   label: 'Email support', sub: 'support@olinkgo.us',             action: 'Send email', href: 'mailto:support@olinkgo.us' },
+  { icon: Book,   label: 'Help center',   sub: 'Guides for dispatchers and drivers', action: 'Open',     href: '/help' },
+  { icon: Shield, label: 'Privacy',       sub: 'How we handle your data',         action: 'Read',       href: '/privacy' },
+]
+
 export default function SupportPage() {
+  // Real connection state for this carrier, not a hard-coded "Operational" list.
+  const [gmail, setGmail] = useState<boolean | null>(null)
+  const [eld, setEld] = useState<EldStatus | null | undefined>(undefined)
+  useEffect(() => {
+    api.carrier.get().then(c => setGmail(c.gmail_connected)).catch(() => setGmail(null))
+    api.eld.status().then(setEld).catch(() => setEld(null))
+  }, [])
+
   return (
-    <div className="h-[calc(100vh-48px)] overflow-y-auto">
-      <div className="max-w-2xl mx-auto p-6 space-y-6">
-        <div>
-          <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">Support</h1>
-          <p className="text-[13px] text-t-subtle mt-1">Help resources and contact options</p>
-        </div>
+    <div className="px-8 py-7 max-w-[1400px]">
+      <PageHeader
+        eyebrow="Help"
+        title="Support"
+        subtitle="Answers to common questions, and how to reach us."
+      />
 
-        {/* Contact cards */}
-        <div className="grid grid-cols-3 gap-3">
-          {[
-            { icon: MessageCircle, label: 'Live Chat',    sub: 'Avg reply: 5 min',    color: tone.accent, action: 'Start chat' },
-            { icon: Mail,          label: 'Email Support',sub: 'support@olink.io',    color: tone.accent, action: 'Send email' },
-            { icon: Book,          label: 'Documentation',sub: 'Guides & API docs',   color: tone.success, action: 'View docs'  },
-          ].map(c => (
-            <div key={c.label} className="bg-card border border-border rounded-lg p-4 hover:border-subtle transition-colors cursor-pointer group">
-              <div className="w-9 h-9 rounded-lg flex items-center justify-center mb-3"
-                style={{ background: `${alpha(c.color, 0.08)}`, border: `1px solid ${alpha(c.color, 0.19)}` }}>
-                <c.icon size={16} style={{ color: c.color }} />
-              </div>
-              <p className="text-[13px] font-semibold text-t-primary">{c.label}</p>
-              <p className="text-[11px] text-t-subtle mt-0.5">{c.sub}</p>
-              <p className="text-[11px] mt-3 flex items-center gap-1 transition-colors group-hover:text-t-primary text-t-subtle">
-                {c.action} <ExternalLink size={10} />
-              </p>
-            </div>
-          ))}
-        </div>
-
-        {/* FAQs */}
-        <div>
-          <h3 className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-3">
-            Frequently Asked Questions
-          </h3>
-          <div className="bg-card border border-border rounded-lg divide-y divide-border/60">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-x-6">
+        <div className="min-w-0">
+          <SectionLabel className="mt-0">Common questions</SectionLabel>
+          <Panel>
             {FAQS.map((faq, i) => (
-              <details key={i} className="group px-4 py-3.5 cursor-pointer">
-                <summary className="flex items-center justify-between list-none text-[13px] font-medium text-t-primary">
+              <details key={i} className="group">
+                <summary className="flex items-center justify-between gap-3 list-none cursor-pointer px-4 py-3.5 min-h-[52px] text-[14px] font-medium text-t-primary hover:bg-raised/70 transition-colors [&::-webkit-details-marker]:hidden">
                   {faq.q}
-                  <ChevronRight size={14} className="text-t-subtle shrink-0 ml-2 group-open:rotate-90 transition-transform" />
+                  <ChevronRight size={15} className="text-t-subtle shrink-0 group-open:rotate-90 transition-transform" />
                 </summary>
-                <p className="text-[12px] text-t-muted mt-2.5 leading-relaxed">{faq.a}</p>
+                <p className="px-4 pb-4 -mt-0.5 text-[13.5px] text-t-muted leading-relaxed max-w-[72ch]">{faq.a}</p>
               </details>
             ))}
-          </div>
+          </Panel>
         </div>
 
-        {/* System status */}
-        <div className="bg-card border border-border rounded-lg p-4">
-          <p className="text-[12px] font-semibold text-t-primary mb-3 flex items-center gap-2">
-            <Zap size={13} className="text-available" /> System Status
-          </p>
-          <div className="space-y-2">
-            {[
-              { label: 'AI Pipeline (Classifier + ReplyAgent)', status: 'Operational' },
-              { label: 'Gmail Pub/Sub integration',             status: 'Operational' },
-              { label: 'API (Cloud Run)',                       status: 'Operational' },
-              { label: 'Driver PWA',                            status: 'Operational' },
-            ].map(s => (
-              <div key={s.label} className="flex items-center justify-between">
-                <span className="text-[12px] text-t-muted">{s.label}</span>
-                <span className="text-[11px] font-semibold text-available flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-available" />
-                  {s.status}
-                </span>
-              </div>
+        <div className="min-w-0">
+          <SectionLabel className="mt-7 xl:mt-0">Contact</SectionLabel>
+          <Panel>
+            {CONTACTS.map(c => (
+              <Row
+                key={c.label}
+                href={c.href}
+                leading={
+                  <span className="w-9 h-9 rounded-full border border-border bg-raised/60 flex items-center justify-center shrink-0">
+                    <c.icon size={15} className="text-t-muted" />
+                  </span>
+                }
+                title={c.label}
+                subtitle={c.sub}
+                trailing={<span className="text-[13px] font-normal text-accent">{c.action} ›</span>}
+              />
             ))}
-          </div>
-        </div>
+          </Panel>
 
-        <p className="text-[11px] text-t-subtle text-center">
-          Olink Dispatch v1.0 · Week 3 build · Powered by Gemini 2.5
-        </p>
+          <SectionLabel action="Settings" href="/settings">Your connections</SectionLabel>
+          <Panel>
+            <Row title="Gmail" subtitle="Where broker emails are read from"
+              trailing={gmail === null
+                ? <span className="text-[13px] text-t-muted">Checking…</span>
+                : <StatusDot color={gmail ? tone.success : tone.error} label={gmail ? 'Connected' : 'Not connected'} />} />
+            <Row title="ELD" subtitle={eld?.provider ? `Hours of service from ${eld.provider}` : 'Hours of service from your ELD'}
+              trailing={eld === undefined
+                ? <span className="text-[13px] text-t-muted">Checking…</span>
+                : <StatusDot color={eld?.connected ? tone.success : tone.muted} label={eld?.connected ? 'Connected' : 'Not connected'} />} />
+          </Panel>
+        </div>
       </div>
     </div>
   )

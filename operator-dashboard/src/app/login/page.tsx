@@ -53,7 +53,7 @@ export default function LoginPage() {
             {VALUE_PROPS.map(f => (
               <div key={f.label} className="flex items-baseline justify-between gap-6 py-3 border-b border-border">
                 <span className="text-[14px] font-medium text-t-primary">{f.label}</span>
-                <span className="text-[13px] text-t-subtle text-right">{f.desc}</span>
+                <span className="text-[13px] text-t-muted text-right">{f.desc}</span>
               </div>
             ))}
           </div>

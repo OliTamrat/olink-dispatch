@@ -1,16 +1,16 @@
 'use client'
 
-import { tone, alpha } from '@/lib/palette'
+import { tone } from '@/lib/palette'
 import { useEffect, useState } from 'react'
-import { AlertCircle, CheckCircle, Mail, RotateCcw, Eye, EyeOff } from 'lucide-react'
 import { api, type FailedEmail } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, btn } from '@/components/ui'
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—'
   const d = new Date(iso)
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-    ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+    ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
 
 const ERROR_COLORS: Record<string, string> = {
@@ -33,8 +33,8 @@ export default function FailedEmailsPage() {
     setLoading(true)
     try {
       const res = await api.failedEmails.list(showResolved ? undefined : false)
-      setEmails(res.items)
-      setTotal(res.total)
+      setEmails(res.items ?? [])
+      setTotal(res.pagination?.total ?? 0)
     } catch {
       setEmails([])
       setTotal(0)
@@ -57,154 +57,100 @@ export default function FailedEmailsPage() {
   const resolved   = emails.filter(e => e.resolved).length
 
   return (
-    <div className="h-[calc(100vh-48px)] overflow-y-auto">
-      <div className="p-6 space-y-5 max-w-screen-xl">
+    <div className="px-8 py-7 max-w-[1400px]">
+      <PageHeader
+        eyebrow="Email pipeline"
+        title="Failed emails"
+        subtitle="Broker emails the AI pipeline could not process. Check each one, then mark it resolved."
+        right={
+          <div className="inline-flex p-[3px] rounded-[10px] border border-border bg-surface" role="group" aria-label="Which emails to show">
+            {[{ v: false, l: 'Unresolved' }, { v: true, l: 'All' }].map(o => (
+              <button key={o.l} type="button" onClick={() => setShowResolved(o.v)} aria-pressed={showResolved === o.v}
+                className={cn(
+                  'px-3.5 py-1.5 rounded-[7px] text-[13px] transition-colors',
+                  showResolved === o.v ? 'bg-raised text-t-primary' : 'text-t-subtle hover:text-t-primary',
+                )}>
+                {o.l}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">Failed Emails</h1>
-            <p className="text-[13px] text-t-subtle mt-0.5">
-              Emails that failed to process through the AI pipeline
+      <StatRow items={[
+        { value: total, label: 'failures' },
+        { value: unresolved, label: 'unresolved', color: unresolved ? tone.error : undefined },
+        { value: resolved, label: 'resolved', color: resolved ? tone.success : undefined },
+      ]} />
+
+      <SectionLabel>
+        {showResolved ? 'All failed emails' : 'Unresolved'} · {emails.length} item{emails.length !== 1 ? 's' : ''}
+      </SectionLabel>
+
+      {loading ? (
+        <Panel>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="px-4 py-4 space-y-2">
+              <div className="skeleton h-3.5 w-2/5" />
+              <div className="skeleton h-3 w-3/5" />
+            </div>
+          ))}
+        </Panel>
+      ) : emails.length === 0 ? (
+        <Panel>
+          <div className="px-5 py-10 text-center">
+            <p className="font-display text-[24px] text-t-primary">No failed emails</p>
+            <p className="text-[13.5px] text-t-subtle mt-1">
+              {showResolved ? 'No failures recorded.' : 'All failures have been resolved.'}
             </p>
           </div>
-
-          <button
-            onClick={() => setShowResolved(!showResolved)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-raised text-t-primary hover:bg-card transition-colors"
-          >
-            {showResolved ? <EyeOff size={14} /> : <Eye size={14} />}
-            {showResolved ? 'Hide Resolved' : 'Show Resolved'}
-          </button>
-        </div>
-
-        {/* Summary cards */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="bg-card border border-border rounded-lg px-5 py-4">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle mb-1">Total Failures</p>
-            <p className="text-2xl font-bold font-mono text-t-primary">{total}</p>
-          </div>
-          <div className="bg-card border border-border rounded-lg px-5 py-4">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle mb-1">Unresolved</p>
-            <p className="text-2xl font-bold font-mono text-critical">{unresolved}</p>
-          </div>
-          <div className="bg-card border border-border rounded-lg px-5 py-4">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-t-subtle mb-1">Resolved</p>
-            <p className="text-2xl font-bold font-mono text-available">{resolved}</p>
-          </div>
-        </div>
-
-        {/* Emails list */}
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
-          <div className="flex items-center gap-2 px-5 py-4 border-b border-border">
-            <AlertCircle size={15} className="text-critical" />
-            <h2 className="text-[13px] font-semibold text-t-primary">
-              {showResolved ? 'All Failed Emails' : 'Unresolved Failures'}
-            </h2>
-            <span className="ml-auto text-[11px] text-t-subtle font-mono">
-              {emails.length} item{emails.length !== 1 ? 's' : ''}
-            </span>
-          </div>
-
-          {loading ? (
-            <div className="p-5 space-y-3">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="h-16 bg-raised rounded animate-pulse" />
-              ))}
-            </div>
-          ) : emails.length === 0 ? (
-            <div className="p-8 text-center">
-              <CheckCircle size={28} className="mx-auto text-available mb-3" />
-              <p className="text-[14px] font-semibold text-t-primary">No failed emails</p>
-              <p className="text-[12px] text-t-subtle mt-1">
-                {showResolved ? 'No failures recorded.' : 'All failures have been resolved.'}
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-border/40">
-              {emails.map(email => {
-                const errColor = ERROR_COLORS[email.error_type ?? ''] ?? tone.muted
-                const isResolving = resolving === email.id
-                return (
-                  <div
-                    key={email.id}
-                    className={cn(
-                      'px-5 py-4 hover:bg-raised/30 transition-colors',
-                      email.resolved && 'opacity-60'
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        {/* Subject + From */}
-                        <div className="flex items-center gap-2 mb-1.5">
-                          <Mail size={13} className="text-t-subtle shrink-0" />
-                          <p className="text-[13px] font-medium text-t-primary truncate">
-                            {email.subject ?? 'No subject'}
-                          </p>
-                          {email.resolved && (
-                            <span className="text-[9px] font-bold bg-available/10 text-available px-1.5 py-0.5 rounded-full shrink-0">
-                              RESOLVED
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="text-[11px] text-t-subtle mb-2">
-                          From: <span className="font-mono text-t-muted">{email.from_email ?? 'Unknown'}</span>
-                        </p>
-
-                        {/* Error info */}
-                        <div className="flex items-center gap-3 mb-2">
-                          {email.error_type && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                              style={{ color: errColor, background: `${alpha(errColor, 0.09)}` }}>
-                              {email.error_type.replace('_', ' ')}
-                            </span>
-                          )}
-                          <span className="text-[11px] text-t-subtle flex items-center gap-1">
-                            <RotateCcw size={10} />
-                            {email.attempts} attempt{email.attempts !== 1 ? 's' : ''}
-                          </span>
-                          <span className="text-[11px] font-mono text-t-subtle">
-                            {fmtDate(email.created_at)}
-                          </span>
-                        </div>
-
-                        {/* Error message */}
-                        {email.error_message && (
-                          <div className="bg-raised border border-border/60 rounded-lg px-3 py-2">
-                            <p className="text-[11px] font-mono text-critical/80 break-all">
-                              {email.error_message}
-                            </p>
-                          </div>
-                        )}
-
-                        {email.resolved_at && (
-                          <p className="text-[10px] text-t-subtle mt-2">
-                            Resolved: {fmtDate(email.resolved_at)}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Resolve button */}
-                      {!email.resolved && (
-                        <button
-                          onClick={() => handleResolve(email.id)}
-                          disabled={isResolving}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium bg-available/10 text-available hover:bg-available/20 transition-colors shrink-0"
-                        >
-                          <CheckCircle size={12} />
-                          {isResolving ? 'Resolving...' : 'Resolve'}
-                        </button>
-                      )}
-                    </div>
+        </Panel>
+      ) : (
+        <Panel>
+          {emails.map(email => {
+            const errColor = ERROR_COLORS[email.error_type ?? ''] ?? tone.muted
+            const isResolving = resolving === email.id
+            return (
+              <div key={email.id} className="px-4 py-3.5 flex items-start gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className={cn('min-w-0 flex-1 truncate text-[14px] font-medium', email.resolved ? 'text-t-subtle' : 'text-t-primary')}>
+                      {email.subject ?? 'No subject'}
+                    </p>
+                    <span className="shrink-0">
+                      {email.resolved
+                        ? <StatusDot color={tone.success} label="Resolved" />
+                        : <StatusDot color={errColor} label={email.error_type ? email.error_type.replace(/_/g, ' ') : 'Failed'} />}
+                    </span>
                   </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
+                  <p className="text-[12.5px] text-t-subtle mt-0.5 truncate">
+                    From <span className="text-t-muted">{email.from_email ?? 'unknown sender'}</span>
+                    {' · '}{email.attempts} attempt{email.attempts !== 1 ? 's' : ''}
+                    {' · '}{fmtDate(email.created_at)}
+                    {email.resolved && email.error_type && <> · {email.error_type.replace(/_/g, ' ')}</>}
+                    {email.resolved_at && <> · resolved {fmtDate(email.resolved_at)}</>}
+                  </p>
+                  {email.error_message && (
+                    <p className="mt-2 text-[12px] font-mono leading-relaxed text-t-muted bg-raised/60 border border-border rounded-lg px-3 py-2 break-all">
+                      {email.error_message}
+                    </p>
+                  )}
+                </div>
 
-      </div>
+                {!email.resolved && (
+                  <button
+                    onClick={() => handleResolve(email.id)}
+                    disabled={isResolving}
+                    className={cn(btn.secondary, 'h-9 px-3.5 text-[13px] shrink-0')}
+                  >
+                    {isResolving ? 'Resolving…' : 'Mark resolved'}
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </Panel>
+      )}
     </div>
   )
 }

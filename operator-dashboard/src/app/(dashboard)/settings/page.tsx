@@ -71,7 +71,7 @@ function FieldRow({ label, value, onChange, type = 'text', placeholder, readOnly
     <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 px-4 py-3">
       <div className="sm:w-48 shrink-0 sm:pt-[7px]">
         <label htmlFor={fid} className="text-[13.5px] text-t-muted">{label}</label>
-        {hint && <p className="text-[12px] text-t-subtle mt-0.5 leading-snug">{hint}</p>}
+        {hint && <p className="text-[12px] text-t-muted mt-0.5 leading-snug">{hint}</p>}
       </div>
       <div className="relative flex-1 min-w-0">
         <input
@@ -85,7 +85,7 @@ function FieldRow({ label, value, onChange, type = 'text', placeholder, readOnly
           className={cn(
             'w-full h-9 rounded-lg border border-transparent bg-transparent px-2.5 -mx-2.5 sm:mx-0 text-[14px] text-t-primary placeholder:text-t-subtle',
             'transition-colors focus:outline-none',
-            readOnly ? 'cursor-default text-t-subtle' : 'hover:bg-raised/60 focus:bg-raised focus:border-accent/50',
+            readOnly ? 'cursor-default text-t-muted' : 'hover:bg-raised/60 focus:bg-raised focus:border-accent/50',
             type === 'password' && 'pr-10'
           )}
         />
@@ -106,21 +106,9 @@ function InfoRow({ label, children, hint }: { label: string; children: React.Rea
     <div className="flex items-center justify-between gap-4 px-4 py-3 min-h-[52px]">
       <div className="min-w-0">
         <p className="text-[13.5px] text-t-muted">{label}</p>
-        {hint && <p className="text-[12px] text-t-subtle mt-0.5">{hint}</p>}
+        {hint && <p className="text-[12px] text-t-muted mt-0.5">{hint}</p>}
       </div>
       <div className="shrink-0 text-right text-[14px] text-t-primary">{children}</div>
-    </div>
-  )
-}
-
-function SwitchRow({ title, subtitle, on, onToggle }: { title: string; subtitle: string; on: boolean; onToggle: () => void }) {
-  return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3 min-h-[60px]">
-      <div className="min-w-0">
-        <p className="text-[14px] font-medium text-t-primary">{title}</p>
-        <p className="text-[12.5px] text-t-subtle mt-0.5 leading-snug">{subtitle}</p>
-      </div>
-      <Toggle on={on} onToggle={onToggle} label={title} />
     </div>
   )
 }
@@ -129,8 +117,8 @@ function SwitchRow({ title, subtitle, on, onToggle }: { title: string; subtitle:
 function PanelFooter({ children, note }: { children: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-raised/30">
-      <p className="text-[12.5px] text-t-subtle min-w-0">{note}</p>
-      <div className="flex items-center gap-2">{children}</div>
+      <div className="text-[12.5px] text-t-muted flex-1 min-w-[220px] leading-snug">{note}</div>
+      <div className="flex items-center gap-2 ml-auto">{children}</div>
     </div>
   )
 }
@@ -180,13 +168,12 @@ export default function SettingsPage() {
   const [deds, setDeds]             = useState<RecurringDeduction[]>([])
   const [dedDrivers, setDedDrivers] = useState<ApiDriver[]>([])
   const [dedLoading, setDedLoading] = useState(false)
+  const [dedLoaded, setDedLoaded]   = useState(false)
   const [dedError, setDedError]     = useState<string | null>(null)
   const [dedBusy, setDedBusy]       = useState<string | null>(null)
   const [newLabel, setNewLabel]     = useState('')
   const [newAmount, setNewAmount]   = useState('')
   const [newScope, setNewScope]     = useState<string>('')   // '' = all drivers
-  const [notifs, setNotifs]   = useState({ email: true, approvals: true, idleAlert: false, dailyDigest: true })
-  const [autoReply, setAutoReply] = useState(true)
 
   // Account form
   const [name,  setName]  = useState('')
@@ -196,6 +183,10 @@ export default function SettingsPage() {
   const [curPwd, setCurPwd] = useState('')
   const [newPwd, setNewPwd] = useState('')
   const [cfmPwd, setCfmPwd] = useState('')
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileMsg, setProfileMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [pwdSaving, setPwdSaving] = useState(false)
+  const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   // Carrier form — loaded from API
   const [carrierName,    setCarrierName]    = useState('')
@@ -266,6 +257,7 @@ export default function SettingsPage() {
 
     api.me().then(u => {
       setName(u.full_name ?? '')
+      setPhone(u.phone ?? '')
       setUserEmail(u.email ?? '')
       setMyRole(u.role ?? null)
       setRoleKnown(true)
@@ -273,6 +265,38 @@ export default function SettingsPage() {
 
     api.eld.status().then(setEld).catch(() => setEld(null)).finally(() => setEldLoading(false))
   }, [])
+
+  async function saveProfile() {
+    setProfileSaving(true)
+    setProfileMsg(null)
+    try {
+      const r = await api.updateMe({ full_name: name, phone })
+      setName(r.full_name)
+      setPhone(r.phone ?? '')
+      setProfileMsg({ ok: true, text: r.changed.length ? 'Saved' : 'Nothing to change' })
+    } catch (e) {
+      setProfileMsg({ ok: false, text: e instanceof Error ? e.message : 'Could not save' })
+    } finally {
+      setProfileSaving(false)
+    }
+  }
+
+  async function changePassword() {
+    setPwdMsg(null)
+    if (newPwd.length < 8) { setPwdMsg({ ok: false, text: 'Use at least 8 characters' }); return }
+    if (newPwd !== cfmPwd) { setPwdMsg({ ok: false, text: 'The new passwords do not match' }); return }
+    setPwdSaving(true)
+    try {
+      await api.changePassword(curPwd, newPwd)
+      setShowPwdForm(false)
+      setCurPwd(''); setNewPwd(''); setCfmPwd('')
+      setPwdMsg({ ok: true, text: 'Password updated' })
+    } catch (e) {
+      setPwdMsg({ ok: false, text: e instanceof Error ? e.message : 'Could not update the password' })
+    } finally {
+      setPwdSaving(false)
+    }
+  }
 
   async function saveCarrier() {
     setCarrierSaving(true)
@@ -289,13 +313,13 @@ export default function SettingsPage() {
   }
 
   useEffect(() => {
-    if (tab !== 'deductions' || deds.length > 0 || dedLoading) return
+    if (tab !== 'deductions' || dedLoaded || dedLoading) return
     setDedLoading(true)
     Promise.all([api.recurringDeductions.list(), api.drivers()])
       .then(([d, drv]) => { setDeds(d); setDedDrivers(drv); setDedError(null) })
       .catch(e => setDedError((e as Error).message))
-      .finally(() => setDedLoading(false))
-  }, [tab, deds.length, dedLoading])
+      .finally(() => { setDedLoading(false); setDedLoaded(true) })
+  }, [tab, dedLoaded, dedLoading])
 
   async function addDeduction() {
     const label = newLabel.trim()
@@ -370,7 +394,7 @@ export default function SettingsPage() {
           <div className="min-w-0 max-w-[780px]">
             <div className="mt-7 mb-1 px-1">
               <h2 className="font-display text-[24px] leading-tight text-t-primary">{current.label}</h2>
-              <p className="text-[13.5px] text-t-subtle mt-1">{current.blurb}</p>
+              <p className="text-[13.5px] text-t-muted mt-1">{current.blurb}</p>
             </div>
 
             {/* ── Account ── */}
@@ -385,8 +409,10 @@ export default function SettingsPage() {
                 <FieldRow label="Full name" value={name} onChange={setName} placeholder="Your name" />
                 <FieldRow label="Email" value={userEmail} readOnly hint="Contact support to change your login email" />
                 <FieldRow label="Phone number" value={phone} onChange={setPhone} placeholder="+1 (555) ..." />
-                <PanelFooter>
-                  <button type="button" className={btn.primary}>Save changes</button>
+                <PanelFooter note={profileMsg ? <StatusDot color={profileMsg.ok ? tone.success : tone.error} label={profileMsg.text} /> : undefined}>
+                  <button type="button" onClick={saveProfile} disabled={profileSaving || !name.trim()} className={btn.primary}>
+                    {profileSaving ? 'Saving…' : 'Save changes'}
+                  </button>
                 </PanelFooter>
               </Panel>
 
@@ -395,9 +421,9 @@ export default function SettingsPage() {
                 {!showPwdForm ? (
                   <Row
                     title="Password"
-                    subtitle="Change your login password"
+                    subtitle={pwdMsg?.ok ? <StatusDot color={tone.success} label={pwdMsg.text} /> : 'Change your login password'}
                     trailing={
-                      <button type="button" onClick={() => setShowPwdForm(true)} className="text-[13.5px] text-accent hover:underline">
+                      <button type="button" onClick={() => { setShowPwdForm(true); setPwdMsg(null) }} className="text-[13.5px] text-accent hover:underline">
                         Change ›
                       </button>
                     }
@@ -406,12 +432,14 @@ export default function SettingsPage() {
                   <FieldRow label="Current password" value={curPwd} onChange={setCurPwd} type="password" />
                   <FieldRow label="New password" value={newPwd} onChange={setNewPwd} type="password" placeholder="At least 8 characters" />
                   <FieldRow label="Confirm new password" value={cfmPwd} onChange={setCfmPwd} type="password" />
-                  <PanelFooter>
-                    <button type="button" onClick={() => { setShowPwdForm(false); setCurPwd(''); setNewPwd(''); setCfmPwd('') }}
+                  <PanelFooter note={pwdMsg && !pwdMsg.ok ? <StatusDot color={tone.error} label={pwdMsg.text} /> : undefined}>
+                    <button type="button" onClick={() => { setShowPwdForm(false); setPwdMsg(null); setCurPwd(''); setNewPwd(''); setCfmPwd('') }}
                       className={btn.secondary}>
                       Cancel
                     </button>
-                    <button type="button" className={btn.secondary}>Update password</button>
+                    <button type="button" onClick={changePassword} disabled={pwdSaving || !curPwd || !newPwd || !cfmPwd} className={btn.primary}>
+                      {pwdSaving ? 'Updating…' : 'Update password'}
+                    </button>
                   </PanelFooter>
                 </>)}
               </Panel>
@@ -435,7 +463,7 @@ export default function SettingsPage() {
                 <Panel>
                   <div className="px-5 py-8 text-center">
                     <p className="font-display text-[22px] text-t-primary">Billing is unavailable</p>
-                    <p className="text-[13.5px] text-t-subtle mt-1">We could not load your subscription. Try again in a moment.</p>
+                    <p className="text-[13.5px] text-t-muted mt-1">We could not load your subscription. Try again in a moment.</p>
                   </div>
                 </Panel>
               ) : (<>
@@ -446,8 +474,8 @@ export default function SettingsPage() {
                 <SectionLabel className="!mt-0">Current plan</SectionLabel>
                 <Panel>
                   <div className="px-5 py-5">
-                    <p className="font-display text-[34px] leading-none text-t-primary">{sub.plan?.name ?? sub.tier}</p>
-                    {sub.plan && <p className="text-[13.5px] text-t-subtle mt-2">{sub.plan.truck_range} · {sub.plan.blurb}</p>}
+                    <p className="font-display text-[34px] leading-none text-t-primary">{sub.plan?.name ?? (sub.tier.charAt(0).toUpperCase() + sub.tier.slice(1))}</p>
+                    {sub.plan && <p className="text-[13.5px] text-t-muted mt-2">{sub.plan.truck_range} · {sub.plan.blurb}</p>}
                   </div>
                   <InfoRow label="Status">
                     {(() => {
@@ -461,33 +489,37 @@ export default function SettingsPage() {
                   >
                     {fmtDate(sub.current_period_end)}
                   </InfoRow>
-                  {sub.plan && (
-                    <InfoRow
-                      label="Billing"
-                      hint={billingInterval === 'yearly' ? (() => {
-                        const free = Math.round((sub.plan.monthly_price * 12 - sub.plan.yearly_price) / sub.plan.monthly_price)
-                        return free > 0 ? <span className="text-accent">Save about {NUM_WORDS[free] ?? free} {free === 1 ? 'month' : 'months'}</span> : undefined
-                      })() : 'Pay yearly and save about two months'}
-                    >
-                      <div className="inline-flex gap-1 p-1 rounded-full border border-border bg-bg/40" role="group" aria-label="Billing period">
-                        {(['monthly', 'yearly'] as const).map((opt) => (
-                          <button key={opt} type="button" onClick={() => setBillingInterval(opt)} aria-pressed={billingInterval === opt}
-                            className={cn(
-                              'px-3.5 py-1.5 rounded-full text-[13px] transition-colors',
-                              billingInterval === opt ? 'bg-raised text-t-primary font-medium' : 'text-t-subtle hover:text-t-primary'
-                            )}>
-                            {opt === 'monthly' ? 'Monthly' : 'Yearly'}
-                          </button>
-                        ))}
-                      </div>
-                    </InfoRow>
-                  )}
+                  <InfoRow
+                    label="Billing"
+                    hint={(() => {
+                      const free = sub.plan
+                        ? Math.round((sub.plan.monthly_price * 12 - sub.plan.yearly_price) / sub.plan.monthly_price)
+                        : 2
+                      const saving = free > 0 ? `save about ${NUM_WORDS[free] ?? free} ${free === 1 ? 'month' : 'months'}` : null
+                      if (!saving) return undefined
+                      return billingInterval === 'yearly'
+                        ? <span className="text-accent">Yearly billing, you {saving}</span>
+                        : `Pay yearly and ${saving}`
+                    })()}
+                  >
+                    <div className="inline-flex gap-1 p-1 rounded-full border border-border bg-bg/40" role="group" aria-label="Billing period">
+                      {(['monthly', 'yearly'] as const).map((opt) => (
+                        <button key={opt} type="button" onClick={() => setBillingInterval(opt)} aria-pressed={billingInterval === opt}
+                          className={cn(
+                            'px-3.5 py-1.5 rounded-full text-[13px] transition-colors',
+                            billingInterval === opt ? 'bg-raised text-t-primary font-medium' : 'text-t-muted hover:text-t-primary'
+                          )}>
+                          {opt === 'monthly' ? 'Monthly' : 'Yearly'}
+                        </button>
+                      ))}
+                    </div>
+                  </InfoRow>
                   {sub.plan && (
                     <InfoRow label="Price" hint={billingInterval === 'yearly' ? `Billed $${sub.plan.yearly_price.toLocaleString('en-US')} a year` : 'Billed monthly'}>
                       <span className="font-display text-[24px] leading-none tabular-nums">
                         ${billingInterval === 'monthly' ? sub.plan.monthly_price : Math.round(sub.plan.yearly_price / 12)}
                       </span>
-                      <span className="text-[13px] text-t-subtle"> /mo</span>
+                      <span className="text-[13px] text-t-muted"> /mo</span>
                     </InfoRow>
                   )}
                   <PanelFooter note={
@@ -521,7 +553,7 @@ export default function SettingsPage() {
                           className="min-h-[60px]"
                           title={p.name}
                           subtitle={`${p.truck_range} · ${p.blurb}`}
-                          trailing={<span><span className="font-display text-[18px]">${price}</span><span className="text-[12px] text-t-subtle font-normal"> /mo</span></span>}
+                          trailing={<span><span className="font-display text-[18px]">${price}</span><span className="text-[12px] text-t-muted font-normal"> /mo</span></span>}
                           trailingSub={isCurrent
                             ? <StatusDot color={tone.accent} label="Current plan" />
                             : (
@@ -558,7 +590,7 @@ export default function SettingsPage() {
                 <Panel>
                   <div className="px-5 py-8 text-center">
                     <p className="font-display text-[22px] text-t-primary">No recurring deductions yet</p>
-                    <p className="text-[13.5px] text-t-subtle mt-1">
+                    <p className="text-[13.5px] text-t-muted mt-1">
                       Settlements will apply only the dispatch fee and fuel until you add some.
                     </p>
                   </div>
@@ -595,7 +627,7 @@ export default function SettingsPage() {
                             <td className="px-3 py-1.5 text-[13.5px]">
                               {d.scope === 'driver'
                                 ? <span className="text-t-primary">{drv?.full_name ?? 'One driver'}</span>
-                                : <span className="text-t-subtle">All drivers</span>}
+                                : <span className="text-t-muted">All drivers</span>}
                             </td>
                             <td className="px-3 py-1.5 text-right whitespace-nowrap">
                               <span className="text-t-subtle">$</span>
@@ -651,14 +683,14 @@ export default function SettingsPage() {
                 <div className="px-4 py-4">
                   <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_128px_192px] gap-3">
                     <div>
-                      <label htmlFor="ded-label" className="block text-[12.5px] text-t-subtle mb-1.5">Charge name</label>
+                      <label htmlFor="ded-label" className="block text-[12.5px] text-t-muted mb-1.5">Charge name</label>
                       <input
                         id="ded-label" value={newLabel} onChange={e => setNewLabel(e.target.value)}
                         placeholder="Trailer rental" className={inputBox}
                       />
                     </div>
                     <div>
-                      <label htmlFor="ded-amount" className="block text-[12.5px] text-t-subtle mb-1.5">Amount ($)</label>
+                      <label htmlFor="ded-amount" className="block text-[12.5px] text-t-muted mb-1.5">Amount ($)</label>
                       <input
                         id="ded-amount" type="number" min="0" step="0.01"
                         value={newAmount} onChange={e => setNewAmount(e.target.value)}
@@ -666,7 +698,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="ded-scope" className="block text-[12.5px] text-t-subtle mb-1.5">Applies to</label>
+                      <label htmlFor="ded-scope" className="block text-[12.5px] text-t-muted mb-1.5">Applies to</label>
                       <select
                         id="ded-scope" value={newScope} onChange={e => setNewScope(e.target.value)}
                         className={inputBox}
@@ -696,26 +728,30 @@ export default function SettingsPage() {
             {tab === 'notifications' && (<>
               <SectionLabel>Alerts</SectionLabel>
               <Panel>
-                {([
-                  { key: 'approvals',   label: 'Approval queue alerts',  sub: 'Notify when an AI draft needs your review before sending' },
-                  { key: 'email',       label: 'New email notifications', sub: 'Alert when new broker threads arrive in the inbox' },
-                  { key: 'idleAlert',   label: 'Driver idle alerts',      sub: 'Warn when a driver has not sent a GPS ping in over 1 hour' },
-                  { key: 'dailyDigest', label: 'Daily digest',            sub: 'Morning summary email at 7 AM with loads, drivers, and stats' },
-                ] as { key: keyof typeof notifs; label: string; sub: string }[]).map(n => (
-                  <SwitchRow key={n.key} title={n.label} subtitle={n.sub}
-                    on={notifs[n.key]} onToggle={() => setNotifs(v => ({ ...v, [n.key]: !v[n.key] }))} />
-                ))}
+                <Row
+                  title="Approval alerts"
+                  subtitle={`Emailed to ${bizEmail || 'your carrier contact address'} whenever a draft is waiting for your review`}
+                  trailingSub={<StatusDot color={tone.success} label="On" />}
+                />
+                <Row
+                  title="Live updates"
+                  subtitle="Approvals, inbox and the fleet map refresh on their own while the dashboard is open"
+                  trailingSub={<StatusDot color={tone.success} label="On" />}
+                />
               </Panel>
+              <p className="text-[13px] text-t-muted mt-3 px-1">
+                Alerts go to the contact email on the Carrier tab. Change that address to change where they arrive.
+              </p>
             </>)}
 
             {/* ── AI Pipeline ── */}
             {tab === 'ai' && (<>
               <SectionLabel>Automatic replies</SectionLabel>
               <Panel>
-                <SwitchRow
-                  title="Auto-reply for info requests"
-                  subtitle="AI sends replies without approval for check-calls, info requests, and doc requests"
-                  on={autoReply} onToggle={() => setAutoReply(v => !v)}
+                <Row
+                  title="Routine broker emails are answered for you"
+                  subtitle="The three kinds marked Auto-send below are answered right away. The AI never agrees to a rate."
+                  trailingSub={<StatusDot color={tone.success} label="On" />}
                 />
               </Panel>
 
@@ -756,7 +792,7 @@ export default function SettingsPage() {
 
                 <SectionLabel>Business information</SectionLabel>
                 <Panel>
-                  <div className="px-4 py-2.5 text-[12.5px] text-t-subtle">Printed on pay stubs and settlement statements.</div>
+                  <div className="px-4 py-2.5 text-[12.5px] text-t-muted">Printed on pay stubs and settlement statements.</div>
                   <FieldRow label="Business address" value={bizAddress} onChange={setBizAddress} readOnly={!isOwner}
                     placeholder="123 Main St, Suite 4, Columbus, OH 43215" />
                   <FieldRow label="Business phone" value={bizPhone} onChange={setBizPhone} readOnly={!isOwner} placeholder="+1 (555) 555-0100" />
@@ -797,7 +833,7 @@ export default function SettingsPage() {
                   )}
                 </PanelFooter>
               </Panel>
-              <p className="text-[12.5px] text-t-subtle px-1 mt-2 leading-relaxed">
+              <p className="text-[12.5px] text-t-muted px-1 mt-2 leading-relaxed">
                 Required permissions: read, send, and modify Gmail messages.
                 Olink Dispatch only reads broker-related emails — it does not access personal messages.
               </p>
