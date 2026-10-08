@@ -135,12 +135,12 @@ const netOf = (s: { loads: LoadLine[]; deductions: DeductionLine[] }) => calcGro
 
 /** Quiet input that sits inside a label/value row; the row is the frame. */
 const fieldCls =
-  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[14px] text-t-primary placeholder:text-t-subtle ' +
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[14px] text-t-primary placeholder:text-subtle ' +
   'hover:bg-raised/60 focus:bg-surface focus:border-accent/50 focus:outline-none transition-colors'
 
 /** Input on its own (line items): a hairline box. */
 const boxCls =
-  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[13.5px] text-t-primary placeholder:text-t-subtle ' +
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[13.5px] text-t-primary placeholder:text-subtle ' +
   'focus:border-accent/50 focus:outline-none transition-colors'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

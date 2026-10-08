@@ -38,7 +38,7 @@ function RoleDot({ role }: { role: StaffRole }) {
   return <StatusDot color={ROLE_TONE[role]} label={ROLE_INFO[role].label} />
 }
 
-const inputCls = 'w-full h-10 rounded-lg border border-border bg-bg/40 px-3 text-[14px] text-t-primary placeholder:text-t-subtle focus:border-accent/60 focus:outline-none transition-colors'
+const inputCls = 'w-full h-10 rounded-lg border border-border bg-bg/40 px-3 text-[14px] text-t-primary placeholder:text-subtle focus:border-accent/60 focus:outline-none transition-colors'
 
 export default function TeamSettings() {
   const [members, setMembers] = useState<TeamMember[]>([])

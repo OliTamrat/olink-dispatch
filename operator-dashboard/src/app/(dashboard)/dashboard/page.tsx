@@ -231,6 +231,37 @@ function ago(mins: number | null): string {
 // shown as stale rather than plotted as though the truck is there now.
 const STALE_AFTER_MIN = 120
 
+/** Find loads lives on Home until the load board is connected (brand board, step 5). */
+const LOAD_IDEAS = ['Dry van from GA to FL', 'Reefer loads from Chicago IL', 'Flatbeds from Dallas TX']
+
+function FindLoadsBox() {
+  const router = useRouter()
+  const [q, setQ] = useState('')
+  const go = (text: string) => { if (text.trim()) router.push(`/find-loads?q=${encodeURIComponent(text.trim())}`) }
+  return (
+    <Panel>
+      <form onSubmit={e => { e.preventDefault(); go(q) }} className="flex items-center gap-2 px-4 pt-4">
+        <input
+          value={q}
+          onChange={e => setQ(e.target.value)}
+          placeholder="Describe the freight you want"
+          aria-label="Describe the freight you want"
+          className="flex-1 min-w-0 h-10 rounded-lg border border-border bg-bg px-3 text-[14px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60"
+        />
+        <button type="submit" disabled={!q.trim()} className={btn.secondary}>Search</button>
+      </form>
+      <div className="flex flex-wrap gap-1.5 px-4 pt-3 pb-4 !border-t-0">
+        {LOAD_IDEAS.map(idea => (
+          <button key={idea} type="button" onClick={() => go(idea)}
+            className="px-2.5 py-1 rounded-full border border-border text-[12.5px] text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
+            {idea}
+          </button>
+        ))}
+      </div>
+    </Panel>
+  )
+}
+
 export default function DashboardPage() {
   const router = useRouter()
   const [threads,   setThreads]   = useState<Thread[]>([])
@@ -422,6 +453,9 @@ export default function DashboardPage() {
         </div>
 
         <div className="min-w-0">
+          <SectionLabel action="Load board" href="/find-loads">Find loads</SectionLabel>
+          <FindLoadsBox />
+
           <SectionLabel action="All drivers" href="/drivers">Drivers</SectionLabel>
           <Panel>
             {roster.length === 0 ? (

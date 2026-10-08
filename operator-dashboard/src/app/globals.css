@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -15,10 +15,10 @@
   --raised:    240 238 232;
   --card:      255 255 255;
   --border:    226 223 214;
-  --subtle:    118 111 101;
-  --t-primary: 20 18 15;
-  --t-muted:   38 34 29;
-  --t-subtle:  74 68 60;
+  --subtle:    96 90 82;
+  --t-primary: 12 11 9;
+  --t-muted:   26 24 20;
+  --t-subtle:  52 48 42;
 
   --accent:      91 69 214;
   --accent-ink:  255 255 255;
@@ -38,10 +38,10 @@
   --raised:    25 28 35;
   --card:      19 21 27;
   --border:    40 43 54;
-  --subtle:    150 145 137;
-  --t-primary: 252 250 246;
-  --t-muted:   238 234 227;
-  --t-subtle:  204 198 189;
+  --subtle:    170 165 156;
+  --t-primary: 255 255 255;
+  --t-muted:   246 243 238;
+  --t-subtle:  222 217 209;
 
   --accent:      185 168 255;
   --accent-ink:  20 15 44;
@@ -69,11 +69,18 @@ body {
   color: rgb(var(--t-primary));
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
+  /* A touch heavier than 400 so body text holds up on both backgrounds. */
+  font-weight: 450;
 }
+
+/* Secondary text stays readable: never thinner than medium-light. */
+.text-t-muted, .text-t-subtle { font-weight: 470; }
+.font-medium { font-weight: 560; }
+.font-semibold { font-weight: 640; }
 
 /* Page titles and headline numbers use the serif (fonts.display on mobile). */
 .font-display { font-family: 'Newsreader', Georgia, serif; font-weight: 500; letter-spacing: -0.01em; }
-.eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--t-subtle)); }
+.eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--t-subtle)); }
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -131,3 +138,6 @@ body {
 .data-row .row-actions { opacity: 0; transition: opacity 0.15s; }
 .data-row:hover .row-actions { opacity: 1; }
 .data-row:hover { background: rgb(var(--raised)); }
+
+/* Placeholders are examples, not values: keep them lighter than real input text. */
+input::placeholder, textarea::placeholder { color: rgb(var(--subtle)); font-weight: 400; opacity: 1; }

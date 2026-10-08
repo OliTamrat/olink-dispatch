@@ -97,7 +97,7 @@ export function MobileWordmark() {
 }
 
 export const fieldCls =
-  'w-full h-11 rounded-[11px] border border-border bg-transparent px-3.5 text-[14px] text-t-primary placeholder:text-t-subtle ' +
+  'w-full h-11 rounded-[11px] border border-border bg-transparent px-3.5 text-[14px] text-t-primary placeholder:text-subtle ' +
   'outline-none transition-colors focus:border-accent/70 focus:bg-card/60 disabled:text-t-subtle disabled:bg-raised/40'
 
 export function Field({ label, hint, required, children }: {

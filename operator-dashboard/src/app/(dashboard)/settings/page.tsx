@@ -83,7 +83,7 @@ function FieldRow({ label, value, onChange, type = 'text', placeholder, readOnly
           readOnly={readOnly}
           disabled={readOnly}
           className={cn(
-            'w-full h-9 rounded-lg border border-transparent bg-transparent px-2.5 -mx-2.5 sm:mx-0 text-[14px] text-t-primary placeholder:text-t-subtle',
+            'w-full h-9 rounded-lg border border-transparent bg-transparent px-2.5 -mx-2.5 sm:mx-0 text-[14px] text-t-primary placeholder:text-subtle',
             'transition-colors focus:outline-none',
             readOnly ? 'cursor-default text-t-muted' : 'hover:bg-raised/60 focus:bg-raised focus:border-accent/50',
             type === 'password' && 'pr-10'
@@ -151,7 +151,7 @@ function SkeletonRows({ n = 3 }: { n?: number }) {
   )
 }
 
-const inputBox = 'w-full h-10 rounded-lg border border-border bg-bg/40 px-3 text-[14px] text-t-primary placeholder:text-t-subtle outline-none focus:border-accent/60 transition-colors'
+const inputBox = 'w-full h-10 rounded-lg border border-border bg-bg/40 px-3 text-[14px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
 
 // ── Page ────────────────────────────────────────────────────────────────────
 

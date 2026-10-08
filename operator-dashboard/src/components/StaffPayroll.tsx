@@ -89,11 +89,11 @@ function initialsOf(name: string) {
 
 /** Quiet input inside a label/value row; the row is the frame. */
 const fieldCls =
-  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[14px] text-t-primary placeholder:text-t-subtle ' +
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[14px] text-t-primary placeholder:text-subtle ' +
   'hover:bg-raised/60 focus:bg-surface focus:border-accent/50 focus:outline-none transition-colors'
 /** Free-standing input: a hairline box. */
 const inputCls =
-  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[13.5px] text-t-primary placeholder:text-t-subtle ' +
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[13.5px] text-t-primary placeholder:text-subtle ' +
   'focus:border-accent/50 focus:outline-none transition-colors'
 const smallBtn = 'h-8 px-3 text-[13px]'
 const iconBtn = 'p-2 rounded-md text-t-subtle hover:text-t-primary hover:bg-raised transition-colors disabled:opacity-40'

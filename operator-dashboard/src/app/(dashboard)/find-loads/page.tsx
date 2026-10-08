@@ -1,7 +1,7 @@
 'use client'
 
 import { tone, alpha } from '@/lib/palette'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Search, Loader2, Mail, Phone, ArrowRight, Send, CheckCircle2, AlertCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
@@ -283,6 +283,13 @@ export default function FindLoadsPage() {
     }
   }
 
+  // Home's "Find loads" box hands the question over as ?q=…; run it straight away.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q')
+    if (q) { setQuery(q); handleSearch(q) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   async function handleBid(rate?: number) {
     if (!selected) return
     setBidding(true)
@@ -351,7 +358,7 @@ export default function FindLoadsPage() {
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Reefer loads from Chicago IL, $3+ per mile"
                 aria-label="Describe the loads you want"
-                className="bg-transparent text-[16px] text-t-primary placeholder:text-t-subtle outline-none w-full"
+                className="bg-transparent text-[16px] text-t-primary placeholder:text-subtle outline-none w-full"
               />
             </div>
             <button type="submit" disabled={searching || !query.trim()} className={cn(btn.primary, 'h-12 px-6')}>

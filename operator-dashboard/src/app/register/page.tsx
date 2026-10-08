@@ -62,12 +62,21 @@ function PlanRow({ selected, onSelect, title, meta, subtitle, price, unit }: {
   )
 }
 
+const STEPS = [
+  { key: 'company', title: 'Your company',  blurb: 'The carrier you dispatch for. MC and DOT can wait.' },
+  { key: 'login',   title: 'Your login',    blurb: 'You will be the owner of this account.' },
+  { key: 'plan',    title: 'Pick a plan',   blurb: 'Every account starts on the free trial. Nothing is charged today.' },
+] as const
+
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())
+
 export default function RegisterPage() {
   const router = useRouter()
   const [form, setForm] = useState<FormState>({
     company_name: '', mc_number: '', dot_number: '', dispatch_email: '',
     full_name: '', email: '', phone: '', password: '', subscription_tier: 'trial',
   })
+  const [step,     setStep]     = useState(0)
   const [showPw,   setShowPw]   = useState(false)
   const [loading,  setLoading]  = useState(false)
   const [error,    setError]    = useState<string | null>(null)
@@ -82,9 +91,26 @@ export default function RegisterPage() {
 
   function set(k: keyof FormState, v: string) { setForm(f => ({ ...f, [k]: v })) }
 
-  async function handleSubmit(e: React.FormEvent) {
+  // What stops each step from moving on, in plain words. Empty = ready.
+  const blockers: string[][] = [
+    [
+      !form.company_name.trim() ? 'Add your company name' : '',
+      !isEmail(form.dispatch_email) ? 'Add the email brokers write to' : '',
+    ].filter(Boolean),
+    [
+      !form.full_name.trim() ? 'Add your name' : '',
+      !isEmail(form.email) ? 'Add the email you will sign in with' : '',
+      form.password.length < 8 ? 'Use a password of at least 8 characters' : '',
+    ].filter(Boolean),
+    [],
+  ]
+  const last = step === STEPS.length - 1
+
+  async function next(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (blockers[step].length) { setError(blockers[step][0]); return }
+    if (!last) { setStep(s => s + 1); return }
     setLoading(true)
     try {
       const { access_token } = await api.register(form)
@@ -100,7 +126,10 @@ export default function RegisterPage() {
     }
   }
 
+  function back() { setError(null); setStep(s => Math.max(0, s - 1)) }
+
   const fmt = (n: number) => `$${n.toLocaleString('en-US')}`
+  const current = STEPS[step]
 
   return (
     <AuthShell
@@ -124,117 +153,141 @@ export default function RegisterPage() {
       }
     >
       <MobileWordmark />
-      <p className="eyebrow mb-3">New carrier</p>
-      <h1 className="font-display text-[34px] leading-[1.05] text-t-primary">Create your account</h1>
-      <p className="text-[14px] text-t-subtle mt-2 mb-8">Get your fleet on Olink Dispatch in two minutes.</p>
 
-      <form onSubmit={handleSubmit}>
-        <p className="eyebrow mb-3">Carrier</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-4">
-          <Field label="Company name" required>
-            <input type="text" required placeholder="Nehm Trucking LLC"
-              value={form.company_name} onChange={e => set('company_name', e.target.value)} className={fieldCls} />
-          </Field>
-          <Field label="Dispatch email" required>
-            <input type="email" required placeholder="dispatch@yourcompany.com"
-              value={form.dispatch_email} onChange={e => set('dispatch_email', e.target.value)} className={fieldCls} />
-          </Field>
-          <Field label="MC number">
-            <input type="text" placeholder="MC-123456"
-              value={form.mc_number} onChange={e => set('mc_number', e.target.value)} className={`${fieldCls} font-mono`} />
-          </Field>
-          <Field label="DOT number">
-            <input type="text" placeholder="1234567"
-              value={form.dot_number} onChange={e => set('dot_number', e.target.value)} className={`${fieldCls} font-mono`} />
-          </Field>
-        </div>
+      {/* Progress: three hairline segments, filled up to the current step */}
+      <div className="flex items-center justify-between mb-3">
+        <p className="eyebrow">Step {step + 1} of {STEPS.length}</p>
+        {step > 0 && (
+          <button type="button" onClick={back} className="text-[13.5px] text-accent hover:underline">‹ Back</button>
+        )}
+      </div>
+      <div className="grid grid-cols-3 gap-1.5 mb-8" aria-hidden>
+        {STEPS.map((s, i) => (
+          <span key={s.key} className={cn('h-[3px] rounded-full transition-colors', i <= step ? 'bg-accent' : 'bg-border')} />
+        ))}
+      </div>
 
-        <p className="eyebrow mt-8 mb-3">Owner</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-4">
-          <Field label="Full name" required>
-            <input type="text" required placeholder="Ayele Kassaye"
-              value={form.full_name} onChange={e => set('full_name', e.target.value)} className={fieldCls} />
-          </Field>
-          <Field label="Phone">
-            <input type="tel" placeholder="+1 (202) 555-0100"
-              value={form.phone} onChange={e => set('phone', e.target.value)} className={fieldCls} />
-          </Field>
-          <Field label="Login email" required>
-            <input type="email" required placeholder="you@example.com"
-              value={form.email} onChange={e => set('email', e.target.value)} className={fieldCls} />
-          </Field>
-          <Field label="Password" required>
-            <div className="relative">
-              <input type={showPw ? 'text' : 'password'} required placeholder="••••••••"
-                value={form.password} onChange={e => set('password', e.target.value)} className={`${fieldCls} pr-11`} />
-              <button type="button" onClick={() => setShowPw(v => !v)}
-                aria-label={showPw ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-t-subtle hover:text-t-primary transition-colors">
-                {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
+      <h1 className="font-display text-[34px] leading-[1.05] text-t-primary">{current.title}</h1>
+      <p className="text-[14px] text-t-muted mt-2 mb-7">{current.blurb}</p>
+
+      <form onSubmit={next} noValidate>
+        {step === 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-4">
+            <div className="sm:col-span-2">
+              <Field label="Company name" required>
+                <input type="text" autoFocus placeholder="Nehm Trucking LLC" autoComplete="organization"
+                  value={form.company_name} onChange={e => set('company_name', e.target.value)} className={fieldCls} />
+              </Field>
             </div>
-          </Field>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 mt-8 mb-3">
-          <p className="eyebrow">Plan</p>
-          {plans.length > 0 && (
-            <div className="inline-flex p-[3px] rounded-[10px] border border-border bg-surface" role="group" aria-label="Billing interval">
-              {(['monthly', 'yearly'] as const).map(iv => (
-                <button key={iv} type="button" onClick={() => setBillingInterval(iv)} aria-pressed={interval === iv}
-                  className={cn(
-                    'px-3 py-1 rounded-[7px] text-[12.5px] transition-colors',
-                    interval === iv ? 'bg-raised text-t-primary' : 'text-t-subtle hover:text-t-primary',
-                  )}>
-                  {iv === 'monthly' ? 'Monthly' : 'Yearly'}
-                </button>
-              ))}
+            <div className="sm:col-span-2">
+              <Field label="Dispatch email" required>
+                <input type="email" placeholder="dispatch@yourcompany.com"
+                  value={form.dispatch_email} onChange={e => set('dispatch_email', e.target.value)} className={fieldCls} />
+              </Field>
+              <p className="text-[12.5px] text-t-muted mt-1.5">The inbox brokers send loads to. You connect it after sign-up.</p>
             </div>
-          )}
-        </div>
-        <div role="radiogroup" aria-label="Choose your plan" className="rounded-xl border border-border bg-card/70 overflow-hidden divide-y divide-border">
-          <PlanRow
-            selected={form.subscription_tier === 'trial'}
-            onSelect={() => set('subscription_tier', 'trial')}
-            title="Free 14-day trial"
-            subtitle="Full access, no credit card, pick a plan later"
-          />
-          {plans.map(p => (
+            <Field label="MC number">
+              <input type="text" placeholder="MC-123456"
+                value={form.mc_number} onChange={e => set('mc_number', e.target.value)} className={`${fieldCls} font-mono`} />
+            </Field>
+            <Field label="DOT number">
+              <input type="text" placeholder="1234567"
+                value={form.dot_number} onChange={e => set('dot_number', e.target.value)} className={`${fieldCls} font-mono`} />
+            </Field>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-4">
+            <Field label="Full name" required>
+              <input type="text" autoFocus placeholder="Ayele Kassaye" autoComplete="name"
+                value={form.full_name} onChange={e => set('full_name', e.target.value)} className={fieldCls} />
+            </Field>
+            <Field label="Phone">
+              <input type="tel" placeholder="+1 (202) 555-0100" autoComplete="tel"
+                value={form.phone} onChange={e => set('phone', e.target.value)} className={fieldCls} />
+            </Field>
+            <div className="sm:col-span-2">
+              <Field label="Login email" required>
+                <input type="email" placeholder="you@example.com" autoComplete="email"
+                  value={form.email} onChange={e => set('email', e.target.value)} className={fieldCls} />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field label="Password" required>
+                <div className="relative">
+                  <input type={showPw ? 'text' : 'password'} placeholder="At least 8 characters" autoComplete="new-password"
+                    value={form.password} onChange={e => set('password', e.target.value)} className={`${fieldCls} pr-11`} />
+                  <button type="button" onClick={() => setShowPw(v => !v)}
+                    aria-label={showPw ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-t-muted hover:text-t-primary transition-colors">
+                    {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </Field>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (<>
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <p className="eyebrow">Plans</p>
+            {plans.length > 0 && (
+              <div className="inline-flex p-[3px] rounded-[10px] border border-border bg-surface" role="group" aria-label="Billing interval">
+                {(['monthly', 'yearly'] as const).map(iv => (
+                  <button key={iv} type="button" onClick={() => setBillingInterval(iv)} aria-pressed={interval === iv}
+                    className={cn(
+                      'px-3 py-1 rounded-[7px] text-[12.5px] font-medium transition-colors',
+                      interval === iv ? 'bg-raised text-t-primary' : 'text-t-muted hover:text-t-primary',
+                    )}>
+                    {iv === 'monthly' ? 'Monthly' : 'Yearly'}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div role="radiogroup" aria-label="Choose your plan" className="rounded-xl border border-border bg-card/70 overflow-hidden divide-y divide-border">
             <PlanRow
-              key={p.id}
-              selected={form.subscription_tier === p.id}
-              onSelect={() => set('subscription_tier', p.id)}
-              title={p.name}
-              meta={p.truck_range}
-              subtitle={p.blurb || `${fmt(p.monthly_price)}/mo or ${fmt(p.yearly_price)}/yr`}
-              price={fmt(interval === 'monthly' ? p.monthly_price : p.yearly_price)}
-              unit={interval === 'monthly' ? '/mo' : '/yr'}
+              selected={form.subscription_tier === 'trial'}
+              onSelect={() => set('subscription_tier', 'trial')}
+              title="Free 14-day trial"
+              subtitle="Full access, no credit card, pick a plan later"
             />
-          ))}
-        </div>
-        <p className="text-[12.5px] text-t-subtle mt-2.5 leading-relaxed">
-          {interval === 'yearly' && plans.length > 0 && 'Yearly saves about two months. '}
-          You won&apos;t be charged now. Billing starts when you activate a plan from Settings.
-        </p>
+            {plans.map(p => (
+              <PlanRow
+                key={p.id}
+                selected={form.subscription_tier === p.id}
+                onSelect={() => set('subscription_tier', p.id)}
+                title={p.name}
+                meta={p.truck_range}
+                subtitle={p.blurb || `${fmt(p.monthly_price)}/mo or ${fmt(p.yearly_price)}/yr`}
+                price={fmt(interval === 'monthly' ? p.monthly_price : p.yearly_price)}
+                unit={interval === 'monthly' ? '/mo' : '/yr'}
+              />
+            ))}
+          </div>
+          <p className="text-[12.5px] text-t-muted mt-2.5 leading-relaxed">
+            {interval === 'yearly' && plans.length > 0 && 'Yearly saves about two months. '}
+            You won&apos;t be charged now. Billing starts when you activate a plan from Settings.
+          </p>
+          <div className="mt-5 rounded-xl border border-border divide-y divide-border text-[13.5px]">
+            <div className="flex justify-between gap-3 px-4 py-2.5"><span className="text-t-muted">Company</span><span className="text-t-primary font-medium truncate">{form.company_name}</span></div>
+            <div className="flex justify-between gap-3 px-4 py-2.5"><span className="text-t-muted">Owner</span><span className="text-t-primary font-medium truncate">{form.full_name} · {form.email}</span></div>
+          </div>
+        </>)}
 
         {error && <div className="mt-5"><ErrorNote>{error}</ErrorNote></div>}
 
-        <button
-          type="submit"
-          disabled={loading || !form.company_name || !form.dispatch_email || !form.full_name || !form.email || !form.password}
-          className={`${primaryWide} mt-6`}
-        >
-          {loading ? <><Spinner /> Creating account…</> : 'Create account'}
+        <button type="submit" disabled={loading} className={`${primaryWide} mt-6`}>
+          {loading ? <><Spinner /> Creating account…</> : last ? 'Create account' : 'Continue'}
         </button>
       </form>
 
-      <p className="text-center text-[13.5px] text-t-subtle mt-6">
+      <p className="text-center text-[13.5px] text-t-muted mt-6">
         Already have an account?{' '}
-        <Link href="/login" className="text-accent hover:underline">Sign in</Link>
+        <Link href="/login" className="text-accent font-medium hover:underline">Sign in</Link>
       </p>
-      <p className="text-center text-[12.5px] text-t-subtle mt-2">Free 14-day trial · No credit card required</p>
-
-      <StoreLinks />
+      {step === 0 && <StoreLinks />}
     </AuthShell>
   )
 }

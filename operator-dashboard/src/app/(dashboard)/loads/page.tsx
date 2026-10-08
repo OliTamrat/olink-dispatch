@@ -133,7 +133,7 @@ function DialogHeader({ eyebrow, title, subtitle, onClose }: {
   )
 }
 
-const inputCls = 'w-full h-10 bg-card border border-border rounded-lg px-3 text-[13.5px] text-t-primary placeholder:text-t-subtle outline-none focus:border-accent transition-colors'
+const inputCls = 'w-full h-10 bg-card border border-border rounded-lg px-3 text-[13.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent transition-colors'
 const labelCls = 'block text-[12.5px] text-t-subtle mb-1.5'
 
 function DocumentsModal(
@@ -901,7 +901,7 @@ export default function LoadsPage() {
               onChange={e => setSearch(e.target.value)}
               placeholder="Search loads, brokers, drivers"
               aria-label="Search loads"
-              className="bg-transparent text-[13.5px] text-t-primary placeholder:text-t-subtle outline-none w-full"
+              className="bg-transparent text-[13.5px] text-t-primary placeholder:text-subtle outline-none w-full"
             />
             {search && (
               <button onClick={() => setSearch('')} aria-label="Clear search" className="text-t-subtle hover:text-t-primary">

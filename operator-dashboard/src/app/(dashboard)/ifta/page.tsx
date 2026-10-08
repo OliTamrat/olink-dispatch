@@ -106,7 +106,7 @@ export default function IftaPage() {
     setQuarter(`${y}-Q${q}`)
   }
 
-  const fieldCls = 'h-10 bg-bg border border-border rounded-lg px-3 text-[14px] text-t-primary placeholder:text-t-subtle outline-none focus:border-accent/60 transition-colors'
+  const fieldCls = 'h-10 bg-bg border border-border rounded-lg px-3 text-[14px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
 
   return (
     <div className="px-8 py-7 max-w-[1400px]">

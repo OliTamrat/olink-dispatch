@@ -64,7 +64,7 @@ function Remaining({ seconds, limit, warnColor }: { seconds: number; limit: numb
   )
 }
 
-const fieldCls = 'w-full h-10 bg-bg border border-border rounded-lg px-3 text-[14px] text-t-primary placeholder:text-t-subtle outline-none focus:border-accent/60 transition-colors'
+const fieldCls = 'w-full h-10 bg-bg border border-border rounded-lg px-3 text-[14px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
 
 export default function EldPage() {
   const [status, setStatus]       = useState<EldStatus | null>(null)

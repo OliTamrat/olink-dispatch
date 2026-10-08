@@ -213,7 +213,7 @@ export default function DriversPage() {
               onChange={e => setQuery(e.target.value)}
               placeholder="Search name, phone, CDL…"
               aria-label="Search name, phone, CDL"
-              className="h-9 w-64 rounded-lg border border-border bg-card pl-9 pr-8 text-[13px] text-t-primary placeholder:text-t-subtle focus:outline-none focus:border-accent/60"
+              className="h-9 w-64 rounded-lg border border-border bg-card pl-9 pr-8 text-[13px] text-t-primary placeholder:text-subtle focus:outline-none focus:border-accent/60"
             />
             {query && (
               <button type="button" onClick={() => setQuery('')} aria-label="Clear search"
@@ -585,7 +585,7 @@ function TaxIdEditor({ driver }: { driver: ApiDriver }) {
             </select>
             <input value={last4} onChange={e => { setLast4(e.target.value.replace(/\D/g, '').slice(0, 4)); setSaved(null) }}
               inputMode="numeric" maxLength={4} placeholder="Last 4 digits" aria-label="Last 4 digits"
-              className="h-9 flex-1 min-w-0 rounded-lg border border-border bg-bg px-3 text-[13px] font-mono tracking-widest text-t-primary placeholder:text-t-subtle placeholder:font-sans placeholder:tracking-normal focus:border-accent/60 focus:outline-none" />
+              className="h-9 flex-1 min-w-0 rounded-lg border border-border bg-bg px-3 text-[13px] font-mono tracking-widest text-t-primary placeholder:text-subtle placeholder:font-sans placeholder:tracking-normal focus:border-accent/60 focus:outline-none" />
             <button onClick={save} disabled={busy} className={cn(btn.secondary, 'h-9 px-3 text-[13px]')}>
               {busy ? 'Saving…' : 'Save'}
             </button>
