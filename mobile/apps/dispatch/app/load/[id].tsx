@@ -286,7 +286,7 @@ export default function LoadDetailScreen() {
 
 const s = StyleSheet.create({
   hero: { alignItems: 'flex-start', gap: 6, marginTop: 10, marginBottom: 18 },
-  rate: { fontFamily: fonts.display, fontSize: 53, lineHeight: 57, color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  rate: { fontFamily: fonts.display, fontSize: 46, lineHeight: 50, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   lane: { fontSize: 17, color: colors.textBody, fontWeight: '500' },
   rpm: { fontSize: 14, color: colors.textMuted, fontVariant: ['lining-nums'] },
   progress: { gap: 8 },

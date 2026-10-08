@@ -2,7 +2,7 @@ import { colors, fonts } from '../constants/theme';
 import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, TextInput } from 'react-native';
 import Text from './AppText';
-import { Check, X, PenLine, Send } from 'lucide-react-native';
+import { Check, X, Send } from 'lucide-react-native';
 import { Button, IntentTile, intentStyle } from './ui';
 import { timeAgo } from '../lib/format';
 import type { ApprovalItem } from '../types';
@@ -89,34 +89,27 @@ function ApprovalCardInner({ item, onApprove, onReject, onPress, onCounter, high
         </View>
       ) : null}
 
-      <View style={s.actions}>
-        <Button
-          label="Reject"
-          variant="secondary"
-          icon={X}
-          onPress={onReject}
-          disabled={busy}
-          style={{ flex: 1 }}
-          accessibilityLabel={`Reject reply to ${item.subject}`}
-        />
+      {/* One filled button, the other choices as quiet links (Kintale's "Or choose"). */}
+      <Button
+        label="Approve & send"
+        icon={Check}
+        onPress={onApprove}
+        loading={busy}
+        accessibilityLabel={`Approve and send reply to ${item.subject}`}
+      />
+      <View style={s.links}>
+        <Text style={s.linkLead}>Or</Text>
         {onCounter && item.intent === 'load_offer' && !countering ? (
-          <Button
-            label="Counter"
-            variant="ghost"
-            icon={PenLine}
-            onPress={() => setCountering(true)}
-            disabled={busy}
-            style={{ flex: 1 }}
-          />
+          <>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Counter ${item.subject}`} hitSlop={8} disabled={busy} onPress={() => setCountering(true)}>
+              <Text style={s.link}>counter the rate</Text>
+            </Pressable>
+            <Text style={s.linkLead}>·</Text>
+          </>
         ) : null}
-        <Button
-          label="Approve & send"
-          icon={Check}
-          onPress={onApprove}
-          loading={busy}
-          style={{ flex: 1.6 }}
-          accessibilityLabel={`Approve and send reply to ${item.subject}`}
-        />
+        <Pressable accessibilityRole="button" accessibilityLabel={`Reject reply to ${item.subject}`} hitSlop={8} disabled={busy} onPress={onReject}>
+          <Text style={[s.link, s.linkDanger]}>reject</Text>
+        </Pressable>
       </View>
     </View>
   );
@@ -128,7 +121,7 @@ const s = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   intent: { fontFamily: fonts.mono, fontSize: 11.5, letterSpacing: 1.4, textTransform: 'uppercase', color: colors.accent },
   time: { fontSize: 13, color: colors.textTertiary },
-  subject: { fontSize: 17, fontWeight: '600', color: colors.textPrimary, lineHeight: 21 },
+  subject: { fontFamily: fonts.display, fontSize: 24, color: colors.textPrimary, lineHeight: 27 },
   broker: { fontSize: 14, color: colors.textMuted, marginTop: 3 },
   summary: { fontSize: 14.5, color: colors.textBody, lineHeight: 19, marginTop: 10 },
   draft: { marginTop: 12, borderLeftWidth: 2, borderLeftColor: colors.accentLine, paddingLeft: 12, gap: 3 },
@@ -138,7 +131,10 @@ const s = StyleSheet.create({
   dollar: { fontSize: 17, color: colors.textMuted },
   counterInput: { flex: 1, fontSize: 17, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   counterSend: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', gap: 8 },
+  links: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  linkLead: { fontSize: 14.5, color: colors.textMuted },
+  link: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
+  linkDanger: { color: colors.error },
 });
 
 export default React.memo(ApprovalCardInner);

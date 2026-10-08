@@ -114,7 +114,7 @@ export default function ThreadDetailScreen() {
 
 const s = StyleSheet.create({
   head: { gap: 6, marginTop: 12 },
-  subject: { fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: colors.textPrimary },
+  subject: { fontFamily: fonts.display, fontSize: 28, lineHeight: 33, color: colors.textPrimary },
   broker: { fontSize: 14.5, color: colors.textMuted },
   body: { fontSize: 15, color: colors.textBody, lineHeight: 20, padding: 16 },
   msg: { padding: 16, gap: 8 },

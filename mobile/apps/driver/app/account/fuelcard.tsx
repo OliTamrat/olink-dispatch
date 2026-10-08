@@ -173,5 +173,5 @@ const s = StyleSheet.create({
   scannerWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.black, zIndex: 50 },
   scanOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
   scanFrame: { width: 260, height: 160, borderRadius: 16, borderWidth: 2, borderColor: colors.accent },
-  scanText: { fontFamily: fonts.display, fontSize: 25, color: colors.white, textAlign: 'center', paddingHorizontal: 32 },
+  scanText: { fontFamily: fonts.display, fontSize: 22, color: colors.white, textAlign: 'center', paddingHorizontal: 32 },
 })

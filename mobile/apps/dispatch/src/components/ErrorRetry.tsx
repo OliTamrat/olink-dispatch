@@ -25,6 +25,6 @@ export default function ErrorRetry({ message, onRetry, isNetwork }: ErrorRetryPr
 
 const s = StyleSheet.create({
   container: { alignItems: 'center', paddingVertical: 44, paddingHorizontal: 28, gap: 6 },
-  title: { fontFamily: fonts.display, fontSize: 25, color: colors.textPrimary, marginTop: 6 },
+  title: { fontFamily: fonts.display, fontSize: 22, color: colors.textPrimary, marginTop: 6 },
   message: { fontSize: 15, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
 });

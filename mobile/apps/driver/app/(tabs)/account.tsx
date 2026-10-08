@@ -150,7 +150,7 @@ const s = StyleSheet.create({
   profile: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 },
   photo: { width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderColor: colors.accentLine },
   camera: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
-  name: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary },
+  name: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary },
   phone: { fontSize: 15, color: colors.textMuted },
   quick: { flexDirection: 'row', gap: 8 },
 })

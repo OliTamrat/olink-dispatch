@@ -11,10 +11,10 @@
  * dot and a word rather than a loud fill.
  *
  * Text ladder on the ink bg (all ≥ WCAG 4.5:1; on `card` in brackets):
- *   textPrimary 19.7:1 (17.0) > textBody 17.8:1 (15.4) > textSecondary 15.1:1 (13.1)
- *   > textMuted 13.1:1 (11.3) > textTertiary 10.9:1 (9.4)
- * Rule: on the dark background every line of text is near-white; nothing a
- * person must read drops below ~11:1.
+ *   textPrimary 19.7:1 (17.0) > textBody 16.4:1 (14.2) > textSecondary 12.1:1 (10.5)
+ *   > textMuted 8.9:1 (7.7) > textTertiary 6.8:1 (5.9)
+ * Two clear levels (ADR-0017): primary near-white, supporting text a visibly
+ * dimmer warm grey — still well above 4.5:1.
  * The greys lean warm (paper, not steel) so long reading stays comfortable.
  *
  * `brand` is the fill behind white text (white on it = 5.4:1); `brandLight`
@@ -40,10 +40,10 @@ export const colors = {
   card: '#191C23',
   border: '#242833',
   textPrimary: '#FFFFFF',
-  textBody: '#F6F3EE',
-  textSecondary: '#E6E1D9',
-  textMuted: '#D8D2C8',
-  textTertiary: '#C6C0B5',
+  textBody: '#EEEAE3',
+  textSecondary: '#CFCAC2',
+  textMuted: '#B4AEA5',
+  textTertiary: '#9D978D',
 
   white: '#FFFFFF',
   black: '#000000',
@@ -101,8 +101,8 @@ export const fonts = {
 };
 
 export const typography = {
-  largeTitle: { fontSize: 39, fontFamily: fonts.display, letterSpacing: -0.4 },
-  title: { fontSize: 28, fontFamily: fonts.display, letterSpacing: -0.2 },
+  largeTitle: { fontSize: 34, fontFamily: fonts.display, letterSpacing: -0.4 },
+  title: { fontSize: 24, fontFamily: fonts.display, letterSpacing: -0.2 },
   headline: { fontSize: 17, fontWeight: '600' as const },
   body: { fontSize: 17, fontWeight: '400' as const },
   callout: { fontSize: 17, fontWeight: '400' as const },

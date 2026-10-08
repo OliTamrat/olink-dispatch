@@ -435,7 +435,7 @@ const s = StyleSheet.create({
   skeleton: { backgroundColor: colors.panel, borderRadius: 14 },
 
   loadHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 14 },
-  lane: { fontFamily: fonts.display, fontSize: 34, lineHeight: 39, color: colors.textPrimary },
+  lane: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.textPrimary },
   statusText: { fontSize: 15, fontWeight: '500' },
   rate: { fontSize: 20, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'], marginTop: 18 },
   stop: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 4 },
@@ -452,6 +452,6 @@ const s = StyleSheet.create({
   deliveredText: { fontSize: 17, fontWeight: '600', color: colors.success },
   muted: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 10 },
 
-  availTitle: { fontFamily: fonts.display, fontSize: 39, lineHeight: 44, color: colors.textPrimary, marginTop: 4 },
+  availTitle: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.textPrimary, marginTop: 4 },
   availSub: { fontSize: 16, color: colors.textMuted, marginTop: 6, lineHeight: 21 },
 })

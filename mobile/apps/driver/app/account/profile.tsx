@@ -93,6 +93,6 @@ const s = StyleSheet.create({
   hero: { alignItems: 'center', gap: 12, marginTop: 14, marginBottom: 22 },
   photo: { width: 96, height: 96, borderRadius: 48, borderWidth: 1.5, borderColor: colors.accentLine },
   camera: { position: 'absolute', right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
-  name: { fontFamily: fonts.display, fontSize: 37, color: colors.textPrimary, textAlign: 'center' },
+  name: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, textAlign: 'center' },
   hint: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 14, lineHeight: 19 },
 })

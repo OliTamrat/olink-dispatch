@@ -113,9 +113,9 @@ export default function RenewalWall() {
 const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(4,5,8,0.88)', justifyContent: 'center', alignItems: 'center', padding: 20 },
   card: { width: '100%', maxWidth: 420, backgroundColor: colors.bg, borderColor: colors.border, borderWidth: 0.5, borderRadius: 24, padding: 26, overflow: 'hidden' },
-  title: { fontFamily: fonts.display, fontSize: 37, lineHeight: 41, color: colors.textPrimary, marginBottom: 10 },
+  title: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, color: colors.textPrimary, marginBottom: 10 },
   subtitle: { fontSize: 15, color: colors.textMuted, lineHeight: 20, marginBottom: 20 },
-  price: { fontFamily: fonts.display, fontSize: 37, color: colors.textPrimary },
+  price: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary },
   priceUnit: { fontSize: 14, color: colors.textMuted },
   error: { fontSize: 14, color: colors.error, marginTop: 12 },
   note: { fontSize: 13, color: colors.textMuted, marginTop: 10, textAlign: 'center' },

@@ -153,7 +153,7 @@ export default function PayScreen() {
 
 const s = StyleSheet.create({
   hero: { gap: 6, marginBottom: 20 },
-  heroAmount: { fontFamily: fonts.display, fontSize: 60, lineHeight: 64, color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  heroAmount: { fontFamily: fonts.display, fontSize: 52, lineHeight: 56, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   heroSub: { fontSize: 14.5, color: colors.textMuted, lineHeight: 19 },
   amount: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   num: { fontFamily: fonts.mono, fontSize: 15.5, color: colors.textPrimary },

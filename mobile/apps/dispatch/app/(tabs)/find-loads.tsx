@@ -491,7 +491,7 @@ const s = StyleSheet.create({
   toast: { position: 'absolute', bottom: 110, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 16, paddingVertical: 9 },
   toastText: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
   compareCard: { width: 200, backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, padding: 16, gap: 4 },
-  comparePrice: { fontFamily: fonts.display, fontSize: 34, color: colors.textPrimary },
+  comparePrice: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },
   compareTo: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
   compareMeta: { fontSize: 13.5, color: colors.textMuted },
 });

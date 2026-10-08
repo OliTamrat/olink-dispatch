@@ -127,7 +127,7 @@ const s = StyleSheet.create({
   clock: { flex: 1, gap: 8 },
   clockHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   clockLabel: { fontSize: 14, color: colors.textMuted },
-  clockValue: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  clockValue: { fontFamily: fonts.display, fontSize: 24, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   track: { height: 5, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3 },
   cycle: { fontSize: 13.5, color: colors.textMuted, marginTop: 12 },

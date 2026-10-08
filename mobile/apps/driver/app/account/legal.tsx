@@ -63,7 +63,7 @@ export default function LegalScreen() {
 
 const s = StyleSheet.create({
   section: { paddingVertical: 16, borderTopWidth: 0.5, borderTopColor: colors.border, gap: 8 },
-  heading: { fontFamily: fonts.display, fontSize: 24, color: colors.textPrimary },
+  heading: { fontFamily: fonts.display, fontSize: 21, color: colors.textPrimary },
   body: { fontSize: 15.5, color: colors.textBody, lineHeight: 22 },
   footer: { fontSize: 13, color: colors.textTertiary, textAlign: 'center', marginTop: 24 },
 })

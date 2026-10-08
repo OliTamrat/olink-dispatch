@@ -445,7 +445,7 @@ const s = StyleSheet.create({
 
   eyebrow: { fontFamily: fonts.mono, fontSize: 11.5, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textTertiary },
   pageHeader: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, marginBottom: 18 },
-  pageTitle: { fontFamily: fonts.display, fontSize: 39, lineHeight: 44, color: colors.textPrimary, letterSpacing: -0.3 },
+  pageTitle: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.textPrimary, letterSpacing: -0.3 },
   pageSub: { fontSize: 14.5, color: colors.textMuted, marginTop: 4 },
   backBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, marginBottom: 6 },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.panel, borderWidth: 0.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
@@ -471,7 +471,7 @@ const s = StyleSheet.create({
 
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, gap: 3 },
-  statValue: { fontFamily: fonts.display, fontSize: 34, lineHeight: 39, color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  statValue: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   statLabel: { fontSize: 13, color: colors.textMuted },
 
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: 12 },
@@ -505,14 +505,14 @@ const s = StyleSheet.create({
   noticeText: { flex: 1, fontSize: 14, fontWeight: '500' },
 
   empty: { alignItems: 'center', paddingVertical: 44, paddingHorizontal: 24, gap: 6 },
-  emptyTitle: { fontFamily: fonts.display, fontSize: 25, color: colors.textPrimary, marginTop: 6 },
+  emptyTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.textPrimary, marginTop: 6 },
   emptyBody: { fontSize: 14.5, color: colors.textMuted, textAlign: 'center', lineHeight: 19 },
 
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(4,5,8,0.72)', justifyContent: 'flex-end' },
   sheet: { maxHeight: '88%', backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 0.5, borderColor: colors.border },
   sheetGrip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: 8 },
   sheetHead: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 14 },
-  sheetTitle: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },
+  sheetTitle: { fontFamily: fonts.display, fontSize: 26, color: colors.textPrimary },
   sheetClose: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   sheetBody: { paddingHorizontal: GUTTER },
   sheetFoot: { paddingHorizontal: GUTTER, paddingTop: 12, gap: 8, borderTopWidth: 0.5, borderTopColor: colors.border },

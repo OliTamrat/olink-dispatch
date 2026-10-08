@@ -199,7 +199,7 @@ const s = StyleSheet.create({
   rowAmount: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4, paddingTop: 14 },
   totalLabel: { fontSize: 15, color: colors.textMuted },
-  totalValue: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  totalValue: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   label: { fontSize: 13.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
   hint: { fontSize: 13, color: colors.textTertiary, marginTop: 10, lineHeight: 17 },
 });

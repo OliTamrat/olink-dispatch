@@ -279,7 +279,7 @@ export default function LoadDetailScreen() {
 
 const s = StyleSheet.create({
   hero: { gap: 6, marginTop: 10, marginBottom: 18 },
-  rate: { fontFamily: fonts.display, fontSize: 55, lineHeight: 60, color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  rate: { fontFamily: fonts.display, fontSize: 48, lineHeight: 52, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   lane: { fontSize: 16.5, color: colors.textBody, fontWeight: '500', lineHeight: 22 },
   delivered: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.successSoft, borderRadius: 14, padding: 16 },
   deliveredText: { flex: 1, fontSize: 16, fontWeight: '500', color: colors.success },
