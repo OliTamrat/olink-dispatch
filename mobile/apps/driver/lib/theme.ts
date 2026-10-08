@@ -44,6 +44,25 @@ export const colors = {
 
   white: '#FFFFFF',
   black: '#000000',
+
+  // Accent system (brand board): the filled primary action is lilac with ink
+  // text (8.9:1); soft/line variants tint selected and interactive surfaces.
+  accent: '#B9A8FF',
+  accentInk: '#140F2C',
+  accentSoft: 'rgba(185,168,255,0.12)',
+  accentLine: 'rgba(185,168,255,0.38)',
+
+  // Panels sit on the glow, so they are a faint lift rather than a solid grey.
+  panel: 'rgba(255,255,255,0.035)',
+  panelPressed: 'rgba(255,255,255,0.07)',
+  lineSoft: '#1B1E26',
+  successSoft: 'rgba(95,207,155,0.12)',
+  warningSoft: 'rgba(232,194,106,0.12)',
+  errorSoft: 'rgba(240,140,127,0.12)',
+
+  // The "blue hour" wash behind every screen: cool sky top-left, warm lamp top-right.
+  glowCool: 'rgba(72,92,196,0.34)',
+  glowWarm: 'rgba(232,152,82,0.20)',
 };
 
 export const spacing = {
@@ -73,6 +92,9 @@ export const radius = {
 export const fonts = {
   display: 'Newsreader_500Medium',
   displayItalic: 'Newsreader_400Regular_Italic',
+  /** Load numbers, MC/DOT, section labels: things read character by character. */
+  mono: 'GeistMono_500Medium',
+  monoRegular: 'GeistMono_400Regular',
 };
 
 export const typography = {

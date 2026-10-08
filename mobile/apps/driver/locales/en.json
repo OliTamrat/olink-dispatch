@@ -24,7 +24,12 @@
     "sentTo": "Sent to {{phone}}",
     "invalidCode": "Invalid code. Try again.",
     "resendCode": "Resend Code",
-    "verified": "Verified"
+    "verified": "Verified",
+    "agree": "By continuing you agree to the Terms of Service and Privacy Policy.",
+    "heroEm": "your pay.",
+    "heroTitle": "Your loads, your route,",
+    "sendFailed": "Could not send the code. Check the number and try again.",
+    "stepVerify": "Verify your number"
   },
   "home": {
     "gpsActive": "GPS Active",
@@ -63,7 +68,10 @@
     "confirmStatus": "Mark this load as {{status}}?",
     "miles": "Miles",
     "loads": "Loads",
-    "last7Days": "Last 7 days"
+    "last7Days": "Last 7 days",
+    "mapType": "Switch between map and satellite",
+    "recenter": "Recenter map on my location",
+    "uploadingPod": "Uploading proof of delivery…"
   },
   "loads": {
     "title": "Loads",
@@ -97,7 +105,10 @@
     "fleet": "FLEET",
     "fleetCardFills": "Fleet Card Fills",
     "personalFills": "Personal Fills",
-    "fleetCardTotal": "Fleet Card Total"
+    "fleetCardTotal": "Fleet Card Total",
+    "cameraNeeded": "Camera access is needed for receipt photos.",
+    "fleetFills": "Fleet card fill-ups",
+    "fleetTotal": "Fleet card total"
   },
   "pay": {
     "title": "Earnings",
@@ -120,7 +131,11 @@
     "settlementHistory": "Settlement History",
     "downloadEstimate": "Download Pay Estimate (PDF)",
     "pdfFailed": "Could not create the PDF",
-    "tapToDownload": "Tap a settlement to download it as a PDF"
+    "tapToDownload": "Tap a settlement to download it as a PDF",
+    "downloadStatement": "Download pay statement",
+    "estimateNote": "Estimated net after the dispatch fee and fuel.",
+    "help": "Help with pay",
+    "noEarnings": "No earnings yet"
   },
   "account": {
     "manage": "Manage",
@@ -140,7 +155,18 @@
     "settings": "Settings",
     "profile": "Profile",
     "cdlInfo": "CDL Information",
-    "truckAssignment": "Truck Assignment"
+    "truckAssignment": "Truck Assignment",
+    "changePhoto": "Change photo",
+    "editProfile": "Edit profile",
+    "gpsSub": "Location sharing",
+    "helpSub": "Questions and contact",
+    "insuranceSub": "Insurance details",
+    "legal": "Legal",
+    "noTruck": "No truck assigned",
+    "notificationsSub": "Push notifications",
+    "photoPermission": "Allow photo access to set your profile picture.",
+    "signOutBody": "You will need your phone number and a code to sign back in.",
+    "title": "Account"
   },
   "safety": {
     "title": "Safety",
@@ -150,7 +176,9 @@
     "dispatchOffice": "Dispatch Office",
     "available247": "24/7 support line",
     "fmcsaHotline": "FMCSA Safety Hotline",
-    "safetyGuidelines": "SAFETY GUIDELINES"
+    "safetyGuidelines": "SAFETY GUIDELINES",
+    "call911": "Call 911",
+    "call911Confirm": "Call 911?"
   },
   "settings": {
     "title": "Settings",
@@ -193,7 +221,18 @@
     "email": "Email",
     "phone": "Phone",
     "call": "Call",
-    "noBrokerContact": "No broker contact info available"
+    "noBrokerContact": "No broker contact info available",
+    "addDocument": "Add document",
+    "cameraRequired": "Camera access is needed to photograph documents.",
+    "chooseExisting": "Choose Existing",
+    "chooseSource": "Take a photo or choose an existing one",
+    "documentFailed": "Upload failed. Tap to try again.",
+    "documentSaved": "Document filed",
+    "documents": "Documents",
+    "noDocuments": "Nothing filed yet. Add the BOL, POD, lumper receipt or scale ticket.",
+    "takePhoto": "Take Photo",
+    "uploading": "Uploading…",
+    "whichDocument": "What are you filing?"
   },
   "profile": {
     "title": "Profile",
@@ -225,7 +264,8 @@
     "issuingState": "Issuing State",
     "expirationDate": "Expiration Date",
     "cdlExpired": "Your CDL has expired. Contact your dispatcher.",
-    "cdlExpiresSoon": "Your CDL expires in {{days}} days. Plan your renewal."
+    "cdlExpiresSoon": "Your CDL expires in {{days}} days. Plan your renewal.",
+    "askDispatch": "Ask your dispatcher to add your CDL details."
   },
   "truck": {
     "title": "Truck Assignment",
@@ -246,7 +286,10 @@
     "coi": "Certificate of Insurance (COI)",
     "vehicleRegistration": "Vehicle Registration",
     "cargoInsurance": "Cargo Insurance",
-    "workersComp": "Workers Compensation"
+    "workersComp": "Workers Compensation",
+    "onPhone": "Photo on this phone",
+    "phoneOnly": "Photos stay on this phone for now. Send them to your dispatcher by email or text.",
+    "tapToAdd": "Tap to add a photo"
   },
   "notifications": {
     "title": "Notifications",
@@ -258,7 +301,11 @@
     "earningsPay": "Earnings & Pay",
     "earningsPaySub": "Settlement and payment notifications",
     "safetyAlerts": "Safety Alerts",
-    "safetyAlertsSub": "Weather, road closures, and safety notices"
+    "safetyAlertsSub": "Weather, road closures, and safety notices",
+    "hint": "Choose sounds and banners for Olink Driver in your phone settings.",
+    "off": "Notifications are off for Olink Driver. Turn them on to hear about new loads.",
+    "on": "Notifications are on.",
+    "openSettings": "Open phone settings"
   },
   "gps": {
     "title": "GPS & Privacy",
@@ -311,7 +358,9 @@
     "scanCardText": "Point camera at fuel card barcode",
     "cameraRequired": "Camera Required",
     "cameraNeeded": "Camera access is needed to scan cards.",
-    "cardNumberRequired": "Card number is required"
+    "cardNumberRequired": "Card number is required",
+    "setDefault": "set as default",
+    "storedOnPhone": "Card numbers are kept encrypted on this phone only."
   },
   "onboarding": {
     "skip": "Skip",
@@ -349,5 +398,12 @@
     "violation": "Out of hours — do not drive.",
     "unavailable": "Not available",
     "notALog": "Olink does not estimate your hours. Keep using your ELD or paper log."
+  },
+  "docType": {
+    "bol": "Bill of Lading",
+    "lumper": "Lumper Receipt",
+    "other": "Other",
+    "pod": "Proof of Delivery",
+    "scale": "Scale Ticket"
   }
 }

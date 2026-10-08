@@ -1,4 +1,5 @@
 import { colors } from '../../lib/theme';
+import { Screen, BackBar, PageHeader, SectionLabel, Panel, IconTile, GUTTER } from '../../components/ui';
 import { useState, useEffect } from 'react'
 import { View, StyleSheet, Pressable, Switch, ScrollView, Alert } from 'react-native';
 import Text from '../../components/AppText';
@@ -7,11 +8,10 @@ import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as Location from 'expo-location'
 import { useTranslation } from 'react-i18next'
-import { ChevronLeft, MapPin, Navigation, Shield, Clock } from 'lucide-react-native'
+import { MapPin, Shield, Clock } from 'lucide-react-native'
 
 export default function GpsScreen() {
   const insets = useSafeAreaInsets()
-  const router = useRouter()
   const { t } = useTranslation()
   const [locationEnabled, setLocationEnabled] = useState(false)
 
@@ -35,86 +35,56 @@ export default function GpsScreen() {
   }
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={s.title}>{t('gps.title')}</Text>
-        <View style={{ width: 44 }} />
-      </View>
+    <Screen>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
+        <BackBar label={t('gps.title')} />
+        <PageHeader
+          eyebrow={t('gps.title')}
+          title={locationEnabled ? t('gps.locationEnabled') : t('gps.locationDisabled')}
+          subtitle={locationEnabled ? t('gps.dispatcherCanSee') : t('gps.enableToReceive')}
+        />
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60 }}>
-        <View style={s.statusCard}>
-          <View style={[s.statusIcon, { backgroundColor: locationEnabled ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)' }]}>
-            <Navigation size={24} color={locationEnabled ? colors.success : colors.error} />
-          </View>
-          <Text style={s.statusTitle}>
-            {locationEnabled ? t('gps.locationEnabled') : t('gps.locationDisabled')}
-          </Text>
-          <Text style={s.statusSub}>
-            {locationEnabled
-              ? t('gps.dispatcherCanSee')
-              : t('gps.enableToReceive')}
-          </Text>
-        </View>
-
-        <Text style={s.sectionTitle}>{t('gps.locationSettings')}</Text>
-        <View style={s.card}>
+        <SectionLabel style={{ marginTop: 0 }}>{t('gps.locationSettings')}</SectionLabel>
+        <Panel>
           <View style={s.row}>
-            <MapPin size={20} color={colors.textSecondary} />
+            <IconTile icon={MapPin} tone={locationEnabled ? colors.success : colors.textMuted} />
             <View style={{ flex: 1 }}>
               <Text style={s.label}>{t('gps.locationSharing')}</Text>
               <Text style={s.sub}>{t('gps.locationSharingSub')}</Text>
             </View>
-            <Switch value={locationEnabled} onValueChange={toggleLocation} trackColor={{ false: colors.border, true: colors.brand }} thumbColor={colors.white} />
+            <Switch value={locationEnabled} onValueChange={toggleLocation} trackColor={{ false: colors.border, true: colors.accent }} thumbColor={colors.white} accessibilityLabel={t('gps.locationSharing')} />
           </View>
-          <View style={s.divider} />
           {/* Location is read only while the app is open (foreground permission,
               every 60 s from Home). Say exactly that — App Review compares this
               screen with the permission the app asks for. */}
           <InfoItem icon={Clock} title={t('gps.foregroundOnly')} body={t('gps.foregroundOnlySub')} />
-        </View>
+        </Panel>
 
-        <Text style={[s.sectionTitle, { marginTop: 24 }]}>{t('gps.howWeUse')}</Text>
-        <View style={s.card}>
+        <SectionLabel>{t('gps.howWeUse')}</SectionLabel>
+        <Panel>
           <InfoItem icon={MapPin} title={t('gps.navigation')} body={t('gps.navigationBody')} />
-          <View style={s.divider} />
           <InfoItem icon={Shield} title={t('gps.dispatchTracking')} body={t('gps.dispatchTrackingBody')} />
-          <View style={s.divider} />
           <InfoItem icon={Clock} title={t('gps.dataRetention')} body={t('gps.dataRetentionBody')} />
-        </View>
+        </Panel>
       </ScrollView>
-    </View>
+    </Screen>
   )
 }
 
-function InfoItem({ icon: Icon, title, body }: { icon: any; title: string; body: string }) {
+function InfoItem({ icon, title, body }: { icon: React.ComponentType<{ size?: number; color?: string }>; title: string; body: string }) {
   return (
     <View style={s.row}>
-      <Icon size={20} color={colors.textSecondary} />
+      <IconTile icon={icon} tone={colors.textSecondary} />
       <View style={{ flex: 1 }}>
         <Text style={s.label}>{title}</Text>
-        <Text style={s.infoBody}>{body}</Text>
+        <Text style={s.sub}>{body}</Text>
       </View>
     </View>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
-  statusCard: { alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 20, padding: 28, marginTop: 16, marginBottom: 20, borderWidth: 0.5, borderColor: colors.border },
-  statusIcon: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  statusTitle: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
-  statusSub: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: 16 },
-  sectionTitle: { fontSize: 11, fontWeight: '700', color: colors.textSecondary, letterSpacing: 1.5, marginBottom: 10 },
-  card: { backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 18 },
-  divider: { height: 0.5, backgroundColor: colors.border, marginLeft: 52 },
-  label: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
-  sub: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
-  infoBody: { fontSize: 13, color: colors.textMuted, marginTop: 4, lineHeight: 19 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 16 },
+  label: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary },
+  sub: { fontSize: 13.5, color: colors.textMuted, marginTop: 3, lineHeight: 19 },
 })

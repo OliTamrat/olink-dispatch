@@ -2,10 +2,11 @@ import { colors, fonts } from '../../lib/theme';
 import { useState, useRef, useEffect } from 'react'
 import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import Text from '../../components/AppText';
+import { Screen, BackBar, Eyebrow, Button } from '../../components/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
-import { CheckCircle } from 'lucide-react-native'
+import { CheckCircle2 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { verifyOtp, requestOtp, registerPushToken } from '@/lib/api'
 import { registerForPushNotifications } from '@/lib/notifications'
@@ -47,88 +48,65 @@ export default function OtpScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={[styles.inner, { paddingTop: insets.top + 16 }]}>
-        {/* Back */}
-        <Pressable onPress={() => router.back()} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
+    <Screen>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={[styles.inner, { paddingTop: insets.top + 8 }]}>
+          <BackBar />
+          <Eyebrow style={{ marginTop: 20 }}>{t('auth.stepVerify', 'Verify your number')}</Eyebrow>
+          <Text style={styles.title}>{t('auth.enterCode')}</Text>
+          <Text style={styles.subtitle}>{t('auth.sentTo', 'Sent to {{phone}}', { phone })}</Text>
 
-        <Text style={styles.title}>{t('auth.enterCode')}</Text>
-        <Text style={styles.subtitle}>Sent to {phone}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('auth.enterCode')} onPress={() => inputRef.current?.focus()} style={styles.codeRow}>
+            {Array.from({ length: CODE_LENGTH }).map((_, i) => {
+              const active = !verified && code.length === i
+              return (
+                <View key={i} style={[styles.codeBox, active && styles.codeBoxActive, verified && styles.codeBoxDone]}>
+                  <Text style={[styles.codeDigit, verified && { color: colors.success }]}>{code[i] || ''}</Text>
+                </View>
+              )
+            })}
+          </Pressable>
 
-        {/* Code boxes */}
-        <Pressable onPress={() => inputRef.current?.focus()} style={styles.codeRow}>
-          {Array.from({ length: CODE_LENGTH }).map((_, i) => (
-            <View
-              key={i}
-              style={[
-                styles.codeBox,
-                {
-                  borderColor: verified ? colors.success : code.length === i ? colors.brand : colors.border,
-                  backgroundColor: verified ? 'rgba(16,185,129,0.1)' : colors.surface,
-                },
-              ]}
-            >
-              <Text style={[styles.codeDigit, { color: verified ? colors.success : colors.textPrimary }]}>
-                {code[i] || ''}
-              </Text>
+          <TextInput
+            ref={inputRef}
+            value={code}
+            onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, CODE_LENGTH))}
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="sms-otp"
+            style={{ position: 'absolute', opacity: 0 }}
+          />
+
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {verified ? (
+            <View style={styles.verified}>
+              <CheckCircle2 size={22} color={colors.success} />
+              <Text style={styles.verifiedText}>{t('auth.verified')}</Text>
             </View>
-          ))}
-        </Pressable>
+          ) : null}
 
-        <TextInput
-          ref={inputRef}
-          value={code}
-          onChangeText={t => setCode(t.replace(/\D/g, '').slice(0, CODE_LENGTH))}
-          keyboardType="number-pad"
-          textContentType="oneTimeCode"
-          style={{ position: 'absolute', opacity: 0 }}
-        />
-
-        {error && <Text style={styles.error}>{error}</Text>}
-
-        {verified && (
-          <View style={styles.verifiedWrap}>
-            <CheckCircle size={36} color={colors.success} />
-            <Text style={styles.verifiedText}>{t('auth.verified')}</Text>
-          </View>
-        )}
-
-        <Pressable
-          onPress={() => requestOtp(phone || '')}
-          style={styles.resend}
-        >
-          <Text style={styles.resendText}>{t('auth.resendCode')}</Text>
-        </Pressable>
-      </View>
-    </KeyboardAvoidingView>
+          <Button
+            variant="ghost"
+            label={t('auth.resendCode')}
+            onPress={() => requestOtp(phone || '')}
+            style={{ marginTop: 32, alignSelf: 'center', paddingHorizontal: 24 }}
+          />
+        </View>
+      </KeyboardAvoidingView>
+    </Screen>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1, paddingHorizontal: 24 },
-  back: {
-    width: 44, height: 44, borderRadius: 14,
-    backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center',
-    marginBottom: 32,
-  },
-  backText: { fontSize: 24, color: colors.textPrimary, marginTop: -2 },
-  title: { fontSize: 28, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2, marginBottom: 8 },
-  subtitle: { fontSize: 15, color: colors.textSecondary, marginBottom: 32 },
-  codeRow: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 24 },
-  codeBox: {
-    width: 50, height: 60, borderRadius: 14,
-    borderWidth: 2, alignItems: 'center', justifyContent: 'center',
-  },
-  codeDigit: { fontSize: 26, fontWeight: '700' },
-  error: { fontSize: 14, color: colors.error, textAlign: 'center', marginBottom: 16 },
-  verifiedWrap: { alignItems: 'center', gap: 8, marginTop: 16 },
-  verifiedText: { fontSize: 18, fontWeight: '700', color: colors.success },
-  resend: { alignSelf: 'center', marginTop: 48 },
-  resendText: { fontSize: 16, color: colors.brandLight, fontWeight: '600' },
+  title: { fontFamily: fonts.display, fontSize: 38, lineHeight: 42, color: colors.textPrimary, marginTop: 6 },
+  subtitle: { fontSize: 15.5, color: colors.textMuted, marginTop: 8, marginBottom: 30 },
+  codeRow: { flexDirection: 'row', gap: 8, justifyContent: 'space-between', marginBottom: 20 },
+  codeBox: { flex: 1, maxWidth: 54, height: 62, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
+  codeBoxActive: { borderWidth: 1.5, borderColor: colors.accent },
+  codeBoxDone: { borderColor: 'rgba(95,207,155,0.5)', backgroundColor: colors.successSoft },
+  codeDigit: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },
+  error: { fontSize: 14, color: colors.error, textAlign: 'center', marginBottom: 12 },
+  verified: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
+  verifiedText: { fontSize: 16, fontWeight: '600', color: colors.success },
 })

@@ -4,7 +4,7 @@ import { Clock, AlertTriangle, ShieldCheck } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import Text from './AppText';
-import { colors } from '../lib/theme';
+import { colors, fonts } from '../lib/theme';
 import type { Hos } from '../lib/api';
 
 /**
@@ -18,7 +18,8 @@ import type { Hos } from '../lib/api';
  */
 
 const SEVERITY_COLOR: Record<string, string> = {
-  ok: colors.success,
+  // Plenty of hours is the normal state, so it reads as calm, not as good news.
+  ok: colors.accent,
   warning: colors.warning,
   critical: colors.error,
   violation: colors.error,
@@ -40,7 +41,7 @@ function Clock1({ label, mins, limit }: { label: string; mins: number | null; li
     <View style={s.clock}>
       <View style={s.clockHead}>
         <Text style={s.clockLabel}>{label}</Text>
-        <Text style={[s.clockValue, { color }]}>{hhmm(mins)}</Text>
+        <Text style={[s.clockValue, sev !== 'ok' && sev !== 'unknown' && { color }]}>{hhmm(mins)}</Text>
       </View>
       <View style={s.track}>
         <View style={[s.fill, { width: `${pct * 100}%`, backgroundColor: color }]} />
@@ -116,26 +117,20 @@ export default function HosClocks({ hos }: { hos: Hos | null }) {
 }
 
 const s = StyleSheet.create({
-  card: {
-    backgroundColor: colors.card, borderRadius: 12, borderWidth: 1,
-    borderColor: colors.border, padding: 14, marginTop: 12,
-  },
-  cardViolation: { borderColor: 'rgba(239,68,68,0.45)', backgroundColor: 'rgba(239,68,68,0.06)' },
+  card: { backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, padding: 16, marginTop: 12 },
+  cardViolation: { borderColor: 'rgba(240,140,127,0.45)', backgroundColor: colors.errorSoft },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { fontSize: 13, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.3 },
-  duty: {
-    marginLeft: 'auto', fontSize: 11, fontWeight: '600', color: colors.textTertiary,
-    textTransform: 'capitalize',
-  },
-  violationText: { fontSize: 13, fontWeight: '700', color: colors.error, marginTop: 8 },
-  clocks: { flexDirection: 'row', gap: 14, marginTop: 12 },
-  clock: { flex: 1, gap: 6 },
+  title: { fontFamily: fonts.mono, fontSize: 10.5, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textTertiary },
+  duty: { marginLeft: 'auto', fontSize: 12.5, color: colors.textMuted, textTransform: 'capitalize' },
+  violationText: { fontSize: 15, fontWeight: '600', color: colors.error, marginTop: 10 },
+  clocks: { flexDirection: 'row', gap: 16, marginTop: 12 },
+  clock: { flex: 1, gap: 8 },
   clockHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  clockLabel: { fontSize: 12, color: colors.textMuted, fontWeight: '600' },
-  clockValue: { fontSize: 16, fontWeight: '800', letterSpacing: -0.3 },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.surface, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3 },
-  cycle: { fontSize: 12, color: colors.textTertiary, marginTop: 10 },
-  reason: { fontSize: 13, color: colors.textMuted, marginTop: 8, lineHeight: 19 },
-  reasonHint: { fontSize: 11, color: colors.textTertiary, marginTop: 6, lineHeight: 16 },
+  clockLabel: { fontSize: 13, color: colors.textMuted },
+  clockValue: { fontFamily: fonts.display, fontSize: 24, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  track: { height: 5, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
+  fill: { height: 5, borderRadius: 3 },
+  cycle: { fontSize: 12.5, color: colors.textMuted, marginTop: 12 },
+  reason: { fontSize: 14, color: colors.textBody, marginTop: 8, lineHeight: 20 },
+  reasonHint: { fontSize: 12, color: colors.textMuted, marginTop: 6, lineHeight: 17 },
 });

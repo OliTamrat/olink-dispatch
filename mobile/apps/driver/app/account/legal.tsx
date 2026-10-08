@@ -1,9 +1,9 @@
-import { colors } from '../../lib/theme';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { colors, fonts } from '../../lib/theme';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { ChevronLeft } from 'lucide-react-native'
+import { useLocalSearchParams } from 'expo-router'
+import { Screen, BackBar, PageHeader, GUTTER } from '../../components/ui'
 
 const CONTENT: Record<string, { title: string; sections: { heading: string; body: string }[] }> = {
   terms: {
@@ -41,40 +41,29 @@ const CONTENT: Record<string, { title: string; sections: { heading: string; body
 
 export default function LegalScreen() {
   const insets = useSafeAreaInsets()
-  const router = useRouter()
   const { type } = useLocalSearchParams<{ type: string }>()
   const content = CONTENT[type || 'terms'] || CONTENT.terms
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={s.backBtn}>
-          <ChevronLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={s.title}>{content.title}</Text>
-        <View style={{ width: 44 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}>
-        {content.sections.map((section, i) => (
-          <View key={i} style={s.sectionCard}>
-            <Text style={s.sectionHeading}>{section.heading}</Text>
-            <Text style={s.sectionBody}>{section.body}</Text>
+    <Screen>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
+        <BackBar label={content.title} />
+        <PageHeader eyebrow="Olink Technologies PLC" title={content.title} subtitle="Effective June 1, 2026" />
+        {content.sections.map((section) => (
+          <View key={section.heading} style={s.section}>
+            <Text style={s.heading}>{section.heading}</Text>
+            <Text style={s.body}>{section.body}</Text>
           </View>
         ))}
-        <Text style={s.footer}>Effective Date: June 1, 2026{'\n'}Olink Technologies PLC{'\n'}olinkgo.us</Text>
+        <Text style={s.footer}>olinkgo.us</Text>
       </ScrollView>
-    </View>
+    </Screen>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
-  sectionCard: { backgroundColor: colors.card, borderRadius: 14, padding: 18, marginBottom: 10, borderWidth: 0.5, borderColor: colors.border },
-  sectionHeading: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginBottom: 10 },
-  sectionBody: { fontSize: 14, color: colors.textSecondary, lineHeight: 22 },
-  footer: { fontSize: 12, color: colors.textMuted, textAlign: 'center', marginTop: 20, lineHeight: 18 },
+  section: { paddingVertical: 16, borderTopWidth: 0.5, borderTopColor: colors.border, gap: 8 },
+  heading: { fontFamily: fonts.display, fontSize: 21, color: colors.textPrimary },
+  body: { fontSize: 14.5, color: colors.textBody, lineHeight: 22 },
+  footer: { fontSize: 12, color: colors.textTertiary, textAlign: 'center', marginTop: 24 },
 })

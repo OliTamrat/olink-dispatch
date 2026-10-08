@@ -6,6 +6,7 @@ import {
   Geist_700Bold,
 } from '@expo-google-fonts/geist'
 import { Newsreader_500Medium, Newsreader_400Regular_Italic } from '@expo-google-fonts/newsreader'
+import { GeistMono_400Regular, GeistMono_500Medium } from '@expo-google-fonts/geist-mono'
 import { DarkTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect, useState } from 'react'
@@ -38,6 +39,8 @@ export default function RootLayout() {
     Geist_700Bold,
     Newsreader_500Medium,
     Newsreader_400Regular_Italic,
+    GeistMono_400Regular,
+    GeistMono_500Medium,
   })
 
   useEffect(() => {
