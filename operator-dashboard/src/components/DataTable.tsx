@@ -126,13 +126,13 @@ export default function DataTable<T>({
       ?.scrollIntoView({ block: 'nearest' })
   }, [active])
 
-  const rowH = compact ? 'h-8' : 'h-10'
-  const cellPad = compact ? 'px-3' : 'px-3.5'
+  const rowH = compact ? 'h-10' : 'h-[52px]'
+  const cellPad = compact ? 'px-3' : 'px-4'
 
   return (
     <div className="flex flex-col h-full min-h-0">
       {/* Toolbar */}
-      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border shrink-0 flex-wrap">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-border shrink-0 flex-wrap">
         {searchText && (
           <div className="relative flex-1 min-w-[200px] max-w-sm">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-t-subtle pointer-events-none" />
@@ -141,7 +141,7 @@ export default function DataTable<T>({
               onChange={e => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="w-full bg-raised border border-border rounded-md pl-8 pr-3 py-1.5 text-[13px] text-t-primary outline-none focus:border-cyan"
+              className="w-full bg-card border border-border rounded-lg pl-8 pr-3 py-2 text-[13.5px] text-t-primary outline-none focus:border-accent/60"
             />
           </div>
         )}
@@ -154,13 +154,13 @@ export default function DataTable<T>({
             onClick={() => setAttentionFirst(v => !v)}
             aria-pressed={attentionFirst}
             className={cn(
-              'flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[12px] font-medium border transition-colors',
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-colors',
               attentionFirst
-                ? 'bg-idle/15 text-idle border-idle/40'
+                ? 'bg-warning/10 text-warning border-warning/30'
                 : 'text-t-muted border-border hover:text-t-primary',
             )}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-idle" />
+            <span className="w-[7px] h-[7px] rounded-full bg-warning" />
             {attentionCount} {attentionLabel}
           </button>
         )}
@@ -185,8 +185,8 @@ export default function DataTable<T>({
       <div ref={bodyRef} className="flex-1 overflow-auto min-h-0" onKeyDown={onKeyDown} tabIndex={0}>
         <table className="w-full border-collapse">
           <thead className="sticky top-0 z-10">
-            <tr className="bg-bg/90 backdrop-blur">
-              {attention && <th className="w-1 p-0" aria-hidden />}
+            <tr className="bg-bg/85 backdrop-blur">
+              {attention && <th className="w-5 p-0 border-b border-border" aria-hidden />}
               {columns.map(col => {
                 const sorted = sortKey === col.key
                 return (
@@ -195,8 +195,8 @@ export default function DataTable<T>({
                     scope="col"
                     aria-sort={sorted ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                     className={cn(
-                      'font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-t-subtle border-b border-border whitespace-nowrap',
-                      cellPad, 'py-2',
+                      'text-[12px] font-medium text-t-subtle border-b border-border whitespace-nowrap',
+                      cellPad, 'py-2.5',
                       col.numeric ? 'text-right' : 'text-left',
                       col.width,
                       col.secondary && 'hidden lg:table-cell',
@@ -209,7 +209,7 @@ export default function DataTable<T>({
                         className={cn(
                           'inline-flex items-center gap-1 hover:text-t-primary transition-colors',
                           col.numeric && 'flex-row-reverse',
-                          sorted && 'text-cyan',
+                          sorted && 'text-accent',
                         )}
                       >
                         {col.header}
@@ -239,8 +239,8 @@ export default function DataTable<T>({
             ) : visible.length === 0 ? (
               <tr>
                 <td colSpan={columns.length + (attention ? 1 : 0)} className="py-16 text-center">
-                  <p className="text-[14px] font-medium text-t-muted">{emptyTitle}</p>
-                  {emptyHint && <p className="text-[12px] text-t-subtle mt-1">{emptyHint}</p>}
+                  <p className="font-display text-[22px] text-t-primary">{emptyTitle}</p>
+                  {emptyHint && <p className="text-[13.5px] text-t-subtle mt-1">{emptyHint}</p>}
                 </td>
               </tr>
             ) : (
@@ -254,21 +254,21 @@ export default function DataTable<T>({
                     onMouseEnter={() => setActive(i)}
                     aria-selected={active === i}
                     className={cn(
-                      rowH, 'border-b border-border/60 transition-colors',
+                      rowH, 'border-b border-border/70 last:border-b-0 transition-colors',
                       onRowClick && 'cursor-pointer',
                       active === i ? 'bg-raised' : 'hover:bg-raised/60',
                     )}
                   >
                     {attention && (
                       <td className="p-0">
-                        <div className={cn('w-1 h-full', needs ? 'bg-idle' : 'bg-transparent')} />
+                        <div className={cn('mx-auto w-[7px] h-[7px] rounded-full', needs ? 'bg-warning' : 'bg-transparent')} />
                       </td>
                     )}
                     {columns.map(col => (
                       <td
                         key={col.key}
                         className={cn(
-                          cellPad, 'py-1 text-[13px] text-t-primary',
+                          cellPad, 'py-1.5 text-[13.5px] text-t-primary',
                           col.numeric && 'text-right tabular-nums',
                           col.secondary && 'hidden lg:table-cell',
                         )}
