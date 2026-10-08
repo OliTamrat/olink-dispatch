@@ -31,3 +31,24 @@ Kinfolio, as the style to follow without copying their colours. A brand board
   on the new status colours had to be fixed where it was used.
 - `scripts/store_screenshots.py` uses Geist and the new background.
 - Store screenshots must be retaken once steps 2 and 3 land.
+
+## Addendum — 2026-10-08, after the full rebuild
+- **Typefaces.** Kintale pairs Instrument Serif with Schibsted Grotesk; Kinfolio
+  pairs Playfair Display with Inter and IBM Plex Mono. Olink keeps the same
+  *structure* (a serif for titles and totals, a grotesk for everything else, a
+  mono for IDs and section labels) with its own faces: Newsreader, Geist and
+  Geist Mono, on every surface (dispatch, driver, web).
+- **Text contrast rule (owner's request).** Text is dark on light backgrounds
+  and white on dark ones, with no faded greys for anything a person must read:
+  mobile `textTertiary` ≥ 10.9:1 on the ink background; web `t-subtle` ≥ 14:1
+  (dark) and ≥ 12:1 (light). Body text on the web is weight 450, secondary text
+  470. Placeholders stay lighter (`--subtle`) so they never read as values.
+  Do not fade text with opacity utilities.
+- **Appearance.** Dark is the default everywhere; the web keeps a Dark / Light /
+  System choice in the top bar.
+- **Find loads** sits on Home (web and dispatch app) until the load board is
+  connected; it also keeps its own page.
+- **Sign-up** is a three-step flow (company, login, plan) so each step fits on
+  one screen.
+- Section headers keep the board's form: mono eyebrow over a serif title, with
+  hairline borders between rows and around panels.
