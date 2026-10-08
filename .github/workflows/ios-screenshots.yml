@@ -1,0 +1,119 @@
+name: iOS store screenshots (simulator)
+
+# Builds the dispatch app for the iOS simulator, signs in with the App Review
+# demo account against the live API and captures each main screen on a 6.9"
+# iPhone (1320x2868) with Apple's 9:41 status bar. The PNGs are committed back
+# to this branch under store-assets/raw/. Runs on push to ops/ios-shots-*.
+on:
+  push:
+    branches: ['ops/ios-shots-**']
+    paths-ignore: ['store-assets/**']
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      # Demo carrier served by a local API on the runner (the simulator shares
+      # the host network), so the listing shows a realistic, controlled fleet.
+      API_BASE_URL: http://localhost:8000
+      DATABASE_URL: postgresql+asyncpg://runner@localhost:5432/olink_demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Demo API (Postgres + seeded carrier)
+        run: |
+          brew install postgresql@16 >/dev/null
+          brew services start postgresql@16
+          export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+          for i in $(seq 1 30); do pg_isready -h localhost && break; sleep 1; done
+          createdb -h localhost olink_demo
+          pipx install uv >/dev/null 2>&1 || brew install uv >/dev/null
+          cd api && uv sync --frozen
+          uv run alembic upgrade head
+          uv run python ../scripts/seed_dev.py
+          uv run python ../scripts/seed_weekly_loads.py
+          uv run python ../scripts/ops/seed_screenshots.py
+          nohup uv run uvicorn src.main:app --port 8000 > ../api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+      - name: Newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: Install workspace deps
+        working-directory: mobile
+        run: npm install
+      - name: Prebuild iOS
+        working-directory: mobile/apps/dispatch
+        run: npx expo prebuild --platform ios --clean
+      - name: Build for simulator (Release)
+        working-directory: mobile/apps/dispatch/ios
+        run: |
+          WS=$(ls -d *.xcworkspace | head -1); SCHEME="${WS%.xcworkspace}"
+          echo "workspace=$WS scheme=$SCHEME"
+          set -o pipefail
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO | tail -40
+      - name: Boot a 6.9-inch iPhone
+        run: |
+          xcrun simctl list devices available
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone (17|16) Pro Max" | head -1 | sed -E 's/^ *(.*) \(([-0-9A-F]+)\).*/\2/')
+          NAME=$(xcrun simctl list devices available | grep -E "iPhone (17|16) Pro Max" | head -1 | sed -E 's/^ *(.*) \(([-0-9A-F]+)\).*/\1/')
+          echo "Using $NAME $DEV"; echo "SIM=$DEV" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl status_bar "$DEV" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl location "$DEV" set 33.7490,-84.3880
+      - name: Install app
+        working-directory: mobile/apps/dispatch/ios
+        run: |
+          APP=$(find build/Build/Products/Release-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          xcrun simctl install "$SIM" "$APP"
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Sign in and capture
+        run: |
+          mkdir -p store-assets/raw/dispatch
+          shot() { sleep 4; xcrun simctl io "$SIM" screenshot "store-assets/raw/dispatch/$1.png"; }
+          maestro --device "$SIM" test .github/maestro/login.yaml
+          cp ~/.maestro/tests/*/signin.png store-assets/raw/dispatch/00-signin.png 2>/dev/null || true
+          T() { maestro --device "$SIM" test -e POINT="$1" .github/maestro/tab.yaml; }
+          sleep 10; shot 01-home
+          maestro --device "$SIM" test .github/maestro/scroll.yaml || true; shot 02-home-fleet
+          T "30%,96%"; shot 03-approvals
+          T "50%,96%"; shot 04-loads
+          maestro --device "$SIM" test -e TEXT="GIT-.*" .github/maestro/open.yaml || true; shot 05-load-detail
+          maestro --device "$SIM" test .github/maestro/back.yaml || true
+          T "70%,96%"; shot 06-fleet
+          T "90%,96%"; shot 07-inbox
+          maestro --device "$SIM" test -e SEG="Payroll" .github/maestro/segment.yaml || true; shot 08-payroll
+          maestro --device "$SIM" test -e SEG="Settings" .github/maestro/segment.yaml || true; shot 09-settings
+          ls -la store-assets/raw/dispatch
+      - name: Debug screenshot on failure
+        if: failure()
+        run: |
+          mkdir -p store-assets/raw/debug
+          xcrun simctl io "$SIM" screenshot store-assets/raw/debug/failure.png || true
+          tail -40 api.log > store-assets/raw/debug/api.log 2>/dev/null || true
+          find ~/.maestro/tests -name "*.png" -exec cp {} store-assets/raw/debug/ \; 2>/dev/null || true
+          xcrun simctl spawn "$SIM" log show --last 5m --predicate 'process CONTAINS "Olink" OR subsystem CONTAINS "olinkgo"' 2>/dev/null | grep -iE "error|exception|warn|js" | tail -80 > store-assets/raw/debug/app.log || true
+      - name: Commit captures to this branch
+        if: always()
+        run: |
+          git config user.name "Oli T. Oli"
+          git config user.email "120649391+OliTamrat@users.noreply.github.com"
+          git add -f store-assets/raw || true
+          git commit -m "ops: raw iOS simulator captures" || exit 0
+          git push origin HEAD:${GITHUB_REF_NAME}

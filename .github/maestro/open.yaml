@@ -1,0 +1,7 @@
+appId: us.olinkgo.dispatch
+---
+- tapOn:
+    text: ${TEXT}
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 8000
