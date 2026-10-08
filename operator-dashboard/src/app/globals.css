@@ -1,40 +1,4 @@
-/* Self-hosted Kintale type trio (latin subset; covers English and Spanish).
-   Served from /public so pages never wait on fonts.googleapis.com. */
-@font-face {
-  font-family: 'DM Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/DMMono-normal-400.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'DM Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/DMMono-normal-500.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Instrument Serif';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/InstrumentSerif-italic-400.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Instrument Serif';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/InstrumentSerif-normal-400.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Schibsted Grotesk';
-  font-style: normal;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url('/fonts/SchibstedGrotesk-normal-400-900.woff2') format('woff2');
-}
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Schibsted+Grotesk:wght@400..900&family=DM+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -53,8 +17,8 @@
   --border:    226 223 214;
   --subtle:    96 90 82;
   --t-primary: 12 11 9;
-  --t-muted:   26 24 20;
-  --t-subtle:  52 48 42;
+  --t-muted:   44 40 35;
+  --t-subtle:  98 92 84;
 
   --accent:      91 69 214;
   --accent-ink:  255 255 255;
@@ -76,8 +40,8 @@
   --border:    40 43 54;
   --subtle:    170 165 156;
   --t-primary: 255 255 255;
-  --t-muted:   246 243 238;
-  --t-subtle:  222 217 209;
+  --t-muted:   232 228 221;
+  --t-subtle:  178 173 165;
 
   --accent:      185 168 255;
   --accent-ink:  20 15 44;
@@ -86,8 +50,8 @@
   --error:       240 140 127;
   --info:        142 200 221;
 
-  --glow-cool:   rgba(72, 92, 196, 0.22);
-  --glow-warm:   rgba(232, 152, 82, 0.12);
+  --glow-cool:   rgba(72, 92, 196, 0.26);
+  --glow-warm:   rgba(232, 152, 82, 0.18);
 }
 
 * { box-sizing: border-box; }
@@ -98,34 +62,24 @@ html { font-family: 'Schibsted Grotesk', 'Segoe UI', system-ui, sans-serif; }
 
 body {
   background:
-    radial-gradient(110% 55% at 0% 0%, var(--glow-cool), transparent 58%),
-    radial-gradient(100% 50% at 100% 0%, var(--glow-warm), transparent 58%),
+    radial-gradient(120% 60% at 0% 0%, var(--glow-cool), transparent 62%),
+    radial-gradient(110% 60% at 100% 0%, var(--glow-warm), transparent 62%),
     rgb(var(--bg));
   background-attachment: fixed;
   color: rgb(var(--t-primary));
   -webkit-font-smoothing: antialiased;
-  /* A touch heavier than 400 so body text holds up on both backgrounds. */
-  font-weight: 450;
 }
 
 /* Schibsted Grotesk's tabular figures also widen commas and full stops
    ("$1 , 350"), so the utility keeps plain lining figures instead. */
 .tabular-nums { font-variant-numeric: lining-nums !important; }
 
-/* Secondary text stays readable: never thinner than medium-light. */
-.text-t-muted, .text-t-subtle { font-weight: 470; }
-.font-medium { font-weight: 560; }
-.font-semibold { font-weight: 640; }
 
 /* Page titles and headline numbers use the serif (fonts.display on mobile). */
-/* Instrument Serif ships one weight; never let the browser fake-bold it.
-   Titles, greetings and headline numbers get extra body from a hairline
-   stroke in the text's own colour instead. */
-.font-display {
-  font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; letter-spacing: 0;
-  -webkit-text-stroke: 0.035em currentColor; paint-order: stroke fill; font-synthesis: none;
-}
-.eyebrow { font-family: 'DM Mono', ui-monospace, monospace; font-size: 12.5px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--t-subtle)); }
+/* Titles, greetings and headline numbers: Instrument Serif at its one weight,
+   as Kintale sets it. Never fake-bold or outline it — size and space carry it. */
+.font-display { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; letter-spacing: -0.01em; font-synthesis: none; }
+.eyebrow { font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; letter-spacing: 0.16em; text-transform: uppercase; color: rgb(var(--t-subtle)); }
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }

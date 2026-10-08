@@ -57,7 +57,7 @@ export default function FailedEmailsPage() {
   const resolved   = emails.filter(e => e.resolved).length
 
   return (
-    <div className="px-8 py-7 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
         eyebrow="Email pipeline"
         title="Failed emails"

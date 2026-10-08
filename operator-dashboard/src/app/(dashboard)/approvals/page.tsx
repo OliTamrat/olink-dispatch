@@ -254,7 +254,7 @@ export default function ApprovalsPage() {
   const remaining = Math.max(queue.length - idx, 0)
 
   return (
-    <div className="px-8 py-7 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
         eyebrow={loading ? 'Approvals' : remaining > 0 ? `Approvals · ${remaining} waiting` : 'Approvals · all clear'}
         title="Approvals"

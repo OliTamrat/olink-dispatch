@@ -12,11 +12,11 @@ export function PageHeader({ eyebrow, title, subtitle, right }: {
   eyebrow?: string; title: React.ReactNode; subtitle?: React.ReactNode; right?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 mb-8">
       <div className="min-w-0">
-        {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-        <h1 className="font-display text-[48px] leading-[1.02] text-t-primary">{title}</h1>
-        {subtitle && <p className="text-[15.5px] text-t-subtle mt-2">{subtitle}</p>}
+        {eyebrow && <p className="eyebrow mb-2.5">{eyebrow}</p>}
+        <h1 className="font-display text-[34px] md:text-[44px] leading-[1.05] text-t-primary">{title}</h1>
+        {subtitle && <p className="text-[15.5px] text-t-subtle mt-2 max-w-[60ch]">{subtitle}</p>}
       </div>
       {right && <div className="flex items-center gap-2">{right}</div>}
     </div>
@@ -27,7 +27,7 @@ export function SectionLabel({ children, action, href, onAction, className }: {
   children: React.ReactNode; action?: string; href?: string; onAction?: () => void; className?: string
 }) {
   return (
-    <div className={cn('flex items-center justify-between px-1 mb-2 mt-7', className)}>
+    <div className={cn('flex items-center justify-between px-1 mb-3 mt-10', className)}>
       <p className="eyebrow">{children}</p>
       {action && href && <Link href={href} className="text-[14.5px] text-accent hover:underline">{action} ›</Link>}
       {action && !href && onAction && <button onClick={onAction} className="text-[14.5px] text-accent hover:underline">{action} ›</button>}
@@ -38,7 +38,7 @@ export function SectionLabel({ children, action, href, onAction, className }: {
 /** One tinted panel; direct children are separated by hairlines. */
 export function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('rounded-xl border border-border bg-card/70 overflow-hidden divide-y divide-border', className)}>
+    <div className={cn('rounded-2xl border border-border bg-card/50 overflow-hidden divide-y divide-border', className)}>
       {children}
     </div>
   )
@@ -129,20 +129,20 @@ export function IntentTile({ intent, size = 34 }: { intent?: string | null; size
   )
 }
 
-/** Serif headline numbers in a hairline-divided row. */
+/** Headline numbers as an open row of serif figures — no boxes (brand board). */
 export function StatRow({ items }: { items: { value: React.ReactNode; label: string; href?: string; color?: string }[] }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-none md:grid-flow-col md:auto-cols-fr [&>*:last-child:nth-child(odd)]:col-span-2 md:[&>*:last-child:nth-child(odd)]:col-span-1 gap-px rounded-xl border border-border bg-border overflow-hidden">
+    <div className="grid grid-cols-3 md:grid-cols-none md:grid-flow-col md:auto-cols-fr gap-x-4 gap-y-6 py-1">
       {items.map(it => {
         const inner = (
           <>
-            <p className="font-display text-[40px] leading-none tabular-nums" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
-            <p className="text-[14px] text-t-subtle mt-2">{it.label}</p>
+            <p className="font-display text-[32px] md:text-[40px] leading-none tabular-nums text-t-primary" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
+            <p className="text-[13.5px] md:text-[14px] text-t-subtle mt-2 leading-snug">{it.label}</p>
           </>
         )
         return it.href
-          ? <Link key={it.label} href={it.href} className="bg-card/90 px-5 py-4 hover:bg-raised transition-colors">{inner}</Link>
-          : <div key={it.label} className="bg-card/90 px-5 py-4">{inner}</div>
+          ? <Link key={it.label} href={it.href} className="min-w-0 rounded-lg hover:opacity-80 transition-opacity">{inner}</Link>
+          : <div key={it.label} className="min-w-0">{inner}</div>
       })}
     </div>
   )
@@ -160,8 +160,8 @@ export function Avatar({ initials, ring, size = 32 }: { initials: string; ring?:
 }
 
 export const btn = {
-  primary: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-accent text-accent-ink text-[15.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50',
-  secondary: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-border bg-card text-t-muted text-[15.5px] font-medium hover:bg-raised transition-colors disabled:opacity-50',
-  ghost: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-accent/40 bg-accent/10 text-accent text-[15.5px] font-medium hover:bg-accent/15 transition-colors disabled:opacity-50',
-  danger: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-danger/40 bg-danger/10 text-danger text-[15.5px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
+  primary: 'inline-flex items-center justify-center gap-2 h-[42px] px-5 rounded-[11px] bg-accent text-accent-ink text-[15.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50',
+  secondary: 'inline-flex items-center justify-center gap-2 h-[42px] px-5 rounded-[11px] border border-border bg-card text-t-muted text-[15.5px] font-medium hover:bg-raised transition-colors disabled:opacity-50',
+  ghost: 'inline-flex items-center justify-center gap-2 h-[42px] px-5 rounded-[11px] border border-accent/40 bg-accent/10 text-accent text-[15.5px] font-medium hover:bg-accent/15 transition-colors disabled:opacity-50',
+  danger: 'inline-flex items-center justify-center gap-2 h-[42px] px-5 rounded-[11px] border border-danger/40 bg-danger/10 text-danger text-[15.5px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
 }

@@ -163,7 +163,7 @@ export default function AuditPage() {
   const dateCls = 'h-8 rounded-full border border-border bg-transparent px-3 text-[14px] text-t-muted focus:outline-none focus:border-accent/60 [color-scheme:light] dark:[color-scheme:dark]'
 
   return (
-    <div className="px-8 py-7 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
         eyebrow="Activity"
         title="Audit log"

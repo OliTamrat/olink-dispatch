@@ -362,7 +362,7 @@ export default function SettingsPage() {
   const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'
 
   return (
-    <div className="h-[calc(100vh-48px)] overflow-y-auto bg-bg">
+    <div className="h-[calc(100vh-56px)] overflow-y-auto">
       <div className="px-4 sm:px-8 py-7 max-w-[1400px]">
         <PageHeader
           eyebrow={carrierName || 'Settings'}

@@ -3,7 +3,7 @@
 import { tone, alpha } from '@/lib/palette'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, Bot, Mail, TrendingUp, Truck, Activity, CheckSquare, Zap, DollarSign, MapPin } from 'lucide-react'
+import { Plus, AlertTriangle, Bot, Mail, TrendingUp, Truck, Activity, CheckSquare, Zap, DollarSign, MapPin } from 'lucide-react'
 import { api, type Thread, type Approval, type ApiDriver, type ApiLoad, type ActivityItem } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
@@ -387,18 +387,22 @@ export default function DashboardPage() {
 
   return (
     <>
-    <div className="px-8 py-7 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
         eyebrow={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-        title={firstName ? `${greeting}, ${firstName}` : greeting}
-        right={<Link href="/loads" className={btn.primary}>Create a load</Link>}
+        title={firstName && firstName !== 'Operator' ? `${greeting}, ${firstName}` : greeting}
+        right={
+          <Link href="/loads?create=1" aria-label="Create a load" title="Create a load"
+            className="w-11 h-11 rounded-full border border-accent/40 bg-accent/10 text-accent flex items-center justify-center hover:bg-accent/15 transition-colors">
+            <Plus size={20} />
+          </Link>
+        }
       />
 
       <StatRow items={[
         { value: inFlight.length, label: 'loads in flight', href: '/loads' },
         { value: unassigned.length, label: 'need a driver', href: '/loads', color: unassigned.length ? tone.warning : undefined },
         { value: approvals.length, label: 'to approve', href: '/approvals', color: approvals.length ? tone.warning : undefined },
-        { value: `${onLoadDrivers}/${drivers.length}`, label: 'drivers on a load', href: '/drivers' },
         { value: `$${flightRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`, label: 'revenue in flight', href: '/loads' },
       ]} />
 
@@ -414,7 +418,7 @@ export default function DashboardPage() {
                 </div>
                 <span className="text-[13.5px] text-t-subtle">{relTime(first.created_at)} ago</span>
               </div>
-              <p className="text-[18px] font-semibold text-t-primary mt-2 leading-snug">{first.subject}</p>
+              <p className="font-display text-[26px] md:text-[30px] leading-[1.1] text-t-primary mt-3">{first.subject}</p>
               <p className="text-[14.5px] text-t-subtle mt-1">{first.broker_email}</p>
               {first.action_summary && <p className="text-[15.5px] text-t-muted mt-3 leading-relaxed">{first.action_summary}</p>}
               {first.draft_reply && (

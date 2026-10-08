@@ -802,6 +802,10 @@ export default function LoadsPage() {
   const [search,      setSearch]      = useState('')
   const [selected,    setSelected]    = useState<ApiLoad | null>(null)
   const [showAddLoad, setShowAddLoad] = useState(false)
+  // Home's + button links here as /loads?create=1 to open the form straight away.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('create') === '1') setShowAddLoad(true)
+  }, [])
   const [, startTransition]           = useTransition()
 
   function load(silent = false) {
@@ -850,7 +854,7 @@ export default function LoadsPage() {
 
   return (
     <>
-      <div className="px-8 py-7 max-w-[1400px]">
+      <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
         <PageHeader
           eyebrow="Dispatch"
           title="Loads"

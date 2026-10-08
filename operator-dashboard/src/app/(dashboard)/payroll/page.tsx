@@ -647,8 +647,8 @@ export default function PayrollPage() {
   const manages = myRole === 'owner' || myRole === 'accountant'
 
   return (
-    <div className="h-[calc(100vh-48px)] overflow-y-auto">
-      <div className="px-8 py-7 max-w-[1400px]">
+    <div className="h-[calc(100vh-56px)] overflow-y-auto">
+      <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
 
         <PageHeader
           eyebrow={view === 'drivers' ? 'Drivers · settlements' : 'Office staff · pay stubs'}
