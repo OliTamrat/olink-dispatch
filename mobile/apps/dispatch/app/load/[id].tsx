@@ -286,9 +286,9 @@ export default function LoadDetailScreen() {
 
 const s = StyleSheet.create({
   hero: { alignItems: 'flex-start', gap: 6, marginTop: 10, marginBottom: 18 },
-  rate: { fontFamily: fonts.display, fontSize: 46, lineHeight: 50, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  rate: { fontFamily: fonts.display, fontSize: 46, lineHeight: 50, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   lane: { fontSize: 16, color: colors.textBody, fontWeight: '500' },
-  rpm: { fontSize: 13, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  rpm: { fontSize: 13, color: colors.textMuted, fontVariant: ['lining-nums'] },
   progress: { gap: 8 },
   track: { flexDirection: 'row', gap: 4 },
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },

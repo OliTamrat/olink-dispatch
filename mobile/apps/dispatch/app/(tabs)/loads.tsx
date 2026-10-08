@@ -242,5 +242,5 @@ const s = StyleSheet.create({
   chipText: { fontSize: 13, color: colors.textMuted, fontWeight: '500' },
   chipTextOn: { color: colors.accent },
   two: { flexDirection: 'row', gap: 10 },
-  rpm: { marginTop: 8, fontSize: 13, color: colors.textSecondary, fontVariant: ['tabular-nums'] },
+  rpm: { marginTop: 8, fontSize: 13, color: colors.textSecondary, fontVariant: ['lining-nums'] },
 });

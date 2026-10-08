@@ -581,7 +581,7 @@ export default function MoreScreen() {
 
 const s = StyleSheet.create({
   time: { fontFamily: fonts.monoRegular, fontSize: 12, color: colors.textTertiary },
-  amount: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  amount: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   check: { fontSize: 12.5, color: colors.warning, fontWeight: '500' },
   selected: { fontSize: 12.5, color: colors.accent },
   billing: { marginTop: 12, gap: 10 },
@@ -590,6 +590,6 @@ const s = StyleSheet.create({
   note: { fontSize: 12, color: colors.textMuted, marginTop: 8, textAlign: 'center' },
   netRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4, paddingTop: 16 },
   netLabel: { fontSize: 14, color: colors.textMuted },
-  netValue: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  netValue: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   notes: { fontSize: 13.5, color: colors.textMuted, marginTop: 14, lineHeight: 19 },
 });

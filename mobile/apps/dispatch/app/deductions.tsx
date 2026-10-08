@@ -196,10 +196,10 @@ const s = StyleSheet.create({
   rowLabel: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
   off: { color: colors.textTertiary, textDecorationLine: 'line-through' },
   rowScope: { fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
-  rowAmount: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  rowAmount: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4, paddingTop: 14 },
   totalLabel: { fontSize: 14, color: colors.textMuted },
-  totalValue: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  totalValue: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   label: { fontSize: 12.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
   hint: { fontSize: 12, color: colors.textTertiary, marginTop: 10, lineHeight: 17 },
 });

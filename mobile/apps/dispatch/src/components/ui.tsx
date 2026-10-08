@@ -458,7 +458,7 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
   rowLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   rowTitle: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.textPrimary },
-  rowValue: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  rowValue: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   rowSub: { flex: 1, fontSize: 13, color: colors.textMuted },
 
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingVertical: 12 },
@@ -471,7 +471,7 @@ const s = StyleSheet.create({
 
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, gap: 3 },
-  statValue: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  statValue: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   statLabel: { fontSize: 12, color: colors.textMuted },
 
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: 12 },
@@ -498,7 +498,7 @@ const s = StyleSheet.create({
   chipTextOn: { color: colors.accent },
 
   count: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  countText: { fontSize: 10.5, fontWeight: '700', color: colors.accentInk, fontVariant: ['tabular-nums'] },
+  countText: { fontSize: 10.5, fontWeight: '700', color: colors.accentInk, fontVariant: ['lining-nums'] },
 
   notice: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 12 },
   noticeDot: { width: 7, height: 7, borderRadius: 3.5 },

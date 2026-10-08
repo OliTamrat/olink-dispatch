@@ -136,7 +136,7 @@ const s = StyleSheet.create({
   draftText: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
   counterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 0.5, borderColor: colors.accentLine, borderRadius: 12, paddingLeft: 14, paddingRight: 10, height: 48 },
   dollar: { fontSize: 16, color: colors.textMuted },
-  counterInput: { flex: 1, fontSize: 16, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  counterInput: { flex: 1, fontSize: 16, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   counterSend: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: 8 },
 });

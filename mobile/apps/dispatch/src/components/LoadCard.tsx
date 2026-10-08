@@ -67,7 +67,7 @@ const s = StyleSheet.create({
   pressed: { backgroundColor: colors.panelPressed },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   number: { flex: 1, fontFamily: fonts.mono, fontSize: 14.5, color: colors.textPrimary, letterSpacing: 0.3 },
-  rate: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  rate: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   route: { flex: 1, fontSize: 13.5, color: colors.textSecondary },
   meta: { fontSize: 12.5, color: colors.textTertiary },
   driver: { color: colors.textBody, fontWeight: '500' },

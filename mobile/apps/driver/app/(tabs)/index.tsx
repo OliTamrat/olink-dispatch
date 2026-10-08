@@ -437,7 +437,7 @@ const s = StyleSheet.create({
   loadHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 14 },
   lane: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.textPrimary },
   statusText: { fontSize: 14, fontWeight: '500' },
-  rate: { fontSize: 20, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'], marginTop: 18 },
+  rate: { fontSize: 20, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'], marginTop: 18 },
   stop: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 4 },
   navBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
 

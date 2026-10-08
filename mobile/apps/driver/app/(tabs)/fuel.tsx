@@ -163,8 +163,8 @@ export default function FuelScreen() {
 }
 
 const s = StyleSheet.create({
-  amount: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
-  rate: { fontSize: 12.5, color: colors.textTertiary, fontVariant: ['tabular-nums'] },
+  amount: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  rate: { fontSize: 12.5, color: colors.textTertiary, fontVariant: ['lining-nums'] },
   two: { flexDirection: 'row', gap: 10 },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   toggleLabel: { flex: 1, fontSize: 15, color: colors.textPrimary },

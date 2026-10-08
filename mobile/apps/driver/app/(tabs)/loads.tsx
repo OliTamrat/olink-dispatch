@@ -97,7 +97,7 @@ export default function LoadsScreen() {
 
 const s = StyleSheet.create({
   num: { fontFamily: fonts.mono, fontSize: 15, color: colors.textPrimary },
-  rate: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  rate: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
   statusText: { fontSize: 13, fontWeight: '500' },

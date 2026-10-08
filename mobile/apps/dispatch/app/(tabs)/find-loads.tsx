@@ -485,7 +485,7 @@ const s = StyleSheet.create({
   compareToggleOn: { borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
   pick: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   pickOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  price: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  price: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   best: { fontSize: 12, color: colors.success },
   powered: { fontSize: 12, color: colors.textTertiary },
   toast: { position: 'absolute', bottom: 110, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 16, paddingVertical: 9 },
