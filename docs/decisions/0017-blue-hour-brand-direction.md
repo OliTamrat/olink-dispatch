@@ -38,12 +38,11 @@ Kinfolio, as the style to follow without copying their colours. A brand board
   everything else, DM Mono for IDs and section labels — on dispatch, driver and
   web. This replaces the original Newsreader / Geist / Geist Mono pick so the
   owner's products share one type voice.
-- **Text contrast rule (owner's request).** Text is dark on light backgrounds
-  and white on dark ones, with no faded greys for anything a person must read:
-  mobile `textTertiary` ≥ 10.9:1 on the ink background; web `t-subtle` ≥ 14:1
-  (dark) and ≥ 12:1 (light). Body text on the web is weight 450, secondary text
-  470. Placeholders stay lighter (`--subtle`) so they never read as values.
-  Do not fade text with opacity utilities.
+- **Text levels (revised 2026-10-08, after comparing with Kintale).** Two clear
+  levels: primary near-white (dark) / near-black (light), secondary a visibly
+  dimmer warm grey (≈9.7:1 dark, ≈6:1 light — always above 4.5:1). Standard
+  weights only (400/500/600). Serif titles are never outlined or fake-bolded;
+  size and space give them presence. Placeholders stay lighter than values.
 - **Appearance.** Dark is the default everywhere; the web keeps a Dark / Light /
   System choice in the top bar.
 - **Find loads** sits on Home (web and dispatch app) until the load board is
