@@ -16,9 +16,9 @@ Kinfolio, as the style to follow without copying their colours. A brand board
   `brandLight` lilac (`#B9A8FF`) is the accent for text, icons and the selected
   state. Status colours are light; text on a status fill goes through
   `onColor()`, and red fills under white text use `errorStrong`.
-- **Type:** Geist for all body text (applied by `AppText`), Newsreader serif
-  (`fonts.display`) only for screen titles and the one total a screen is
-  about. Mono for IDs comes with the component work.
+- **Type:** see the 2026-10-08 addendum (Kintale trio). Body text is applied by
+  `AppText`; the serif (`fonts.display`) is only for screen titles and the one
+  total a screen is about.
 - **Rollout in four releasable steps:** (1) token and font values, (2) shared
   list row, status, button and initials parts, (3) navigation: Home,
   Approvals, Loads, Fleet, More, (4) icon, wordmark and store images. The web
@@ -33,11 +33,11 @@ Kinfolio, as the style to follow without copying their colours. A brand board
 - Store screenshots must be retaken once steps 2 and 3 land.
 
 ## Addendum — 2026-10-08, after the full rebuild
-- **Typefaces.** Kintale pairs Instrument Serif with Schibsted Grotesk; Kinfolio
-  pairs Playfair Display with Inter and IBM Plex Mono. Olink keeps the same
-  *structure* (a serif for titles and totals, a grotesk for everything else, a
-  mono for IDs and section labels) with its own faces: Newsreader, Geist and
-  Geist Mono, on every surface (dispatch, driver, web).
+- **Typefaces (owner's call, 2026-10-08): the Kintale trio.** Instrument Serif
+  for titles and totals (one weight, never faked bold), Schibsted Grotesk for
+  everything else, DM Mono for IDs and section labels — on dispatch, driver and
+  web. This replaces the original Newsreader / Geist / Geist Mono pick so the
+  owner's products share one type voice.
 - **Text contrast rule (owner's request).** Text is dark on light backgrounds
   and white on dark ones, with no faded greys for anything a person must read:
   mobile `textTertiary` ≥ 10.9:1 on the ink background; web `t-subtle` ≥ 14:1

@@ -87,17 +87,17 @@ export const radius = {
 };
 
 /**
- * Type families. Body text is Geist, applied by AppText from the style's
- * weight. The display serif (Newsreader) is for screen titles and the one
+ * Type families (same trio as Kintale). Body text is Schibsted Grotesk, applied by AppText from the style's
+ * weight. The display serif (Instrument Serif) is for screen titles and the one
  * total a screen is about — never buttons or labels. Pass it as `fontFamily`;
  * AppText leaves a named family alone.
  */
 export const fonts = {
-  display: 'Newsreader_500Medium',
-  displayItalic: 'Newsreader_400Regular_Italic',
+  display: 'InstrumentSerif_400Regular',
+  displayItalic: 'InstrumentSerif_400Regular_Italic',
   /** Load numbers, MC/DOT, section labels: things read character by character. */
-  mono: 'GeistMono_500Medium',
-  monoRegular: 'GeistMono_400Regular',
+  mono: 'DMMono_500Medium',
+  monoRegular: 'DMMono_400Regular',
 };
 
 export const typography = {
