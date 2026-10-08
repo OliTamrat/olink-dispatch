@@ -29,7 +29,7 @@ function RootNavigator() {
   const router = useRouter();
   const segments = useSegments();
 
-  const [fontsLoaded] = useFonts({
+  const [fontsReady, fontError] = useFonts({
     Geist_400Regular,
     Geist_500Medium,
     Geist_600SemiBold,
@@ -37,6 +37,9 @@ function RootNavigator() {
     Newsreader_500Medium,
     Newsreader_400Regular_Italic,
   });
+  // A font that fails to load falls back to the system font rather than
+  // holding the app on the spinner.
+  const fontsLoaded = fontsReady || !!fontError;
 
   useEffect(() => {
     if (!isReady || !fontsLoaded) return;
