@@ -4,7 +4,9 @@
     "findLoads": "Find Loads",
     "loads": "Loads",
     "fleet": "Fleet",
-    "more": "More"
+    "more": "More",
+    "home": "Home",
+    "approvals": "Approvals"
   },
   "common": {
     "cancel": "Cancel",

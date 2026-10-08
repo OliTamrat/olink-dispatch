@@ -14,6 +14,7 @@ import {
   Geist_700Bold,
 } from '@expo-google-fonts/geist';
 import { Newsreader_500Medium, Newsreader_400Regular_Italic } from '@expo-google-fonts/newsreader';
+import { GeistMono_400Regular, GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { AuthProvider, useAuth } from '../src/services/AuthContext';
@@ -36,6 +37,8 @@ function RootNavigator() {
     Geist_700Bold,
     Newsreader_500Medium,
     Newsreader_400Regular_Italic,
+    GeistMono_400Regular,
+    GeistMono_500Medium,
   });
   // A font that fails to load falls back to the system font rather than
   // holding the app on the spinner.
@@ -98,9 +101,8 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    // Required for every pan gesture (SwipeableRow's swipe-to-approve on
-    // Command). Without it the rows render but never respond to a swipe on
-    // Android.
+    // Required for any pan gesture (react-native-gesture-handler). Without it
+    // swipeable rows render but never respond to a swipe on Android.
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider>
         <RootNavigator />

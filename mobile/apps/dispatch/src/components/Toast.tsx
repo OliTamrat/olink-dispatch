@@ -29,7 +29,7 @@ export const toast = {
 const KIND_META: Record<Kind, { color: string; Icon: typeof CheckCircle2 }> = {
   success: { color: colors.success, Icon: CheckCircle2 },
   error: { color: colors.error, Icon: AlertCircle },
-  info: { color: colors.brandLight, Icon: Info },
+  info: { color: colors.accent, Icon: Info },
 };
 
 function ToastItem({ msg, onDone }: { msg: Msg; onDone: (id: number) => void }) {

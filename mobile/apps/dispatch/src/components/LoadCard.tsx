@@ -1,4 +1,5 @@
-import { colors } from '../constants/theme';
+import { colors, fonts } from '../constants/theme';
+import { money } from '../lib/format';
 import React from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import Text from './AppText';
@@ -33,7 +34,7 @@ function LoadCardInner({ load, onPress, first = true, last = true }: LoadCardPro
     >
       <View style={s.line}>
         <Text style={s.number} numberOfLines={1}>{load.load_number || 'Manual load'}</Text>
-        {load.rate ? <Text style={s.rate}>${load.rate.toLocaleString('en-US')}</Text> : null}
+        {load.rate ? <Text style={s.rate}>{money(load.rate)}</Text> : null}
       </View>
       <View style={s.line}>
         <Text style={s.route} numberOfLines={1}>{route}</Text>
@@ -52,7 +53,7 @@ function LoadCardInner({ load, onPress, first = true, last = true }: LoadCardPro
 
 const s = StyleSheet.create({
   row: {
-    backgroundColor: colors.card,
+    backgroundColor: colors.panel,
     borderLeftWidth: 0.5,
     borderRightWidth: 0.5,
     borderColor: colors.border,
@@ -63,9 +64,9 @@ const s = StyleSheet.create({
   first: { borderTopWidth: 0.5, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   last: { borderBottomWidth: 0.5, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, marginBottom: 12 },
   divider: { borderTopWidth: 0.5, borderTopColor: colors.border },
-  pressed: { backgroundColor: colors.surface },
+  pressed: { backgroundColor: colors.panelPressed },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  number: { flex: 1, fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, letterSpacing: 0.2 },
+  number: { flex: 1, fontFamily: fonts.mono, fontSize: 14.5, color: colors.textPrimary, letterSpacing: 0.3 },
   rate: { fontSize: 15.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   route: { flex: 1, fontSize: 13.5, color: colors.textSecondary },
   meta: { fontSize: 12.5, color: colors.textTertiary },

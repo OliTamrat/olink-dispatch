@@ -1,10 +1,11 @@
-import { colors } from '../../src/constants/theme';
+import { colors, fonts } from '../../src/constants/theme';
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { Screen, BackBar, Eyebrow, SectionLabel, Panel, EmptyState, GUTTER } from '../../src/components/ui';
 import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, Mail, Send, Clock } from 'lucide-react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { MailX } from 'lucide-react-native';
 import StatusBadge from '../../src/components/StatusBadge';
 import { getThreadDetail } from '../../src/services/operator';
 
@@ -24,7 +25,6 @@ interface ThreadDetail {
 export default function ThreadDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const [thread, setThread] = useState<ThreadDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -39,114 +39,90 @@ export default function ThreadDetailScreen() {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   };
 
-  if (loading) return <View style={[s.root, { paddingTop: insets.top }]}><ActivityIndicator color={colors.brandLight} size="large" style={{ marginTop: 100 }} /></View>;
-  if (!thread) return <View style={[s.root, { paddingTop: insets.top }]}><Text style={s.errorText}>Thread not found</Text></View>;
+  const INTENT: Record<string, string> = {
+    load_offer: 'Load offer', rate_confirmation: 'Rate confirmation', info_request: 'Info request',
+    check_call: 'Check call', document_request: 'Document request',
+  };
+
+  if (loading) {
+    return <Screen><View style={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER }}><BackBar /><ActivityIndicator color={colors.accent} style={{ marginTop: 80 }} /></View></Screen>;
+  }
+  if (!thread) {
+    return (
+      <Screen>
+        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER }}>
+          <BackBar />
+          <EmptyState icon={MailX} title="Thread not found" body="It may have been removed from the inbox." />
+        </View>
+      </Screen>
+    );
+  }
 
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
-      <View style={s.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12}><ArrowLeft size={24} color={colors.textPrimary} /></Pressable>
-        <Text style={s.headerTitle} numberOfLines={1}>Thread</Text>
-        <StatusBadge status={thread.status} />
-      </View>
-
-      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-        {/* Subject + meta */}
-        <Text style={s.subject}>{thread.subject}</Text>
-        <View style={s.metaRow}>
+    <Screen>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }} showsVerticalScrollIndicator={false}>
+        <BackBar label="Email thread" right={<StatusBadge status={thread.status} />} />
+        <View style={s.head}>
+          <Eyebrow>
+            {[INTENT[thread.intent] ?? thread.intent?.replace(/_/g, ' '), thread.confidence != null ? `${Math.round(thread.confidence * 100)}% sure` : null].filter(Boolean).join(' · ')}
+          </Eyebrow>
+          <Text style={s.subject}>{thread.subject}</Text>
           <Text style={s.broker}>{thread.broker_email}</Text>
-          <View style={s.intentChip}><Text style={s.intentText}>{thread.intent?.replace(/_/g, ' ')}</Text></View>
-          {thread.confidence != null && <Text style={s.confText}>{Math.round(thread.confidence * 100)}% conf</Text>}
         </View>
 
-        {/* Messages */}
-        <Text style={s.sectionTitle}>Conversation</Text>
-        {thread.messages.length === 0 ? (
-          <View style={s.emptyMsg}><Text style={s.emptyText}>No messages yet</Text></View>
-        ) : (
-          thread.messages.map((msg) => {
-            const isInbound = msg.direction === 'inbound';
-            return (
-              <View key={msg.id} style={[s.msgCard, isInbound ? s.msgInbound : s.msgOutbound]}>
-                <View style={s.msgHeader}>
-                  <View style={[s.msgIcon, { backgroundColor: isInbound ? 'rgba(245,158,11,0.12)' : 'rgba(124,58,237,0.12)' }]}>
-                    {isInbound ? <Mail size={12} color={colors.warning} /> : <Send size={12} color={colors.brandLight} />}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.msgFrom}>{isInbound ? 'Broker' : 'You'}</Text>
-                    <Text style={s.msgAddr}>{msg.from_addr}</Text>
-                  </View>
-                  <View style={s.msgTime}>
-                    <Clock size={9} color={colors.textTertiary} />
-                    <Text style={s.msgTimeText}>{formatTime(msg.sent_at)}</Text>
-                  </View>
-                </View>
-                <Text style={s.msgBody}>{msg.body_text}</Text>
-              </View>
-            );
-          })
-        )}
-
-        {/* Draft reply */}
-        {thread.draft_reply && (
+        {thread.action_summary ? (
           <>
-            <Text style={s.sectionTitle}>Draft Reply</Text>
-            <View style={s.draftCard}>
-              <View style={s.draftHeader}>
-                <Send size={12} color={colors.brandLight} />
-                <Text style={s.draftLabel}>AI-Generated Draft</Text>
-              </View>
-              <Text style={s.draftBody}>{thread.draft_reply}</Text>
-            </View>
+            <SectionLabel>What the agent saw</SectionLabel>
+            <Panel><Text style={s.body}>{thread.action_summary}</Text></Panel>
           </>
+        ) : null}
+
+        <SectionLabel>Conversation</SectionLabel>
+        {thread.messages.length === 0 ? (
+          <Panel><Text style={[s.body, { color: colors.textMuted }]}>No messages yet.</Text></Panel>
+        ) : (
+          <Panel>
+            {thread.messages.map((msg) => {
+              const inbound = msg.direction === 'inbound';
+              return (
+                <View key={msg.id} style={s.msg}>
+                  <View style={s.msgHead}>
+                    <View style={[s.dot, { backgroundColor: inbound ? colors.warning : colors.accent }]} />
+                    <Text style={s.from} numberOfLines={1}>{inbound ? msg.from_addr : 'You'}</Text>
+                    <Text style={s.when}>{formatTime(msg.sent_at)}</Text>
+                  </View>
+                  <Text style={s.msgBody}>{msg.body_text}</Text>
+                </View>
+              );
+            })}
+          </Panel>
         )}
 
-        {thread.action_summary && (
-          <View style={s.summaryCard}>
-            <Text style={s.summaryLabel}>AI Summary</Text>
-            <Text style={s.summaryText}>{thread.action_summary}</Text>
-          </View>
-        )}
+        {thread.draft_reply ? (
+          <>
+            <SectionLabel>Draft reply</SectionLabel>
+            <View style={s.draft}>
+              <Text style={s.msgBody}>{thread.draft_reply}</Text>
+            </View>
+            <Text style={s.foot}>Approve or reject it from the Approvals tab. Drafts never commit to a rate.</Text>
+          </>
+        ) : null}
       </ScrollView>
-    </View>
+    </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  errorText: { color: colors.error, textAlign: 'center', marginTop: 100, fontSize: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 12 },
-  headerTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: colors.textPrimary },
-  scroll: { paddingHorizontal: 20, paddingBottom: 40 },
-
-  subject: { fontSize: 22, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3, marginBottom: 8 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 24 },
-  broker: { fontSize: 14, color: colors.textMuted },
-  intentChip: { backgroundColor: 'rgba(124,58,237,0.12)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  intentText: { fontSize: 11, fontWeight: '700', color: colors.brandLight, textTransform: 'capitalize' },
-  confText: { fontSize: 11, color: colors.textTertiary, fontWeight: '600' },
-
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: colors.textPrimary, marginBottom: 12, letterSpacing: -0.2 },
-  emptyMsg: { backgroundColor: colors.card, borderRadius: 14, padding: 24, alignItems: 'center', borderWidth: 0.5, borderColor: colors.border },
-  emptyText: { fontSize: 14, color: colors.textTertiary },
-
-  msgCard: { borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 0.5 },
-  msgInbound: { backgroundColor: colors.card, borderColor: colors.border },
-  msgOutbound: { backgroundColor: 'rgba(124,58,237,0.08)', borderColor: 'rgba(124,58,237,0.2)' },
-  msgHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  msgIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  msgFrom: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
-  msgAddr: { fontSize: 11, color: colors.textTertiary },
-  msgTime: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  msgTimeText: { fontSize: 10, color: colors.textTertiary, fontWeight: '600' },
+  head: { gap: 6, marginTop: 12 },
+  subject: { fontFamily: fonts.display, fontSize: 28, lineHeight: 33, color: colors.textPrimary },
+  broker: { fontSize: 13.5, color: colors.textMuted },
+  body: { fontSize: 14, color: colors.textBody, lineHeight: 20, padding: 16 },
+  msg: { padding: 16, gap: 8 },
+  msgHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: { width: 7, height: 7, borderRadius: 3.5 },
+  from: { flex: 1, fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+  when: { fontFamily: fonts.monoRegular, fontSize: 11.5, color: colors.textTertiary },
   msgBody: { fontSize: 14, color: colors.textBody, lineHeight: 21 },
-
-  draftCard: { backgroundColor: 'rgba(124,58,237,0.08)', borderRadius: 16, padding: 14, borderWidth: 0.5, borderColor: 'rgba(124,58,237,0.2)', marginBottom: 16 },
-  draftHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  draftLabel: { fontSize: 12, fontWeight: '700', color: colors.brandLight },
-  draftBody: { fontSize: 14, color: colors.textBody, lineHeight: 21 },
-
-  summaryCard: { backgroundColor: colors.card, borderRadius: 14, padding: 14, borderWidth: 0.5, borderColor: colors.border },
-  summaryLabel: { fontSize: 12, fontWeight: '700', color: colors.warning, marginBottom: 6 },
-  summaryText: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
+  draft: { borderRadius: 16, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, padding: 16 },
+  foot: { fontSize: 12, color: colors.textTertiary, marginTop: 8, paddingHorizontal: 4 },
 });
