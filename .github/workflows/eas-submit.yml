@@ -25,4 +25,6 @@ jobs:
         run: npm install
       - name: Submit build 4696df01 (v1.1.0 build 4)
         working-directory: mobile/apps/dispatch
+        env:
+          EXPO_DEBUG: "1"
         run: eas submit --platform ios --id 4696df01-f37d-48d0-9a50-2bcb365adcba --profile production --non-interactive --wait
