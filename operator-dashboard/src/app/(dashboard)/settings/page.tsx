@@ -70,8 +70,8 @@ function FieldRow({ label, value, onChange, type = 'text', placeholder, readOnly
   return (
     <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 px-4 py-3">
       <div className="sm:w-48 shrink-0 sm:pt-[7px]">
-        <label htmlFor={fid} className="text-[13.5px] text-t-muted">{label}</label>
-        {hint && <p className="text-[12px] text-t-muted mt-0.5 leading-snug">{hint}</p>}
+        <label htmlFor={fid} className="text-[15px] text-t-muted">{label}</label>
+        {hint && <p className="text-[13.5px] text-t-muted mt-0.5 leading-snug">{hint}</p>}
       </div>
       <div className="relative flex-1 min-w-0">
         <input
@@ -83,7 +83,7 @@ function FieldRow({ label, value, onChange, type = 'text', placeholder, readOnly
           readOnly={readOnly}
           disabled={readOnly}
           className={cn(
-            'w-full h-9 rounded-lg border border-transparent bg-transparent px-2.5 -mx-2.5 sm:mx-0 text-[14px] text-t-primary placeholder:text-subtle',
+            'w-full h-9 rounded-lg border border-transparent bg-transparent px-2.5 -mx-2.5 sm:mx-0 text-[15.5px] text-t-primary placeholder:text-subtle',
             'transition-colors focus:outline-none',
             readOnly ? 'cursor-default text-t-muted' : 'hover:bg-raised/60 focus:bg-raised focus:border-accent/50',
             type === 'password' && 'pr-10'
@@ -105,10 +105,10 @@ function InfoRow({ label, children, hint }: { label: string; children: React.Rea
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3 min-h-[52px]">
       <div className="min-w-0">
-        <p className="text-[13.5px] text-t-muted">{label}</p>
-        {hint && <p className="text-[12px] text-t-muted mt-0.5">{hint}</p>}
+        <p className="text-[15px] text-t-muted">{label}</p>
+        {hint && <p className="text-[13.5px] text-t-muted mt-0.5">{hint}</p>}
       </div>
-      <div className="shrink-0 text-right text-[14px] text-t-primary">{children}</div>
+      <div className="shrink-0 text-right text-[15.5px] text-t-primary">{children}</div>
     </div>
   )
 }
@@ -117,7 +117,7 @@ function InfoRow({ label, children, hint }: { label: string; children: React.Rea
 function PanelFooter({ children, note }: { children: React.ReactNode; note?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-raised/30">
-      <div className="text-[12.5px] text-t-muted flex-1 min-w-[220px] leading-snug">{note}</div>
+      <div className="text-[14px] text-t-muted flex-1 min-w-[220px] leading-snug">{note}</div>
       <div className="flex items-center gap-2 ml-auto">{children}</div>
     </div>
   )
@@ -128,7 +128,7 @@ function Note({ color, children, onClose }: { color: string; children: React.Rea
   return (
     <div className="flex items-start gap-3 rounded-xl border border-border bg-card/70 px-4 py-3 mb-3">
       <span className="w-[7px] h-[7px] rounded-full mt-[7px] shrink-0" style={{ background: color }} />
-      <p className="flex-1 text-[13.5px] text-t-muted leading-relaxed">{children}</p>
+      <p className="flex-1 text-[15px] text-t-muted leading-relaxed">{children}</p>
       {onClose && (
         <button type="button" onClick={onClose} aria-label="Dismiss" className="text-t-subtle hover:text-t-primary mt-0.5">
           <X size={14} />
@@ -151,7 +151,7 @@ function SkeletonRows({ n = 3 }: { n?: number }) {
   )
 }
 
-const inputBox = 'w-full h-10 rounded-lg border border-border bg-bg/40 px-3 text-[14px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
+const inputBox = 'w-full h-10 rounded-lg border border-border bg-bg/40 px-3 text-[15.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
@@ -381,7 +381,7 @@ export default function SettingsPage() {
                   <button key={t.key} type="button" onClick={() => setTab(t.key)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'shrink-0 text-left rounded-lg px-3 py-2 text-[14px] transition-colors whitespace-nowrap',
+                      'shrink-0 text-left rounded-lg px-3 py-2 text-[15.5px] transition-colors whitespace-nowrap',
                       active ? 'bg-raised text-accent font-medium' : 'text-t-muted hover:text-t-primary hover:bg-raised/50'
                     )}>
                     {t.label}
@@ -393,8 +393,8 @@ export default function SettingsPage() {
 
           <div className="min-w-0 max-w-[780px]">
             <div className="mt-7 mb-1 px-1">
-              <h2 className="font-display text-[24px] leading-tight text-t-primary">{current.label}</h2>
-              <p className="text-[13.5px] text-t-muted mt-1">{current.blurb}</p>
+              <h2 className="font-display text-[27px] leading-tight text-t-primary">{current.label}</h2>
+              <p className="text-[15px] text-t-muted mt-1">{current.blurb}</p>
             </div>
 
             {/* ── Account ── */}
@@ -403,7 +403,7 @@ export default function SettingsPage() {
               <Panel>
                 <Row
                   leading={<Avatar initials={initials} ring={tone.accent} size={44} />}
-                  title={<span className="text-[15px]">{name || '—'}</span>}
+                  title={<span className="text-[16.5px]">{name || '—'}</span>}
                   subtitle={userEmail}
                 />
                 <FieldRow label="Full name" value={name} onChange={setName} placeholder="Your name" />
@@ -423,7 +423,7 @@ export default function SettingsPage() {
                     title="Password"
                     subtitle={pwdMsg?.ok ? <StatusDot color={tone.success} label={pwdMsg.text} /> : 'Change your login password'}
                     trailing={
-                      <button type="button" onClick={() => { setShowPwdForm(true); setPwdMsg(null) }} className="text-[13.5px] text-accent hover:underline">
+                      <button type="button" onClick={() => { setShowPwdForm(true); setPwdMsg(null) }} className="text-[15px] text-accent hover:underline">
                         Change ›
                       </button>
                     }
@@ -462,8 +462,8 @@ export default function SettingsPage() {
               {subLoading ? <SkeletonRows n={4} /> : !sub ? (
                 <Panel>
                   <div className="px-5 py-8 text-center">
-                    <p className="font-display text-[22px] text-t-primary">Billing is unavailable</p>
-                    <p className="text-[13.5px] text-t-muted mt-1">We could not load your subscription. Try again in a moment.</p>
+                    <p className="font-display text-[24px] text-t-primary">Billing is unavailable</p>
+                    <p className="text-[15px] text-t-muted mt-1">We could not load your subscription. Try again in a moment.</p>
                   </div>
                 </Panel>
               ) : (<>
@@ -474,8 +474,8 @@ export default function SettingsPage() {
                 <SectionLabel className="!mt-0">Current plan</SectionLabel>
                 <Panel>
                   <div className="px-5 py-5">
-                    <p className="font-display text-[34px] leading-none text-t-primary">{sub.plan?.name ?? (sub.tier.charAt(0).toUpperCase() + sub.tier.slice(1))}</p>
-                    {sub.plan && <p className="text-[13.5px] text-t-muted mt-2">{sub.plan.truck_range} · {sub.plan.blurb}</p>}
+                    <p className="font-display text-[40px] leading-none text-t-primary">{sub.plan?.name ?? (sub.tier.charAt(0).toUpperCase() + sub.tier.slice(1))}</p>
+                    {sub.plan && <p className="text-[15px] text-t-muted mt-2">{sub.plan.truck_range} · {sub.plan.blurb}</p>}
                   </div>
                   <InfoRow label="Status">
                     {(() => {
@@ -506,7 +506,7 @@ export default function SettingsPage() {
                       {(['monthly', 'yearly'] as const).map((opt) => (
                         <button key={opt} type="button" onClick={() => setBillingInterval(opt)} aria-pressed={billingInterval === opt}
                           className={cn(
-                            'px-3.5 py-1.5 rounded-full text-[13px] transition-colors',
+                            'px-3.5 py-1.5 rounded-full text-[14.5px] transition-colors',
                             billingInterval === opt ? 'bg-raised text-t-primary font-medium' : 'text-t-muted hover:text-t-primary'
                           )}>
                           {opt === 'monthly' ? 'Monthly' : 'Yearly'}
@@ -516,10 +516,10 @@ export default function SettingsPage() {
                   </InfoRow>
                   {sub.plan && (
                     <InfoRow label="Price" hint={billingInterval === 'yearly' ? `Billed $${sub.plan.yearly_price.toLocaleString('en-US')} a year` : 'Billed monthly'}>
-                      <span className="font-display text-[24px] leading-none tabular-nums">
+                      <span className="font-display text-[27px] leading-none tabular-nums">
                         ${billingInterval === 'monthly' ? sub.plan.monthly_price : Math.round(sub.plan.yearly_price / 12)}
                       </span>
-                      <span className="text-[13px] text-t-muted"> /mo</span>
+                      <span className="text-[14.5px] text-t-muted"> /mo</span>
                     </InfoRow>
                   )}
                   <PanelFooter note={
@@ -553,7 +553,7 @@ export default function SettingsPage() {
                           className="min-h-[60px]"
                           title={p.name}
                           subtitle={`${p.truck_range} · ${p.blurb}`}
-                          trailing={<span><span className="font-display text-[18px]">${price}</span><span className="text-[12px] text-t-muted font-normal"> /mo</span></span>}
+                          trailing={<span><span className="font-display text-[19.5px]">${price}</span><span className="text-[13.5px] text-t-muted font-normal"> /mo</span></span>}
                           trailingSub={isCurrent
                             ? <StatusDot color={tone.success} label="Current plan" />
                             : (
@@ -561,7 +561,7 @@ export default function SettingsPage() {
                                 type="button"
                                 onClick={() => startCheckout(p.id)}
                                 disabled={checkoutBusy || !sub.billing_enabled || !isOwner}
-                                className="text-[13px] text-accent hover:underline disabled:opacity-40 disabled:no-underline"
+                                className="text-[14.5px] text-accent hover:underline disabled:opacity-40 disabled:no-underline"
                               >
                                 Select ›
                               </button>
@@ -576,7 +576,7 @@ export default function SettingsPage() {
 
             {/* ── Recurring deductions ── */}
             {tab === 'deductions' && (<>
-              <p className="text-[13.5px] text-t-muted leading-relaxed px-1 mt-4">
+              <p className="text-[15px] text-t-muted leading-relaxed px-1 mt-4">
                 These are the real amounts your settlements use. The dispatch fee comes
                 off gross first at each driver&apos;s own rate, then actual fleet-card fuel,
                 then the charges below. Nothing on a settlement is estimated &mdash; if a
@@ -589,15 +589,15 @@ export default function SettingsPage() {
               {dedLoading ? <SkeletonRows n={3} /> : deds.length === 0 ? (
                 <Panel>
                   <div className="px-5 py-8 text-center">
-                    <p className="font-display text-[22px] text-t-primary">No recurring deductions yet</p>
-                    <p className="text-[13.5px] text-t-muted mt-1">
+                    <p className="font-display text-[24px] text-t-primary">No recurring deductions yet</p>
+                    <p className="text-[15px] text-t-muted mt-1">
                       Settlements will apply only the dispatch fee and fuel until you add some.
                     </p>
                   </div>
                 </Panel>
               ) : (
                 <div className="rounded-xl border border-border bg-card/70 overflow-hidden">
-                  <table className="w-full text-[14px]">
+                  <table className="w-full text-[15.5px]">
                     <thead>
                       <tr className="border-b border-border">
                         <th className="text-left px-4 py-2.5"><span className="eyebrow">Charge</span></th>
@@ -624,7 +624,7 @@ export default function SettingsPage() {
                                 className="w-full h-9 bg-transparent text-t-primary outline-none rounded-lg px-2 -ml-2 border border-transparent hover:bg-raised/60 focus:bg-raised focus:border-accent/50"
                               />
                             </td>
-                            <td className="px-3 py-1.5 text-[13.5px]">
+                            <td className="px-3 py-1.5 text-[15px]">
                               {d.scope === 'driver'
                                 ? <span className="text-t-primary">{drv?.full_name ?? 'One driver'}</span>
                                 : <span className="text-t-muted">All drivers</span>}
@@ -667,7 +667,7 @@ export default function SettingsPage() {
                         <td className="px-4 text-t-muted">Total per settlement</td>
                         <td />
                         <td className="px-3 text-right">
-                          <span className="font-display text-[20px] text-t-primary tabular-nums">
+                          <span className="font-display text-[22px] text-t-primary tabular-nums">
                             ${fmtMoney(deds.filter(d => d.active).reduce((t, d) => t + d.amount, 0))}
                           </span>
                         </td>
@@ -683,14 +683,14 @@ export default function SettingsPage() {
                 <div className="px-4 py-4">
                   <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_128px_192px] gap-3">
                     <div>
-                      <label htmlFor="ded-label" className="block text-[12.5px] text-t-muted mb-1.5">Charge name</label>
+                      <label htmlFor="ded-label" className="block text-[14px] text-t-muted mb-1.5">Charge name</label>
                       <input
                         id="ded-label" value={newLabel} onChange={e => setNewLabel(e.target.value)}
                         placeholder="Trailer rental" className={inputBox}
                       />
                     </div>
                     <div>
-                      <label htmlFor="ded-amount" className="block text-[12.5px] text-t-muted mb-1.5">Amount ($)</label>
+                      <label htmlFor="ded-amount" className="block text-[14px] text-t-muted mb-1.5">Amount ($)</label>
                       <input
                         id="ded-amount" type="number" min="0" step="0.01"
                         value={newAmount} onChange={e => setNewAmount(e.target.value)}
@@ -698,7 +698,7 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="ded-scope" className="block text-[12.5px] text-t-muted mb-1.5">Applies to</label>
+                      <label htmlFor="ded-scope" className="block text-[14px] text-t-muted mb-1.5">Applies to</label>
                       <select
                         id="ded-scope" value={newScope} onChange={e => setNewScope(e.target.value)}
                         className={inputBox}
@@ -739,7 +739,7 @@ export default function SettingsPage() {
                   trailingSub={<StatusDot color={tone.success} label="On" />}
                 />
               </Panel>
-              <p className="text-[13px] text-t-muted mt-3 px-1">
+              <p className="text-[14.5px] text-t-muted mt-3 px-1">
                 Alerts go to the contact email on the Carrier tab. Change that address to change where they arrive.
               </p>
             </>)}
@@ -792,7 +792,7 @@ export default function SettingsPage() {
 
                 <SectionLabel>Business information</SectionLabel>
                 <Panel>
-                  <div className="px-4 py-2.5 text-[12.5px] text-t-muted">Printed on pay stubs and settlement statements.</div>
+                  <div className="px-4 py-2.5 text-[14px] text-t-muted">Printed on pay stubs and settlement statements.</div>
                   <FieldRow label="Business address" value={bizAddress} onChange={setBizAddress} readOnly={!isOwner}
                     placeholder="123 Main St, Suite 4, Columbus, OH 43215" />
                   <FieldRow label="Business phone" value={bizPhone} onChange={setBizPhone} readOnly={!isOwner} placeholder="+1 (555) 555-0100" />
@@ -833,7 +833,7 @@ export default function SettingsPage() {
                   )}
                 </PanelFooter>
               </Panel>
-              <p className="text-[12.5px] text-t-muted px-1 mt-2 leading-relaxed">
+              <p className="text-[14px] text-t-muted px-1 mt-2 leading-relaxed">
                 Required permissions: read, send, and modify Gmail messages.
                 Olink Dispatch only reads broker-related emails — it does not access personal messages.
               </p>

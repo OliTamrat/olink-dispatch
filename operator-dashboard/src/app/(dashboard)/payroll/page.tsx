@@ -135,18 +135,18 @@ const netOf = (s: { loads: LoadLine[]; deductions: DeductionLine[] }) => calcGro
 
 /** Quiet input that sits inside a label/value row; the row is the frame. */
 const fieldCls =
-  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[14px] text-t-primary placeholder:text-subtle ' +
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[15.5px] text-t-primary placeholder:text-subtle ' +
   'hover:bg-raised/60 focus:bg-surface focus:border-accent/50 focus:outline-none transition-colors'
 
 /** Input on its own (line items): a hairline box. */
 const boxCls =
-  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[13.5px] text-t-primary placeholder:text-subtle ' +
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[15px] text-t-primary placeholder:text-subtle ' +
   'focus:border-accent/50 focus:outline-none transition-colors'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[132px_minmax(0,1fr)] items-center gap-3 px-4 py-1.5 min-h-[48px]">
-      <span className="text-[13px] text-t-subtle">{label}</span>
+      <span className="text-[14.5px] text-t-subtle">{label}</span>
       {children}
     </div>
   )
@@ -155,9 +155,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function TotalRow({ label, value, tone: color, big }: { label: string; value: string; tone?: string; big?: boolean }) {
   return (
     <div className={cn('flex items-baseline justify-between gap-3 px-4', big ? 'py-4' : 'py-3')}>
-      <span className={cn(big ? 'text-[14px] font-medium text-t-primary' : 'text-[13px] text-t-subtle')}>{label}</span>
+      <span className={cn(big ? 'text-[15.5px] font-medium text-t-primary' : 'text-[14.5px] text-t-subtle')}>{label}</span>
       <span
-        className={cn('font-display tabular-nums', big ? 'text-[30px] leading-none' : 'text-[18px] text-t-primary')}
+        className={cn('font-display tabular-nums', big ? 'text-[34px] leading-none' : 'text-[19.5px] text-t-primary')}
         style={color ? { color } : undefined}
       >
         {value}
@@ -292,16 +292,16 @@ function SettlementForm({
         <div className="flex items-center gap-3">
           <Avatar initials={initialsOf(form.driverName)} ring={form.driverName ? tone.accent : undefined} size={40} />
           <div className="min-w-0 flex-1">
-            <p className="font-display text-[22px] leading-tight text-t-primary truncate">
+            <p className="font-display text-[24px] leading-tight text-t-primary truncate">
               {form.driverName || 'Select a driver'}
             </p>
-            <p className="text-[13px] text-t-subtle truncate mt-0.5">
+            <p className="text-[14.5px] text-t-subtle truncate mt-0.5">
               {[form.driverPhone, form.periodStart || form.periodEnd ? fmtRange(form.periodStart, form.periodEnd) : null]
                 .filter(Boolean).join(' · ') || 'No phone or period yet'}
             </p>
           </div>
           {form.truckUnit && (
-            <span className="shrink-0 text-[12.5px] text-t-subtle">
+            <span className="shrink-0 text-[14px] text-t-subtle">
               Unit <span className="font-mono text-t-muted">{form.truckUnit}</span>
             </span>
           )}
@@ -386,7 +386,7 @@ function SettlementForm({
                     set('periodStart', fmt(start))
                     set('periodEnd', fmt(end))
                   }}
-                  className="py-1.5 rounded-[9px] text-[13px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
+                  className="py-1.5 rounded-[9px] text-[14.5px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
                 >
                   {q.l}
                 </button>
@@ -402,7 +402,7 @@ function SettlementForm({
           <div className="mt-4 rounded-xl border px-4 py-3 space-y-1"
             style={{ background: alpha(tone.warning, 0.07), borderColor: alpha(tone.warning, 0.3) }}>
             {warnings.map((w, i) => (
-              <p key={i} className="flex gap-2 text-[13px] leading-relaxed" style={{ color: tone.warning }}>
+              <p key={i} className="flex gap-2 text-[14.5px] leading-relaxed" style={{ color: tone.warning }}>
                 <span className="mt-[7px] w-[6px] h-[6px] rounded-full shrink-0" style={{ background: tone.warning }} />
                 {w}
               </p>
@@ -426,12 +426,12 @@ function SettlementForm({
               </div>
               <div className="grid grid-cols-2 gap-2 pr-[36px]">
                 <label className="flex items-center gap-2">
-                  <span className="w-[68px] shrink-0 text-[12px] text-t-subtle">Picked up</span>
+                  <span className="w-[68px] shrink-0 text-[13.5px] text-t-subtle">Picked up</span>
                   <input type="date" className={boxCls}
                     value={l.pickDate} onChange={e => updateLoad(l.id, 'pickDate', e.target.value)} />
                 </label>
                 <label className="flex items-center gap-2">
-                  <span className="w-[68px] shrink-0 text-[12px] text-t-subtle">Delivered</span>
+                  <span className="w-[68px] shrink-0 text-[13.5px] text-t-subtle">Delivered</span>
                   <input type="date" className={boxCls}
                     value={l.delDate} onChange={e => updateLoad(l.id, 'delDate', e.target.value)} />
                 </label>
@@ -439,7 +439,7 @@ function SettlementForm({
             </div>
           ))}
           {form.loads.length === 0 && (
-            <p className="px-4 py-4 text-[13px] text-t-subtle">No loads on this statement. Add one, or auto-fill from the period.</p>
+            <p className="px-4 py-4 text-[14.5px] text-t-subtle">No loads on this statement. Add one, or auto-fill from the period.</p>
           )}
           <TotalRow label="Gross pay" value={fmtMoney(gross)} />
         </Panel>
@@ -450,19 +450,19 @@ function SettlementForm({
             <div className="flex items-center gap-3 px-4 py-3">
               <Fuel size={16} className="shrink-0" style={{ color: tone.info }} />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-medium text-t-primary">
+                <p className="text-[15.5px] font-medium text-t-primary">
                   Fleet card · {fuelCard.count} fill-up{fuelCard.count > 1 ? 's' : ''}
                 </p>
-                <p className="text-[12.5px] text-t-subtle">{fmtMoney(fuelCard.total)} logged by the driver this period</p>
+                <p className="text-[14px] text-t-subtle">{fmtMoney(fuelCard.total)} logged by the driver this period</p>
               </div>
-              <button type="button" onClick={addFuelCardDeduction} className={cn(btn.secondary, 'h-8 px-3 text-[13px]')}>
+              <button type="button" onClick={addFuelCardDeduction} className={cn(btn.secondary, 'h-8 px-3 text-[14.5px]')}>
                 <Plus size={13} /> Add as deduction
               </button>
             </div>
           </Panel>
         )}
         {fuelCard && fuelCardAdded && (
-          <p className="mt-3 px-1 flex items-center gap-1.5 text-[12.5px]" style={{ color: tone.success }}>
+          <p className="mt-3 px-1 flex items-center gap-1.5 text-[14px]" style={{ color: tone.success }}>
             <Check size={13} /> Fleet card fuel ({fmtMoney(fuelCard.total)}) is in the deductions
           </p>
         )}
@@ -482,7 +482,7 @@ function SettlementForm({
             </div>
           ))}
           {form.deductions.length === 0 && (
-            <p className="px-4 py-4 text-[13px] text-t-subtle">No deductions.</p>
+            <p className="px-4 py-4 text-[14.5px] text-t-subtle">No deductions.</p>
           )}
           <TotalRow label="Total deductions" value={`(${fmtMoney(totDed)})`} tone={totDed > 0 ? tone.error : undefined} />
         </Panel>
@@ -494,7 +494,7 @@ function SettlementForm({
           <TotalRow label="Net pay" value={fmtMoney(net)} tone={net < 0 ? tone.error : tone.success} big />
         </Panel>
         {gross === 0 && (
-          <p className="mt-2 px-1 flex items-center gap-1.5 text-[12.5px]" style={{ color: tone.warning }}>
+          <p className="mt-2 px-1 flex items-center gap-1.5 text-[14px]" style={{ color: tone.warning }}>
             <span className="w-[7px] h-[7px] rounded-full" style={{ background: tone.warning }} />
             Nothing earned on this statement yet. Check the loads before finalizing.
           </p>
@@ -540,7 +540,7 @@ function FormPanel({ open, onClose, eyebrow, title, children }: {
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-border shrink-0">
           <div className="min-w-0">
             <p className="eyebrow mb-1.5">{eyebrow}</p>
-            <h2 className="font-display text-[26px] leading-tight text-t-primary truncate">{title}</h2>
+            <h2 className="font-display text-[29px] leading-tight text-t-primary truncate">{title}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Close panel"
             className="mt-1 p-1.5 rounded-md text-t-subtle hover:text-t-primary hover:bg-raised transition-colors">
@@ -669,7 +669,7 @@ export default function PayrollPage() {
           {([['drivers', 'Drivers'], ['staff', 'Office staff']] as const).map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}
               className={cn(
-                'py-[7px] rounded-[9px] text-[13.5px] transition-colors',
+                'py-[7px] rounded-[9px] text-[15px] transition-colors',
                 view === key ? 'bg-raised text-t-primary font-medium' : 'text-t-subtle hover:text-t-primary',
               )}>
               {label}
@@ -692,8 +692,8 @@ export default function PayrollPage() {
           <div className="mt-6">
             <Panel>
               <div className="px-5 py-12 text-center">
-                <p className="font-display text-[26px] text-t-primary">No settlements yet</p>
-                <p className="text-[13.5px] text-t-subtle mt-1">Pick a driver and a week, and auto-fill pulls their delivered loads.</p>
+                <p className="font-display text-[29px] text-t-primary">No settlements yet</p>
+                <p className="text-[15px] text-t-subtle mt-1">Pick a driver and a week, and auto-fill pulls their delivered loads.</p>
                 <button type="button" onClick={openNew} className={cn(btn.secondary, 'mt-5')}>
                   <Plus size={15} /> New settlement
                 </button>
@@ -722,7 +722,7 @@ export default function PayrollPage() {
                   {([['all', 'All'], ['draft', 'Drafts'], ['finalized', 'Finalized']] as const).map(([k, l]) => (
                     <button key={k} type="button" onClick={() => setStatusFilter(k)} aria-pressed={statusFilter === k}
                       className={cn(
-                        'px-3 py-1.5 rounded-lg text-[13px] transition-colors',
+                        'px-3 py-1.5 rounded-lg text-[14.5px] transition-colors',
                         statusFilter === k ? 'bg-raised text-accent font-medium' : 'text-t-subtle hover:text-t-primary',
                       )}>
                       {l}
@@ -739,8 +739,8 @@ export default function PayrollPage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <Avatar initials={initialsOf(s.driverName)} size={30} />
                       <div className="min-w-0">
-                        <p className="text-[14px] font-medium text-t-primary truncate">{s.driverName || 'Unnamed driver'}</p>
-                        <p className="text-[12.5px] text-t-subtle truncate">
+                        <p className="text-[15.5px] font-medium text-t-primary truncate">{s.driverName || 'Unnamed driver'}</p>
+                        <p className="text-[14px] text-t-subtle truncate">
                           {s.truckUnit ? <>Unit <span className="font-mono">{s.truckUnit}</span></> : 'No unit'}
                           {' · '}{s.loads.length} {s.loads.length === 1 ? 'load' : 'loads'}
                         </p>
@@ -753,7 +753,7 @@ export default function PayrollPage() {
                   header: 'Period',
                   width: 'w-48',
                   sortValue: s => s.periodEnd || '',
-                  render: s => <span className="text-[13.5px] text-t-muted tabular-nums">{fmtRange(s.periodStart, s.periodEnd)}</span>,
+                  render: s => <span className="text-[15px] text-t-muted tabular-nums">{fmtRange(s.periodStart, s.periodEnd)}</span>,
                 },
                 {
                   key: 'gross',
@@ -762,7 +762,7 @@ export default function PayrollPage() {
                   numeric: true,
                   secondary: true,
                   sortValue: s => calcGross(s.loads),
-                  render: s => <span className="text-[13.5px] text-t-muted tabular-nums">{fmtMoney(calcGross(s.loads))}</span>,
+                  render: s => <span className="text-[15px] text-t-muted tabular-nums">{fmtMoney(calcGross(s.loads))}</span>,
                 },
                 {
                   key: 'deductions',
@@ -773,7 +773,7 @@ export default function PayrollPage() {
                   sortValue: s => calcDeductions(s.deductions),
                   render: s => {
                     const d = calcDeductions(s.deductions)
-                    return <span className="text-[13.5px] tabular-nums" style={{ color: d ? tone.error : tone.muted }}>({fmtMoney(d)})</span>
+                    return <span className="text-[15px] tabular-nums" style={{ color: d ? tone.error : tone.muted }}>({fmtMoney(d)})</span>
                   },
                 },
                 {
@@ -783,7 +783,7 @@ export default function PayrollPage() {
                   numeric: true,
                   sortValue: s => netOf(s),
                   render: s => (
-                    <span className="font-display text-[18px] font-medium text-t-primary tabular-nums">{fmtMoney(netOf(s))}</span>
+                    <span className="font-display text-[19.5px] font-medium text-t-primary tabular-nums">{fmtMoney(netOf(s))}</span>
                   ),
                 },
                 {

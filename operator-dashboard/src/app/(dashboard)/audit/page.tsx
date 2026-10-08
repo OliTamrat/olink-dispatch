@@ -77,7 +77,7 @@ function Chips({ label, value, options, allLabel, onChange }: {
               onClick={() => onChange(o)}
               aria-pressed={active}
               className={cn(
-                'h-8 px-3 rounded-full border text-[12.5px] transition-colors',
+                'h-8 px-3 rounded-full border text-[14px] transition-colors',
                 active
                   ? 'border-accent/40 bg-accent/10 text-accent'
                   : 'border-border text-t-subtle hover:text-t-primary hover:bg-raised/60',
@@ -95,8 +95,8 @@ function Chips({ label, value, options, allLabel, onChange }: {
 function InfoRow({ label, children, mono }: { label: string; children: React.ReactNode; mono?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
-      <span className="text-[12.5px] text-t-subtle shrink-0">{label}</span>
-      <span className={cn('text-[13px] text-t-primary text-right min-w-0 break-all', mono && 'font-mono text-[12px]')}>{children}</span>
+      <span className="text-[14px] text-t-subtle shrink-0">{label}</span>
+      <span className={cn('text-[14.5px] text-t-primary text-right min-w-0 break-all', mono && 'font-mono text-[13.5px]')}>{children}</span>
     </div>
   )
 }
@@ -160,7 +160,7 @@ export default function AuditPage() {
     else groups.push({ key: k, label: dayLabel(it.created_at), rows: [it] })
   }
 
-  const dateCls = 'h-8 rounded-full border border-border bg-transparent px-3 text-[12.5px] text-t-muted focus:outline-none focus:border-accent/60 [color-scheme:light] dark:[color-scheme:dark]'
+  const dateCls = 'h-8 rounded-full border border-border bg-transparent px-3 text-[14px] text-t-muted focus:outline-none focus:border-accent/60 [color-scheme:light] dark:[color-scheme:dark]'
 
   return (
     <div className="px-8 py-7 max-w-[1400px]">
@@ -178,16 +178,16 @@ export default function AuditPage() {
           onChange={v => { setAction(v); setPage(1) }} />
         <div className="flex items-center gap-3 flex-wrap">
           <span className="eyebrow w-[64px] shrink-0">Dates</span>
-          <label className="flex items-center gap-2 text-[12.5px] text-t-subtle">
+          <label className="flex items-center gap-2 text-[14px] text-t-subtle">
             From
             <input type="date" value={startDate} onChange={e => { setStartDate(e.target.value); setPage(1) }} className={dateCls} />
           </label>
-          <label className="flex items-center gap-2 text-[12.5px] text-t-subtle">
+          <label className="flex items-center gap-2 text-[14px] text-t-subtle">
             To
             <input type="date" value={endDate} onChange={e => { setEndDate(e.target.value); setPage(1) }} className={dateCls} />
           </label>
           {filtered && (
-            <button onClick={resetFilters} className="text-[13px] text-accent hover:underline ml-1">
+            <button onClick={resetFilters} className="text-[14.5px] text-accent hover:underline ml-1">
               Clear filters
             </button>
           )}
@@ -195,10 +195,10 @@ export default function AuditPage() {
       </div>
 
       <div className="flex items-center justify-between px-1 mt-7 mb-2">
-        <p className="text-[13px] text-t-subtle">
+        <p className="text-[14.5px] text-t-subtle">
           {loading ? 'Loading…' : `${total.toLocaleString('en-US')} action${total !== 1 ? 's' : ''}${filtered ? ' match' : ''}`}
         </p>
-        <p className="text-[12.5px] text-t-subtle tabular-nums">Page {page} of {totalPages}</p>
+        <p className="text-[14px] text-t-subtle tabular-nums">Page {page} of {totalPages}</p>
       </div>
 
       {loading ? (
@@ -213,8 +213,8 @@ export default function AuditPage() {
       ) : items.length === 0 ? (
         <Panel>
           <div className="px-5 py-10 text-center">
-            <p className="font-display text-[24px] text-t-primary">Nothing logged</p>
-            <p className="text-[13.5px] text-t-subtle mt-1">
+            <p className="font-display text-[27px] text-t-primary">Nothing logged</p>
+            <p className="text-[15px] text-t-subtle mt-1">
               {filtered ? 'No agent actions match these filters.' : 'Agent actions appear here as broker emails are processed.'}
             </p>
           </div>
@@ -243,26 +243,26 @@ export default function AuditPage() {
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-3">
-                          <p className="min-w-0 flex-1 truncate text-[14px] text-t-primary">
+                          <p className="min-w-0 flex-1 truncate text-[15.5px] text-t-primary">
                             <span className="font-medium">Agent</span> {verb}
                           </p>
-                          <span className="shrink-0 text-[12.5px] text-t-subtle tabular-nums">{fmtTime(item.created_at)}</span>
+                          <span className="shrink-0 text-[14px] text-t-subtle tabular-nums">{fmtTime(item.created_at)}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3 mt-0.5">
-                          <p className="min-w-0 flex-1 truncate text-[12.5px] text-t-subtle">
-                            {item.thread_id && <span className="font-mono text-[11.5px] text-t-muted">thread {item.thread_id.slice(0, 12)}</span>}
+                          <p className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">
+                            {item.thread_id && <span className="font-mono text-[13px] text-t-muted">thread {item.thread_id.slice(0, 12)}</span>}
                             {item.thread_id && ' · '}
                             {conf != null
                               ? <span style={{ color: confColor }}>{Math.round(conf * 100)}% confident</span>
                               : 'No confidence score'}
                             {item.latency_ms != null && ` · ${item.latency_ms.toLocaleString('en-US')} ms`}
                             {item.cost_usd != null && ` · $${item.cost_usd.toFixed(4)}`}
-                            {item.trace_id && <> · <span className="font-mono text-[11.5px]">{item.trace_id.slice(0, 12)}</span></>}
+                            {item.trace_id && <> · <span className="font-mono text-[13px]">{item.trace_id.slice(0, 12)}</span></>}
                           </p>
                           <span className="shrink-0 flex items-center gap-2">
                             {item.intent
                               ? <StatusDot color={intentColor} label={words(item.intent)} />
-                              : <span className="text-[12.5px] text-t-subtle">No intent</span>}
+                              : <span className="text-[14px] text-t-subtle">No intent</span>}
                             <ChevronDown size={13} className={cn('text-t-subtle transition-transform', isExpanded && 'rotate-180')} />
                           </span>
                         </div>
@@ -274,11 +274,11 @@ export default function AuditPage() {
                         <div className="min-w-0">
                           <p className="eyebrow mb-2 px-1">Outbound body</p>
                           {item.outbound_body ? (
-                            <pre className="text-[12.5px] leading-relaxed text-t-muted bg-card/70 border border-border rounded-xl p-4 whitespace-pre-wrap max-h-56 overflow-y-auto font-sans">
+                            <pre className="text-[14px] leading-relaxed text-t-muted bg-card/70 border border-border rounded-xl p-4 whitespace-pre-wrap max-h-56 overflow-y-auto font-sans">
                               {item.outbound_body}
                             </pre>
                           ) : (
-                            <p className="text-[13px] text-t-subtle px-1">No outbound body</p>
+                            <p className="text-[14.5px] text-t-subtle px-1">No outbound body</p>
                           )}
                         </div>
 
@@ -292,7 +292,7 @@ export default function AuditPage() {
                                 ))}
                               </Panel>
                             ) : (
-                              <p className="text-[13px] text-t-subtle px-1">No fields</p>
+                              <p className="text-[14.5px] text-t-subtle px-1">No fields</p>
                             )}
                           </div>
 
@@ -326,7 +326,7 @@ export default function AuditPage() {
           <button
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className={cn(btn.secondary, 'h-9 px-3 text-[13px] disabled:cursor-not-allowed')}
+            className={cn(btn.secondary, 'h-9 px-3 text-[14.5px] disabled:cursor-not-allowed')}
           >
             <ChevronLeft size={14} /> Previous
           </button>
@@ -348,7 +348,7 @@ export default function AuditPage() {
                 onClick={() => setPage(p)}
                 aria-current={p === page ? 'page' : undefined}
                 className={cn(
-                  'w-9 h-9 rounded-lg text-[13px] tabular-nums transition-colors',
+                  'w-9 h-9 rounded-lg text-[14.5px] tabular-nums transition-colors',
                   p === page ? 'bg-raised text-accent font-medium' : 'text-t-subtle hover:bg-raised/60 hover:text-t-primary',
                 )}
               >
@@ -360,7 +360,7 @@ export default function AuditPage() {
           <button
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
-            className={cn(btn.secondary, 'h-9 px-3 text-[13px] disabled:cursor-not-allowed')}
+            className={cn(btn.secondary, 'h-9 px-3 text-[14.5px] disabled:cursor-not-allowed')}
           >
             Next <ChevronRight size={14} />
           </button>

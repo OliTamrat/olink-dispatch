@@ -64,22 +64,22 @@ function ThreadSlideOut({ thread, onClose }: { thread: Thread; onClose: () => vo
         <SectionLabel className="mt-5">Thread</SectionLabel>
         <Panel>
           <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
-            <span className="text-[13px] text-t-subtle">Type</span>
-            <span className="inline-flex items-center gap-2 text-[13.5px] font-medium text-t-primary"><IntentTile intent={thread.intent} size={24} />{intentLabel(thread.intent)}</span>
+            <span className="text-[14.5px] text-t-subtle">Type</span>
+            <span className="inline-flex items-center gap-2 text-[15px] font-medium text-t-primary"><IntentTile intent={thread.intent} size={24} />{intentLabel(thread.intent)}</span>
           </div>
           <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
-            <span className="text-[13px] text-t-subtle">Status</span>
+            <span className="text-[14.5px] text-t-subtle">Status</span>
             <ThreadStatus status={thread.status} />
           </div>
           {thread.confidence !== null && (
             <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
-              <span className="text-[13px] text-t-subtle">Classifier confidence</span>
-              <span className="text-[13.5px] font-medium text-t-primary tabular-nums">{Math.round(thread.confidence * 100)}%</span>
+              <span className="text-[14.5px] text-t-subtle">Classifier confidence</span>
+              <span className="text-[15px] font-medium text-t-primary tabular-nums">{Math.round(thread.confidence * 100)}%</span>
             </div>
           )}
           <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
-            <span className="text-[13px] text-t-subtle">Received</span>
-            <span className="text-[13.5px] font-medium text-t-primary">{fmtTime(thread.created_at)}</span>
+            <span className="text-[14.5px] text-t-subtle">Received</span>
+            <span className="text-[15px] font-medium text-t-primary">{fmtTime(thread.created_at)}</span>
           </div>
         </Panel>
 
@@ -94,9 +94,9 @@ function ThreadSlideOut({ thread, onClose }: { thread: Thread; onClose: () => vo
               <>
                 <SectionLabel action="Review in approvals" href="/approvals">Pending draft</SectionLabel>
                 <div className="rounded-xl border border-accent/30 bg-accent/[0.06] p-4">
-                  {detail.action_summary && <p className="text-[14px] text-t-muted leading-relaxed">{detail.action_summary}</p>}
+                  {detail.action_summary && <p className="text-[15.5px] text-t-muted leading-relaxed">{detail.action_summary}</p>}
                   <div className={cn('border-l-2 border-accent pl-4', detail.action_summary && 'mt-3')}>
-                    <p className="text-[14px] text-t-primary leading-relaxed whitespace-pre-wrap">{detail.draft_reply}</p>
+                    <p className="text-[15.5px] text-t-primary leading-relaxed whitespace-pre-wrap">{detail.draft_reply}</p>
                   </div>
                   <div className="mt-4">
                     <Link href="/approvals" className={btn.primary}>Review and send</Link>
@@ -108,7 +108,7 @@ function ThreadSlideOut({ thread, onClose }: { thread: Thread; onClose: () => vo
             <SectionLabel>{`Conversation · ${count} ${count === 1 ? 'message' : 'messages'}`}</SectionLabel>
             {count === 0 ? (
               <Panel>
-                <p className="px-4 py-4 text-[13.5px] text-t-subtle">No messages stored yet.</p>
+                <p className="px-4 py-4 text-[15px] text-t-subtle">No messages stored yet.</p>
               </Panel>
             ) : (
               <Panel>
@@ -117,13 +117,13 @@ function ThreadSlideOut({ thread, onClose }: { thread: Thread; onClose: () => vo
                   return (
                     <div key={msg.id} className="px-4 py-4">
                       <div className="flex items-center justify-between gap-3 mb-2">
-                        <span className="text-[13px] font-medium text-t-primary truncate">
+                        <span className="text-[14.5px] font-medium text-t-primary truncate">
                           {inbound ? (msg.from_addr ?? 'Broker') : 'Reply from Olink'}
                         </span>
-                        <span className="text-[12px] text-t-subtle shrink-0">{fmtTime(msg.sent_at)}</span>
+                        <span className="text-[13.5px] text-t-subtle shrink-0">{fmtTime(msg.sent_at)}</span>
                       </div>
                       <p className={cn(
-                        'text-[14px] leading-relaxed whitespace-pre-wrap',
+                        'text-[15.5px] leading-relaxed whitespace-pre-wrap',
                         inbound ? 'text-t-muted' : 'text-t-muted border-l-2 border-accent/50 pl-3',
                       )}>
                         {msg.body_text || <span className="text-t-subtle">(empty)</span>}
@@ -205,7 +205,7 @@ export default function InboxPage() {
                 aria-selected={active}
                 onClick={() => setFilter(f.key)}
                 className={cn(
-                  'h-8 px-3 rounded-md text-[13px] font-medium transition-colors',
+                  'h-8 px-3 rounded-md text-[14.5px] font-medium transition-colors',
                   active ? 'bg-raised text-accent' : 'text-t-subtle hover:text-t-primary',
                 )}
               >
@@ -216,7 +216,7 @@ export default function InboxPage() {
           })}
         </div>
         {selected.size > 0 && (
-          <div className="flex items-center gap-3 text-[13px] text-t-subtle">
+          <div className="flex items-center gap-3 text-[14.5px] text-t-subtle">
             <span>{selected.size} selected</span>
             <button onClick={() => setSelected(new Set())} className="text-accent hover:underline">Clear</button>
           </div>
@@ -238,8 +238,8 @@ export default function InboxPage() {
         </Panel>
       ) : visible.length === 0 ? (
         <div className="rounded-xl border border-border bg-card/70 px-6 py-14 text-center">
-          <p className="font-display text-[24px] text-t-primary">Nothing here</p>
-          <p className="text-[14px] text-t-subtle mt-2">No threads match this view. Try another filter or refresh.</p>
+          <p className="font-display text-[27px] text-t-primary">Nothing here</p>
+          <p className="text-[15.5px] text-t-subtle mt-2">No threads match this view. Try another filter or refresh.</p>
         </div>
       ) : (
         <Panel>
@@ -274,13 +274,13 @@ export default function InboxPage() {
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-3">
-                    <span className={cn('min-w-0 flex-1 truncate text-[14px]', needsReview ? 'font-semibold text-t-primary' : 'font-medium text-t-primary')}>
+                    <span className={cn('min-w-0 flex-1 truncate text-[15.5px]', needsReview ? 'font-semibold text-t-primary' : 'font-medium text-t-primary')}>
                       {t.subject || '(no subject)'}
                     </span>
-                    <span className="shrink-0 text-[12px] text-t-subtle tabular-nums">{fmtTime(t.created_at)}</span>
+                    <span className="shrink-0 text-[13.5px] text-t-subtle tabular-nums">{fmtTime(t.created_at)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-3 mt-0.5">
-                    <span className="min-w-0 flex-1 truncate text-[12.5px] text-t-subtle">
+                    <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">
                       <span className="capitalize">{brokerName(t.broker_email)}</span>
                       <span className="mx-1.5 opacity-60">·</span>
                       <span className="font-medium" style={{ color: intentStyle(t.intent).color }}>{intentLabel(t.intent)}</span>
@@ -317,7 +317,7 @@ export default function InboxPage() {
       )}
 
       {/* Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 mt-3 text-[12.5px] text-t-subtle">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 mt-3 text-[14px] text-t-subtle">
         <span>{visible.length} {visible.length === 1 ? 'thread' : 'threads'}</span>
         <span>The assistant classified {threads.length} emails and auto-replied to {counts.auto_replied}.</span>
       </div>

@@ -207,10 +207,10 @@ function AttentionItem({ icon: Icon, label, sub, color, href }: {
         <Icon size={14} className={`text-${color}`} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-semibold text-t-primary truncate">{label}</p>
-        <p className="text-[11px] text-t-subtle truncate">{sub}</p>
+        <p className="text-[13.5px] font-semibold text-t-primary truncate">{label}</p>
+        <p className="text-[12.5px] text-t-subtle truncate">{sub}</p>
       </div>
-      {href && <span className="text-[10px] text-t-subtle opacity-0 group-hover:opacity-100 transition-opacity">→</span>}
+      {href && <span className="text-[11.5px] text-t-subtle opacity-0 group-hover:opacity-100 transition-opacity">→</span>}
     </div>
   )
 }
@@ -246,14 +246,14 @@ function FindLoadsBox() {
           onChange={e => setQ(e.target.value)}
           placeholder="Describe the freight you want"
           aria-label="Describe the freight you want"
-          className="flex-1 min-w-0 h-10 rounded-lg border border-border bg-bg px-3 text-[14px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60"
+          className="flex-1 min-w-0 h-10 rounded-lg border border-border bg-bg px-3 text-[15.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60"
         />
         <button type="submit" disabled={!q.trim()} className={btn.secondary}>Search</button>
       </form>
       <div className="flex flex-wrap gap-1.5 px-4 pt-3 pb-4 !border-t-0">
         {LOAD_IDEAS.map(idea => (
           <button key={idea} type="button" onClick={() => go(idea)}
-            className="px-2.5 py-1 rounded-full border border-border text-[12.5px] text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
+            className="px-2.5 py-1 rounded-full border border-border text-[14px] text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
             {idea}
           </button>
         ))}
@@ -412,15 +412,15 @@ export default function DashboardPage() {
                   <IntentTile intent={first.intent} size={28} />
                   <p className="eyebrow" style={{ color: intentStyle(first.intent).color }}>{intentStyle(first.intent).label}</p>
                 </div>
-                <span className="text-[12px] text-t-subtle">{relTime(first.created_at)} ago</span>
+                <span className="text-[13.5px] text-t-subtle">{relTime(first.created_at)} ago</span>
               </div>
-              <p className="text-[17px] font-semibold text-t-primary mt-2 leading-snug">{first.subject}</p>
-              <p className="text-[13px] text-t-subtle mt-1">{first.broker_email}</p>
-              {first.action_summary && <p className="text-[14px] text-t-muted mt-3 leading-relaxed">{first.action_summary}</p>}
+              <p className="text-[18px] font-semibold text-t-primary mt-2 leading-snug">{first.subject}</p>
+              <p className="text-[14.5px] text-t-subtle mt-1">{first.broker_email}</p>
+              {first.action_summary && <p className="text-[15.5px] text-t-muted mt-3 leading-relaxed">{first.action_summary}</p>}
               {first.draft_reply && (
                 <div className="mt-4 border-l-2 border-accent/40 pl-3">
                   <p className="eyebrow mb-1">Draft reply</p>
-                  <p className="text-[13.5px] text-t-subtle leading-relaxed line-clamp-3">{first.draft_reply.replace(/\s*\n\s*/g, " ")}</p>
+                  <p className="text-[15px] text-t-subtle leading-relaxed line-clamp-3">{first.draft_reply.replace(/\s*\n\s*/g, " ")}</p>
                 </div>
               )}
               <div className="flex gap-2 mt-5">
@@ -431,8 +431,8 @@ export default function DashboardPage() {
           ) : (
             <Panel>
               <div className="px-5 py-8 text-center">
-                <p className="font-display text-[24px] text-t-primary">All clear</p>
-                <p className="text-[13.5px] text-t-subtle mt-1">Nothing is waiting on you. New broker emails that need a decision land here.</p>
+                <p className="font-display text-[27px] text-t-primary">All clear</p>
+                <p className="text-[15px] text-t-subtle mt-1">Nothing is waiting on you. New broker emails that need a decision land here.</p>
               </div>
             </Panel>
           )}
@@ -449,7 +449,7 @@ export default function DashboardPage() {
             {staleDrivers > 0 && (
               <div className="absolute top-3 left-3 z-[1001] flex items-center gap-2 px-3 py-1.5 rounded-full bg-bg/90 backdrop-blur border border-border">
                 <span className="w-[7px] h-[7px] rounded-full bg-warning" />
-                <span className="text-[12px] text-t-muted">{staleDrivers} of {drivers.length} without a recent position</span>
+                <span className="text-[13.5px] text-t-muted">{staleDrivers} of {drivers.length} without a recent position</span>
               </div>
             )}
           </div>
@@ -462,7 +462,7 @@ export default function DashboardPage() {
           <SectionLabel action="All drivers" href="/drivers">Drivers</SectionLabel>
           <Panel>
             {roster.length === 0 ? (
-              <p className="px-4 py-6 text-[13px] text-t-subtle">No drivers yet. Invite them from Drivers.</p>
+              <p className="px-4 py-6 text-[14.5px] text-t-subtle">No drivers yet. Invite them from Drivers.</p>
             ) : roster.map(d => {
               const pm = pingMinsOf(d)
               const stale = pm === null || pm > STALE_AFTER_MIN
@@ -482,7 +482,7 @@ export default function DashboardPage() {
           <SectionLabel>Recent activity</SectionLabel>
           <Panel>
             {activity.length === 0 ? (
-              <p className="px-4 py-6 text-[13px] text-t-subtle">Nothing yet today.</p>
+              <p className="px-4 py-6 text-[14.5px] text-t-subtle">Nothing yet today.</p>
             ) : activity.slice(0, 8).map(item => {
               const v = ACTIVITY_VISUAL[item.kind] ?? ACTIVITY_VISUAL.event
               const bare = /^\d+$/.test(item.label ?? '')
@@ -492,7 +492,7 @@ export default function DashboardPage() {
                   leading={<v.Icon size={15} className="shrink-0" style={{ color: v.color }} />}
                   title={bare ? `${item.kind === 'load' ? 'Load' : 'Ref'} #${item.label}` : item.label}
                   subtitle={item.detail || undefined}
-                  trailing={<span className="font-mono text-[11.5px] text-t-subtle">{relTime(item.created_at)}</span>}
+                  trailing={<span className="font-mono text-[13px] text-t-subtle">{relTime(item.created_at)}</span>}
                 />
               )
             })}

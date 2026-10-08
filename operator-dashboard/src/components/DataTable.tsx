@@ -141,7 +141,7 @@ export default function DataTable<T>({
               onChange={e => setQuery(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="w-full bg-card border border-border rounded-lg pl-8 pr-3 py-2 text-[13.5px] text-t-primary outline-none focus:border-accent/60"
+              className="w-full bg-card border border-border rounded-lg pl-8 pr-3 py-2 text-[15px] text-t-primary outline-none focus:border-accent/60"
             />
           </div>
         )}
@@ -154,7 +154,7 @@ export default function DataTable<T>({
             onClick={() => setAttentionFirst(v => !v)}
             aria-pressed={attentionFirst}
             className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium border transition-colors',
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[14.5px] font-medium border transition-colors',
               attentionFirst
                 ? 'bg-warning/10 text-warning border-warning/30'
                 : 'text-t-muted border-border hover:text-t-primary',
@@ -166,7 +166,7 @@ export default function DataTable<T>({
         )}
 
         <div className="ml-auto flex items-center gap-1">
-          <span className="text-[12px] text-t-subtle tabular-nums mr-1">
+          <span className="text-[13.5px] text-t-subtle tabular-nums mr-1">
             {visible.length}{visible.length !== rows.length && ` of ${rows.length}`}
           </span>
           <button
@@ -195,7 +195,7 @@ export default function DataTable<T>({
                     scope="col"
                     aria-sort={sorted ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                     className={cn(
-                      'text-[12px] font-medium text-t-subtle border-b border-border whitespace-nowrap',
+                      'text-[13.5px] font-medium text-t-subtle border-b border-border whitespace-nowrap',
                       cellPad, 'py-2.5',
                       col.numeric ? 'text-right' : 'text-left',
                       col.width,
@@ -239,8 +239,8 @@ export default function DataTable<T>({
             ) : visible.length === 0 ? (
               <tr>
                 <td colSpan={columns.length + (attention ? 1 : 0)} className="py-16 text-center">
-                  <p className="font-display text-[22px] text-t-primary">{emptyTitle}</p>
-                  {emptyHint && <p className="text-[13.5px] text-t-subtle mt-1">{emptyHint}</p>}
+                  <p className="font-display text-[24px] text-t-primary">{emptyTitle}</p>
+                  {emptyHint && <p className="text-[15px] text-t-subtle mt-1">{emptyHint}</p>}
                 </td>
               </tr>
             ) : (
@@ -268,7 +268,7 @@ export default function DataTable<T>({
                       <td
                         key={col.key}
                         className={cn(
-                          cellPad, 'py-1.5 text-[13.5px] text-t-primary',
+                          cellPad, 'py-1.5 text-[15px] text-t-primary',
                           col.numeric && 'text-right tabular-nums',
                           col.secondary && 'hidden lg:table-cell',
                         )}

@@ -15,8 +15,8 @@ function Headline({ eyebrow, value, sub, color }: { eyebrow: string; value: Reac
   return (
     <div className="pt-5">
       <p className="eyebrow mb-2">{eyebrow}</p>
-      <p className="font-display text-[40px] leading-none tabular-nums text-t-primary" style={color ? { color } : undefined}>{value}</p>
-      {sub && <p className="text-[13px] text-t-subtle mt-2">{sub}</p>}
+      <p className="font-display text-[48px] leading-none tabular-nums text-t-primary" style={color ? { color } : undefined}>{value}</p>
+      {sub && <p className="text-[14.5px] text-t-subtle mt-2">{sub}</p>}
     </div>
   )
 }
@@ -25,8 +25,8 @@ function Empty({ title, hint }: { title: string; hint: string }) {
   return (
     <Panel>
       <div className="px-5 py-7 text-center">
-        <p className="font-display text-[20px] text-t-primary">{title}</p>
-        <p className="text-[13px] text-t-subtle mt-1">{hint}</p>
+        <p className="font-display text-[22px] text-t-primary">{title}</p>
+        <p className="text-[14.5px] text-t-subtle mt-1">{hint}</p>
       </div>
     </Panel>
   )
@@ -50,7 +50,7 @@ export function DrillEmails({ a }: { a: Analytics }) {
       <Panel>
         {a.weeklyVolume.map(d => (
           <div key={d.dayFull} className="px-4 py-3">
-            <div className="flex justify-between text-[13px] mb-2">
+            <div className="flex justify-between text-[14.5px] mb-2">
               <span className="text-t-muted">{d.dayFull}</span>
               <span className="text-t-subtle tabular-nums">{d.auto} by AI · {d.total} total</span>
             </div>
@@ -78,12 +78,12 @@ export function DrillAutoReply({ a }: { a: Analytics }) {
         <Ring pct={rate} color={tone.success} size={112} label={`${rate}%`} caption="Auto-reply rate" />
         <div className="flex-1 space-y-4">
           <div>
-            <p className="text-[12.5px] text-t-subtle mb-1">Average classifier confidence</p>
-            <p className="font-display text-[30px] leading-none tabular-nums" style={{ color: tone.success }}>{a.avgConfidence}%</p>
+            <p className="text-[14px] text-t-subtle mb-1">Average classifier confidence</p>
+            <p className="font-display text-[34px] leading-none tabular-nums" style={{ color: tone.success }}>{a.avgConfidence}%</p>
           </div>
           <div>
-            <p className="text-[12.5px] text-t-subtle mb-1">Escalation rate</p>
-            <p className="font-display text-[30px] leading-none tabular-nums" style={{ color: tone.warning }}>{escRate}%</p>
+            <p className="text-[14px] text-t-subtle mb-1">Escalation rate</p>
+            <p className="font-display text-[34px] leading-none tabular-nums" style={{ color: tone.warning }}>{escRate}%</p>
           </div>
         </div>
       </div>
@@ -99,7 +99,7 @@ export function DrillAutoReply({ a }: { a: Analytics }) {
         <Panel>
           {a.intents.map(int => (
             <div key={int.label} className="px-4 py-3">
-              <div className="flex justify-between text-[13px] mb-2">
+              <div className="flex justify-between text-[14.5px] mb-2">
                 <span className="text-t-muted">{int.label}</span>
                 <span className="text-t-subtle tabular-nums">{int.autoRate}% auto</span>
               </div>
@@ -123,7 +123,7 @@ export function DrillRevenue({ a }: { a: Analytics }) {
         <Panel>
           {rated.map(l => (
             <div key={l.id} className="px-4 py-3">
-              <div className="flex justify-between gap-3 text-[13px] mb-2">
+              <div className="flex justify-between gap-3 text-[14.5px] mb-2">
                 <span className="text-t-muted truncate">{city(l.pickup_location)} → {city(l.delivery_location)}</span>
                 <span className="text-t-primary font-medium tabular-nums shrink-0">{money(l.rate ?? 0)}</span>
               </div>
@@ -164,7 +164,7 @@ export function DrillLoads({ a }: { a: Analytics }) {
           {counts.length > 0 ? counts.map(s => (
             <div key={s.key} className="flex items-center justify-between px-4 py-2.5">
               <StatusDot status={s.key} label={s.label} />
-              <span className="text-[14px] font-medium text-t-primary tabular-nums">{s.n}</span>
+              <span className="text-[15.5px] font-medium text-t-primary tabular-nums">{s.n}</span>
             </div>
           )) : <InfoRow label="No loads" value="0" />}
         </Panel>
@@ -178,7 +178,7 @@ export function DrillLoads({ a }: { a: Analytics }) {
               title={`${city(l.pickup_location)} → ${city(l.delivery_location)}`}
               subtitle={
                 <span>
-                  <span className="font-mono text-[12px]">#{l.load_number ?? '—'}</span>
+                  <span className="font-mono text-[13.5px]">#{l.load_number ?? '—'}</span>
                   {l.driver_name ? ` · ${l.driver_name}` : ''}
                 </span>
               }
@@ -203,7 +203,7 @@ export function DrillIntent({ a }: { a: Analytics }) {
         <Panel>
           {a.intents.map(int => (
             <div key={int.label} className="px-4 py-3.5">
-              <div className="flex justify-between text-[13.5px] mb-2">
+              <div className="flex justify-between text-[15px] mb-2">
                 <span className="inline-flex items-center gap-2 text-t-primary font-medium">
                   <span className="w-[7px] h-[7px] rounded-full" style={{ background: int.color }} />
                   {int.label}
@@ -214,7 +214,7 @@ export function DrillIntent({ a }: { a: Analytics }) {
                 <div className="absolute inset-y-0 left-0 rounded-full opacity-35" style={{ width: `${(int.count / maxCount) * 100}%`, background: int.color }} />
                 <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(int.count / maxCount) * int.autoRate}%`, background: int.color }} />
               </div>
-              <p className="text-[12px] text-t-subtle mt-1.5">
+              <p className="text-[13.5px] text-t-subtle mt-1.5">
                 {plural(int.count, 'email')} · {pct(int.count, classified)}% of the period · {int.autoRate}% auto-replied
               </p>
             </div>
@@ -251,7 +251,7 @@ export function DrillAIPipeline({ a }: { a: Analytics }) {
           { label: 'Sent to queue',           value: a.pending,     color: tone.warning, pct: escRate },
         ].map(s => (
           <div key={s.label} className="px-4 py-3">
-            <div className="flex justify-between text-[13px] mb-2">
+            <div className="flex justify-between text-[14.5px] mb-2">
               <span className="text-t-muted">{s.label}</span>
               <span className="text-t-primary font-medium tabular-nums">{s.value}</span>
             </div>
@@ -299,7 +299,7 @@ export function DrillDrivers({ a }: { a: Analytics }) {
               render: d => (
                 <div className="min-w-0">
                   <p className="font-medium text-t-primary truncate">{d.full_name}</p>
-                  <p className="text-[12px] text-t-subtle">{d.phone}</p>
+                  <p className="text-[13.5px] text-t-subtle">{d.phone}</p>
                 </div>
               ),
             },
@@ -328,14 +328,14 @@ export function DrillLanes({ a }: { a: Analytics }) {
         <Panel>
           {a.laneRevenue.map((lane, i) => (
             <div key={lane.lane} className="px-4 py-3.5">
-              <div className="flex justify-between gap-3 text-[13.5px] mb-2">
+              <div className="flex justify-between gap-3 text-[15px] mb-2">
                 <span className="text-t-primary font-medium truncate">
                   <span className="text-t-subtle tabular-nums mr-2">{i + 1}</span>{lane.lane}
                 </span>
                 <span className="text-t-primary font-medium tabular-nums shrink-0">{money(lane.revenue)}</span>
               </div>
               <Meter value={lane.revenue} max={maxRev} color={tone.success} />
-              <p className="text-[12px] text-t-subtle mt-1.5">
+              <p className="text-[13.5px] text-t-subtle mt-1.5">
                 {plural(lane.loads, 'load')} · average {money(lane.loads > 0 ? Math.round(lane.revenue / lane.loads) : 0)} a load
               </p>
             </div>
@@ -369,13 +369,13 @@ export function DrillBrokers({ a }: { a: Analytics }) {
         <Panel>
           {a.brokerRevenue.map((b, i) => (
             <div key={b.broker} className="px-4 py-3.5">
-              <div className="flex justify-between gap-3 text-[13.5px]">
+              <div className="flex justify-between gap-3 text-[15px]">
                 <span className="text-t-primary font-medium truncate">
                   <span className="text-t-subtle tabular-nums mr-2">{i + 1}</span>{b.broker}
                 </span>
                 <span className="text-t-primary font-medium tabular-nums shrink-0">{money(b.revenue)}</span>
               </div>
-              <p className="text-[12px] text-t-subtle mt-0.5 mb-2 truncate">
+              <p className="text-[13.5px] text-t-subtle mt-0.5 mb-2 truncate">
                 {plural(b.loads, 'load')}{b.email && b.email !== b.broker ? ` · ${b.email}` : ''}
               </p>
               <Meter value={b.revenue} max={maxRev} color={tone.info} />

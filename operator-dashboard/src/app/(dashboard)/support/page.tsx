@@ -58,11 +58,11 @@ export default function SupportPage() {
           <Panel>
             {FAQS.map((faq, i) => (
               <details key={i} className="group">
-                <summary className="flex items-center justify-between gap-3 list-none cursor-pointer px-4 py-3.5 min-h-[52px] text-[14px] font-medium text-t-primary hover:bg-raised/70 transition-colors [&::-webkit-details-marker]:hidden">
+                <summary className="flex items-center justify-between gap-3 list-none cursor-pointer px-4 py-3.5 min-h-[52px] text-[15.5px] font-medium text-t-primary hover:bg-raised/70 transition-colors [&::-webkit-details-marker]:hidden">
                   {faq.q}
                   <ChevronRight size={15} className="text-t-subtle shrink-0 group-open:rotate-90 transition-transform" />
                 </summary>
-                <p className="px-4 pb-4 -mt-0.5 text-[13.5px] text-t-muted leading-relaxed max-w-[72ch]">{faq.a}</p>
+                <p className="px-4 pb-4 -mt-0.5 text-[15px] text-t-muted leading-relaxed max-w-[72ch]">{faq.a}</p>
               </details>
             ))}
           </Panel>
@@ -82,7 +82,7 @@ export default function SupportPage() {
                 }
                 title={c.label}
                 subtitle={c.sub}
-                trailing={<span className="text-[13px] font-normal text-accent">{c.action} ›</span>}
+                trailing={<span className="text-[14.5px] font-normal text-accent">{c.action} ›</span>}
               />
             ))}
           </Panel>
@@ -91,11 +91,11 @@ export default function SupportPage() {
           <Panel>
             <Row title="Gmail" subtitle="Where broker emails are read from"
               trailing={gmail === null
-                ? <span className="text-[13px] text-t-muted">Checking…</span>
+                ? <span className="text-[14.5px] text-t-muted">Checking…</span>
                 : <StatusDot color={gmail ? tone.success : tone.error} label={gmail ? 'Connected' : 'Not connected'} />} />
             <Row title="ELD" subtitle={eld?.provider ? `Hours of service from ${eld.provider}` : 'Hours of service from your ELD'}
               trailing={eld === undefined
-                ? <span className="text-[13px] text-t-muted">Checking…</span>
+                ? <span className="text-[14.5px] text-t-muted">Checking…</span>
                 : <StatusDot color={eld?.connected ? tone.success : tone.muted} label={eld?.connected ? 'Connected' : 'Not connected'} />} />
           </Panel>
         </div>

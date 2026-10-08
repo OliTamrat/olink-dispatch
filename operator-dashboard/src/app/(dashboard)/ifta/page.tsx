@@ -106,7 +106,7 @@ export default function IftaPage() {
     setQuarter(`${y}-Q${q}`)
   }
 
-  const fieldCls = 'h-10 bg-bg border border-border rounded-lg px-3 text-[14px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
+  const fieldCls = 'h-10 bg-bg border border-border rounded-lg px-3 text-[15.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
 
   return (
     <div className="px-8 py-7 max-w-[1400px]">
@@ -125,7 +125,7 @@ export default function IftaPage() {
               value={quarter}
               onChange={e => setQuarter(e.target.value)}
               placeholder="2026-Q3"
-              className="bg-transparent h-8 w-[84px] text-center text-[14px] text-t-primary tabular-nums outline-none"
+              className="bg-transparent h-8 w-[84px] text-center text-[15.5px] text-t-primary tabular-nums outline-none"
             />
             <button type="button" aria-label="Next quarter" onClick={() => stepQuarter(1)}
               className="h-8 w-8 rounded-lg flex items-center justify-center text-t-muted hover:bg-raised hover:text-t-primary transition-colors">
@@ -138,7 +138,7 @@ export default function IftaPage() {
       {error && (
         <div className="mb-5 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3">
           <AlertTriangle size={14} className="text-danger mt-0.5 shrink-0" />
-          <p className="text-[13.5px] text-danger">{error}</p>
+          <p className="text-[15px] text-danger">{error}</p>
         </div>
       )}
 
@@ -152,7 +152,7 @@ export default function IftaPage() {
               </div>
             ))}
           </div>
-          <p className="text-[13px] text-t-subtle mt-4 px-1">Loading {quarter}…</p>
+          <p className="text-[14.5px] text-t-subtle mt-4 px-1">Loading {quarter}…</p>
         </>
       ) : !calc ? null : (
         <>
@@ -160,15 +160,15 @@ export default function IftaPage() {
           {ready && !ready.complete ? (
             <div className="rounded-xl border border-warning/30 bg-warning/[0.06] px-5 py-4">
               <StatusDot color={tone.warning} label="Not ready to file" />
-              <p className="text-[15px] font-medium text-t-primary mt-2">This return is missing inputs</p>
+              <p className="text-[16.5px] font-medium text-t-primary mt-2">This return is missing inputs</p>
               <ul className="mt-2 space-y-1">
                 {ready.blockers.map((b, i) => (
-                  <li key={i} className="text-[13.5px] text-t-muted leading-relaxed flex gap-2">
+                  <li key={i} className="text-[15px] text-t-muted leading-relaxed flex gap-2">
                     <span className="text-t-subtle">–</span><span>{b}</span>
                   </li>
                 ))}
               </ul>
-              <p className="text-[12.5px] text-t-subtle mt-3">
+              <p className="text-[14px] text-t-subtle mt-3">
                 The totals below are computed from whatever data exists. With inputs
                 missing they are not a filing figure.
               </p>
@@ -176,7 +176,7 @@ export default function IftaPage() {
           ) : (
             <div className="rounded-xl border border-border bg-card/70 px-5 py-3.5 flex items-center gap-3">
               <StatusDot color={tone.success} label="Ready to file" />
-              <span className="text-[13.5px] text-t-subtle">All inputs present for {calc.quarter}.</span>
+              <span className="text-[15px] text-t-subtle">All inputs present for {calc.quarter}.</span>
             </div>
           )}
 
@@ -195,13 +195,13 @@ export default function IftaPage() {
           {calc.states.length === 0 ? (
             <Panel>
               <div className="px-6 py-10 text-center">
-                <p className="font-display text-[24px] text-t-primary">Nothing recorded yet</p>
-                <p className="text-[13.5px] text-t-subtle mt-1">No mileage or fuel is recorded for {calc.quarter}. Add state miles below to start.</p>
+                <p className="font-display text-[27px] text-t-primary">Nothing recorded yet</p>
+                <p className="text-[15px] text-t-subtle mt-1">No mileage or fuel is recorded for {calc.quarter}. Add state miles below to start.</p>
               </div>
             </Panel>
           ) : (
             <div className="rounded-xl border border-border bg-card/70 overflow-x-auto">
-              <table className="w-full text-[14px]">
+              <table className="w-full text-[15.5px]">
                 <thead>
                   <tr className="border-b border-border">
                     <th className="text-left eyebrow font-normal px-5 py-3">State</th>
@@ -251,7 +251,7 @@ export default function IftaPage() {
               <SectionLabel>Record state mileage</SectionLabel>
               <Panel>
                 <div className="px-4 py-4">
-                  <p className="text-[13px] text-t-subtle mb-4 leading-relaxed">
+                  <p className="text-[14.5px] text-t-subtle mb-4 leading-relaxed">
                     Nothing writes this automatically. IFTA mileage is an auditable record,
                     so it is entered from trip logs rather than estimated from GPS.
                   </p>
@@ -284,7 +284,7 @@ export default function IftaPage() {
               <SectionLabel>Enter published tax rate</SectionLabel>
               <Panel>
                 <div className="px-4 py-4">
-                  <p className="text-[13px] text-t-subtle mb-4 leading-relaxed">
+                  <p className="text-[14.5px] text-t-subtle mb-4 leading-relaxed">
                     Rates are set by each jurisdiction and published quarterly at
                     iftach.org. They are wrong if guessed, so nothing defaults them.
                   </p>

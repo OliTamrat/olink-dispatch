@@ -62,7 +62,7 @@ export default function SlideOut({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'fixed top-0 right-0 h-full bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl',
+          'fixed top-0 right-0 h-full max-w-full bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl',
           'transition-transform duration-300 ease-[cubic-bezier(.32,.72,0,1)]',
           width,
           open ? 'translate-x-0' : 'translate-x-full'
@@ -71,8 +71,8 @@ export default function SlideOut({
         {/* Header */}
         <div className="flex items-start justify-between px-6 pt-6 pb-4 border-b border-border shrink-0">
           <div className="min-w-0">
-            <h2 className="font-display text-[24px] leading-tight text-t-primary truncate">{title}</h2>
-            {subtitle && <p className="text-[13px] text-t-subtle mt-1 first-letter:uppercase">{subtitle}</p>}
+            <h2 className="font-display text-[27px] leading-tight text-t-primary truncate">{title}</h2>
+            {subtitle && <p className="text-[14.5px] text-t-subtle mt-1 first-letter:uppercase">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}

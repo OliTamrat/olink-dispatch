@@ -57,7 +57,7 @@ export default function RenewalWall() {
       className="fixed inset-0 z-[10001] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-bg border border-border rounded-2xl max-w-md w-full p-8 text-center shadow-2xl">
         <p className="eyebrow mb-3 !text-warning">Subscription past due</p>
-        <h2 className="font-display text-[30px] leading-tight text-t-primary mb-2">Renew to keep dispatching</h2>
+        <h2 className="font-display text-[34px] leading-tight text-t-primary mb-2">Renew to keep dispatching</h2>
         <p className="text-sm text-t-subtle mb-6">
           Your <span className="capitalize font-medium text-t-primary">{plan?.name ?? sub.tier}</span> plan
           is past due. Renew to restore the AI dispatch pipeline, approvals, and fleet tools.
@@ -81,16 +81,16 @@ export default function RenewalWall() {
             </div>
             <div className="mt-3 text-sm text-t-primary">
               {interval === 'monthly' ? (
-                <span className="font-display text-[30px]">${monthly}<span className="text-t-subtle text-sm font-normal">/mo</span></span>
+                <span className="font-display text-[34px]">${monthly}<span className="text-t-subtle text-sm font-normal">/mo</span></span>
               ) : (
-                <span className="font-display text-[30px]">
+                <span className="font-display text-[34px]">
                   ${yearlyMonthlyEquivalent}<span className="text-t-subtle text-sm font-normal">/mo</span>
                   <span className="text-t-subtle text-xs font-normal"> · billed ${yearly}/yr</span>
                 </span>
               )}
             </div>
             {interval === 'yearly' && monthsFree != null && monthsFree > 0 && (
-              <p className="text-[13px] text-accent mt-1">Save about {monthsFree} months with annual billing</p>
+              <p className="text-[14.5px] text-accent mt-1">Save about {monthsFree} months with annual billing</p>
             )}
           </div>
         )}
@@ -105,7 +105,7 @@ export default function RenewalWall() {
           <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
           {busy ? 'Starting checkout…' : 'Renew subscription'}
         </button>
-        <p className="text-[11px] text-t-subtle mt-4">Secure payment via Stripe.</p>
+        <p className="text-[12.5px] text-t-subtle mt-4">Secure payment via Stripe.</p>
       </div>
     </div>
   )

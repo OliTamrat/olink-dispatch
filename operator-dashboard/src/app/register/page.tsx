@@ -47,15 +47,15 @@ function PlanRow({ selected, onSelect, title, meta, subtitle, price, unit }: {
         {selected && <span className="w-2 h-2 rounded-full bg-accent" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-medium text-t-primary">
+        <span className="block text-[15.5px] font-medium text-t-primary">
           {title}{meta && <span className="font-normal text-t-subtle"> · {meta}</span>}
         </span>
-        <span className="block text-[12.5px] text-t-subtle mt-0.5 truncate">{subtitle}</span>
+        <span className="block text-[14px] text-t-subtle mt-0.5 truncate">{subtitle}</span>
       </span>
       {price && (
         <span className="shrink-0 text-right">
-          <span className="font-display text-[24px] leading-none text-t-primary tabular-nums">{price}</span>
-          <span className="text-[12px] text-t-subtle">{unit}</span>
+          <span className="font-display text-[27px] leading-none text-t-primary tabular-nums">{price}</span>
+          <span className="text-[13.5px] text-t-subtle">{unit}</span>
         </span>
       )}
     </button>
@@ -137,14 +137,14 @@ export default function RegisterPage() {
       aside={
         <>
           <BrandHeadline lead="Calm control" rest="for the people who keep trucks moving." />
-          <p className="text-[15px] text-t-muted mt-5 max-w-[46ch] leading-relaxed">
+          <p className="text-[16.5px] text-t-muted mt-5 max-w-[46ch] leading-relaxed">
             Set up your fleet on Olink Dispatch in about two minutes. Start with a 14-day free trial, no card required.
           </p>
           <div className="mt-10 border-t border-border">
             {INCLUDED.map(item => (
               <div key={item} className="flex items-center gap-3 py-3 border-b border-border">
                 <span className="w-[7px] h-[7px] rounded-full bg-success shrink-0" />
-                <span className="text-[14px] text-t-muted">{item}</span>
+                <span className="text-[15.5px] text-t-muted">{item}</span>
               </div>
             ))}
           </div>
@@ -158,7 +158,7 @@ export default function RegisterPage() {
       <div className="flex items-center justify-between mb-3">
         <p className="eyebrow">Step {step + 1} of {STEPS.length}</p>
         {step > 0 && (
-          <button type="button" onClick={back} className="text-[13.5px] text-accent hover:underline">‹ Back</button>
+          <button type="button" onClick={back} className="text-[15px] text-accent hover:underline">‹ Back</button>
         )}
       </div>
       <div className="grid grid-cols-3 gap-1.5 mb-8" aria-hidden>
@@ -167,8 +167,8 @@ export default function RegisterPage() {
         ))}
       </div>
 
-      <h1 className="font-display text-[34px] leading-[1.05] text-t-primary">{current.title}</h1>
-      <p className="text-[14px] text-t-muted mt-2 mb-7">{current.blurb}</p>
+      <h1 className="font-display text-[40px] leading-[1.05] text-t-primary">{current.title}</h1>
+      <p className="text-[15.5px] text-t-muted mt-2 mb-7">{current.blurb}</p>
 
       <form onSubmit={next} noValidate>
         {step === 0 && (
@@ -184,7 +184,7 @@ export default function RegisterPage() {
                 <input type="email" placeholder="dispatch@yourcompany.com"
                   value={form.dispatch_email} onChange={e => set('dispatch_email', e.target.value)} className={fieldCls} />
               </Field>
-              <p className="text-[12.5px] text-t-muted mt-1.5">The inbox brokers send loads to. You connect it after sign-up.</p>
+              <p className="text-[14px] text-t-muted mt-1.5">The inbox brokers send loads to. You connect it after sign-up.</p>
             </div>
             <Field label="MC number">
               <input type="text" placeholder="MC-123456"
@@ -237,7 +237,7 @@ export default function RegisterPage() {
                 {(['monthly', 'yearly'] as const).map(iv => (
                   <button key={iv} type="button" onClick={() => setBillingInterval(iv)} aria-pressed={interval === iv}
                     className={cn(
-                      'px-3 py-1 rounded-[7px] text-[12.5px] font-medium transition-colors',
+                      'px-3 py-1 rounded-[7px] text-[14px] font-medium transition-colors',
                       interval === iv ? 'bg-raised text-t-primary' : 'text-t-muted hover:text-t-primary',
                     )}>
                     {iv === 'monthly' ? 'Monthly' : 'Yearly'}
@@ -266,11 +266,11 @@ export default function RegisterPage() {
               />
             ))}
           </div>
-          <p className="text-[12.5px] text-t-muted mt-2.5 leading-relaxed">
+          <p className="text-[14px] text-t-muted mt-2.5 leading-relaxed">
             {interval === 'yearly' && plans.length > 0 && 'Yearly saves about two months. '}
             You won&apos;t be charged now. Billing starts when you activate a plan from Settings.
           </p>
-          <div className="mt-5 rounded-xl border border-border divide-y divide-border text-[13.5px]">
+          <div className="mt-5 rounded-xl border border-border divide-y divide-border text-[15px]">
             <div className="flex justify-between gap-3 px-4 py-2.5"><span className="text-t-muted">Company</span><span className="text-t-primary font-medium truncate">{form.company_name}</span></div>
             <div className="flex justify-between gap-3 px-4 py-2.5"><span className="text-t-muted">Owner</span><span className="text-t-primary font-medium truncate">{form.full_name} · {form.email}</span></div>
           </div>
@@ -283,7 +283,7 @@ export default function RegisterPage() {
         </button>
       </form>
 
-      <p className="text-center text-[13.5px] text-t-muted mt-6">
+      <p className="text-center text-[15px] text-t-muted mt-6">
         Already have an account?{' '}
         <Link href="/login" className="text-accent font-medium hover:underline">Sign in</Link>
       </p>

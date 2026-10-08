@@ -28,8 +28,8 @@ const RANGE_LABEL: Record<DateRange, string> = {
 function PanelTitle({ title, hint }: { title: string; hint?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 mb-5">
-      <h2 className="text-[15px] font-medium text-t-primary">{title}</h2>
-      {hint && <span className="text-[12.5px] text-t-subtle">{hint}</span>}
+      <h2 className="text-[16.5px] font-medium text-t-primary">{title}</h2>
+      {hint && <span className="text-[14px] text-t-subtle">{hint}</span>}
     </div>
   )
 }
@@ -51,8 +51,8 @@ function EmptyPanel({ title, hint }: { title: string; hint: string }) {
   return (
     <Panel>
       <div className="px-5 py-8 text-center">
-        <p className="font-display text-[22px] text-t-primary">{title}</p>
-        <p className="text-[13px] text-t-subtle mt-1">{hint}</p>
+        <p className="font-display text-[24px] text-t-primary">{title}</p>
+        <p className="text-[14.5px] text-t-subtle mt-1">{hint}</p>
       </div>
     </Panel>
   )
@@ -244,7 +244,7 @@ export default function AnalyticsPage() {
                 {a ? (
                   a.intents.length > 0 ? a.intents.map(int => (
                     <div key={int.label}>
-                      <div className="flex justify-between text-[13px] mb-2">
+                      <div className="flex justify-between text-[14.5px] mb-2">
                         <span className="inline-flex items-center gap-2 text-t-muted">
                           <span className="w-[7px] h-[7px] rounded-full" style={{ background: int.color }} />
                           {int.label}
@@ -255,8 +255,8 @@ export default function AnalyticsPage() {
                     </div>
                   )) : (
                     <div className="py-6 text-center">
-                      <p className="font-display text-[20px] text-t-primary">Nothing classified yet</p>
-                      <p className="text-[13px] text-t-subtle mt-1">No email arrived in this period.</p>
+                      <p className="font-display text-[22px] text-t-primary">Nothing classified yet</p>
+                      <p className="text-[14.5px] text-t-subtle mt-1">No email arrived in this period.</p>
                     </div>
                   )
                 ) : Array.from({ length: 5 }).map((_, i) => (
@@ -271,11 +271,11 @@ export default function AnalyticsPage() {
         <div className="flex items-center justify-between px-1 mb-2 mt-7">
           <p className="eyebrow">AI performance and cost · from daily rollups</p>
           <div className="flex items-center gap-4">
-            <button onClick={() => setDrill('ai_pipeline')} className="text-[13px] text-accent hover:underline">Pipeline ›</button>
+            <button onClick={() => setDrill('ai_pipeline')} className="text-[14.5px] text-accent hover:underline">Pipeline ›</button>
             <button
               onClick={refreshRollups}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 text-[13px] text-t-subtle hover:text-t-primary transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 text-[14.5px] text-t-subtle hover:text-t-primary transition-colors disabled:opacity-50"
             >
               <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
               {refreshing ? 'Recomputing…' : 'Recompute'}
@@ -296,8 +296,8 @@ export default function AnalyticsPage() {
              0 emails / 0% / 0.0s / $0.000, which reads as measured fact. */
           <Panel>
             <div className="px-5 py-7 text-center">
-              <p className="font-display text-[22px] text-t-primary">No daily rollups for the {range}</p>
-              <p className="text-[13px] text-t-subtle mt-1 max-w-[560px] mx-auto">
+              <p className="font-display text-[24px] text-t-primary">No daily rollups for the {range}</p>
+              <p className="text-[14.5px] text-t-subtle mt-1 max-w-[560px] mx-auto">
                 These figures come from <span className="font-mono">tenant_metrics_daily</span>, written by the nightly
                 rollup job. Recompute to build them for this period.
               </p>
@@ -335,7 +335,7 @@ export default function AnalyticsPage() {
                   const { approved, edited, rejected } = metrics.approvals
                   const total = approved + edited + rejected
                   if (total === 0) {
-                    return <p className="text-[13px] text-t-subtle">No drafts reviewed in this period.</p>
+                    return <p className="text-[14.5px] text-t-subtle">No drafts reviewed in this period.</p>
                   }
                   const rows = [
                     { label: 'Approved', value: approved, color: tone.success },
@@ -353,7 +353,7 @@ export default function AnalyticsPage() {
                       <div className="grid grid-cols-3 gap-4">
                         {rows.map(r => (
                           <div key={r.label}>
-                            <p className="font-display text-[28px] leading-none tabular-nums text-t-primary">{r.value}</p>
+                            <p className="font-display text-[31px] leading-none tabular-nums text-t-primary">{r.value}</p>
                             <p className="mt-2"><StatusDot color={r.color} label={`${r.label} · ${Math.round((r.value / total) * 100)}%`} /></p>
                           </div>
                         ))}
@@ -375,12 +375,12 @@ export default function AnalyticsPage() {
                     ].map(c => (
                       <div key={c.label} className="flex items-center justify-between px-5 py-3">
                         <StatusDot color={c.color} label={c.label} />
-                        <span className="text-[14px] font-medium text-t-primary tabular-nums">${c.value.toFixed(2)}</span>
+                        <span className="text-[15.5px] font-medium text-t-primary tabular-nums">${c.value.toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="px-5 pb-5 text-[13px] text-t-subtle">No per-call spend recorded in this period.</p>
+                  <p className="px-5 pb-5 text-[14.5px] text-t-subtle">No per-call spend recorded in this period.</p>
                 )}
               </div>
             </div>
@@ -397,14 +397,14 @@ export default function AnalyticsPage() {
                   <Row
                     key={lane.lane}
                     onClick={() => setDrill('lanes')}
-                    leading={<span className="w-5 text-[13px] text-t-subtle tabular-nums">{i + 1}</span>}
+                    leading={<span className="w-5 text-[14.5px] text-t-subtle tabular-nums">{i + 1}</span>}
                     title={lane.lane}
                     subtitle={`${plural(lane.loads, 'load')} · average ${money(lane.loads > 0 ? Math.round(lane.revenue / lane.loads) : 0)}`}
                     trailing={money(lane.revenue)}
                     trailingSub={<Meter value={lane.revenue} max={a.laneRevenue[0]?.revenue ?? 1} color={tone.success} className="w-20" />}
                   />
                 ))}
-                <p className="px-4 py-2.5 text-[12px] text-t-subtle">Estimated from {plural(a.loads.filter(l => l.rate).length, 'confirmed rate')}</p>
+                <p className="px-4 py-2.5 text-[13.5px] text-t-subtle">Estimated from {plural(a.loads.filter(l => l.rate).length, 'confirmed rate')}</p>
               </Panel>
             ) : <EmptyPanel title="No lanes yet" hint="Lanes appear once loads have a pickup and delivery city." />}
           </div>
@@ -417,14 +417,14 @@ export default function AnalyticsPage() {
                   <Row
                     key={b.broker}
                     onClick={() => setDrill('brokers')}
-                    leading={<span className="w-5 text-[13px] text-t-subtle tabular-nums">{i + 1}</span>}
+                    leading={<span className="w-5 text-[14.5px] text-t-subtle tabular-nums">{i + 1}</span>}
                     title={b.broker}
                     subtitle={plural(b.loads, 'load')}
                     trailing={money(b.revenue)}
                     trailingSub={<Meter value={b.revenue} max={a.brokerRevenue[0]?.revenue || 1} color={tone.info} className="w-20" />}
                   />
                 ))}
-                <p className="px-4 py-2.5 text-[12px] text-t-subtle">
+                <p className="px-4 py-2.5 text-[13.5px] text-t-subtle">
                   {plural(a.brokerRevenue.length, 'broker')} across your loads, all time
                 </p>
               </Panel>
@@ -448,7 +448,7 @@ export default function AnalyticsPage() {
                     />
                   )
                 })}
-                <p className="px-4 py-2.5 text-[12px] text-t-subtle">
+                <p className="px-4 py-2.5 text-[13.5px] text-t-subtle">
                   {onLoad} of {a.drivers.length} on a load{a.drivers.length > 8 ? ' · open for the full list' : ''}
                 </p>
               </Panel>
@@ -465,7 +465,7 @@ export default function AnalyticsPage() {
                     onClick={() => setDrill('loads')}
                     leading={<span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: r.color }} />}
                     title={<span className={cn(r.label === 'Total loads' ? 'text-t-primary' : 'text-t-muted font-normal')}>{r.label}</span>}
-                    trailing={<span className="font-display text-[20px] leading-none">{r.value}</span>}
+                    trailing={<span className="font-display text-[22px] leading-none">{r.value}</span>}
                   />
                 ))}
               </Panel>

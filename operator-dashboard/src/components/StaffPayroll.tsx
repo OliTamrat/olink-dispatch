@@ -89,21 +89,21 @@ function initialsOf(name: string) {
 
 /** Quiet input inside a label/value row; the row is the frame. */
 const fieldCls =
-  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[14px] text-t-primary placeholder:text-subtle ' +
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-transparent bg-transparent px-2.5 text-[15.5px] text-t-primary placeholder:text-subtle ' +
   'hover:bg-raised/60 focus:bg-surface focus:border-accent/50 focus:outline-none transition-colors'
 /** Free-standing input: a hairline box. */
 const inputCls =
-  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[13.5px] text-t-primary placeholder:text-subtle ' +
+  'dark:[color-scheme:dark] h-9 w-full rounded-md border border-border bg-surface px-2.5 text-[15px] text-t-primary placeholder:text-subtle ' +
   'focus:border-accent/50 focus:outline-none transition-colors'
-const smallBtn = 'h-8 px-3 text-[13px]'
+const smallBtn = 'h-8 px-3 text-[14.5px]'
 const iconBtn = 'p-2 rounded-md text-t-subtle hover:text-t-primary hover:bg-raised transition-colors disabled:opacity-40'
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-3 px-4 py-1.5 min-h-[48px]">
-      <span className="text-[13px] text-t-subtle">
+      <span className="text-[14.5px] text-t-subtle">
         {label}
-        {hint && <span className="block text-[11.5px] text-t-subtle">{hint}</span>}
+        {hint && <span className="block text-[13px] text-t-subtle">{hint}</span>}
       </span>
       {children}
     </div>
@@ -131,8 +131,8 @@ function Drawer({ open, eyebrow, title, subtitle, onClose, children, footer }: {
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-border shrink-0">
           <div className="min-w-0">
             <p className="eyebrow mb-1.5">{eyebrow}</p>
-            <h2 className="font-display text-[26px] leading-tight text-t-primary truncate">{title}</h2>
-            {subtitle && <p className="text-[13px] text-t-subtle mt-1">{subtitle}</p>}
+            <h2 className="font-display text-[29px] leading-tight text-t-primary truncate">{title}</h2>
+            {subtitle && <p className="text-[14.5px] text-t-subtle mt-1">{subtitle}</p>}
           </div>
           <button onClick={onClose} className="mt-1 p-1.5 rounded-md text-t-subtle hover:text-t-primary hover:bg-raised transition-colors" aria-label="Close">
             <X size={18} />
@@ -148,7 +148,7 @@ function Drawer({ open, eyebrow, title, subtitle, onClose, children, footer }: {
 function ErrorBar({ error, onClose }: { error: string | null; onClose: () => void }) {
   if (!error) return null
   return (
-    <div className="mt-4 flex items-start gap-2 rounded-xl border px-4 py-3 text-[13px]"
+    <div className="mt-4 flex items-start gap-2 rounded-xl border px-4 py-3 text-[14.5px]"
       style={{ color: tone.error, background: alpha(tone.error, 0.07), borderColor: alpha(tone.error, 0.3) }}>
       <span className="mt-[6px] w-[7px] h-[7px] rounded-full shrink-0" style={{ background: tone.error }} />
       <span className="flex-1">{error}</span>
@@ -227,8 +227,8 @@ function ProfilePanel({ member, onClose, onSaved }: {
         {([['1099', '1099 contractor', 'No taxes withheld'], ['w2', 'W-2 employee', 'Withholding handled outside Olink']] as const).map(([v, t, d]) => (
           <button key={v} type="button" onClick={() => setWorkerType(v)} aria-pressed={workerType === v}
             className={cn('text-left rounded-[9px] px-3.5 py-2.5 transition-colors', workerType === v ? 'bg-raised' : 'hover:bg-raised/50')}>
-            <p className={cn('text-[13.5px]', workerType === v ? 'text-t-primary font-medium' : 'text-t-muted')}>{t}</p>
-            <p className="text-[12px] text-t-subtle">{d}</p>
+            <p className={cn('text-[15px]', workerType === v ? 'text-t-primary font-medium' : 'text-t-muted')}>{t}</p>
+            <p className="text-[13.5px] text-t-subtle">{d}</p>
           </button>
         ))}
       </div>
@@ -246,7 +246,7 @@ function ProfilePanel({ member, onClose, onSaved }: {
         </Field>
         {pct.trim() !== '' && (
           <div className="px-4 py-3 space-y-2">
-            <p className="text-[12.5px] text-t-subtle">Commission counts</p>
+            <p className="text-[14px] text-t-subtle">Commission counts</p>
             {([
               ['dispatched_by', 'Loads they dispatch', 'Counts loads where they assigned the driver or created the load. Starts counting from today.'],
               ['all_loads', 'All company loads', 'Every load the company moves in the period. Use this if they are the only dispatcher.'],
@@ -255,8 +255,8 @@ function ProfilePanel({ member, onClose, onSaved }: {
                 scope === v ? 'border-accent/40 bg-accent/[0.06]' : 'border-border hover:bg-raised/50')}>
                 <input type="radio" name="scope" checked={scope === v} onChange={() => setScope(v)} className="mt-1 accent-accent" />
                 <span>
-                  <span className="block text-[13.5px] text-t-primary">{t}</span>
-                  <span className="block text-[12px] text-t-subtle leading-relaxed">{d}</span>
+                  <span className="block text-[15px] text-t-primary">{t}</span>
+                  <span className="block text-[13.5px] text-t-subtle leading-relaxed">{d}</span>
                 </span>
               </label>
             ))}
@@ -277,7 +277,7 @@ function ProfilePanel({ member, onClose, onSaved }: {
             value={last4} onChange={e => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="1234" />
         </Field>
       </Panel>
-      <p className="text-[12.5px] text-t-subtle mt-2 px-1">
+      <p className="text-[14px] text-t-subtle mt-2 px-1">
         Only the last 4 digits are stored. Statements print it masked, e.g. <span className="font-mono">{taxType === 'ein' ? 'EIN xx-xxx' : 'SSN xxx-xx-'}{last4 || '1234'}</span>.
       </p>
 
@@ -359,7 +359,7 @@ function StubPanel({ member, existing, onClose, onSaved }: {
 
   const numInput = (label: string, value: number | null, onChange: (n: number) => void, placeholder = '0') => (
     <label className="block">
-      <span className="block text-[12px] text-t-subtle mb-1">{label}</span>
+      <span className="block text-[13.5px] text-t-subtle mb-1">{label}</span>
       <input className={cn(inputCls, 'text-right tabular-nums')} inputMode="decimal" placeholder={placeholder}
         value={value ?? ''} onChange={e => onChange(e.target.value === '' ? 0 : Number(e.target.value))} />
     </label>
@@ -373,8 +373,8 @@ function StubPanel({ member, existing, onClose, onSaved }: {
       onClose={onClose}
       footer={<>
         <div className="mr-auto">
-          <p className="text-[12px] text-t-subtle">Net pay</p>
-          <p className="font-display text-[22px] leading-none tabular-nums" style={{ color: t.net < 0 ? tone.error : tone.success }}>{money(t.net)}</p>
+          <p className="text-[13.5px] text-t-subtle">Net pay</p>
+          <p className="font-display text-[24px] leading-none tabular-nums" style={{ color: t.net < 0 ? tone.error : tone.success }}>{money(t.net)}</p>
         </div>
         <button onClick={() => save('draft')} disabled={cantSave} className={btn.secondary}>
           {busy === 'draft' && <Loader2 size={15} className="animate-spin" />} Save draft
@@ -394,7 +394,7 @@ function StubPanel({ member, existing, onClose, onSaved }: {
           <input type="date" className={fieldCls} value={end} onChange={e => setEnd(e.target.value)} />
         </Field>
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <p className="text-[12.5px] text-t-subtle">Rebuild salary, hours and commission from the pay setup.</p>
+          <p className="text-[14px] text-t-subtle">Rebuild salary, hours and commission from the pay setup.</p>
           <button onClick={() => refresh(start, end)} disabled={loadingPreview} className={cn(btn.ghost, smallBtn, 'shrink-0')}>
             {loadingPreview ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Recalculate
           </button>
@@ -408,11 +408,11 @@ function StubPanel({ member, existing, onClose, onSaved }: {
           return (
             <div key={i} className="px-4 py-3">
               <div className="flex items-center gap-3">
-                <span className="w-[104px] shrink-0 text-[12.5px]" style={{ color: isDed ? tone.error : tone.muted }}>
+                <span className="w-[104px] shrink-0 text-[14px]" style={{ color: isDed ? tone.error : tone.muted }}>
                   {KIND_WORD[l.kind] ?? l.kind}
                 </span>
                 <input className={cn(inputCls, 'flex-1')} value={l.label} aria-label="Line label" onChange={e => update(i, { label: e.target.value })} />
-                <span className="w-28 text-right text-[14px] font-medium tabular-nums shrink-0" style={{ color: isDed ? tone.error : undefined }}>
+                <span className="w-28 text-right text-[15.5px] font-medium tabular-nums shrink-0" style={{ color: isDed ? tone.error : undefined }}>
                   {isDed ? `(${money(lineAmount(l))})` : money(lineAmount(l))}
                 </span>
                 <button onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className={cn(iconBtn, 'hover:text-danger')} aria-label="Remove line"><X size={14} /></button>
@@ -430,14 +430,14 @@ function StubPanel({ member, existing, onClose, onSaved }: {
                     {numInput('Commission, %', l.rate, n => update(i, { rate: n }))}
                   </div>
                   {loads.length > 0 && (
-                    <button onClick={() => setShowLoads(v => !v)} className="flex items-center gap-1 text-[12.5px] text-accent hover:underline">
+                    <button onClick={() => setShowLoads(v => !v)} className="flex items-center gap-1 text-[14px] text-accent hover:underline">
                       {showLoads ? <ChevronDown size={13} /> : <ChevronRight size={13} />} {loads.length} {loads.length === 1 ? 'load' : 'loads'} in this period
                     </button>
                   )}
                   {showLoads && (
                     <div className="rounded-lg border border-border divide-y divide-border">
                       {loads.map(ld => (
-                        <div key={ld.id} className="flex items-center gap-3 px-3 py-2 text-[12.5px]">
+                        <div key={ld.id} className="flex items-center gap-3 px-3 py-2 text-[14px]">
                           <span className="text-t-subtle w-14 shrink-0">{ld.date ? fmtDay(ld.date) : '—'}</span>
                           <span className="flex-1 truncate text-t-primary">
                             {ld.load_number && <span className="font-mono text-t-subtle">#{ld.load_number} · </span>}{ld.route}
@@ -448,7 +448,7 @@ function StubPanel({ member, existing, onClose, onSaved }: {
                     </div>
                   )}
                   {loads.length === 0 && !existing && (
-                    <p className="text-[12.5px] text-t-subtle">
+                    <p className="text-[14px] text-t-subtle">
                       No loads credited to {member.full_name} in this period. Loads are credited when they assign a driver or create the load.
                     </p>
                   )}
@@ -463,10 +463,10 @@ function StubPanel({ member, existing, onClose, onSaved }: {
           )
         })}
         {lines.length === 0 && !loadingPreview && (
-          <p className="px-4 py-4 text-[13px] text-t-subtle">No lines yet. Recalculate from the pay setup or add one below.</p>
+          <p className="px-4 py-4 text-[14.5px] text-t-subtle">No lines yet. Recalculate from the pay setup or add one below.</p>
         )}
         {lines.length === 0 && loadingPreview && (
-          <p className="px-4 py-4 text-[13px] text-t-subtle flex items-center gap-2"><Loader2 size={13} className="animate-spin" /> Building from the pay setup…</p>
+          <p className="px-4 py-4 text-[14.5px] text-t-subtle flex items-center gap-2"><Loader2 size={13} className="animate-spin" /> Building from the pay setup…</p>
         )}
         <div className="flex flex-wrap gap-2 px-4 py-3">
           {(['bonus', 'reimbursement', 'deduction'] as const).map(k => (
@@ -480,16 +480,16 @@ function StubPanel({ member, existing, onClose, onSaved }: {
       <SectionLabel className="mt-6">Summary</SectionLabel>
       <Panel>
         <div className="flex items-baseline justify-between px-4 py-3">
-          <span className="text-[13px] text-t-subtle">Gross pay</span>
-          <span className="font-display text-[18px] tabular-nums text-t-primary">{money(t.gross)}</span>
+          <span className="text-[14.5px] text-t-subtle">Gross pay</span>
+          <span className="font-display text-[19.5px] tabular-nums text-t-primary">{money(t.gross)}</span>
         </div>
         <div className="flex items-baseline justify-between px-4 py-3">
-          <span className="text-[13px] text-t-subtle">Deductions</span>
-          <span className="font-display text-[18px] tabular-nums" style={{ color: t.ded ? tone.error : undefined }}>({money(t.ded)})</span>
+          <span className="text-[14.5px] text-t-subtle">Deductions</span>
+          <span className="font-display text-[19.5px] tabular-nums" style={{ color: t.ded ? tone.error : undefined }}>({money(t.ded)})</span>
         </div>
         <div className="flex items-baseline justify-between px-4 py-4">
-          <span className="text-[14px] font-medium text-t-primary">Net pay</span>
-          <span className="font-display text-[30px] leading-none tabular-nums" style={{ color: t.net < 0 ? tone.error : tone.success }}>{money(t.net)}</span>
+          <span className="text-[15.5px] font-medium text-t-primary">Net pay</span>
+          <span className="font-display text-[34px] leading-none tabular-nums" style={{ color: t.net < 0 ? tone.error : tone.success }}>{money(t.net)}</span>
         </div>
       </Panel>
 
@@ -565,8 +565,8 @@ function ManageStaffPay({ myRole, company }: { myRole: StaffRole; company: StubC
       {loading ? <Loading /> : members.length === 0 ? (
         <Panel>
           <div className="px-5 py-10 text-center">
-            <p className="font-display text-[22px] text-t-primary">No office staff yet</p>
-            <p className="text-[13.5px] text-t-subtle mt-1">Invite people from Settings → Team, then set up their pay here.</p>
+            <p className="font-display text-[24px] text-t-primary">No office staff yet</p>
+            <p className="text-[15px] text-t-subtle mt-1">Invite people from Settings → Team, then set up their pay here.</p>
           </div>
         </Panel>
       ) : (
@@ -576,8 +576,8 @@ function ManageStaffPay({ myRole, company }: { myRole: StaffRole; company: StubC
               <div className="flex items-center gap-3 min-w-0 flex-1 basis-[280px]">
                 <Avatar initials={initialsOf(m.full_name)} ring={m.profile ? tone.accent : undefined} />
                 <div className="min-w-0">
-                  <p className="text-[14px] font-medium text-t-primary truncate">{m.full_name}</p>
-                  <p className="text-[12.5px] text-t-subtle truncate">
+                  <p className="text-[15.5px] font-medium text-t-primary truncate">{m.full_name}</p>
+                  <p className="text-[14px] text-t-subtle truncate">
                     {ROLE_LABEL[m.role]}{m.profile ? ` · ${m.profile.worker_type === '1099' ? '1099 contractor' : 'W-2 employee'}` : ''}
                     {' · '}
                     <span className={m.profile ? 'text-t-muted' : 'italic'}>{paySummary(m)}</span>
@@ -585,12 +585,12 @@ function ManageStaffPay({ myRole, company }: { myRole: StaffRole; company: StubC
                 </div>
               </div>
               <div className="text-right shrink-0 w-[120px]">
-                <p className="font-display text-[18px] leading-tight tabular-nums text-t-primary">{money(m.ytd_paid)}</p>
-                <p className="text-[12px] text-t-subtle">paid this year</p>
+                <p className="font-display text-[19.5px] leading-tight tabular-nums text-t-primary">{money(m.ytd_paid)}</p>
+                <p className="text-[13.5px] text-t-subtle">paid this year</p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0 justify-end min-w-[320px]">
                 {isSelf(m) ? (
-                  <p className="text-[12.5px] text-t-subtle">The owner handles your pay.</p>
+                  <p className="text-[14px] text-t-subtle">The owner handles your pay.</p>
                 ) : (<>
                   {m.ytd_paid > 0 && (
                     <button onClick={() => printPaymentSummary(stubs.filter(s => s.user_id === m.user_id), company, new Date().getFullYear())}
@@ -616,8 +616,8 @@ function ManageStaffPay({ myRole, company }: { myRole: StaffRole; company: StubC
       {loading ? <Loading /> : stubs.length === 0 ? (
         <Panel>
           <div className="px-5 py-10 text-center">
-            <p className="font-display text-[22px] text-t-primary">No pay stubs yet</p>
-            <p className="text-[13.5px] text-t-subtle mt-1">Set up someone&apos;s pay, then create their first weekly stub.</p>
+            <p className="font-display text-[24px] text-t-primary">No pay stubs yet</p>
+            <p className="text-[15px] text-t-subtle mt-1">Set up someone&apos;s pay, then create their first weekly stub.</p>
           </div>
         </Panel>
       ) : (
@@ -629,13 +629,13 @@ function ManageStaffPay({ myRole, company }: { myRole: StaffRole; company: StubC
               <div key={s.id} className="flex items-center gap-4 px-4 py-3 min-h-[60px]">
                 <Avatar initials={initialsOf(s.employee_name)} size={30} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-medium text-t-primary truncate">{s.employee_name}</p>
-                  <p className="text-[12.5px] text-t-subtle truncate">
+                  <p className="text-[15.5px] font-medium text-t-primary truncate">{s.employee_name}</p>
+                  <p className="text-[14px] text-t-subtle truncate">
                     {fmtDay(s.period_start)} – {fmtDay(s.period_end)}
                     {s.position ? ` · ${s.position}` : ''} · gross {money(s.gross_pay)}
                   </p>
                 </div>
-                <span className="font-display text-[18px] font-medium tabular-nums text-t-primary w-[120px] text-right shrink-0">{money(s.net_pay)}</span>
+                <span className="font-display text-[19.5px] font-medium tabular-nums text-t-primary w-[120px] text-right shrink-0">{money(s.net_pay)}</span>
                 <span className="w-[92px] shrink-0"><StatusDot color={STATUS_COLOR[s.status]} label={STATUS_WORD[s.status]} /></span>
                 <div className="flex items-center gap-1 justify-end shrink-0 w-[236px]">
                   {!locked && s.status === 'draft' && (
@@ -663,7 +663,7 @@ function ManageStaffPay({ myRole, company }: { myRole: StaffRole; company: StubC
           })}
         </Panel>
       )}
-      <p className="text-[12.5px] text-t-subtle mt-3 px-1">
+      <p className="text-[14px] text-t-subtle mt-3 px-1">
         Olink records pay; it doesn&apos;t send money or withhold tax. Pay the employee the usual way, then mark the stub paid.
       </p>
 
@@ -715,8 +715,8 @@ function MyPayStubs({ company }: { company: StubCompany }) {
       {loading ? <Loading /> : stubs.length === 0 ? (
         <Panel>
           <div className="px-5 py-10 text-center">
-            <p className="font-display text-[22px] text-t-primary">No pay stubs yet</p>
-            <p className="text-[13.5px] text-t-subtle mt-1">They appear here once the owner finalizes them.</p>
+            <p className="font-display text-[24px] text-t-primary">No pay stubs yet</p>
+            <p className="text-[15px] text-t-subtle mt-1">They appear here once the owner finalizes them.</p>
           </div>
         </Panel>
       ) : (
@@ -724,10 +724,10 @@ function MyPayStubs({ company }: { company: StubCompany }) {
           {stubs.map(s => (
             <div key={s.id} className="flex items-center gap-4 px-4 py-3 min-h-[60px]">
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-medium text-t-primary">{fmtDay(s.period_start)} – {fmtDay(s.period_end)}</p>
-                <p className="text-[12.5px] text-t-subtle">Gross {money(s.gross_pay)}</p>
+                <p className="text-[15.5px] font-medium text-t-primary">{fmtDay(s.period_start)} – {fmtDay(s.period_end)}</p>
+                <p className="text-[14px] text-t-subtle">Gross {money(s.gross_pay)}</p>
               </div>
-              <span className="font-display text-[18px] font-medium tabular-nums text-t-primary w-[120px] text-right">{money(s.net_pay)}</span>
+              <span className="font-display text-[19.5px] font-medium tabular-nums text-t-primary w-[120px] text-right">{money(s.net_pay)}</span>
               <span className="w-[92px]"><StatusDot color={STATUS_COLOR[s.status]} label={STATUS_WORD[s.status]} /></span>
               <button onClick={() => printStaffStub(s, company)} title="Print / PDF" aria-label="Print" className={iconBtn}><Printer size={15} /></button>
             </div>

@@ -40,9 +40,9 @@ function InfoRow({ label, value, valueColor, mono }: {
 }) {
   return (
     <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
-      <span className="text-[13px] text-t-subtle shrink-0">{label}</span>
+      <span className="text-[14.5px] text-t-subtle shrink-0">{label}</span>
       <span
-        className={cn('text-[13.5px] text-t-primary text-right min-w-0 truncate', mono ? 'font-mono text-[12.5px]' : 'font-medium')}
+        className={cn('text-[15px] text-t-primary text-right min-w-0 truncate', mono ? 'font-mono text-[14px]' : 'font-medium')}
         style={valueColor ? { color: valueColor } : undefined}
       >
         {value}
@@ -72,8 +72,8 @@ function LoadDetails({ data }: { data: LoadData }) {
         {rows.map(r => <InfoRow key={r.label} label={r.label} value={r.value} mono={r.mono} />)}
         {data.special_instructions && (
           <div className="px-4 py-2.5">
-            <p className="text-[13px] text-t-subtle">Instructions</p>
-            <p className="text-[13.5px] text-t-primary mt-1 leading-relaxed whitespace-pre-wrap">{data.special_instructions}</p>
+            <p className="text-[14.5px] text-t-subtle">Instructions</p>
+            <p className="text-[15px] text-t-primary mt-1 leading-relaxed whitespace-pre-wrap">{data.special_instructions}</p>
           </div>
         )}
       </Panel>
@@ -97,8 +97,8 @@ function RateAnalysis({ offered, lane, counterRate }: {
       <Panel>
         {offered ? (
           <div className="px-4 py-3 flex items-baseline justify-between gap-4">
-            <span className="text-[13px] text-t-subtle">Offered</span>
-            <span className="font-display text-[26px] leading-none text-t-primary tabular-nums">{money(offered)}</span>
+            <span className="text-[14.5px] text-t-subtle">Offered</span>
+            <span className="font-display text-[29px] leading-none text-t-primary tabular-nums">{money(offered)}</span>
           </div>
         ) : null}
         {avg ? <InfoRow label="Lane average" value={money(avg)} /> : null}
@@ -117,10 +117,10 @@ function RateAnalysis({ offered, lane, counterRate }: {
         )}
         {counterRate ? <InfoRow label="Your counter" value={money(counterRate)} valueColor={tone.warning} /> : null}
         {(!lane || lane.load_count === 0) && (
-          <p className="px-4 py-2.5 text-[13px] text-t-subtle">No prior loads on this lane, so there is no benchmark yet.</p>
+          <p className="px-4 py-2.5 text-[14.5px] text-t-subtle">No prior loads on this lane, so there is no benchmark yet.</p>
         )}
         {pct !== null && below && pct < -10 && (
-          <p className="px-4 py-2.5 text-[13px] text-t-muted">This offer is well under the lane average. A counter is worth considering.</p>
+          <p className="px-4 py-2.5 text-[14.5px] text-t-muted">This offer is well under the lane average. A counter is worth considering.</p>
         )}
       </Panel>
     </div>
@@ -140,8 +140,8 @@ function DriverAvailability({ drivers }: { drivers: { id: string; name: string; 
           <div key={d.id} className="flex items-center gap-3 px-4 py-3">
             <Avatar initials={initials(d.name)} size={30} />
             <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-medium text-t-primary truncate">{d.name}</p>
-              <p className="text-[12.5px] text-t-subtle font-mono mt-0.5">{d.phone}</p>
+              <p className="text-[15.5px] font-medium text-t-primary truncate">{d.name}</p>
+              <p className="text-[14px] text-t-subtle font-mono mt-0.5">{d.phone}</p>
             </div>
             <StatusDot status="available" />
           </div>
@@ -154,8 +154,8 @@ function DriverAvailability({ drivers }: { drivers: { id: string; name: string; 
 function Empty() {
   return (
     <div className="rounded-xl border border-border bg-card/70 px-6 py-16 text-center">
-      <p className="font-display text-[26px] text-t-primary">Nothing waiting on you</p>
-      <p className="text-[14px] text-t-subtle mt-2">Every draft has been reviewed. New ones will appear here as brokers write in.</p>
+      <p className="font-display text-[29px] text-t-primary">Nothing waiting on you</p>
+      <p className="text-[15.5px] text-t-subtle mt-2">Every draft has been reviewed. New ones will appear here as brokers write in.</p>
     </div>
   )
 }
@@ -269,7 +269,7 @@ export default function ApprovalsPage() {
             >
               <ChevronLeft size={16} />
             </button>
-            <span className="text-[13px] text-t-subtle px-2 tabular-nums">{Math.min(idx + 1, queue.length)} of {queue.length}</span>
+            <span className="text-[14.5px] text-t-subtle px-2 tabular-nums">{Math.min(idx + 1, queue.length)} of {queue.length}</span>
             <button
               onClick={() => setIdx(i => Math.min(queue.length - 1, i + 1))}
               disabled={idx >= queue.length - 1}
@@ -297,7 +297,7 @@ export default function ApprovalsPage() {
             </Panel>
           ) : queue.length === 0 ? (
             <Panel>
-              <p className="px-4 py-4 text-[13px] text-t-subtle">No drafts in the queue.</p>
+              <p className="px-4 py-4 text-[14.5px] text-t-subtle">No drafts in the queue.</p>
             </Panel>
           ) : (
             <Panel className="lg:max-h-[calc(100vh-200px)] lg:overflow-y-auto">
@@ -320,13 +320,13 @@ export default function ApprovalsPage() {
                     <IntentTile intent={q.context?.intent ?? q.intent} size={32} />
                     <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-3">
-                      <span className={cn('min-w-0 flex-1 truncate text-[14px] font-medium', active ? 'text-accent' : 'text-t-primary')}>
+                      <span className={cn('min-w-0 flex-1 truncate text-[15.5px] font-medium', active ? 'text-accent' : 'text-t-primary')}>
                         {q.subject ?? '(no subject)'}
                       </span>
-                      <span className="shrink-0 text-[12px] text-t-subtle tabular-nums">{fmtTime(q.created_at)}</span>
+                      <span className="shrink-0 text-[13.5px] text-t-subtle tabular-nums">{fmtTime(q.created_at)}</span>
                     </div>
                     <div className="flex items-center justify-between gap-3 mt-1">
-                      <span className="min-w-0 flex-1 truncate text-[12.5px] text-t-subtle">{q.broker_email ?? 'Unknown broker'}</span>
+                      <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">{q.broker_email ?? 'Unknown broker'}</span>
                       {done
                         ? <StatusDot color={tone.success} label="Done" />
                         : <StatusDot status="awaiting_approval" label="Waiting" />}
@@ -360,16 +360,16 @@ export default function ApprovalsPage() {
                     <IntentTile intent={ctx.intent ?? item.intent} size={28} />
                     <p className="eyebrow" style={{ color: intentStyle(ctx.intent ?? item.intent).color }}>{intentLabel(ctx.intent ?? item.intent)} · AI draft</p>
                   </div>
-                  <span className="text-[12.5px] text-t-subtle">{fmtTime(item.created_at)}</span>
+                  <span className="text-[14px] text-t-subtle">{fmtTime(item.created_at)}</span>
                 </div>
-                <h2 className="font-display text-[28px] leading-[1.15] text-t-primary mt-2">{item.subject ?? '(no subject)'}</h2>
+                <h2 className="font-display text-[31px] leading-[1.15] text-t-primary mt-2">{item.subject ?? '(no subject)'}</h2>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
-                  <p className="text-[13.5px] text-t-subtle">{item.broker_email ?? 'Unknown broker'}</p>
+                  <p className="text-[15px] text-t-subtle">{item.broker_email ?? 'Unknown broker'}</p>
                   <StatusDot status="awaiting_approval" label="Waiting on you" />
                   {ctx.counter_rate ? <StatusDot color={tone.warning} label={`Counter at ${money(ctx.counter_rate)}`} /> : null}
                 </div>
                 {item.action_summary && (
-                  <p className="text-[14.5px] text-t-muted leading-relaxed mt-4 max-w-[70ch]">{item.action_summary}</p>
+                  <p className="text-[16px] text-t-muted leading-relaxed mt-4 max-w-[70ch]">{item.action_summary}</p>
                 )}
               </div>
 
@@ -391,9 +391,9 @@ export default function ApprovalsPage() {
                     <Panel>
                       <div className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
-                          <label htmlFor="counter-rate" className="text-[13px] text-t-subtle shrink-0">Your rate</label>
+                          <label htmlFor="counter-rate" className="text-[14.5px] text-t-subtle shrink-0">Your rate</label>
                           <div className="relative w-44">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[14px]">$</span>
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[15.5px]">$</span>
                             <input
                               id="counter-rate"
                               ref={counterRef}
@@ -402,11 +402,11 @@ export default function ApprovalsPage() {
                               onChange={e => setCounterInput(e.target.value)}
                               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleCounter() } }}
                               placeholder={laneHist?.avg_rate ? String(laneHist.avg_rate) : '0'}
-                              className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[14px] text-t-primary tabular-nums placeholder:text-subtle outline-none focus:border-accent transition-colors"
+                              className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[15.5px] text-t-primary tabular-nums placeholder:text-subtle outline-none focus:border-accent transition-colors"
                             />
                           </div>
                         </div>
-                        <p className="text-[12.5px] text-t-subtle mt-2.5">
+                        <p className="text-[14px] text-t-subtle mt-2.5">
                           Counter drafts a polite reply at your rate. You can still edit it before sending.
                         </p>
                       </div>
@@ -419,9 +419,9 @@ export default function ApprovalsPage() {
                 <Panel>
                   <div className="px-5 py-4">
                     {ctx.body_preview ? (
-                      <p className="text-[14px] text-t-muted leading-relaxed whitespace-pre-wrap">{ctx.body_preview}</p>
+                      <p className="text-[15.5px] text-t-muted leading-relaxed whitespace-pre-wrap">{ctx.body_preview}</p>
                     ) : (
-                      <p className="text-[14px] text-t-subtle">No preview available.</p>
+                      <p className="text-[15.5px] text-t-subtle">No preview available.</p>
                     )}
                   </div>
                 </Panel>
@@ -435,22 +435,22 @@ export default function ApprovalsPage() {
                       onChange={e => setDraft(e.target.value)}
                       rows={10}
                       aria-label="Draft reply"
-                      className="w-full bg-card border border-border rounded-lg p-4 text-[14.5px] text-t-primary leading-relaxed resize-y outline-none focus:border-accent transition-colors"
+                      className="w-full bg-card border border-border rounded-lg p-4 text-[16px] text-t-primary leading-relaxed resize-y outline-none focus:border-accent transition-colors"
                     />
                   ) : (
-                    <p className="text-[14.5px] text-t-primary leading-relaxed whitespace-pre-wrap max-w-[72ch]">
+                    <p className="text-[16px] text-t-primary leading-relaxed whitespace-pre-wrap max-w-[72ch]">
                       {draft || <span className="text-t-subtle">No draft.</span>}
                     </p>
                   )}
                 </div>
                 {editing && (
-                  <p className="text-[12.5px] text-t-subtle mt-2 pl-5">You are editing the draft. Your version is what will be sent.</p>
+                  <p className="text-[14px] text-t-subtle mt-2 pl-5">You are editing the draft. Your version is what will be sent.</p>
                 )}
               </div>
 
               {/* Footer actions */}
               <div className="sticky bottom-0 z-10 px-6 py-4 rounded-b-xl border-t border-border bg-card flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[13px] text-t-subtle">
+                <p className="text-[14.5px] text-t-subtle">
                   {Math.max(queue.length - idx - 1, 0)} more after this one
                 </p>
                 <div className="flex items-center gap-2">
@@ -481,7 +481,7 @@ export default function ApprovalsPage() {
       {toast && (
         <div className="fixed bottom-6 right-6 z-[9999] flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-card shadow-xl animate-fade-in">
           <StatusDot color={toast.ok ? tone.success : tone.error} label={toast.ok ? 'Done' : 'Note'} />
-          <span className="text-[14px] text-t-primary">{toast.msg}</span>
+          <span className="text-[15.5px] text-t-primary">{toast.msg}</span>
         </div>
       )}
     </div>

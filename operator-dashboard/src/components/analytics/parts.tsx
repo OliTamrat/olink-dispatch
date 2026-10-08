@@ -23,7 +23,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
           className={cn(
-            'px-3.5 h-8 rounded-[9px] text-[13px] transition-colors',
+            'px-3.5 h-8 rounded-[9px] text-[14.5px] transition-colors',
             value === o.value ? 'bg-raised text-t-primary' : 'text-t-subtle hover:text-t-primary',
           )}
         >
@@ -53,10 +53,10 @@ export function ClickStatRow({ items, cols }: { items: ClickStat[]; cols?: strin
         const inner = (
           <>
             {it.value !== null
-              ? <p className="font-display text-[34px] leading-none tabular-nums text-t-primary" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
+              ? <p className="font-display text-[40px] leading-none tabular-nums text-t-primary" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
               : <Skel h="h-[34px]" w="w-24" />}
-            <p className="text-[12.5px] text-t-muted mt-2">{it.label}</p>
-            {it.sub && <p className="text-[12px] text-t-subtle mt-0.5 truncate">{it.sub}</p>}
+            <p className="text-[14px] text-t-muted mt-2">{it.label}</p>
+            {it.sub && <p className="text-[13.5px] text-t-subtle mt-0.5 truncate">{it.sub}</p>}
           </>
         )
         return it.onClick
@@ -104,8 +104,8 @@ export function ChartPanel({ children, onClick, className, label }: {
 export function InfoRow({ label, value, color }: { label: string; value: React.ReactNode; color?: string }) {
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-3">
-      <span className="text-[13px] text-t-subtle">{label}</span>
-      <span className="text-[14px] font-medium text-t-primary tabular-nums" style={color ? { color } : undefined}>{value}</span>
+      <span className="text-[14.5px] text-t-subtle">{label}</span>
+      <span className="text-[15.5px] font-medium text-t-primary tabular-nums" style={color ? { color } : undefined}>{value}</span>
     </div>
   )
 }
@@ -113,7 +113,7 @@ export function InfoRow({ label, value, color }: { label: string; value: React.R
 /** A small legend key: dot + sentence-case word. */
 export function Key({ color, children }: { color: string; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12px] text-t-subtle">
+    <span className="inline-flex items-center gap-1.5 text-[13.5px] text-t-subtle">
       <span className="w-2 h-2 rounded-full" style={{ background: color }} />
       {children}
     </span>
@@ -160,7 +160,7 @@ export function Ring({ pct, color, size = 96, label, caption }: {
           </span>
         )}
       </div>
-      {caption && <p className="text-[12px] text-t-subtle text-center leading-tight">{caption}</p>}
+      {caption && <p className="text-[13.5px] text-t-subtle text-center leading-tight">{caption}</p>}
     </div>
   )
 }
@@ -191,7 +191,7 @@ export function VolumeChart({ data }: { data: DayVolume[] }) {
     <div className="flex gap-3">
       <div className="flex flex-col justify-between shrink-0 -mt-[5px]" style={{ height: H + 10 }}>
         {ticks.map(t => (
-          <span key={t} className="text-[11px] text-t-subtle leading-none tabular-nums text-right w-5">{t}</span>
+          <span key={t} className="text-[12.5px] text-t-subtle leading-none tabular-nums text-right w-5">{t}</span>
         ))}
       </div>
 
@@ -213,7 +213,7 @@ export function VolumeChart({ data }: { data: DayVolume[] }) {
                 <div key={i} className="flex-1 min-w-0 h-full flex flex-col justify-end items-center group/bar relative" title={`${d.dayFull}: ${d.total} emails, ${d.auto} handled by AI`}>
                   {d.total > 0 && (
                     <span
-                      className="absolute left-1/2 -translate-x-1/2 text-[11px] text-t-muted tabular-nums opacity-0 group-hover/bar:opacity-100 transition-opacity"
+                      className="absolute left-1/2 -translate-x-1/2 text-[12.5px] text-t-muted tabular-nums opacity-0 group-hover/bar:opacity-100 transition-opacity"
                       style={{ bottom: totalH + 4 }}
                     >
                       {d.total}
@@ -233,7 +233,7 @@ export function VolumeChart({ data }: { data: DayVolume[] }) {
           {data.map((d, i) => (
             // Only every Nth cell carries a label, so letting it overflow its
             // empty neighbours is safe and avoids clipping "08/15" to "08…".
-            <span key={i} className="flex-1 min-w-0 text-center text-[11px] text-t-subtle whitespace-nowrap">
+            <span key={i} className="flex-1 min-w-0 text-center text-[12.5px] text-t-subtle whitespace-nowrap">
               {i % every === 0 ? d.day : ''}
             </span>
           ))}

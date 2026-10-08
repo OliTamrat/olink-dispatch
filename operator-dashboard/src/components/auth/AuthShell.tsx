@@ -13,10 +13,10 @@ export function Wordmark({ sub }: { sub?: string }) {
   return (
     <div className="flex items-center gap-3">
       <div className="w-9 h-9 rounded-[10px] bg-accent flex items-center justify-center shrink-0">
-        <span className="font-display text-[22px] leading-none text-accent-ink -mt-0.5">O</span>
+        <span className="font-display text-[24px] leading-none text-accent-ink -mt-0.5">O</span>
       </div>
       <div className="min-w-0">
-        <p className="font-display text-[19px] leading-none text-t-primary">Olink Dispatch</p>
+        <p className="font-display text-[20.5px] leading-none text-t-primary">Olink Dispatch</p>
         {sub && <p className="eyebrow mt-1.5">{sub}</p>}
       </div>
     </div>
@@ -26,7 +26,7 @@ export function Wordmark({ sub }: { sub?: string }) {
 /** The headline with its first words in lilac italic, as on the brand board. */
 export function BrandHeadline({ lead, rest, className }: { lead: string; rest: string; className?: string }) {
   return (
-    <h2 className={cn('font-display text-t-primary text-[44px] xl:text-[52px] leading-[1.04] xl:leading-[1.04] max-w-[15ch]', className)} style={{ textWrap: 'balance' } as React.CSSProperties}>
+    <h2 className={cn('font-display text-t-primary text-[50px] xl:text-[58px] leading-[1.04] xl:leading-[1.04] max-w-[15ch]', className)} style={{ textWrap: 'balance' } as React.CSSProperties}>
       <em className="text-accent italic">{lead}</em> {rest}
     </h2>
   )
@@ -97,7 +97,7 @@ export function MobileWordmark() {
 }
 
 export const fieldCls =
-  'w-full h-11 rounded-[11px] border border-border bg-transparent px-3.5 text-[14px] text-t-primary placeholder:text-subtle ' +
+  'w-full h-11 rounded-[11px] border border-border bg-transparent px-3.5 text-[15.5px] text-t-primary placeholder:text-subtle ' +
   'outline-none transition-colors focus:border-accent/70 focus:bg-card/60 disabled:text-t-subtle disabled:bg-raised/40'
 
 export function Field({ label, hint, required, children }: {
@@ -105,18 +105,18 @@ export function Field({ label, hint, required, children }: {
 }) {
   return (
     <label className="block">
-      <span className="block text-[13px] text-t-subtle mb-1.5">
+      <span className="block text-[14.5px] text-t-subtle mb-1.5">
         {label}{required && <span className="text-t-subtle"> *</span>}
       </span>
       {children}
-      {hint && <span className="block text-[12px] text-t-subtle mt-1.5 leading-relaxed">{hint}</span>}
+      {hint && <span className="block text-[13.5px] text-t-subtle mt-1.5 leading-relaxed">{hint}</span>}
     </label>
   )
 }
 
 export function ErrorNote({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-2 px-3.5 py-3 rounded-[11px] border border-danger/40 bg-danger/10 text-danger text-[13px]">
+    <div className="flex items-start gap-2 px-3.5 py-3 rounded-[11px] border border-danger/40 bg-danger/10 text-danger text-[14.5px]">
       <AlertCircle size={14} className="shrink-0 mt-0.5" />
       <span>{children}</span>
     </div>
@@ -124,7 +124,7 @@ export function ErrorNote({ children }: { children: React.ReactNode }) {
 }
 
 export const primaryWide =
-  'w-full inline-flex items-center justify-center gap-2 h-11 rounded-[11px] bg-accent text-accent-ink text-[14px] font-semibold ' +
+  'w-full inline-flex items-center justify-center gap-2 h-11 rounded-[11px] bg-accent text-accent-ink text-[15.5px] font-semibold ' +
   'hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed'
 
 export function Spinner() {
@@ -140,15 +140,15 @@ export function StoreLinks() {
         <a href="#" className="inline-flex items-center gap-2 h-10 px-3.5 rounded-[11px] border border-border text-t-muted hover:bg-raised transition-colors">
           <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
           <span className="text-left leading-none">
-            <span className="block text-[10px] text-t-subtle">Download on the</span>
-            <span className="block text-[13px] font-medium mt-0.5">App Store</span>
+            <span className="block text-[11.5px] text-t-subtle">Download on the</span>
+            <span className="block text-[14.5px] font-medium mt-0.5">App Store</span>
           </span>
         </a>
         <a href="#" className="inline-flex items-center gap-2 h-10 px-3.5 rounded-[11px] border border-border text-t-muted hover:bg-raised transition-colors">
           <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M3.61 1.81L13.79 12 3.61 22.19a1 1 0 01-.61-.92V2.73a1 1 0 01.61-.92zM14.5 10.8l3-2.3 3.51 2.03a1 1 0 010 1.73L17.5 15.5l-3-2.3L13.79 12zM4.85 1.25L16.5 8l-2 1.5zM4.85 22.75L14.5 14.5l2 1.5z"/></svg>
           <span className="text-left leading-none">
-            <span className="block text-[10px] text-t-subtle">Get it on</span>
-            <span className="block text-[13px] font-medium mt-0.5">Google Play</span>
+            <span className="block text-[11.5px] text-t-subtle">Get it on</span>
+            <span className="block text-[14.5px] font-medium mt-0.5">Google Play</span>
           </span>
         </a>
       </div>

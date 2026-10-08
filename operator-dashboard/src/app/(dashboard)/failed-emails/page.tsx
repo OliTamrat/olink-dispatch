@@ -67,7 +67,7 @@ export default function FailedEmailsPage() {
             {[{ v: false, l: 'Unresolved' }, { v: true, l: 'All' }].map(o => (
               <button key={o.l} type="button" onClick={() => setShowResolved(o.v)} aria-pressed={showResolved === o.v}
                 className={cn(
-                  'px-3.5 py-1.5 rounded-[7px] text-[13px] transition-colors',
+                  'px-3.5 py-1.5 rounded-[7px] text-[14.5px] transition-colors',
                   showResolved === o.v ? 'bg-raised text-t-primary' : 'text-t-subtle hover:text-t-primary',
                 )}>
                 {o.l}
@@ -99,8 +99,8 @@ export default function FailedEmailsPage() {
       ) : emails.length === 0 ? (
         <Panel>
           <div className="px-5 py-10 text-center">
-            <p className="font-display text-[24px] text-t-primary">No failed emails</p>
-            <p className="text-[13.5px] text-t-subtle mt-1">
+            <p className="font-display text-[27px] text-t-primary">No failed emails</p>
+            <p className="text-[15px] text-t-subtle mt-1">
               {showResolved ? 'No failures recorded.' : 'All failures have been resolved.'}
             </p>
           </div>
@@ -114,7 +114,7 @@ export default function FailedEmailsPage() {
               <div key={email.id} className="px-4 py-3.5 flex items-start gap-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-3">
-                    <p className={cn('min-w-0 flex-1 truncate text-[14px] font-medium', email.resolved ? 'text-t-subtle' : 'text-t-primary')}>
+                    <p className={cn('min-w-0 flex-1 truncate text-[15.5px] font-medium', email.resolved ? 'text-t-subtle' : 'text-t-primary')}>
                       {email.subject ?? 'No subject'}
                     </p>
                     <span className="shrink-0">
@@ -123,7 +123,7 @@ export default function FailedEmailsPage() {
                         : <StatusDot color={errColor} label={email.error_type ? email.error_type.replace(/_/g, ' ') : 'Failed'} />}
                     </span>
                   </div>
-                  <p className="text-[12.5px] text-t-subtle mt-0.5 truncate">
+                  <p className="text-[14px] text-t-subtle mt-0.5 truncate">
                     From <span className="text-t-muted">{email.from_email ?? 'unknown sender'}</span>
                     {' · '}{email.attempts} attempt{email.attempts !== 1 ? 's' : ''}
                     {' · '}{fmtDate(email.created_at)}
@@ -131,7 +131,7 @@ export default function FailedEmailsPage() {
                     {email.resolved_at && <> · resolved {fmtDate(email.resolved_at)}</>}
                   </p>
                   {email.error_message && (
-                    <p className="mt-2 text-[12px] font-mono leading-relaxed text-t-muted bg-raised/60 border border-border rounded-lg px-3 py-2 break-all">
+                    <p className="mt-2 text-[13.5px] font-mono leading-relaxed text-t-muted bg-raised/60 border border-border rounded-lg px-3 py-2 break-all">
                       {email.error_message}
                     </p>
                   )}
@@ -141,7 +141,7 @@ export default function FailedEmailsPage() {
                   <button
                     onClick={() => handleResolve(email.id)}
                     disabled={isResolving}
-                    className={cn(btn.secondary, 'h-9 px-3.5 text-[13px] shrink-0')}
+                    className={cn(btn.secondary, 'h-9 px-3.5 text-[14.5px] shrink-0')}
                   >
                     {isResolving ? 'Resolving…' : 'Mark resolved'}
                   </button>

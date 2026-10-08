@@ -123,7 +123,7 @@ function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: Ma
       <div ref={ref} className="w-full h-full" />
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[500] pointer-events-none flex items-center gap-2 px-3 py-1.5 rounded-full bg-bg/90 backdrop-blur border border-border">
         <span className="w-[7px] h-[7px] rounded-full" style={{ background: located > 0 ? tone.success : tone.warning }} />
-        <span className="text-[12px] text-t-muted">
+        <span className="text-[13.5px] text-t-muted">
           {located > 0
             ? `${located} of ${drivers.length} driver${drivers.length === 1 ? '' : 's'} with a position`
             : 'No driver has shared a position yet'}
@@ -201,7 +201,7 @@ export default function FleetMapPage() {
           title="Fleet map"
           subtitle={`${onLoad} on a load, ${available} available, ${located} with a position on the map.`}
           right={
-            <span className="inline-flex items-center gap-2 text-[12.5px] text-t-subtle">
+            <span className="inline-flex items-center gap-2 text-[14px] text-t-subtle">
               <span
                 className={cn('w-[7px] h-[7px] rounded-full transition-colors duration-500', pulse ? 'bg-success' : 'bg-t-subtle/40')}
               />
@@ -231,7 +231,7 @@ export default function FleetMapPage() {
           <div className="min-w-0 flex flex-col lg:h-[calc(100dvh-210px)] min-h-0">
             <div className="flex items-center justify-between px-1 mb-2">
               <p className="eyebrow">Drivers</p>
-              <span className="text-[12.5px] text-t-subtle tabular-nums">{drivers.length}</span>
+              <span className="text-[14px] text-t-subtle tabular-nums">{drivers.length}</span>
             </div>
             <Panel className="min-h-0 overflow-y-auto max-h-[45vh] lg:max-h-full">
               {!loaded && drivers.length === 0 && Array.from({ length: 5 }).map((_, i) => (
@@ -245,8 +245,8 @@ export default function FleetMapPage() {
               ))}
               {loaded && drivers.length === 0 && (
                 <div className="px-5 py-10 text-center">
-                  <p className="font-display text-[22px] text-t-primary">No drivers yet</p>
-                  <p className="text-[13px] text-t-subtle mt-1">Drivers appear here once they are added to your carrier.</p>
+                  <p className="font-display text-[24px] text-t-primary">No drivers yet</p>
+                  <p className="text-[14.5px] text-t-subtle mt-1">Drivers appear here once they are added to your carrier.</p>
                 </div>
               )}
               {drivers.map(d => (

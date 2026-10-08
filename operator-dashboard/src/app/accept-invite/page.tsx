@@ -131,7 +131,7 @@ function AcceptInvite() {
       aside={
         <>
           <BrandHeadline lead={t.headLead} rest={t.headRest} />
-          <p className="text-[15px] text-t-muted mt-5 max-w-[46ch] leading-relaxed">{t.asideBody}</p>
+          <p className="text-[16.5px] text-t-muted mt-5 max-w-[46ch] leading-relaxed">{t.asideBody}</p>
           <p className="eyebrow mt-8">© 2026 Olink Technologies · olinkgo.us</p>
         </>
       }
@@ -142,7 +142,7 @@ function AcceptInvite() {
           {(['en', 'es'] as const).map(l => (
             <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
               className={cn(
-                'px-2.5 py-1 rounded-[7px] font-mono text-[11px] tracking-[0.1em] transition-colors',
+                'px-2.5 py-1 rounded-[7px] font-mono text-[12.5px] tracking-[0.1em] transition-colors',
                 lang === l ? 'bg-raised text-t-primary' : 'text-t-subtle hover:text-t-primary',
               )}>
               {l.toUpperCase()}
@@ -153,20 +153,20 @@ function AcceptInvite() {
 
       {loadErr ? (
         <>
-          <h1 className="font-display text-[34px] leading-[1.05] text-t-primary mt-6 mb-5">{t.invalidTitle}</h1>
+          <h1 className="font-display text-[40px] leading-[1.05] text-t-primary mt-6 mb-5">{t.invalidTitle}</h1>
           <ErrorNote>{loadErr}</ErrorNote>
         </>
       ) : !invite ? (
         <div className="mt-6 space-y-3" aria-label={t.loading}>
           <div className="skeleton h-9 w-3/4 rounded-lg" />
           <div className="skeleton h-4 w-2/3" />
-          <p className="text-[13.5px] text-t-subtle pt-2">{t.loading}</p>
+          <p className="text-[15px] text-t-subtle pt-2">{t.loading}</p>
         </div>
       ) : (
         <>
           <p className="eyebrow mt-6 mb-3">{t.eyebrow}</p>
-          <h1 className="font-display text-[34px] leading-[1.05] text-t-primary">{t.title(invite.carrier_name)}</h1>
-          <p className="text-[14px] text-t-subtle mt-2 mb-8">{t.subtitle(t.roles[invite.role])}</p>
+          <h1 className="font-display text-[40px] leading-[1.05] text-t-primary">{t.title(invite.carrier_name)}</h1>
+          <p className="text-[15.5px] text-t-subtle mt-2 mb-8">{t.subtitle(t.roles[invite.role])}</p>
 
           <form onSubmit={submit} className="space-y-4">
             <Field label={t.email}>
@@ -210,11 +210,11 @@ function AcceptInvite() {
             </button>
           </form>
 
-          <p className="text-[12.5px] text-t-subtle mt-5 text-center">{t.expires(expires)}</p>
+          <p className="text-[14px] text-t-subtle mt-5 text-center">{t.expires(expires)}</p>
         </>
       )}
 
-      <p className="text-center text-[13.5px] text-t-subtle mt-6">
+      <p className="text-center text-[15px] text-t-subtle mt-6">
         {t.haveAccount}{' '}
         <Link href="/login" className="text-accent hover:underline">{t.signIn}</Link>
       </p>

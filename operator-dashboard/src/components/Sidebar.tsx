@@ -73,20 +73,20 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
       {/* Wordmark */}
       <div className="flex items-center gap-3 px-4 h-14 shrink-0">
         <div className="w-8 h-8 rounded-[9px] bg-accent flex items-center justify-center shrink-0">
-          <span className="font-display text-[20px] leading-none text-accent-ink -mt-0.5">O</span>
+          <span className="font-display text-[22px] leading-none text-accent-ink -mt-0.5">O</span>
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="font-display text-[17px] leading-none text-t-primary">Olink Dispatch</p>
+            <p className="font-display text-[18px] leading-none text-t-primary">Olink Dispatch</p>
             <p className="eyebrow mt-1.5 truncate">{carrierName || 'Carrier ops'}</p>
           </div>
         )}
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-2 pb-3 overflow-y-auto">
+      <nav className="flex-1 min-h-0 px-2 pb-3 overflow-y-auto">
         {SECTIONS.map((section) => (
-          <div key={section.title} className="mt-3">
+          <div key={section.title} className="mt-2.5">
             {!collapsed && <p className="eyebrow px-2.5 pb-1.5">{section.title}</p>}
             <div className="space-y-0.5">
               {section.items.map(({ href, icon: Icon, label, badge }) => {
@@ -99,7 +99,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
                     onClick={isMobile ? onMobileClose : undefined}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 px-2.5 py-2 rounded-md text-[13.5px] transition-colors duration-150 group relative',
+                      'flex items-center gap-3 px-2.5 py-[7px] rounded-md text-[15px] font-medium transition-colors duration-150 group relative',
                       active
                         ? 'bg-accent/10 text-accent'
                         : 'text-t-subtle hover:bg-raised hover:text-t-primary'
@@ -110,7 +110,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
                       <>
                         <span className="flex-1 truncate">{label}</span>
                         {count !== undefined && count > 0 && (
-                          <span className="text-[10.5px] font-semibold bg-accent text-accent-ink min-w-[18px] h-[18px] px-1.5 rounded-full leading-[18px] text-center tabular-nums">
+                          <span className="text-[12px] font-semibold bg-accent text-accent-ink min-w-[18px] h-[18px] px-1.5 rounded-full leading-[18px] text-center tabular-nums">
                             {count}
                           </span>
                         )}
@@ -129,12 +129,9 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
 
       {/* AI status */}
       {!collapsed && (
-        <div className="mx-3 mb-3 px-3 py-2.5 rounded-lg border border-border bg-raised/60">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-success ai-dot" />
-            <span className="text-[12px] text-t-muted">AI replies running</span>
-          </div>
-          <p className="text-[11px] text-t-subtle mt-1 leading-relaxed">Reads broker email and drafts replies for approval.</p>
+        <div className="mx-3 mb-3 px-3 py-2 rounded-lg border border-border bg-raised/60 flex items-center gap-2" title="Reads broker email and drafts replies for approval.">
+          <span className="w-1.5 h-1.5 rounded-full bg-success ai-dot" />
+          <span className="text-[14px] text-t-muted">AI replies running</span>
         </div>
       )}
 
@@ -145,7 +142,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
             key={href}
             href={href}
             onClick={isMobile ? onMobileClose : undefined}
-            className="flex items-center gap-3 px-2.5 py-2 rounded-md text-[13.5px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
+            className="flex items-center gap-3 px-2.5 py-2 rounded-md text-[15px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
           >
             <Icon size={15} className="shrink-0" />
             {!collapsed && <span>{label}</span>}
@@ -155,7 +152,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
         {/* Collapse toggle */}
         <button
           onClick={onToggle}
-          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-md text-[13.5px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
+          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-md text-[15px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
         >
           <ChevronLeft size={15} className={cn('shrink-0 transition-transform duration-250', collapsed && 'rotate-180')} />
           {!collapsed && <span>Collapse</span>}

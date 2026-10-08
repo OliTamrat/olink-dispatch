@@ -46,14 +46,14 @@ export default function LoginPage() {
       aside={
         <>
           <BrandHeadline lead="Calm control" rest="for the people who keep trucks moving." />
-          <p className="text-[15px] text-t-muted mt-5 max-w-[46ch] leading-relaxed">
+          <p className="text-[16.5px] text-t-muted mt-5 max-w-[46ch] leading-relaxed">
             Olink reads broker email, drafts the replies and keeps your loads in order, so you can spend the day on the work that pays.
           </p>
           <div className="mt-10 border-t border-border">
             {VALUE_PROPS.map(f => (
               <div key={f.label} className="flex items-baseline justify-between gap-6 py-3 border-b border-border">
-                <span className="text-[14px] font-medium text-t-primary">{f.label}</span>
-                <span className="text-[13px] text-t-muted text-right">{f.desc}</span>
+                <span className="text-[15.5px] font-medium text-t-primary">{f.label}</span>
+                <span className="text-[14.5px] text-t-muted text-right">{f.desc}</span>
               </div>
             ))}
           </div>
@@ -63,8 +63,8 @@ export default function LoginPage() {
     >
       <MobileWordmark />
       <p className="eyebrow mb-3">Operator console</p>
-      <h1 className="font-display text-[34px] leading-[1.05] text-t-primary">Welcome back</h1>
-      <p className="text-[14px] text-t-subtle mt-2 mb-8">Sign in to your dispatch console.</p>
+      <h1 className="font-display text-[40px] leading-[1.05] text-t-primary">Welcome back</h1>
+      <p className="text-[15.5px] text-t-subtle mt-2 mb-8">Sign in to your dispatch console.</p>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <Field label="Email address">
@@ -108,7 +108,7 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <p className="text-center text-[13.5px] text-t-subtle mt-6">
+      <p className="text-center text-[15px] text-t-subtle mt-6">
         New carrier?{' '}
         <Link href="/register" className="text-accent hover:underline">Create a free account</Link>
       </p>

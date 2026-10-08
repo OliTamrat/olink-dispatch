@@ -123,11 +123,11 @@ function InfoRow({ label, value, mono = false, children }: {
   const content = children ?? value
   return (
     <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-      <span className="text-[13px] text-t-subtle shrink-0">{label}</span>
+      <span className="text-[14.5px] text-t-subtle shrink-0">{label}</span>
       <span className={cn(
-        'text-[13.5px] text-right min-w-0 truncate',
+        'text-[15px] text-right min-w-0 truncate',
         content ? 'text-t-primary' : 'text-t-subtle',
-        mono && content ? 'font-mono text-[12.5px]' : '',
+        mono && content ? 'font-mono text-[14px]' : '',
       )}>
         {content || '—'}
       </span>
@@ -145,7 +145,7 @@ function CopyButton({ text }: { text: string }) {
   }
   return (
     <button type="button" onClick={copy} aria-label="Copy phone number"
-      className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[12px] font-medium border border-border text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
+      className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[13.5px] font-medium border border-border text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
       {copied ? <Check size={12} className="text-success" /> : <Copy size={12} />}
       {copied ? 'Copied' : 'Copy'}
     </button>
@@ -188,7 +188,7 @@ function AssignLoadModal({ driverId, driverName, onClose, onAssigned }: {
     <Modal open onClose={onClose} title="Assign a load" subtitle={`to ${driverName}`} width="w-[440px] max-w-[440px]">
       <>
         {error && (
-          <div className="mx-5 mt-4 px-3 py-2 bg-danger/10 border border-danger/30 rounded-lg text-[13px] text-danger">
+          <div className="mx-5 mt-4 px-3 py-2 bg-danger/10 border border-danger/30 rounded-lg text-[14.5px] text-danger">
             {error}
           </div>
         )}
@@ -206,8 +206,8 @@ function AssignLoadModal({ driverId, driverName, onClose, onAssigned }: {
           {loads?.length === 0 && (
             <div className="text-center py-8">
               <Package size={22} className="mx-auto mb-3 text-t-subtle opacity-50" />
-              <p className="font-display text-[20px] text-t-primary">No loads to assign</p>
-              <p className="text-[13px] text-t-subtle mt-1">Offered, booked and dispatched loads without a driver show up here.</p>
+              <p className="font-display text-[22px] text-t-primary">No loads to assign</p>
+              <p className="text-[14.5px] text-t-subtle mt-1">Offered, booked and dispatched loads without a driver show up here.</p>
             </div>
           )}
           {loads && loads.length > 0 && (
@@ -219,18 +219,18 @@ function AssignLoadModal({ driverId, driverName, onClose, onAssigned }: {
                     done === l.id ? 'bg-success/[0.07]' : 'hover:bg-raised/70',
                   )}>
                   <div className="flex items-center justify-between gap-3">
-                    <p className="font-mono text-[13px] font-medium text-t-primary">{l.load_number ?? l.id.slice(0, 8)}</p>
-                    {l.rate ? <p className="text-[14px] font-medium tabular-nums text-t-primary">${l.rate.toLocaleString()}</p> : null}
+                    <p className="font-mono text-[14.5px] font-medium text-t-primary">{l.load_number ?? l.id.slice(0, 8)}</p>
+                    {l.rate ? <p className="text-[15.5px] font-medium tabular-nums text-t-primary">${l.rate.toLocaleString()}</p> : null}
                   </div>
                   <div className="flex items-center justify-between gap-3 mt-0.5">
-                    <p className="text-[12.5px] text-t-subtle truncate">
+                    <p className="text-[14px] text-t-subtle truncate">
                       {l.pickup_location ?? '?'} → {l.delivery_location ?? '?'}
                     </p>
                     <span className="shrink-0">
                       {done === l.id
                         ? <StatusDot color={tone.success} label="Assigned" />
                         : assigning === l.id
-                          ? <span className="text-[12.5px] text-t-subtle">Saving…</span>
+                          ? <span className="text-[14px] text-t-subtle">Saving…</span>
                           : <StatusDot status={l.status} />}
                     </span>
                   </div>
@@ -277,7 +277,7 @@ export function DriverDetailPanel({ driver, onRefresh }: { driver: MapDriver; on
           </div>
           <div className="min-w-0">
             <StatusDot color={m.color} label={m.label} />
-            <p className={cn('text-[13px] mt-1', gpsActive ? 'text-t-muted' : 'text-t-subtle')}>
+            <p className={cn('text-[14.5px] mt-1', gpsActive ? 'text-t-muted' : 'text-t-subtle')}>
               {driver.lastPing ? `GPS ${fmtPing(driver.lastPing).toLowerCase()}` : 'No position on file'}
             </p>
           </div>
@@ -287,8 +287,8 @@ export function DriverDetailPanel({ driver, onRefresh }: { driver: MapDriver; on
         <Panel>
           <div className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-              <p className="text-[12px] text-t-subtle">Phone</p>
-              <p className="text-[15px] font-mono text-t-primary mt-0.5 truncate">{fmtPhone(driver.phone)}</p>
+              <p className="text-[13.5px] text-t-subtle">Phone</p>
+              <p className="text-[16.5px] font-mono text-t-primary mt-0.5 truncate">{fmtPhone(driver.phone)}</p>
             </div>
             <CopyButton text={driver.phone} />
           </div>
@@ -306,7 +306,7 @@ export function DriverDetailPanel({ driver, onRefresh }: { driver: MapDriver; on
               <span className={gpsActive ? 'text-success' : 'text-t-primary'}>{fmtPing(driver.lastPing)}</span>
             </InfoRow>
           </Panel>
-          <p className="text-[12px] text-t-subtle leading-relaxed mt-2 px-1">
+          <p className="text-[13.5px] text-t-subtle leading-relaxed mt-2 px-1">
             Drivers can text their location to <span className="font-mono text-t-muted">+1 (878) 867-8086</span> and the map updates.
           </p>
         </div>
@@ -327,7 +327,7 @@ export function DriverDetailPanel({ driver, onRefresh }: { driver: MapDriver; on
             </Panel>
           ) : (
             <Panel>
-              <p className="px-4 py-3 text-[13px] text-t-subtle">No truck assigned</p>
+              <p className="px-4 py-3 text-[14.5px] text-t-subtle">No truck assigned</p>
             </Panel>
           )}
         </div>

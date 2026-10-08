@@ -19,9 +19,9 @@ export default function PrivacyPage() {
             <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#b8501f' }}>
               <Truck size={15} color="white" />
             </div>
-            <span className="text-[14px] font-bold text-gray-900">Olink Dispatch</span>
+            <span className="text-[15.5px] font-bold text-gray-900">Olink Dispatch</span>
           </Link>
-          <Link href="/" className="flex items-center gap-1.5 text-[13px] text-gray-500 hover:text-gray-900 transition-colors">
+          <Link href="/" className="flex items-center gap-1.5 text-[14.5px] text-gray-500 hover:text-gray-900 transition-colors">
             <ArrowLeft size={14} /> Back to home
           </Link>
         </div>
@@ -29,17 +29,17 @@ export default function PrivacyPage() {
 
       {/* Content */}
       <main className="max-w-3xl mx-auto px-6 py-16">
-        <h1 className="text-[36px] font-extrabold text-gray-900 mb-2" style={{ letterSpacing: '-0.03em' }}>
+        <h1 className="text-[42px] font-extrabold text-gray-900 mb-2" style={{ letterSpacing: '-0.03em' }}>
           Privacy Policy
         </h1>
-        <p className="text-[14px] text-gray-400 mb-12">
+        <p className="text-[15.5px] text-gray-400 mb-12">
           Last updated: June 21, 2026
         </p>
 
-        <div className="space-y-10 text-[15px] text-gray-600 leading-relaxed">
+        <div className="space-y-10 text-[16.5px] text-gray-600 leading-relaxed">
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">1. Introduction</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">1. Introduction</h2>
             <p>
               Olink Technologies PLC (&quot;Olink,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) operates the Olink Dispatch platform
               (&quot;Service&quot;), an AI-powered dispatch management system for trucking carriers. This Privacy Policy
@@ -49,9 +49,9 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">2. Information We Collect</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">2. Information We Collect</h2>
 
-            <h3 className="text-[16px] font-semibold text-gray-800 mt-5 mb-2">2.1 Account Information</h3>
+            <h3 className="text-[17px] font-semibold text-gray-800 mt-5 mb-2">2.1 Account Information</h3>
             <p>When you create an account, we collect:</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
               <li>Company name, MC number, DOT number</li>
@@ -59,7 +59,7 @@ export default function PrivacyPage() {
               <li>Login credentials (password is stored as a salted hash, never in plaintext)</li>
             </ul>
 
-            <h3 className="text-[16px] font-semibold text-gray-800 mt-5 mb-2">2.2 Gmail Data (via Google OAuth)</h3>
+            <h3 className="text-[17px] font-semibold text-gray-800 mt-5 mb-2">2.2 Gmail Data (via Google OAuth)</h3>
             <p>
               When you connect your Gmail account to Olink Dispatch, we access the following data
               through the Gmail API with your explicit authorization:
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
               <li>Retain email content after processing (only structured extracted data is stored)</li>
             </ul>
 
-            <h3 className="text-[16px] font-semibold text-gray-800 mt-5 mb-2">2.3 Driver Location Data</h3>
+            <h3 className="text-[17px] font-semibold text-gray-800 mt-5 mb-2">2.3 Driver Location Data</h3>
             <p>
               When drivers use the Olink Driver app, we collect GPS location data to provide real-time
               fleet tracking. Location data is collected only when the app is active or when background
@@ -88,14 +88,14 @@ export default function PrivacyPage() {
               app settings.
             </p>
 
-            <h3 className="text-[16px] font-semibold text-gray-800 mt-5 mb-2">2.4 Load and Financial Data</h3>
+            <h3 className="text-[17px] font-semibold text-gray-800 mt-5 mb-2">2.4 Load and Financial Data</h3>
             <p>
               We store load details (origin, destination, rates, dates, commodity information),
               driver settlement records, fuel transaction data, and documents (rate confirmations,
               bills of lading) that you upload or that are extracted from broker communications.
             </p>
 
-            <h3 className="text-[16px] font-semibold text-gray-800 mt-5 mb-2">2.5 Usage and Technical Data</h3>
+            <h3 className="text-[17px] font-semibold text-gray-800 mt-5 mb-2">2.5 Usage and Technical Data</h3>
             <p>
               We collect standard technical data including IP addresses, browser type, device information,
               and usage patterns to maintain and improve our Service.
@@ -103,7 +103,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">3. How We Use Your Information</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">3. How We Use Your Information</h2>
             <p>We use the information we collect to:</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
               <li>Classify incoming broker emails and draft contextual replies using AI</li>
@@ -117,7 +117,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">4. AI Processing and Google API Services</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">4. AI Processing and Google API Services</h2>
             <p>
               Olink Dispatch uses Google Gemini AI to process email content for classification and reply
               drafting. Email content is sent to Google&apos;s Gemini API for processing and is subject to
@@ -138,7 +138,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">5. Data Storage and Security</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">5. Data Storage and Security</h2>
             <p>Your data is stored securely using the following measures:</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
               <li><strong>Database</strong> — PostgreSQL hosted on Supabase with encrypted connections (TLS/SSL)</li>
@@ -151,7 +151,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">6. Data Sharing</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">6. Data Sharing</h2>
             <p>We do not sell your personal information. We share data only in these circumstances:</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
               <li><strong>Service providers</strong> — Google Cloud (hosting, AI), Supabase (database), Twilio (SMS), Resend (email notifications) — only as necessary to operate the Service</li>
@@ -161,7 +161,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">7. Data Retention</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">7. Data Retention</h2>
             <p>
               We retain your account data for as long as your account is active. Email content is processed
               in real time and only structured extracted data (load details, classification results) is stored
@@ -174,7 +174,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">8. Your Rights</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">8. Your Rights</h2>
             <p>You have the right to:</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
               <li><strong>Access</strong> — Request a copy of the personal data we hold about you</li>
@@ -187,7 +187,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">9. Children&apos;s Privacy</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">9. Children&apos;s Privacy</h2>
             <p>
               Our Service is designed for business use by trucking carriers and their employees. We do not
               knowingly collect personal information from children under 13. If you believe a child has
@@ -196,7 +196,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">10. Changes to This Policy</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">10. Changes to This Policy</h2>
             <p>
               We may update this Privacy Policy from time to time. We will notify you of any material
               changes by posting the updated policy on this page with a revised &quot;Last updated&quot; date.
@@ -205,7 +205,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">11. Contact Us</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">11. Contact Us</h2>
             <p>If you have questions about this Privacy Policy or our data practices, contact us at:</p>
             <div className="mt-3 bg-white border border-gray-200 rounded-lg p-5">
               <p className="font-semibold text-gray-900">Olink Technologies PLC</p>
@@ -219,7 +219,7 @@ export default function PrivacyPage() {
 
       {/* Footer */}
       <footer className="border-t border-gray-200 bg-white">
-        <div className="max-w-3xl mx-auto px-6 py-6 text-center text-[12px] text-gray-400">
+        <div className="max-w-3xl mx-auto px-6 py-6 text-center text-[13.5px] text-gray-400">
           &copy; 2026 Olink Technologies PLC. All rights reserved.
         </div>
       </footer>

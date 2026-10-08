@@ -81,8 +81,8 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
         )}
         <div className="hidden md:flex items-center gap-2 bg-raised border border-border rounded px-3 py-1.5 w-64 cursor-pointer hover:border-subtle transition-colors shrink-0">
           <Search size={13} className="text-t-subtle" />
-          <span className="text-[13px] text-t-subtle">Search loads, drivers…</span>
-          <kbd className="ml-auto text-[10px] text-t-subtle border border-border rounded px-1 py-0.5 font-mono">⌘K</kbd>
+          <span className="text-[14.5px] text-t-subtle">Search loads, drivers…</span>
+          <kbd className="ml-auto text-[11.5px] text-t-subtle border border-border rounded px-1 py-0.5 font-mono">⌘K</kbd>
         </div>
         {isMobile && (
           <button className="p-2 rounded hover:bg-raised transition-colors text-t-muted hover:text-t-primary shrink-0">
@@ -102,7 +102,7 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
           >
             <Bell size={15} />
             {totalNotifs > 0 && (
-              <span className="absolute top-1 right-1 min-w-[14px] h-[14px] flex items-center justify-center bg-accent text-accent-ink text-[9px] font-bold rounded-full px-0.5">
+              <span className="absolute top-1 right-1 min-w-[14px] h-[14px] flex items-center justify-center bg-accent text-accent-ink text-[11px] font-bold rounded-full px-0.5">
                 {totalNotifs}
               </span>
             )}
@@ -111,7 +111,7 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
           {showNotifs && (
             <div className="absolute right-0 top-full mt-1.5 w-80 bg-card border border-border rounded-lg shadow-2xl z-[9999] animate-fade-in overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-                <p className="text-[13px] font-semibold text-t-primary">Notifications</p>
+                <p className="text-[14.5px] font-semibold text-t-primary">Notifications</p>
                 <button onClick={() => setShowNotifs(false)} className="text-t-subtle hover:text-t-primary transition-colors">
                   <X size={13} />
                 </button>
@@ -121,7 +121,7 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
                 {totalNotifs === 0 ? (
                   <div className="px-4 py-8 text-center">
                     <Bell size={20} className="text-t-subtle opacity-30 mx-auto mb-2" />
-                    <p className="text-[12px] text-t-subtle">No new notifications</p>
+                    <p className="text-[13.5px] text-t-subtle">No new notifications</p>
                   </div>
                 ) : (
                   <div className="divide-y divide-border/50">
@@ -132,10 +132,10 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
                           <CheckSquare size={13} className="text-idle" />
                         </div>
                         <div>
-                          <p className="text-[12px] font-semibold text-t-primary">
+                          <p className="text-[13.5px] font-semibold text-t-primary">
                             {pendingApprovals} approval{pendingApprovals > 1 ? 's' : ''} waiting
                           </p>
-                          <p className="text-[11px] text-t-subtle mt-0.5">AI-drafted replies need your review</p>
+                          <p className="text-[12.5px] text-t-subtle mt-0.5">AI-drafted replies need your review</p>
                         </div>
                       </a>
                     )}
@@ -146,10 +146,10 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
                           <Mail size={13} className="text-critical" />
                         </div>
                         <div>
-                          <p className="text-[12px] font-semibold text-t-primary">
+                          <p className="text-[13.5px] font-semibold text-t-primary">
                             {pendingInbox} unread email{pendingInbox > 1 ? 's' : ''}
                           </p>
-                          <p className="text-[11px] text-t-subtle mt-0.5">New broker threads need attention</p>
+                          <p className="text-[12.5px] text-t-subtle mt-0.5">New broker threads need attention</p>
                         </div>
                       </a>
                     )}
@@ -159,7 +159,7 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
 
               <div className="px-4 py-2.5 border-t border-border">
                 <a href="/inbox" onClick={() => setShowNotifs(false)}
-                  className="text-[11px] text-cyan hover:text-cyan-dim transition-colors">
+                  className="text-[12.5px] text-cyan hover:text-cyan-dim transition-colors">
                   View all activity →
                 </a>
               </div>
@@ -182,13 +182,13 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
 
           {showTheme && (
             <div className="absolute right-0 top-full mt-1.5 w-44 bg-card border border-border rounded-lg shadow-2xl z-[9999] animate-fade-in p-1">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle px-2.5 py-1.5">Appearance</p>
+              <p className="text-[11.5px] font-bold uppercase tracking-wider text-t-subtle px-2.5 py-1.5">Appearance</p>
               {THEMES.map(t => (
                 <button
                   key={t.key}
                   onClick={() => selectTheme(t.key)}
                   className={cn(
-                    'w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-[13px] transition-colors',
+                    'w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-[14.5px] transition-colors',
                     theme === t.key
                       ? 'bg-raised text-t-primary font-medium'
                       : 'text-t-muted hover:bg-raised hover:text-t-primary'
@@ -210,10 +210,10 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
 
         {/* Avatar + logout */}
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-full bg-cyan/20 border border-cyan/30 flex items-center justify-center text-[10px] font-bold text-cyan">
+          <div className="w-6 h-6 rounded-full bg-cyan/20 border border-cyan/30 flex items-center justify-center text-[11.5px] font-bold text-cyan">
             {user.slice(0, 2).toUpperCase() || 'OP'}
           </div>
-          <span className="text-[12px] text-t-muted hidden md:block">{user}</span>
+          <span className="text-[13.5px] text-t-muted hidden md:block">{user}</span>
           <button
             onClick={logout}
             className="p-1.5 rounded hover:bg-raised transition-colors text-t-subtle hover:text-critical"

@@ -67,8 +67,8 @@ export default function Modal({
       >
         <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-border shrink-0">
           <div>
-            <p className="font-display text-[22px] leading-tight text-t-primary">{title}</p>
-            {subtitle && <p className="text-[13px] text-t-subtle mt-1">{subtitle}</p>}
+            <p className="font-display text-[24px] leading-tight text-t-primary">{title}</p>
+            {subtitle && <p className="text-[14.5px] text-t-subtle mt-1">{subtitle}</p>}
           </div>
           <button
             type="button"

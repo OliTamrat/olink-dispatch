@@ -42,8 +42,8 @@ function relTime(iso: string | null): string {
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 min-h-[52px] py-3">
-      <span className="text-[13.5px] text-t-subtle">{label}</span>
-      <span className="text-[14px] text-t-primary text-right min-w-0">{children}</span>
+      <span className="text-[15px] text-t-subtle">{label}</span>
+      <span className="text-[15.5px] text-t-primary text-right min-w-0">{children}</span>
     </div>
   )
 }
@@ -54,7 +54,7 @@ function Remaining({ seconds, limit, warnColor }: { seconds: number; limit: numb
   const c = warnColor ?? tone.info
   return (
     <div className="w-[120px]">
-      <span className="text-[14px] tabular-nums" style={warnColor ? { color: warnColor } : undefined}>
+      <span className="text-[15.5px] tabular-nums" style={warnColor ? { color: warnColor } : undefined}>
         <span className={cn(!warnColor && 'text-t-primary')}>{fmtSeconds(seconds)}</span>
       </span>
       <div className="mt-1.5 h-[3px] rounded-full bg-raised overflow-hidden">
@@ -64,7 +64,7 @@ function Remaining({ seconds, limit, warnColor }: { seconds: number; limit: numb
   )
 }
 
-const fieldCls = 'w-full h-10 bg-bg border border-border rounded-lg px-3 text-[14px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
+const fieldCls = 'w-full h-10 bg-bg border border-border rounded-lg px-3 text-[15.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
 
 export default function EldPage() {
   const [status, setStatus]       = useState<EldStatus | null>(null)
@@ -181,8 +181,8 @@ export default function EldPage() {
             <Panel>
               <InfoRow label="Provider"><StatusDot color={tone.muted} label="Not connected" /></InfoRow>
               <div className="px-5 py-7">
-                <p className="font-display text-[22px] text-t-primary">No ELD connected</p>
-                <p className="text-[13.5px] text-t-subtle mt-1 leading-relaxed max-w-sm">
+                <p className="font-display text-[24px] text-t-primary">No ELD connected</p>
+                <p className="text-[15px] text-t-subtle mt-1 leading-relaxed max-w-sm">
                   Connect your ELD to see each driver&apos;s remaining hours here. Until then, driver
                   locations come from the driver app.
                 </p>
@@ -197,7 +197,7 @@ export default function EldPage() {
           <Panel>
             <div className="px-4 py-4 space-y-4">
               <label className="block">
-                <span className="text-[13px] text-t-subtle">Provider</span>
+                <span className="text-[14.5px] text-t-subtle">Provider</span>
                 <div className="relative mt-1.5">
                   <select
                     value={selProvider}
@@ -212,14 +212,14 @@ export default function EldPage() {
                   <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-t-subtle pointer-events-none" />
                 </div>
                 {selProvider && providers.find(p => p.id === selProvider)?.description && (
-                  <span className="block text-[12.5px] text-t-subtle mt-1.5">
+                  <span className="block text-[14px] text-t-subtle mt-1.5">
                     {providers.find(p => p.id === selProvider)?.description}
                   </span>
                 )}
               </label>
 
               <label className="block">
-                <span className="text-[13px] text-t-subtle">API key</span>
+                <span className="text-[14.5px] text-t-subtle">API key</span>
                 <input
                   type="password"
                   value={apiKey}
@@ -230,7 +230,7 @@ export default function EldPage() {
               </label>
 
               <div className="flex items-center justify-between gap-3 pt-1">
-                <div className="min-w-0 text-[13px]">
+                <div className="min-w-0 text-[14.5px]">
                   {connectErr && <StatusDot color={tone.error} label={connectErr} />}
                   {connectOk && <StatusDot color={tone.success} label="Connected" />}
                 </div>
@@ -265,8 +265,8 @@ export default function EldPage() {
       ) : hos.length === 0 ? (
         <Panel>
           <div className="px-6 py-10 text-center">
-            <p className="font-display text-[24px] text-t-primary">No hours to show</p>
-            <p className="text-[13.5px] text-t-subtle mt-1">Driver hours appear here once an ELD provider is connected and synced.</p>
+            <p className="font-display text-[27px] text-t-primary">No hours to show</p>
+            <p className="text-[15px] text-t-subtle mt-1">Driver hours appear here once an ELD provider is connected and synced.</p>
           </div>
         </Panel>
       ) : (
@@ -287,7 +287,7 @@ export default function EldPage() {
                 return (
                   <tr key={h.driver_id} className="hover:bg-raised/50 transition-colors">
                     <td className="px-5 h-[60px]">
-                      <span className="text-[14px] font-medium text-t-primary">{h.driver_name}</span>
+                      <span className="text-[15.5px] font-medium text-t-primary">{h.driver_name}</span>
                     </td>
                     <td className="px-5"><StatusDot color={cfg.color} label={cfg.label} /></td>
                     <td className="px-5">
@@ -300,7 +300,7 @@ export default function EldPage() {
                       <Remaining seconds={h.cycle_remaining_seconds} limit={CYCLE_LIMIT_S} />
                     </td>
                     <td className="px-5">
-                      <span className="text-[13px] text-t-subtle">{relTime(h.last_updated)}</span>
+                      <span className="text-[14.5px] text-t-subtle">{relTime(h.last_updated)}</span>
                     </td>
                   </tr>
                 )

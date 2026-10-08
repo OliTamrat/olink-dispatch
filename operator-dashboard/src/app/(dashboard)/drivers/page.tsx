@@ -193,7 +193,7 @@ export default function DriversPage() {
               onClick={() => setDutyFilter(f.key)}
               aria-pressed={dutyFilter === f.key}
               className={cn(
-                'h-8 px-3 rounded-lg text-[13px] transition-colors',
+                'h-8 px-3 rounded-lg text-[14.5px] transition-colors',
                 dutyFilter === f.key
                   ? 'bg-raised text-accent font-medium'
                   : 'text-t-subtle hover:text-t-primary hover:bg-raised/60',
@@ -205,15 +205,15 @@ export default function DriversPage() {
           ))}
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
-          <label className="relative">
+        <div className="ml-auto flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <label className="relative flex-1 min-w-0 sm:flex-none">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle pointer-events-none" />
             <input
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search name, phone, CDL…"
               aria-label="Search name, phone, CDL"
-              className="h-9 w-64 rounded-lg border border-border bg-card pl-9 pr-8 text-[13px] text-t-primary placeholder:text-subtle focus:outline-none focus:border-accent/60"
+              className="h-9 w-full sm:w-64 rounded-lg border border-border bg-card pl-9 pr-8 text-[14.5px] text-t-primary placeholder:text-subtle focus:outline-none focus:border-accent/60"
             />
             {query && (
               <button type="button" onClick={() => setQuery('')} aria-label="Clear search"
@@ -226,7 +226,7 @@ export default function DriversPage() {
             value={sortKey}
             onChange={e => { setSortKey(e.target.value as SortKey); setSortDir('asc') }}
             aria-label="Sort drivers"
-            className="h-9 rounded-lg border border-border bg-card px-2.5 text-[13px] text-t-muted focus:outline-none focus:border-accent/60"
+            className="h-9 rounded-lg border border-border bg-card px-2.5 text-[14.5px] text-t-muted focus:outline-none focus:border-accent/60"
           >
             {SORTS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
           </select>
@@ -235,7 +235,7 @@ export default function DriversPage() {
             onClick={() => setSortDir(d => (d === 'asc' ? 'desc' : 'asc'))}
             aria-label={sortDir === 'asc' ? 'Sorted ascending' : 'Sorted descending'}
             title={sortDir === 'asc' ? 'Ascending' : 'Descending'}
-            className="h-9 w-9 rounded-lg border border-border bg-card text-t-muted hover:bg-raised text-[13px]"
+            className="h-9 w-9 rounded-lg border border-border bg-card text-t-muted hover:bg-raised text-[14.5px]"
           >
             {sortDir === 'asc' ? '↑' : '↓'}
           </button>
@@ -256,10 +256,10 @@ export default function DriversPage() {
           ))
         ) : rows.length === 0 ? (
           <div className="px-5 py-12 text-center">
-            <p className="font-display text-[24px] text-t-primary">
+            <p className="font-display text-[27px] text-t-primary">
               {drivers.length === 0 ? 'No drivers yet' : 'No drivers match'}
             </p>
-            <p className="text-[13.5px] text-t-subtle mt-1">
+            <p className="text-[15px] text-t-subtle mt-1">
               {drivers.length === 0
                 ? 'Drivers added to your carrier show up here.'
                 : 'Clear the search or pick a different status.'}
@@ -301,8 +301,8 @@ function DriverRow({ d, onOpen }: { d: ApiDriver; onOpen: () => void }) {
       <Avatar initials={mkInitials(d.full_name)} ring={ring} size={36} />
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-medium text-t-primary">{d.full_name}</p>
-        <p className={cn('truncate text-[12.5px] mt-0.5', stale ? 'text-warning' : 'text-t-subtle')}>
+        <p className="truncate text-[15.5px] font-medium text-t-primary">{d.full_name}</p>
+        <p className={cn('truncate text-[14px] mt-0.5', stale ? 'text-warning' : 'text-t-subtle')}>
           {pingLine(d)}
         </p>
       </div>
@@ -311,7 +311,7 @@ function DriverRow({ d, onOpen }: { d: ApiDriver; onOpen: () => void }) {
       <div className="hidden md:block w-48 shrink-0">
         {d.cdl_number ? (
           <>
-            <p className="font-mono text-[12px] text-t-muted truncate">
+            <p className="font-mono text-[13.5px] text-t-muted truncate">
               {d.cdl_number}{d.cdl_state ? ` · ${d.cdl_state}` : ''}
             </p>
             <div className="mt-0.5">
@@ -319,19 +319,19 @@ function DriverRow({ d, onOpen }: { d: ApiDriver; onOpen: () => void }) {
                 ? <StatusDot color={tone.error} label="CDL expired" />
                 : soon
                   ? <StatusDot color={tone.warning} label={`CDL expires in ${days}d`} />
-                  : <span className="text-[12px] text-t-subtle">{d.cdl_expiry ? `Valid to ${new Date(d.cdl_expiry).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : 'No expiry on file'}</span>}
+                  : <span className="text-[13.5px] text-t-subtle">{d.cdl_expiry ? `Valid to ${new Date(d.cdl_expiry).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : 'No expiry on file'}</span>}
             </div>
           </>
         ) : (
-          <p className="text-[12.5px] text-t-subtle">No CDL on file</p>
+          <p className="text-[14px] text-t-subtle">No CDL on file</p>
         )}
       </div>
 
       {/* Fee */}
       <div className="hidden lg:block w-24 shrink-0 text-right">
         {d.commission_rate != null
-          ? <p className="text-[13px] text-t-muted"><span className="tabular-nums text-t-primary">{d.commission_rate}%</span> fee</p>
-          : <p className="text-[12.5px] text-t-subtle">No fee set</p>}
+          ? <p className="text-[14.5px] text-t-muted"><span className="tabular-nums text-t-primary">{d.commission_rate}%</span> fee</p>
+          : <p className="text-[14px] text-t-subtle">No fee set</p>}
       </div>
 
       <div className="w-28 shrink-0">
@@ -389,8 +389,8 @@ function InviteModal({ open, onClose, drivers }: { open: boolean; onClose: () =>
       <div className="max-h-[60vh] overflow-y-auto">
         {drivers.length === 0 ? (
           <div className="px-5 py-10 text-center">
-            <p className="font-display text-[22px] text-t-primary">No drivers yet</p>
-            <p className="text-[13.5px] text-t-subtle mt-1">Drivers added to your carrier can be invited from here.</p>
+            <p className="font-display text-[24px] text-t-primary">No drivers yet</p>
+            <p className="text-[15px] text-t-subtle mt-1">Drivers added to your carrier can be invited from here.</p>
           </div>
         ) : (
           <div className="divide-y divide-border">
@@ -408,8 +408,8 @@ function InviteRow({ d }: { d: ApiDriver }) {
     <div className="flex items-center gap-3 px-5 py-3">
       <Avatar initials={mkInitials(d.full_name)} size={32} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-medium text-t-primary">{d.full_name}</p>
-        <p className={cn('truncate text-[12.5px] mt-0.5', error ? 'text-danger' : 'text-t-subtle')}>
+        <p className="truncate text-[15.5px] font-medium text-t-primary">{d.full_name}</p>
+        <p className={cn('truncate text-[14px] mt-0.5', error ? 'text-danger' : 'text-t-subtle')}>
           {error ?? (d.phone || 'No phone number on file')}
         </p>
       </div>
@@ -417,7 +417,7 @@ function InviteRow({ d }: { d: ApiDriver }) {
         <StatusDot color={tone.success} label="Invite sent" />
       ) : (
         <button type="button" onClick={send} disabled={!d.phone || state === 'sending'}
-          className={cn(btn.secondary, 'h-8 px-3 text-[13px]')}>
+          className={cn(btn.secondary, 'h-8 px-3 text-[14.5px]')}>
           {state === 'sending' ? 'Sending…' : 'Send invite'}
         </button>
       )}
@@ -428,8 +428,8 @@ function InviteRow({ d }: { d: ApiDriver }) {
 function DetailRow({ label, children, mono }: { label: string; children: React.ReactNode; mono?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-      <dt className="text-[13px] text-t-subtle shrink-0">{label}</dt>
-      <dd className={cn('text-[13.5px] text-t-primary text-right min-w-0 break-words', mono && 'font-mono text-[12.5px]')}>{children}</dd>
+      <dt className="text-[14.5px] text-t-subtle shrink-0">{label}</dt>
+      <dd className={cn('text-[15px] text-t-primary text-right min-w-0 break-words', mono && 'font-mono text-[14px]')}>{children}</dd>
     </div>
   )
 }
@@ -448,7 +448,7 @@ function DriverDetail({ driver }: { driver: ApiDriver }) {
           <Avatar initials={mkInitials(driver.full_name)} ring={toStatus(driver.status) === 'off-duty' ? undefined : meta.color} size={52} />
           <div className="min-w-0">
             <StatusDot color={meta.color} label={meta.label} />
-            <p className={cn('text-[13px] mt-1 truncate', gpsStale(driver) ? 'text-warning' : 'text-t-subtle')}>{pingLine(driver)}</p>
+            <p className={cn('text-[14.5px] mt-1 truncate', gpsStale(driver) ? 'text-warning' : 'text-t-subtle')}>{pingLine(driver)}</p>
           </div>
         </div>
 
@@ -456,10 +456,10 @@ function DriverDetail({ driver }: { driver: ApiDriver }) {
           <div className="rounded-xl border border-warning/30 bg-warning/[0.08] px-4 py-3 space-y-1">
             <p className="eyebrow !text-warning">Needs attention</p>
             {gpsStale(driver) && (
-              <p className="text-[13px] text-t-muted">No position for {relTime(mins).toLowerCase()} while on duty.</p>
+              <p className="text-[14.5px] text-t-muted">No position for {relTime(mins).toLowerCase()} while on duty.</p>
             )}
             {cdlExpiringSoon(driver) && (
-              <p className="text-[13px] text-t-muted">
+              <p className="text-[14.5px] text-t-muted">
                 {cdlDays !== null && cdlDays < 0 ? 'CDL has expired.' : `CDL expires in ${cdlDays} days.`}
               </p>
             )}
@@ -514,7 +514,7 @@ function DriverDetail({ driver }: { driver: ApiDriver }) {
 
         <TaxIdEditor driver={driver} />
 
-        <p className="text-[12px] text-t-subtle flex items-center gap-1.5 px-1">
+        <p className="text-[13.5px] text-t-subtle flex items-center gap-1.5 px-1">
           <Truck size={12} />
           Assigned loads and settlement history live on the Loads and Payroll pages.
         </p>
@@ -522,7 +522,7 @@ function DriverDetail({ driver }: { driver: ApiDriver }) {
 
       {/* Footer actions */}
       <div className="sticky bottom-0 border-t border-border bg-bg/95 backdrop-blur px-6 py-4 space-y-2">
-        {invite.error && <p className="text-[12.5px] text-danger">{invite.error}</p>}
+        {invite.error && <p className="text-[14px] text-danger">{invite.error}</p>}
         <div className="flex flex-wrap gap-2">
           {driver.phone && (
             <>
@@ -579,18 +579,18 @@ function TaxIdEditor({ driver }: { driver: ApiDriver }) {
           <div className="flex gap-2">
             <select value={kind} onChange={e => setKind(e.target.value as 'ssn' | 'ein')}
               aria-label="Tax ID type"
-              className="h-9 rounded-lg border border-border bg-bg px-2 text-[13px] text-t-primary focus:border-accent/60 focus:outline-none">
+              className="h-9 rounded-lg border border-border bg-bg px-2 text-[14.5px] text-t-primary focus:border-accent/60 focus:outline-none">
               <option value="ssn">SSN</option>
               <option value="ein">EIN</option>
             </select>
             <input value={last4} onChange={e => { setLast4(e.target.value.replace(/\D/g, '').slice(0, 4)); setSaved(null) }}
               inputMode="numeric" maxLength={4} placeholder="Last 4 digits" aria-label="Last 4 digits"
-              className="h-9 flex-1 min-w-0 rounded-lg border border-border bg-bg px-3 text-[13px] font-mono tracking-widest text-t-primary placeholder:text-subtle placeholder:font-sans placeholder:tracking-normal focus:border-accent/60 focus:outline-none" />
-            <button onClick={save} disabled={busy} className={cn(btn.secondary, 'h-9 px-3 text-[13px]')}>
+              className="h-9 flex-1 min-w-0 rounded-lg border border-border bg-bg px-3 text-[14.5px] font-mono tracking-widest text-t-primary placeholder:text-subtle placeholder:font-sans placeholder:tracking-normal focus:border-accent/60 focus:outline-none" />
+            <button onClick={save} disabled={busy} className={cn(btn.secondary, 'h-9 px-3 text-[14.5px]')}>
               {busy ? 'Saving…' : 'Save'}
             </button>
           </div>
-          <p className="text-[12px] text-t-subtle">
+          <p className="text-[13.5px] text-t-subtle">
             {error ? <span className="text-danger">{error}</span>
               : saved ? `Saved. Settlements will show ${saved}.`
               : 'Only the last 4 digits are stored, and statements print them masked.'}

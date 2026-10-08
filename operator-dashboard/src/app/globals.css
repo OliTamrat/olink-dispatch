@@ -82,9 +82,14 @@ body {
 .font-semibold { font-weight: 640; }
 
 /* Page titles and headline numbers use the serif (fonts.display on mobile). */
-/* Instrument Serif ships one weight; never fake-bold it. */
-.font-display { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; letter-spacing: -0.005em; }
-.eyebrow { font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--t-subtle)); }
+/* Instrument Serif ships one weight; never let the browser fake-bold it.
+   Titles, greetings and headline numbers get extra body from a hairline
+   stroke in the text's own colour instead. */
+.font-display {
+  font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; letter-spacing: 0;
+  -webkit-text-stroke: 0.035em currentColor; paint-order: stroke fill; font-synthesis: none;
+}
+.eyebrow { font-family: 'DM Mono', ui-monospace, monospace; font-size: 12.5px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--t-subtle)); }
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }

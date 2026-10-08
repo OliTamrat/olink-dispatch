@@ -58,8 +58,8 @@ function words(s: string | null | undefined): string {
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
-      <span className="text-[13px] text-t-subtle">{label}</span>
-      <span className="text-[13.5px] text-t-primary text-right min-w-0 truncate">{children}</span>
+      <span className="text-[14.5px] text-t-subtle">{label}</span>
+      <span className="text-[15px] text-t-primary text-right min-w-0 truncate">{children}</span>
     </div>
   )
 }
@@ -76,17 +76,17 @@ function MarketBar({ rate, avg }: { rate: number; avg: number }) {
   return (
     <div className="px-4 py-4 space-y-2">
       <div className="flex items-baseline justify-between">
-        <span className="text-[12px] text-t-subtle tabular-nums">{usd(low)}</span>
-        <span className="text-[13px] font-medium tabular-nums" style={{ color: c }}>
+        <span className="text-[13.5px] text-t-subtle tabular-nums">{usd(low)}</span>
+        <span className="text-[14.5px] font-medium tabular-nums" style={{ color: c }}>
           {usd(rate)} · {isBelow ? 'below average' : 'above average'}
         </span>
-        <span className="text-[12px] text-t-subtle tabular-nums">{usd(high)}</span>
+        <span className="text-[13.5px] text-t-subtle tabular-nums">{usd(high)}</span>
       </div>
       <div className="relative h-1.5 bg-raised rounded-full overflow-hidden">
         <div className="absolute top-0 h-full rounded-full" style={{ left: 0, width: `${pct}%`, background: c }} />
         <div className="absolute top-0 h-full w-0.5 bg-t-subtle/70" style={{ left: `${avgPct}%` }} />
       </div>
-      <p className="text-[12px] text-t-subtle">Lane average {usd(avg)}, from your lane history.</p>
+      <p className="text-[13.5px] text-t-subtle">Lane average {usd(avg)}, from your lane history.</p>
     </div>
   )
 }
@@ -112,13 +112,13 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
           <div>
             <p className="eyebrow mb-1.5">Fit score</p>
             <div className="flex items-baseline gap-3">
-              <span className="font-display text-[44px] leading-none tabular-nums" style={{ color: vm.color }}>{Math.round(load.ai_score)}</span>
+              <span className="font-display text-[50px] leading-none tabular-nums" style={{ color: vm.color }}>{Math.round(load.ai_score)}</span>
               <StatusDot color={vm.color} label={vm.label} />
             </div>
           </div>
           <div className="text-right">
-            <p className="text-[13px] text-t-muted">{load.driver_count} driver{load.driver_count !== 1 ? 's' : ''} available</p>
-            <p className="text-[12px] text-t-subtle mt-0.5">via {sourceName(load.source)}</p>
+            <p className="text-[14.5px] text-t-muted">{load.driver_count} driver{load.driver_count !== 1 ? 's' : ''} available</p>
+            <p className="text-[13.5px] text-t-subtle mt-0.5">via {sourceName(load.source)}</p>
           </div>
         </div>
 
@@ -127,29 +127,29 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
         <Panel>
           <div className="px-4 py-4 flex items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-medium text-t-primary truncate">{load.origin}</p>
-              <p className="text-[12px] text-t-subtle">Origin</p>
+              <p className="text-[16.5px] font-medium text-t-primary truncate">{load.origin}</p>
+              <p className="text-[13.5px] text-t-subtle">Origin</p>
             </div>
             <ArrowRight size={14} className="text-t-subtle shrink-0" />
             <div className="min-w-0 flex-1 text-right">
-              <p className="text-[15px] font-medium text-t-primary truncate">{load.destination}</p>
-              <p className="text-[12px] text-t-subtle">Destination</p>
+              <p className="text-[16.5px] font-medium text-t-primary truncate">{load.destination}</p>
+              <p className="text-[13.5px] text-t-subtle">Destination</p>
             </div>
           </div>
           <div className="grid grid-cols-3 divide-x divide-border">
             <div className="px-4 py-3">
-              <p className="font-display text-[26px] leading-none text-t-primary tabular-nums">{load.rate ? usd(load.rate) : '—'}</p>
-              <p className="text-[12px] text-t-subtle mt-1.5">Rate</p>
+              <p className="font-display text-[29px] leading-none text-t-primary tabular-nums">{load.rate ? usd(load.rate) : '—'}</p>
+              <p className="text-[13.5px] text-t-subtle mt-1.5">Rate</p>
             </div>
             <div className="px-4 py-3">
-              <p className="font-display text-[26px] leading-none tabular-nums" style={load.rate_per_mile ? { color: rpmColor(load.rate_per_mile) } : undefined}>
+              <p className="font-display text-[29px] leading-none tabular-nums" style={load.rate_per_mile ? { color: rpmColor(load.rate_per_mile) } : undefined}>
                 {load.rate_per_mile ? `$${load.rate_per_mile.toFixed(2)}` : '—'}
               </p>
-              <p className="text-[12px] text-t-subtle mt-1.5">Per mile</p>
+              <p className="text-[13.5px] text-t-subtle mt-1.5">Per mile</p>
             </div>
             <div className="px-4 py-3">
-              <p className="font-display text-[26px] leading-none text-t-primary tabular-nums">{load.miles?.toLocaleString() ?? '—'}</p>
-              <p className="text-[12px] text-t-subtle mt-1.5">Miles</p>
+              <p className="font-display text-[29px] leading-none text-t-primary tabular-nums">{load.miles?.toLocaleString() ?? '—'}</p>
+              <p className="text-[13.5px] text-t-subtle mt-1.5">Miles</p>
             </div>
           </div>
         </Panel>
@@ -175,7 +175,7 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
             <SectionLabel>Broker</SectionLabel>
             <Panel>
               {load.broker_name && <InfoRow label="Name">{load.broker_name}</InfoRow>}
-              {load.broker_mc && <InfoRow label="MC number"><span className="font-mono text-[12.5px]">{load.broker_mc}</span></InfoRow>}
+              {load.broker_mc && <InfoRow label="MC number"><span className="font-mono text-[14px]">{load.broker_mc}</span></InfoRow>}
               {load.broker_email && (
                 <InfoRow label="Email">
                   <span className="inline-flex items-center gap-1.5 text-accent"><Mail size={12} /> {load.broker_email}</span>
@@ -195,19 +195,19 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
         <Panel>
           <div className="px-4 py-4 space-y-3">
             <label className="block">
-              <span className="text-[13px] text-t-subtle">Your rate (optional)</span>
+              <span className="text-[14.5px] text-t-subtle">Your rate (optional)</span>
               <div className="relative mt-1.5">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[14px]">$</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[15.5px]">$</span>
                 <input
                   type="number"
                   value={bidRate}
                   onChange={e => setBidRate(e.target.value)}
                   placeholder={load.rate ? String(load.rate) : 'Rate'}
-                  className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[14px] text-t-primary tabular-nums outline-none focus:border-accent/60 transition-colors"
+                  className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[15.5px] text-t-primary tabular-nums outline-none focus:border-accent/60 transition-colors"
                 />
               </div>
             </label>
-            <p className="text-[12.5px] text-t-subtle leading-relaxed">
+            <p className="text-[14px] text-t-subtle leading-relaxed">
               We draft a short outreach email for you to read first. Nothing is sent until you press send.
             </p>
           </div>
@@ -249,8 +249,8 @@ function EmptyState({ title, children }: { title: string; children: React.ReactN
   return (
     <Panel>
       <div className="px-6 py-12 text-center">
-        <p className="font-display text-[26px] text-t-primary">{title}</p>
-        <div className="text-[13.5px] text-t-subtle mt-2 max-w-md mx-auto leading-relaxed">{children}</div>
+        <p className="font-display text-[29px] text-t-primary">{title}</p>
+        <div className="text-[15px] text-t-subtle mt-2 max-w-md mx-auto leading-relaxed">{children}</div>
       </div>
     </Panel>
   )
@@ -358,7 +358,7 @@ export default function FindLoadsPage() {
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Reefer loads from Chicago IL, $3+ per mile"
                 aria-label="Describe the loads you want"
-                className="bg-transparent text-[16px] text-t-primary placeholder:text-subtle outline-none w-full"
+                className="bg-transparent text-[17px] text-t-primary placeholder:text-subtle outline-none w-full"
               />
             </div>
             <button type="submit" disabled={searching || !query.trim()} className={cn(btn.primary, 'h-12 px-6')}>
@@ -367,25 +367,25 @@ export default function FindLoadsPage() {
             </button>
           </form>
           <div className="flex items-center gap-2 flex-wrap mt-4">
-            <span className="text-[12.5px] text-t-subtle mr-1">Try</span>
+            <span className="text-[14px] text-t-subtle mr-1">Try</span>
             {QUICK_SEARCHES.map(q => (
               <button
                 key={q}
                 onClick={() => { setQuery(q); handleSearch(q) }}
-                className="text-[12.5px] px-3 py-1.5 rounded-full border border-border text-t-muted hover:text-t-primary hover:bg-raised transition-colors"
+                className="text-[14px] px-3 py-1.5 rounded-full border border-border text-t-muted hover:text-t-primary hover:bg-raised transition-colors"
               >
                 {q}
               </button>
             ))}
           </div>
-          <p className="text-[12.5px] text-t-subtle mt-4 leading-relaxed">
+          <p className="text-[14px] text-t-subtle mt-4 leading-relaxed">
             Write the pickup state as two letters (TX, IL, GA). Quotes come from Warp Freight today.
             123Loadboard is not connected yet; its results appear here once the API key is set up.
           </p>
         </div>
 
         {error && (
-          <div className="mt-5 flex items-center gap-2 px-4 py-3 rounded-xl border border-danger/30 bg-danger/10 text-danger text-[13.5px]">
+          <div className="mt-5 flex items-center gap-2 px-4 py-3 rounded-xl border border-danger/30 bg-danger/10 text-danger text-[15px]">
             <AlertCircle size={14} className="shrink-0" /> {error}
           </div>
         )}
@@ -401,7 +401,7 @@ export default function FindLoadsPage() {
                     key={f}
                     onClick={() => setFilter(f)}
                     className={cn(
-                      'px-3 py-1.5 rounded-lg text-[13px] transition-colors',
+                      'px-3 py-1.5 rounded-lg text-[14.5px] transition-colors',
                       filter === f ? 'bg-raised text-accent' : 'text-t-muted hover:text-t-primary',
                     )}
                   >
@@ -411,7 +411,7 @@ export default function FindLoadsPage() {
                 )
               })}
             </div>
-            <p className="text-[12.5px] text-t-subtle">
+            <p className="text-[14px] text-t-subtle">
               {response.total} {response.total === 1 ? 'load' : 'loads'} from {response.sources.map(sourceName).join(', ')}
               {parsedBits.length > 0 && <> · read as {parsedBits.join(', ')}</>}
             </p>
@@ -466,9 +466,9 @@ export default function FindLoadsPage() {
                     className={cn('py-3.5', selected?.cache_id === ld.cache_id && 'bg-raised/70')}
                     leading={
                       <div className="flex items-center gap-3 shrink-0">
-                        <span className="w-5 text-right text-[12px] text-t-subtle tabular-nums">{i + 1}</span>
+                        <span className="w-5 text-right text-[13.5px] text-t-subtle tabular-nums">{i + 1}</span>
                         <span
-                          className="w-10 h-10 rounded-full flex items-center justify-center font-display text-[17px] tabular-nums"
+                          className="w-10 h-10 rounded-full flex items-center justify-center font-display text-[18px] tabular-nums"
                           style={{ color: vm.color, background: alpha(vm.color, 0.1), boxShadow: `inset 0 0 0 1px ${alpha(vm.color, 0.35)}` }}
                           title="Fit score"
                         >
@@ -485,11 +485,11 @@ export default function FindLoadsPage() {
                       </span>
                     }
                     subtitle={sub}
-                    trailing={<span className="font-display text-[20px] font-normal leading-none">{ld.rate ? usd(ld.rate) : '—'}</span>}
+                    trailing={<span className="font-display text-[22px] font-normal leading-none">{ld.rate ? usd(ld.rate) : '—'}</span>}
                     trailingSub={
                       <span className="flex items-center gap-3">
                         {ld.rate_per_mile && (
-                          <span className="text-[12.5px] tabular-nums" style={{ color: rpmColor(ld.rate_per_mile) }}>
+                          <span className="text-[14px] tabular-nums" style={{ color: rpmColor(ld.rate_per_mile) }}>
                             ${ld.rate_per_mile.toFixed(2)}/mi
                           </span>
                         )}
@@ -519,13 +519,13 @@ export default function FindLoadsPage() {
           <div className="flex flex-col min-h-full">
             <div className="p-6 flex-1">
               <p className="eyebrow mb-1.5">Draft email</p>
-              <p className="font-display text-[24px] text-t-primary leading-tight">
+              <p className="font-display text-[27px] text-t-primary leading-tight">
                 {bidDraft.sent ? 'Sent to the broker' : 'Read it before it goes'}
               </p>
               <SectionLabel>Message</SectionLabel>
               <Panel>
                 <InfoRow label="To">{bidDraft.broker || '—'}</InfoRow>
-                <div className="px-4 py-4 text-[14px] text-t-muted leading-relaxed whitespace-pre-wrap">
+                <div className="px-4 py-4 text-[15.5px] text-t-muted leading-relaxed whitespace-pre-wrap">
                   {bidDraft.draft}
                 </div>
               </Panel>

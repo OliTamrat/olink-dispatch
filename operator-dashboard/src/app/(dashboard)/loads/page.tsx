@@ -76,10 +76,10 @@ function InfoRow({ label, children, mono, muted }: {
 }) {
   return (
     <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-      <span className="text-[13px] text-t-subtle shrink-0">{label}</span>
+      <span className="text-[14.5px] text-t-subtle shrink-0">{label}</span>
       <span className={cn(
-        'text-[13.5px] text-right min-w-0 break-words',
-        mono && 'font-mono text-[12.5px]',
+        'text-[15px] text-right min-w-0 break-words',
+        mono && 'font-mono text-[14px]',
         muted ? 'text-t-subtle' : 'text-t-primary',
       )}>
         {children}
@@ -92,7 +92,7 @@ function InfoRow({ label, children, mono, muted }: {
 function Notice({ kind, children }: { kind: 'ok' | 'error'; children: React.ReactNode }) {
   return (
     <p className={cn(
-      'text-[12.5px] rounded-lg px-3 py-2 border',
+      'text-[14px] rounded-lg px-3 py-2 border',
       kind === 'ok' ? 'text-success bg-success/10 border-success/25' : 'text-danger bg-danger/10 border-danger/25',
     )}>
       {children}
@@ -122,8 +122,8 @@ function DialogHeader({ eyebrow, title, subtitle, onClose }: {
     <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-4 border-b border-border shrink-0">
       <div className="min-w-0">
         {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
-        <p className="font-display text-[24px] leading-tight text-t-primary">{title}</p>
-        {subtitle && <p className="text-[13px] text-t-subtle mt-1">{subtitle}</p>}
+        <p className="font-display text-[27px] leading-tight text-t-primary">{title}</p>
+        {subtitle && <p className="text-[14.5px] text-t-subtle mt-1">{subtitle}</p>}
       </div>
       <button type="button" onClick={onClose} aria-label="Close"
         className="p-1.5 rounded-lg border border-border hover:bg-raised text-t-subtle hover:text-t-primary transition-colors">
@@ -133,8 +133,8 @@ function DialogHeader({ eyebrow, title, subtitle, onClose }: {
   )
 }
 
-const inputCls = 'w-full h-10 bg-card border border-border rounded-lg px-3 text-[13.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent transition-colors'
-const labelCls = 'block text-[12.5px] text-t-subtle mb-1.5'
+const inputCls = 'w-full h-10 bg-card border border-border rounded-lg px-3 text-[15px] text-t-primary placeholder:text-subtle outline-none focus:border-accent transition-colors'
+const labelCls = 'block text-[14px] text-t-subtle mb-1.5'
 
 function DocumentsModal(
   { loadId, brokerEmail, loadRef, onClose }:
@@ -257,11 +257,11 @@ function DocumentsModal(
               onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }}
             />
             {uploading
-              ? <div className="flex items-center justify-center gap-2 text-[13px] text-t-muted"><Loader2 size={14} className="animate-spin" /> Uploading…</div>
+              ? <div className="flex items-center justify-center gap-2 text-[14.5px] text-t-muted"><Loader2 size={14} className="animate-spin" /> Uploading…</div>
               : <div className="flex flex-col items-center gap-1.5">
                   <Upload size={16} className="text-t-subtle" />
-                  <p className="text-[13.5px] text-t-muted">Drop a file here or <span className="text-accent">browse</span></p>
-                  <p className="text-[12px] text-t-subtle">PDF, JPG, PNG or DOCX, up to 20 MB</p>
+                  <p className="text-[15px] text-t-muted">Drop a file here or <span className="text-accent">browse</span></p>
+                  <p className="text-[13.5px] text-t-subtle">PDF, JPG, PNG or DOCX, up to 20 MB</p>
                 </div>
             }
           </div>
@@ -280,8 +280,8 @@ function DocumentsModal(
           ) : docs.length === 0 ? (
             <Panel>
               <div className="px-5 py-7 text-center">
-                <p className="font-display text-[20px] text-t-primary">No documents yet</p>
-                <p className="text-[13px] text-t-subtle mt-1">Rate confirmations, BOLs and PODs for this load go here.</p>
+                <p className="font-display text-[22px] text-t-primary">No documents yet</p>
+                <p className="text-[14.5px] text-t-subtle mt-1">Rate confirmations, BOLs and PODs for this load go here.</p>
               </div>
             </Panel>
           ) : (
@@ -297,8 +297,8 @@ function DocumentsModal(
                   />
                   <FileText size={15} className="text-t-subtle shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-[13.5px] text-t-primary truncate">{doc.file_name}</p>
-                    <p className="text-[12px] text-t-subtle">
+                    <p className="text-[15px] text-t-primary truncate">{doc.file_name}</p>
+                    <p className="text-[13.5px] text-t-subtle">
                       {[fmtBytes(doc.file_size_bytes), new Date(doc.created_at).toLocaleDateString()].filter(Boolean).join(' · ')}
                     </p>
                   </div>
@@ -330,7 +330,7 @@ function DocumentsModal(
                 placeholder="broker@example.com"
                 className={inputCls}
               />
-              <p className="text-[12.5px] text-t-subtle">
+              <p className="text-[14px] text-t-subtle">
                 {selected.size} file{selected.size !== 1 ? 's' : ''} attached to an email about load {loadRef}.
               </p>
             </div>
@@ -338,7 +338,7 @@ function DocumentsModal(
         </div>
 
         <div className="px-6 py-4 border-t border-border shrink-0 flex items-center justify-between gap-3">
-          <p className="text-[12.5px] text-t-subtle">
+          <p className="text-[14px] text-t-subtle">
             {selected.size > 0
               ? `${selected.size} selected`
               : `${docs.length} document${docs.length !== 1 ? 's' : ''} attached`}
@@ -416,7 +416,7 @@ function AssignDriver({ load, onCancel, onAssigned }: {
             ))}
           </select>
           {drivers !== null && drivers.length === 0 && (
-            <p className="text-[12.5px] text-t-subtle">No drivers yet. Invite them from Drivers.</p>
+            <p className="text-[14px] text-t-subtle">No drivers yet. Invite them from Drivers.</p>
           )}
           {error && <Notice kind="error">{error}</Notice>}
           <div className="flex justify-end gap-2 pt-1">
@@ -454,7 +454,7 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
         {/* Status + load number */}
         <div className="flex items-center justify-between gap-3 pt-5">
           <LoadStatus status={load.status} />
-          {load.load_number && <span className="text-[12.5px] font-mono text-t-subtle">#{load.load_number}</span>}
+          {load.load_number && <span className="text-[14px] font-mono text-t-subtle">#{load.load_number}</span>}
         </div>
 
         {/* Route */}
@@ -467,9 +467,9 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
             <div key={stop.label} className="flex gap-3 px-4 py-3.5">
               <span className="mt-[7px] w-[7px] h-[7px] rounded-full shrink-0" style={{ background: stop.color }} />
               <div className="min-w-0 flex-1">
-                <p className="text-[12.5px] text-t-subtle">{stop.label}</p>
-                <p className="text-[15px] font-medium text-t-primary mt-0.5">{stop.place ?? '—'}</p>
-                {stop.time && <p className="text-[12.5px] text-t-muted mt-1">{fmtDate(stop.time)}</p>}
+                <p className="text-[14px] text-t-subtle">{stop.label}</p>
+                <p className="text-[16.5px] font-medium text-t-primary mt-0.5">{stop.place ?? '—'}</p>
+                {stop.time && <p className="text-[14px] text-t-muted mt-1">{fmtDate(stop.time)}</p>}
               </div>
             </div>
           ))}
@@ -481,8 +481,8 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
             <SectionLabel>Rate</SectionLabel>
             <Panel>
               <div className="px-4 py-4 flex items-baseline justify-between gap-3">
-                <p className="font-display text-[30px] leading-none text-t-primary tabular-nums">{fmtRate(load.rate)}</p>
-                {rpm && <span className="text-[13px] text-t-subtle tabular-nums">{rpm}</span>}
+                <p className="font-display text-[34px] leading-none text-t-primary tabular-nums">{fmtRate(load.rate)}</p>
+                {rpm && <span className="text-[14.5px] text-t-subtle tabular-nums">{rpm}</span>}
               </div>
             </Panel>
           </>
@@ -515,7 +515,7 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
           <>
             <SectionLabel>Driver instructions</SectionLabel>
             <Panel>
-              <p className="px-4 py-3.5 text-[13.5px] text-t-muted leading-relaxed whitespace-pre-line">{load.driver_instructions}</p>
+              <p className="px-4 py-3.5 text-[15px] text-t-muted leading-relaxed whitespace-pre-line">{load.driver_instructions}</p>
             </Panel>
           </>
         )}
@@ -523,7 +523,7 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
           <>
             <SectionLabel>Special requirements</SectionLabel>
             <Panel>
-              <p className="px-4 py-3.5 text-[13.5px] text-t-muted leading-relaxed whitespace-pre-line">{load.special_requirements}</p>
+              <p className="px-4 py-3.5 text-[15px] text-t-muted leading-relaxed whitespace-pre-line">{load.special_requirements}</p>
             </Panel>
           </>
         )}
@@ -547,7 +547,7 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
         <button onClick={() => setShowDocs(true)} className={cn(btn.secondary, 'flex-1')}>
           <FileText size={14} /> Documents
           {docCount !== null && docCount > 0 && (
-            <span className="text-[12px] text-accent tabular-nums">{docCount}</span>
+            <span className="text-[13.5px] text-accent tabular-nums">{docCount}</span>
           )}
         </button>
       </div>
@@ -701,8 +701,8 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
               <div className="flex flex-col justify-end">
                 {rpm && (
                   <div className="h-10 flex items-baseline gap-2 pt-2">
-                    <span className="font-display text-[22px] leading-none text-t-primary tabular-nums">{rpm.replace('/mi', '')}</span>
-                    <span className="text-[12.5px] text-t-subtle">per mile</span>
+                    <span className="font-display text-[24px] leading-none text-t-primary tabular-nums">{rpm.replace('/mi', '')}</span>
+                    <span className="text-[14px] text-t-subtle">per mile</span>
                   </div>
                 )}
               </div>
@@ -723,18 +723,18 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
               </div>
               <div>
                 <label className={labelCls}>Load number (broker reference)</label>
-                <input className={cn(inputCls, 'font-mono text-[13px]')} placeholder="NFI-10042" value={form.load_number ?? ''}
+                <input className={cn(inputCls, 'font-mono text-[14.5px]')} placeholder="NFI-10042" value={form.load_number ?? ''}
                   onChange={e => set('load_number', e.target.value || undefined)} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className={labelCls}>Pickup number</label>
-                  <input className={cn(inputCls, 'font-mono text-[13px]')} placeholder="Pickup ref" value={form.pickup_number ?? ''}
+                  <input className={cn(inputCls, 'font-mono text-[14.5px]')} placeholder="Pickup ref" value={form.pickup_number ?? ''}
                     onChange={e => set('pickup_number', e.target.value || undefined)} />
                 </div>
                 <div>
                   <label className={labelCls}>Delivery number</label>
-                  <input className={cn(inputCls, 'font-mono text-[13px]')} placeholder="Delivery ref" value={form.delivery_number ?? ''}
+                  <input className={cn(inputCls, 'font-mono text-[14.5px]')} placeholder="Delivery ref" value={form.delivery_number ?? ''}
                     onChange={e => set('delivery_number', e.target.value || undefined)} />
                 </div>
               </div>
@@ -875,7 +875,7 @@ export default function LoadsPage() {
 
         {/* Filters + search */}
         <div className="flex flex-wrap items-center justify-between gap-3 mt-7 mb-3">
-          <div className="flex items-center gap-1 rounded-lg border border-border bg-card/60 p-1" role="tablist" aria-label="Filter by status">
+          <div className="flex items-center gap-1 max-w-full overflow-x-auto rounded-lg border border-border bg-card/60 p-1" role="tablist" aria-label="Filter by status">
             {FILTER_KEYS.map(f => (
               <button
                 key={f}
@@ -883,12 +883,12 @@ export default function LoadsPage() {
                 aria-selected={filter === f}
                 onClick={() => setFilter(f)}
                 className={cn(
-                  'h-8 px-3 rounded-md text-[13px] transition-colors',
+                  'h-8 px-3 shrink-0 whitespace-nowrap rounded-md text-[14.5px] transition-colors',
                   filter === f ? 'bg-raised text-accent font-medium' : 'text-t-muted hover:text-t-primary',
                 )}
               >
                 {FILTER_LABELS[f]}
-                <span className={cn('ml-1.5 tabular-nums text-[12px]', filter === f ? 'text-accent/80' : 'text-t-subtle')}>
+                <span className={cn('ml-1.5 tabular-nums text-[13.5px]', filter === f ? 'text-accent/80' : 'text-t-subtle')}>
                   {counts[f] ?? 0}
                 </span>
               </button>
@@ -901,7 +901,7 @@ export default function LoadsPage() {
               onChange={e => setSearch(e.target.value)}
               placeholder="Search loads, brokers, drivers"
               aria-label="Search loads"
-              className="bg-transparent text-[13.5px] text-t-primary placeholder:text-subtle outline-none w-full"
+              className="bg-transparent text-[15px] text-t-primary placeholder:text-subtle outline-none w-full"
             />
             {search && (
               <button onClick={() => setSearch('')} aria-label="Clear search" className="text-t-subtle hover:text-t-primary">
@@ -937,10 +937,10 @@ export default function LoadsPage() {
                 </div>
               ) : filtered.length === 0 ? (
                 <div className="px-6 py-14 text-center">
-                  <p className="font-display text-[24px] text-t-primary">
+                  <p className="font-display text-[27px] text-t-primary">
                     {loads.length === 0 ? 'No loads yet' : 'Nothing matches'}
                   </p>
-                  <p className="text-[13.5px] text-t-subtle mt-1">
+                  <p className="text-[15px] text-t-subtle mt-1">
                     {loads.length === 0
                       ? 'Loads appear here once they are booked from the inbox or created by hand.'
                       : 'Try another status or clear the search.'}
@@ -962,29 +962,29 @@ export default function LoadsPage() {
                           selected?.id === l.id && 'bg-raised/70',
                         )}
                       >
-                        <span className="font-mono text-[13px] font-medium text-t-primary truncate">
+                        <span className="font-mono text-[14.5px] font-medium text-t-primary truncate">
                           {l.load_number ?? l.id.slice(0, 8)}
                         </span>
                         <div className="min-w-0">
-                          <p className="text-[14px] text-t-primary truncate">
+                          <p className="text-[15.5px] text-t-primary truncate">
                             {l.pickup_location ?? '—'}
                             <span className="text-t-subtle mx-1.5">→</span>
                             {l.delivery_location ?? '—'}
                           </p>
-                          {dates && <p className="text-[12.5px] text-t-subtle mt-0.5 truncate">{dates}</p>}
+                          {dates && <p className="text-[14px] text-t-subtle mt-0.5 truncate">{dates}</p>}
                         </div>
                         <div className="min-w-0 flex items-center gap-2.5">
                           {l.driver_name ? (
                             <>
                               <Avatar initials={mkInitials(l.driver_name)} size={26} />
-                              <span className="text-[13.5px] text-t-muted truncate">{l.driver_name}</span>
+                              <span className="text-[15px] text-t-muted truncate">{l.driver_name}</span>
                             </>
                           ) : (
                             <StatusDot color={tone.warning} label="Needs driver" />
                           )}
                         </div>
-                        <span className="text-[13.5px] text-t-subtle truncate">{l.broker_name ?? '—'}</span>
-                        <span className={cn('text-[14px] text-right tabular-nums', l.rate ? 'text-t-primary font-medium' : 'text-t-subtle')}>
+                        <span className="text-[15px] text-t-subtle truncate">{l.broker_name ?? '—'}</span>
+                        <span className={cn('text-[15.5px] text-right tabular-nums', l.rate ? 'text-t-primary font-medium' : 'text-t-subtle')}>
                           {fmtRate(l.rate) ?? '—'}
                         </span>
                         <LoadStatus status={l.status} />
@@ -998,7 +998,7 @@ export default function LoadsPage() {
           </div>
 
           {/* Footer */}
-          <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-t-subtle">
+          <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-[14px] text-t-subtle">
             <p>
               {filtered.length === loads.length
                 ? `${loads.length} ${loads.length === 1 ? 'load' : 'loads'}`

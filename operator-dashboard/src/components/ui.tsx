@@ -15,8 +15,8 @@ export function PageHeader({ eyebrow, title, subtitle, right }: {
     <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
       <div className="min-w-0">
         {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-        <h1 className="font-display text-[40px] leading-[1.02] text-t-primary">{title}</h1>
-        {subtitle && <p className="text-[14px] text-t-subtle mt-2">{subtitle}</p>}
+        <h1 className="font-display text-[48px] leading-[1.02] text-t-primary">{title}</h1>
+        {subtitle && <p className="text-[15.5px] text-t-subtle mt-2">{subtitle}</p>}
       </div>
       {right && <div className="flex items-center gap-2">{right}</div>}
     </div>
@@ -29,8 +29,8 @@ export function SectionLabel({ children, action, href, onAction, className }: {
   return (
     <div className={cn('flex items-center justify-between px-1 mb-2 mt-7', className)}>
       <p className="eyebrow">{children}</p>
-      {action && href && <Link href={href} className="text-[13px] text-accent hover:underline">{action} ›</Link>}
-      {action && !href && onAction && <button onClick={onAction} className="text-[13px] text-accent hover:underline">{action} ›</button>}
+      {action && href && <Link href={href} className="text-[14.5px] text-accent hover:underline">{action} ›</Link>}
+      {action && !href && onAction && <button onClick={onAction} className="text-[14.5px] text-accent hover:underline">{action} ›</button>}
     </div>
   )
 }
@@ -54,12 +54,12 @@ export function Row({ leading, title, subtitle, trailing, trailingSub, onClick, 
       {leading}
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 flex-1 truncate text-[14px] font-medium text-t-primary">{title}</div>
-          {trailing && <div className="shrink-0 text-[14px] font-medium text-t-primary tabular-nums">{trailing}</div>}
+          <div className="min-w-0 flex-1 truncate text-[15.5px] font-medium text-t-primary">{title}</div>
+          {trailing && <div className="shrink-0 text-[15.5px] font-medium text-t-primary tabular-nums">{trailing}</div>}
         </div>
         {(subtitle || trailingSub) && (
           <div className="flex items-center justify-between gap-3 mt-0.5">
-            <div className="min-w-0 flex-1 truncate text-[12.5px] text-t-subtle">{subtitle}</div>
+            <div className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">{subtitle}</div>
             {trailingSub && <div className="shrink-0">{trailingSub}</div>}
           </div>
         )}
@@ -91,7 +91,7 @@ export function StatusDot({ status, label, color }: { status?: string; label?: s
   const words = label ?? (status ?? '').replace(/_/g, ' ')
   return (
     <span
-      className="inline-flex w-fit max-w-full items-center gap-1.5 h-[22px] px-2 rounded-full text-[12.5px] font-medium whitespace-nowrap"
+      className="inline-flex w-fit max-w-full items-center gap-1.5 h-[22px] px-2 rounded-full text-[14px] font-medium whitespace-nowrap"
       style={{ color: c, background: alpha(c, 0.14), boxShadow: `inset 0 0 0 1px ${alpha(c, 0.22)}` }}
     >
       <span className="w-[6px] h-[6px] rounded-full shrink-0" style={{ background: c }} />
@@ -132,12 +132,12 @@ export function IntentTile({ intent, size = 34 }: { intent?: string | null; size
 /** Serif headline numbers in a hairline-divided row. */
 export function StatRow({ items }: { items: { value: React.ReactNode; label: string; href?: string; color?: string }[] }) {
   return (
-    <div className="grid grid-flow-col auto-cols-fr gap-px rounded-xl border border-border bg-border overflow-hidden">
+    <div className="grid grid-cols-2 md:grid-cols-none md:grid-flow-col md:auto-cols-fr [&>*:last-child:nth-child(odd)]:col-span-2 md:[&>*:last-child:nth-child(odd)]:col-span-1 gap-px rounded-xl border border-border bg-border overflow-hidden">
       {items.map(it => {
         const inner = (
           <>
-            <p className="font-display text-[34px] leading-none tabular-nums" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
-            <p className="text-[12.5px] text-t-subtle mt-2">{it.label}</p>
+            <p className="font-display text-[40px] leading-none tabular-nums" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
+            <p className="text-[14px] text-t-subtle mt-2">{it.label}</p>
           </>
         )
         return it.href
@@ -160,8 +160,8 @@ export function Avatar({ initials, ring, size = 32 }: { initials: string; ring?:
 }
 
 export const btn = {
-  primary: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-accent text-accent-ink text-[14px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50',
-  secondary: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-border bg-card text-t-muted text-[14px] font-medium hover:bg-raised transition-colors disabled:opacity-50',
-  ghost: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-accent/40 bg-accent/10 text-accent text-[14px] font-medium hover:bg-accent/15 transition-colors disabled:opacity-50',
-  danger: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-danger/40 bg-danger/10 text-danger text-[14px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
+  primary: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-accent text-accent-ink text-[15.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50',
+  secondary: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-border bg-card text-t-muted text-[15.5px] font-medium hover:bg-raised transition-colors disabled:opacity-50',
+  ghost: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-accent/40 bg-accent/10 text-accent text-[15.5px] font-medium hover:bg-accent/15 transition-colors disabled:opacity-50',
+  danger: 'inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-danger/40 bg-danger/10 text-danger text-[15.5px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
 }

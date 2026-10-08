@@ -76,9 +76,9 @@ export default function SupportPage() {
             <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#b8501f' }}>
               <Truck size={15} color="white" />
             </div>
-            <span className="text-[14px] font-bold text-gray-900">Olink Dispatch</span>
+            <span className="text-[15.5px] font-bold text-gray-900">Olink Dispatch</span>
           </Link>
-          <Link href="/" className="flex items-center gap-1.5 text-[13px] text-gray-500 hover:text-gray-900 transition-colors">
+          <Link href="/" className="flex items-center gap-1.5 text-[14.5px] text-gray-500 hover:text-gray-900 transition-colors">
             <ArrowLeft size={14} /> Back to home
           </Link>
         </div>
@@ -86,17 +86,17 @@ export default function SupportPage() {
 
       {/* Content */}
       <main className="max-w-3xl mx-auto px-6 py-16">
-        <h1 className="text-[36px] font-extrabold text-gray-900 mb-2" style={{ letterSpacing: '-0.03em' }}>
+        <h1 className="text-[42px] font-extrabold text-gray-900 mb-2" style={{ letterSpacing: '-0.03em' }}>
           Support
         </h1>
-        <p className="text-[14px] text-gray-400 mb-12">
+        <p className="text-[15.5px] text-gray-400 mb-12">
           Mon&ndash;Fri &middot; 9am&ndash;6pm ET
         </p>
 
-        <div className="space-y-10 text-[15px] text-gray-600 leading-relaxed">
+        <div className="space-y-10 text-[16.5px] text-gray-600 leading-relaxed">
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">Reach a person</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">Reach a person</h2>
             <p className="mb-5">
               Every message goes to the team that builds the product. We answer email within one business day
               and usually a great deal faster.
@@ -110,20 +110,20 @@ export default function SupportPage() {
                   >
                     <Icon size={16} color={primary ? '#ffffff' : '#b8501f'} />
                   </div>
-                  <h3 className="text-[16px] font-semibold text-gray-900 mb-1.5">{title}</h3>
-                  <p className="text-[14px] mb-4 flex-1">{body}</p>
-                  <a href={href} className="legal-link text-[14px]">{label}</a>
+                  <h3 className="text-[17px] font-semibold text-gray-900 mb-1.5">{title}</h3>
+                  <p className="text-[15.5px] mb-4 flex-1">{body}</p>
+                  <a href={href} className="legal-link text-[15.5px]">{label}</a>
                 </div>
               ))}
             </div>
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">Frequently asked</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">Frequently asked</h2>
             <div className="space-y-6">
               {FAQ.map(({ q, a, link }) => (
                 <div key={q}>
-                  <h3 className="text-[16px] font-semibold text-gray-900 mb-1.5">{q}</h3>
+                  <h3 className="text-[17px] font-semibold text-gray-900 mb-1.5">{q}</h3>
                   <p>
                     {a}
                     {link && (
@@ -139,7 +139,7 @@ export default function SupportPage() {
           </section>
 
           <section>
-            <h2 className="text-[20px] font-bold text-gray-900 mb-3">Still stuck?</h2>
+            <h2 className="text-[22px] font-bold text-gray-900 mb-3">Still stuck?</h2>
             <p>Write to us with the carrier name on the account and what you were trying to do:</p>
             <div className="mt-3 bg-white border border-gray-200 rounded-lg p-5">
               <p className="font-semibold text-gray-900">Olink Technologies PLC</p>
@@ -154,7 +154,7 @@ export default function SupportPage() {
 
       {/* Footer */}
       <footer className="border-t border-gray-200 bg-white">
-        <div className="max-w-3xl mx-auto px-6 py-6 text-center text-[12px] text-gray-400">
+        <div className="max-w-3xl mx-auto px-6 py-6 text-center text-[13.5px] text-gray-400">
           &copy; 2026 Olink Technologies PLC. All rights reserved. &nbsp;&middot;&nbsp;{' '}
           <Link href="/privacy" className="legal-link">Privacy</Link>
         </div>
