@@ -1,4 +1,4 @@
-import { colors } from '../../src/constants/theme';
+import { colors, fonts } from '../../src/constants/theme';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { View, StyleSheet, FlatList, RefreshControl, Pressable, Linking } from 'react-native';
 import Text from '../../src/components/AppText';
@@ -18,7 +18,7 @@ function TruckCard({ truck }: { truck: Truck }) {
   return (
     <View style={s.truckCard}>
       <View style={s.truckRow}>
-        <View style={s.truckIcon}><TruckIcon size={18} color={colors.brand} /></View>
+        <View style={s.truckIcon}><TruckIcon size={18} color={colors.brandLight} /></View>
         <View style={{ flex: 1 }}>
           <Text style={s.truckUnit}>Unit {truck.unit_number || '—'}</Text>
           <Text style={s.truckMeta}>{[truck.year, truck.make, truck.model].filter(Boolean).join(' ') || 'Unknown'}</Text>
@@ -152,7 +152,7 @@ export default function FleetScreen() {
           }
           ListEmptyComponent={<View style={s.empty}><Users size={28} color={colors.border} /><Text style={s.emptyTitle}>No drivers</Text></View>}
           contentContainerStyle={s.list}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brandLight} />}
           showsVerticalScrollIndicator={false}
           initialNumToRender={10}
           windowSize={5}
@@ -165,7 +165,7 @@ export default function FleetScreen() {
           ListHeaderComponent={Header}
           ListEmptyComponent={<View style={s.empty}><TruckIcon size={28} color={colors.border} /><Text style={s.emptyTitle}>No trucks</Text></View>}
           contentContainerStyle={s.list}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brandLight} />}
           showsVerticalScrollIndicator={false}
           initialNumToRender={10}
           windowSize={5}
@@ -178,7 +178,7 @@ export default function FleetScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 20, marginTop: 8, marginBottom: 12 },
-  title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
+  title: { fontSize: 28, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2 },
   statsRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
   statCard: { flex: 1, alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, paddingVertical: 14, gap: 4, borderWidth: 0.5, borderColor: colors.border },
   statIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },

@@ -1,4 +1,4 @@
-import { colors } from '../constants/theme';
+import { colors, onColor } from '../constants/theme';
 import React from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import Text from './AppText';
@@ -100,7 +100,7 @@ function DriverCardInner({ driver, hos, onPress, onCall }: DriverCardProps) {
             style={({ pressed }) => [s.callBtn, pressed && { opacity: 0.7 }]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onCall(); }}
           >
-            <Phone size={16} color={colors.white} />
+            <Phone size={16} color={onColor(colors.success)} />
           </Pressable>
         ) : null}
         {onPress ? <ChevronRight size={16} color={colors.textTertiary} /> : null}

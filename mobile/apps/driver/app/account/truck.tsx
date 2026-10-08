@@ -29,7 +29,7 @@ export default function TruckScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}>
         <View style={s.truckCard}>
           <View style={s.truckIcon}>
-            <Truck size={36} color={colors.brand} />
+            <Truck size={36} color={colors.brandLight} />
           </View>
           {profile?.truck_unit ? (
             <>

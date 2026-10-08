@@ -76,7 +76,7 @@ export default function SafetyScreen() {
         ].map((item, i) => (
           <View key={i} style={s.tipCard}>
             <View style={s.tipIcon}>
-              <item.icon size={20} color={colors.brand} />
+              <item.icon size={20} color={colors.brandLight} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.tipTitle}>{item.title}</Text>
@@ -94,7 +94,7 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
-  emergencyCard: { alignItems: 'center', gap: 12, backgroundColor: colors.error, borderRadius: 20, padding: 28, marginTop: 8, marginBottom: 24 },
+  emergencyCard: { alignItems: 'center', gap: 12, backgroundColor: colors.errorStrong, borderRadius: 20, padding: 28, marginTop: 8, marginBottom: 24 },
   emergencyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(0,0,0,0.2)', alignItems: 'center', justifyContent: 'center' },
   emergencyTitle: { fontSize: 20, fontWeight: '800', color: colors.white },
   emergencySub: { fontSize: 14, color: 'rgba(255,255,255,0.8)', textAlign: 'center' },

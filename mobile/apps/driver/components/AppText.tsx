@@ -18,17 +18,17 @@ import { Text as RNText, StyleSheet, type TextProps, type TextStyle } from "reac
  */
 
 const FAMILY: Record<string, string> = {
-  '100': 'IBMPlexSans_400Regular',
-  '200': 'IBMPlexSans_400Regular',
-  '300': 'IBMPlexSans_400Regular',
-  '400': 'IBMPlexSans_400Regular',
-  normal: 'IBMPlexSans_400Regular',
-  '500': 'IBMPlexSans_500Medium',
-  '600': 'IBMPlexSans_600SemiBold',
-  '700': 'IBMPlexSans_700Bold',
-  '800': 'IBMPlexSans_700Bold',
-  '900': 'IBMPlexSans_700Bold',
-  bold: 'IBMPlexSans_700Bold',
+  '100': 'Geist_400Regular',
+  '200': 'Geist_400Regular',
+  '300': 'Geist_400Regular',
+  '400': 'Geist_400Regular',
+  normal: 'Geist_400Regular',
+  '500': 'Geist_500Medium',
+  '600': 'Geist_600SemiBold',
+  '700': 'Geist_700Bold',
+  '800': 'Geist_700Bold',
+  '900': 'Geist_700Bold',
+  bold: 'Geist_700Bold',
 };
 
 export default function AppText({ style, ...rest }: TextProps) {

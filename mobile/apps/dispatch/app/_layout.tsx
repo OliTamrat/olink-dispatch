@@ -8,11 +8,12 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   useFonts,
-  IBMPlexSans_400Regular,
-  IBMPlexSans_500Medium,
-  IBMPlexSans_600SemiBold,
-  IBMPlexSans_700Bold,
-} from '@expo-google-fonts/ibm-plex-sans';
+  Geist_400Regular,
+  Geist_500Medium,
+  Geist_600SemiBold,
+  Geist_700Bold,
+} from '@expo-google-fonts/geist';
+import { Newsreader_500Medium, Newsreader_400Regular_Italic } from '@expo-google-fonts/newsreader';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { AuthProvider, useAuth } from '../src/services/AuthContext';
@@ -29,10 +30,12 @@ function RootNavigator() {
   const segments = useSegments();
 
   const [fontsLoaded] = useFonts({
-    IBMPlexSans_400Regular,
-    IBMPlexSans_500Medium,
-    IBMPlexSans_600SemiBold,
-    IBMPlexSans_700Bold,
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
+    Geist_700Bold,
+    Newsreader_500Medium,
+    Newsreader_400Regular_Italic,
   });
 
   useEffect(() => {
@@ -63,7 +66,7 @@ function RootNavigator() {
   if (!isReady || !fontsLoaded) {
     return (
       <View style={styles.loader}>
-        <ActivityIndicator size="large" color={colors.brand} />
+        <ActivityIndicator size="large" color={colors.brandLight} />
       </View>
     );
   }

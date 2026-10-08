@@ -233,7 +233,7 @@ export default function CommandScreen() {
                 <KPICard label="Drivers" value={stats.drivers.total} sub={`${stats.drivers.available} avail`} icon={<Users size={18} color={colors.success} />} accentColor={colors.success} onPress={() => router.push('/(tabs)/fleet')} />
               </View>
               <View style={s.kpiRow}>
-                <KPICard label="Revenue" value={stats.loads.revenue > 0 ? `$${(stats.loads.revenue / 1000).toFixed(1)}k` : '$0'} sub={`${stats.loads.delivered} delivered`} icon={<DollarSign size={18} color={colors.brand} />} accentColor={colors.brand} onPress={() => router.push('/(tabs)/activity')} />
+                <KPICard label="Revenue" value={stats.loads.revenue > 0 ? `$${(stats.loads.revenue / 1000).toFixed(1)}k` : '$0'} sub={`${stats.loads.delivered} delivered`} icon={<DollarSign size={18} color={colors.brandLight} />} accentColor={colors.brand} onPress={() => router.push('/(tabs)/activity')} />
                 <KPICard label="Inbox" value={stats.threads.total} sub={`${stats.threads.pending} pending`} icon={<Mail size={18} color={colors.warning} />} accentColor={colors.warning} onPress={() => router.push('/(tabs)/activity')} />
               </View>
             </>
@@ -287,7 +287,7 @@ export default function CommandScreen() {
           {/* AI Activity */}
           {inbox.length > 0 && (
             <View style={s.section}>
-              <View style={s.sectionHeader}><Zap size={16} color={colors.brand} /><Text style={s.sectionTitle}>AI Activity</Text></View>
+              <View style={s.sectionHeader}><Zap size={16} color={colors.brandLight} /><Text style={s.sectionTitle}>AI Activity</Text></View>
               {inbox.slice(0, 3).map((thread) => (
                 <Pressable key={thread.id} accessibilityRole="button" accessibilityLabel={`Open thread with ${thread.broker_email}`} style={({ pressed }) => [s.activityRow, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/thread/${thread.id}`)}>
                   <View style={[s.activityDot, { backgroundColor: thread.status === 'auto_replied' ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)' }]}>
@@ -308,7 +308,7 @@ export default function CommandScreen() {
             <Text style={s.sectionTitle}>Quick Actions</Text>
             <View style={s.quickGrid}>
               {[
-                { label: 'Create Load', icon: Plus, color: colors.brand, route: '/(tabs)/loads' },
+                { label: 'Create Load', icon: Plus, color: colors.brandLight, route: '/(tabs)/loads' },
                 { label: 'Fleet', icon: TruckIcon, color: colors.info, route: '/(tabs)/fleet' },
                 { label: 'Payroll', icon: DollarSign, color: colors.success, route: '/(tabs)/activity?tab=settlements' },
                 { label: 'Find Loads', icon: FileText, color: colors.warning, route: '/(tabs)/find-loads' },

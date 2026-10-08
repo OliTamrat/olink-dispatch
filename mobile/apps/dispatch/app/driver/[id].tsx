@@ -37,7 +37,7 @@ export default function DriverDetailScreen() {
   const statusColor = driver?.status === 'available' ? colors.success : driver?.status === 'on_load' ? colors.info : colors.textMuted;
   const hasGPS = driver?.lat != null && driver?.lng != null;
 
-  if (loading) return <View style={[s.root, { paddingTop: insets.top }]}><ActivityIndicator color={colors.brand} size="large" style={{ marginTop: 100 }} /></View>;
+  if (loading) return <View style={[s.root, { paddingTop: insets.top }]}><ActivityIndicator color={colors.brandLight} size="large" style={{ marginTop: 100 }} /></View>;
   if (!driver) return <View style={[s.root, { paddingTop: insets.top }]}><Text style={s.errorText}>Driver not found</Text></View>;
 
   return (
@@ -80,7 +80,7 @@ export default function DriverDetailScreen() {
             </Pressable>
           )}
           <Pressable style={({ pressed }) => [s.actionBtn, pressed && { opacity: 0.8 }]} onPress={handleInvite}>
-            <Send size={18} color={colors.brand} />
+            <Send size={18} color={colors.brandLight} />
             <Text style={s.actionLabel}>Invite</Text>
           </Pressable>
         </View>

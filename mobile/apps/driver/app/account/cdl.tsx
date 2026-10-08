@@ -46,7 +46,7 @@ export default function CdlScreen() {
         {/* CDL card */}
         <View style={s.cdlCard}>
           <View style={s.cdlIcon}>
-            <IdCard size={32} color={colors.brand} />
+            <IdCard size={32} color={colors.brandLight} />
           </View>
           <Text style={s.cdlTitle}>{t('cdl.commercialLicense')}</Text>
           {profile?.cdl_number ? (

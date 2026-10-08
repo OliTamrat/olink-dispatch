@@ -1,5 +1,5 @@
 import { toast } from '../../components/Toast';
-import { colors, onColor } from '../../lib/theme';
+import { colors, onColor, fonts } from '../../lib/theme';
 import HosClocks from '../../components/HosClocks';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { View, StyleSheet, Pressable, Animated, Alert, RefreshControl } from 'react-native';
@@ -302,7 +302,7 @@ export default function HomeScreen() {
         <BottomSheetScrollView
           style={s.sheetScroll}
           contentContainerStyle={{ paddingBottom: insets.bottom + 108 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetchLoad(); setRefreshing(false) }} tintColor={colors.brand} />}>
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetchLoad(); setRefreshing(false) }} tintColor={colors.brandLight} />}>
         {/* Offline banner — the load on screen may be stale. Shown above every
             branch so it is never mistaken for a data state. */}
         {offline && !loading && (
@@ -584,7 +584,7 @@ const s = StyleSheet.create({
 
   // Available state
   availHeader: { marginBottom: 20 },
-  availTitle: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
+  availTitle: { fontSize: 28, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2 },
   availSub: { fontSize: 15, color: colors.textSecondary, marginTop: 4 },
 
   statsRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },

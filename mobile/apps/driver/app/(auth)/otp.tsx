@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 import { useState, useRef, useEffect } from 'react'
 import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import Text from '../../components/AppText';
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   backText: { fontSize: 24, color: colors.textPrimary, marginTop: -2 },
-  title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5, marginBottom: 8 },
+  title: { fontSize: 28, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2, marginBottom: 8 },
   subtitle: { fontSize: 15, color: colors.textSecondary, marginBottom: 32 },
   codeRow: { flexDirection: 'row', gap: 10, justifyContent: 'center', marginBottom: 24 },
   codeBox: {
@@ -130,5 +130,5 @@ const styles = StyleSheet.create({
   verifiedWrap: { alignItems: 'center', gap: 8, marginTop: 16 },
   verifiedText: { fontSize: 18, fontWeight: '700', color: colors.success },
   resend: { alignSelf: 'center', marginTop: 48 },
-  resendText: { fontSize: 16, color: colors.brand, fontWeight: '600' },
+  resendText: { fontSize: 16, color: colors.brandLight, fontWeight: '600' },
 })

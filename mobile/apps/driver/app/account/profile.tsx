@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 import { useEffect, useState } from 'react'
 import { View, StyleSheet, ScrollView, Pressable, Image, Alert } from 'react-native';
 import Text from '../../components/AppText';
@@ -139,7 +139,7 @@ const s = StyleSheet.create({
   photoWrap: { position: 'relative', width: 110, height: 110 },
   photo: { width: 104, height: 104, borderRadius: 52, marginTop: 3, marginLeft: 3 },
   photoPlaceholder: { width: 104, height: 104, borderRadius: 52, backgroundColor: 'rgba(124,58,237,0.15)', alignItems: 'center', justifyContent: 'center', marginTop: 3, marginLeft: 3 },
-  photoInitials: { fontSize: 40, fontWeight: '800', color: colors.brand },
+  photoInitials: { fontSize: 40, fontWeight: '800', color: colors.brandLight },
   photoRing: { position: 'absolute', top: 0, left: 0, width: 110, height: 110, borderRadius: 55, borderWidth: 3, borderColor: colors.success },
   cameraBtnLg: {
     position: 'absolute', bottom: 2, right: 2, width: 34, height: 34, borderRadius: 17,
@@ -147,7 +147,7 @@ const s = StyleSheet.create({
     borderWidth: 3, borderColor: colors.bg,
     shadowColor: colors.brand, shadowOpacity: 0.4, shadowRadius: 8, elevation: 4,
   },
-  profileName: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
+  profileName: { fontSize: 28, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2 },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20 },
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusText: { fontSize: 14, fontWeight: '600' },

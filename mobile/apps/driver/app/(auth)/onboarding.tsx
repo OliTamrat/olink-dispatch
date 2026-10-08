@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { colors, fonts, onColor } from '../../lib/theme';
 import { useRef, useState } from 'react'
 import { View, StyleSheet, Pressable, Dimensions, FlatList, Animated } from 'react-native';
 import Text from '../../components/AppText';
@@ -15,7 +15,7 @@ import {
 const { width: SCREEN_W } = Dimensions.get('window')
 
 const SLIDE_CONFIG = [
-  { icon: Navigation, accentIcon: MapPin, color: colors.brand, titleKey: 'onboarding.slide1Title', subtitleKey: 'onboarding.slide1Subtitle', featureKeys: ['onboarding.slide1Feature1', 'onboarding.slide1Feature2', 'onboarding.slide1Feature3'] },
+  { icon: Navigation, accentIcon: MapPin, color: colors.brandLight, titleKey: 'onboarding.slide1Title', subtitleKey: 'onboarding.slide1Subtitle', featureKeys: ['onboarding.slide1Feature1', 'onboarding.slide1Feature2', 'onboarding.slide1Feature3'] },
   { icon: Package, accentIcon: Truck, color: colors.success, titleKey: 'onboarding.slide2Title', subtitleKey: 'onboarding.slide2Subtitle', featureKeys: ['onboarding.slide2Feature1', 'onboarding.slide2Feature2', 'onboarding.slide2Feature3'] },
   { icon: DollarSign, accentIcon: Zap, color: colors.warning, titleKey: 'onboarding.slide3Title', subtitleKey: 'onboarding.slide3Subtitle', featureKeys: ['onboarding.slide3Feature1', 'onboarding.slide3Feature2', 'onboarding.slide3Feature3'] },
 ]
@@ -128,11 +128,11 @@ export default function OnboardingScreen() {
           style={[s.nextBtn, { backgroundColor: SLIDES[currentIndex].color }]}>
           {currentIndex < SLIDES.length - 1 ? (
             <>
-              <Text style={s.nextText}>{t('onboarding.next')}</Text>
-              <ChevronRight size={20} color={colors.white} />
+              <Text style={[s.nextText, { color: onColor(SLIDES[currentIndex].color) }]}>{t('onboarding.next')}</Text>
+              <ChevronRight size={20} color={onColor(SLIDES[currentIndex].color)} />
             </>
           ) : (
-            <Text style={s.nextText}>{t('onboarding.getStarted')}</Text>
+            <Text style={[s.nextText, { color: onColor(SLIDES[currentIndex].color) }]}>{t('onboarding.getStarted')}</Text>
           )}
         </Pressable>
       </View>
@@ -149,7 +149,7 @@ const s = StyleSheet.create({
   iconCluster: { alignItems: 'center', marginBottom: 40, position: 'relative' },
   mainIcon: { width: 120, height: 120, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
   accentBubble: { position: 'absolute', width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  slideTitle: { fontSize: 36, fontWeight: '800', color: colors.textPrimary, letterSpacing: -1, lineHeight: 42, marginBottom: 16 },
+  slideTitle: { fontSize: 36, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2, lineHeight: 42, marginBottom: 16 },
   slideSubtitle: { fontSize: 16, color: colors.textSecondary, lineHeight: 24, marginBottom: 32 },
 
   featureList: { gap: 14 },

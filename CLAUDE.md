@@ -205,6 +205,7 @@ Two separate Expo React Native apps — Uber-quality, not a web port:
 **Tech:** Expo **SDK 56**, Expo Router, React Native Reanimated, Zustand, React Query, react-native-maps
 
 **Mobile design-system rules (foundational — do not regress):**
+- **Brand direction "Blue Hour" (ADR-0017).** Ink background, one violet accent: `brand` is the fill behind white text, `brandLight` (lilac) is for accent text/icons/selected state. Status colours are light — text on a status fill uses `onColor()`, red fills under white text use `errorStrong`. Body font Geist (via `AppText`); `fonts.display` (Newsreader serif) only for screen titles and a screen's one headline total.
 - **Design tokens are the single source of truth for color.** Dispatch: `src/constants/theme.ts`; Driver: `lib/theme.ts` (mirrors). NO raw hex in components — a codemod migrated 1,300+ literals; reference `colors.*` tokens. Text ladder (all ≥ WCAG 4.5:1 on the near-black bg): `textPrimary > textBody > textSecondary > textMuted > textTertiary`.
 - **Toasts, not blocking alerts.** `toast.success/error/info` from `components/Toast` for transient feedback; `Alert.alert` ONLY for destructive confirmations (delete, sign out). `<Toaster />` is mounted in each app's root layout.
 - **Dispatch i18n (EN+ES)** mirrors the driver app: `src/i18n.ts` + `src/locales/{en,es}.json`, language toggle in Activity → Settings. New user-facing strings go through `t()`; untranslated keys fall back to EN so screens migrate incrementally. Driver app already fully translated.
