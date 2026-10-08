@@ -23,6 +23,9 @@ import { driverSettlementStatement, type SettlementForStatement } from '../../sr
 
 type Section = 'inbox' | 'approvals' | 'settlements' | 'settings';
 
+/** Pay amounts always show cents: $17,592.10, never $17,592.1. */
+const usd = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 /** Settlement statement — the shared Lyft-style design (src/lib/payStatement.ts, same file as web + driver app). */
 function generatePaystubHTML(st: Settlement, carrier?: CarrierProfile | null): string {
   return driverSettlementStatement(
@@ -350,14 +353,14 @@ export default function ActivityScreen() {
                 <View style={s.payrollStatDivider} />
                 <View style={s.payrollStat}>
                   <Text style={[s.payrollStatValue, { color: colors.success }]}>
-                    ${settlements.reduce((sum, st) => sum + st.net_pay, 0).toLocaleString()}
+                    ${usd(settlements.reduce((sum, st) => sum + st.net_pay, 0))}
                   </Text>
                   <Text style={s.payrollStatLabel}>Total Net</Text>
                 </View>
                 <View style={s.payrollStatDivider} />
                 <View style={s.payrollStat}>
                   <Text style={s.payrollStatValue}>
-                    ${settlements.reduce((sum, st) => sum + st.gross_pay, 0).toLocaleString()}
+                    ${usd(settlements.reduce((sum, st) => sum + st.gross_pay, 0))}
                   </Text>
                   <Text style={s.payrollStatLabel}>Total Gross</Text>
                 </View>
@@ -385,11 +388,11 @@ export default function ActivityScreen() {
                 <View style={s.settlementAmounts}>
                   <View style={s.settlementAmtBox}>
                     <Text style={s.amtLabel}>Gross Pay</Text>
-                    <Text style={s.amtValue}>${st.gross_pay.toLocaleString()}</Text>
+                    <Text style={s.amtValue}>${usd(st.gross_pay)}</Text>
                   </View>
                   <View style={s.settlementAmtBox}>
                     <Text style={s.amtLabel}>Net Pay</Text>
-                    <Text style={[s.amtValue, { color: colors.success }]}>${st.net_pay.toLocaleString()}</Text>
+                    <Text style={[s.amtValue, { color: colors.success }]}>${usd(st.net_pay)}</Text>
                   </View>
                 </View>
                 <View style={s.settlementFooter}>
@@ -645,12 +648,12 @@ export default function ActivityScreen() {
                   {suggestion.loads.map((l) => (
                     <View key={l.id} style={s.paystubRow}>
                       <Text style={s.paystubRoute} numberOfLines={1}>{l.route}</Text>
-                      <Text style={s.paystubAmt}>${l.amount.toLocaleString()}</Text>
+                      <Text style={s.paystubAmt}>${usd(l.amount)}</Text>
                     </View>
                   ))}
                   <View style={s.paystubTotal}>
                     <Text style={s.paystubTotalLabel}>Gross Pay</Text>
-                    <Text style={s.paystubTotalValue}>${suggestion.gross_pay.toLocaleString()}</Text>
+                    <Text style={s.paystubTotalValue}>${usd(suggestion.gross_pay)}</Text>
                   </View>
 
                   {/* Deductions */}
@@ -658,14 +661,14 @@ export default function ActivityScreen() {
                   {suggestion.deductions.map((d) => (
                     <View key={d.id} style={s.paystubRow}>
                       <Text style={s.paystubRoute}>{d.label}</Text>
-                      <Text style={[s.paystubAmt, { color: colors.error }]}>-${d.amount.toLocaleString()}</Text>
+                      <Text style={[s.paystubAmt, { color: colors.error }]}>-${usd(d.amount)}</Text>
                     </View>
                   ))}
 
                   {/* Net */}
                   <View style={[s.paystubTotal, { borderTopWidth: 2, borderTopColor: colors.success }]}>
                     <Text style={[s.paystubTotalLabel, { color: colors.success }]}>Net Pay</Text>
-                    <Text style={[s.paystubTotalValue, { color: colors.success, fontSize: 28 }]}>${suggestion.net_pay.toLocaleString()}</Text>
+                    <Text style={[s.paystubTotalValue, { color: colors.success, fontSize: 28 }]}>${usd(suggestion.net_pay)}</Text>
                   </View>
 
                   {/* Actions — Save as Draft, Finalize & Send */}
@@ -741,7 +744,7 @@ export default function ActivityScreen() {
                             <Text style={s.paystubRoute} numberOfLines={1}>{l.route || 'Load'}</Text>
                             {l.pickDate && <Text style={s.paystubDate}>{l.pickDate}</Text>}
                           </View>
-                          <Text style={s.paystubAmt}>${(l.amount || 0).toLocaleString()}</Text>
+                          <Text style={s.paystubAmt}>${usd(l.amount || 0)}</Text>
                         </View>
                       ))}
                     </>
@@ -749,7 +752,7 @@ export default function ActivityScreen() {
 
                   <View style={s.paystubTotal}>
                     <Text style={s.paystubTotalLabel}>Gross Pay</Text>
-                    <Text style={s.paystubTotalValue}>${detailSettlement.gross_pay.toLocaleString()}</Text>
+                    <Text style={s.paystubTotalValue}>${usd(detailSettlement.gross_pay)}</Text>
                   </View>
 
                   {/* Deductions */}
@@ -759,7 +762,7 @@ export default function ActivityScreen() {
                       {(detailSettlement.deductions as { label?: string; amount?: number }[]).map((d, i) => (
                         <View key={i} style={s.paystubRow}>
                           <Text style={s.paystubRoute}>{d.label || 'Deduction'}</Text>
-                          <Text style={[s.paystubAmt, { color: colors.error }]}>-${(d.amount || 0).toLocaleString()}</Text>
+                          <Text style={[s.paystubAmt, { color: colors.error }]}>-${usd(d.amount || 0)}</Text>
                         </View>
                       ))}
                     </>
@@ -767,7 +770,7 @@ export default function ActivityScreen() {
 
                   <View style={[s.paystubTotal, { borderTopWidth: 2, borderTopColor: colors.success }]}>
                     <Text style={[s.paystubTotalLabel, { color: colors.success }]}>Net Pay</Text>
-                    <Text style={[s.paystubTotalValue, { color: colors.success, fontSize: 28 }]}>${detailSettlement.net_pay.toLocaleString()}</Text>
+                    <Text style={[s.paystubTotalValue, { color: colors.success, fontSize: 28 }]}>${usd(detailSettlement.net_pay)}</Text>
                   </View>
 
                   {detailSettlement.notes && (
