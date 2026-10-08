@@ -1,31 +1,34 @@
 'use client'
 
-import { tone, alpha } from '@/lib/palette'
+import { tone } from '@/lib/palette'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
-import { Package, MapPin, Truck, Search, ChevronRight, DollarSign, Clock, Calendar, User, Building2, Weight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Route, Hash, Send } from 'lucide-react'
+import { Search, ChevronRight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
+import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
+import { mkInitials } from '@/components/DriverDetailPanel'
 import { api, type ApiLoad, type ApiDriver, type ApiLoadDocument, type LoadCreate } from '@/lib/api'
 
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  offered:     { label: 'Offered',     color: tone.accent },
-  booked:      { label: 'Booked',      color: tone.info },
-  dispatched:  { label: 'Dispatched',  color: tone.accent },
-  at_pickup:   { label: 'At Pickup',   color: tone.warning },
-  picked_up:   { label: 'Picked Up',   color: tone.warning },
-  in_transit:  { label: 'In Transit',  color: tone.info },
-  at_delivery: { label: 'At Delivery', color: tone.success },
-  delivered:   { label: 'Delivered',   color: tone.faint },
-  cancelled:   { label: 'Cancelled',   color: tone.error },
+// Sentence-case status words; the dot colour comes from StatusDot's shared map.
+const STATUS_LABEL: Record<string, string> = {
+  offered:     'Offered',
+  booked:      'Booked',
+  dispatched:  'Dispatched',
+  at_pickup:   'At pickup',
+  picked_up:   'Picked up',
+  in_transit:  'In transit',
+  at_delivery: 'At delivery',
+  delivered:   'Delivered',
+  cancelled:   'Cancelled',
 }
 
 const EQUIPMENT_TYPES = [
-  { value: 'dry_van',    label: 'Dry Van' },
+  { value: 'dry_van',    label: 'Dry van' },
   { value: 'reefer',     label: 'Reefer' },
   { value: 'flatbed',    label: 'Flatbed' },
-  { value: 'step_deck',  label: 'Step Deck' },
-  { value: 'power_only', label: 'Power Only' },
-  { value: 'box_truck',  label: 'Box Truck' },
+  { value: 'step_deck',  label: 'Step deck' },
+  { value: 'power_only', label: 'Power only' },
+  { value: 'box_truck',  label: 'Box truck' },
   { value: 'hotshot',    label: 'Hotshot' },
   { value: 'other',      label: 'Other' },
 ] as const
@@ -44,21 +47,16 @@ function fmtDate(iso: string | null) {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
+function fmtDay(iso: string | null) {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
 function fmtRate(r: number | null) {
   if (!r) return null
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(r)
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const m = STATUS_META[status] ?? { label: status, color: tone.muted }
-  return (
-    <span
-      className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border"
-      style={{ color: m.color, borderColor: `${alpha(m.color, 0.25)}`, background: `${alpha(m.color, 0.06)}` }}
-    >
-      {m.label}
-    </span>
-  )
 }
 
 function fmtBytes(b: number | null) {
@@ -67,6 +65,76 @@ function fmtBytes(b: number | null) {
   if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`
   return `${(b / 1024 / 1024).toFixed(1)} MB`
 }
+
+function LoadStatus({ status }: { status: string }) {
+  return <StatusDot status={status} label={STATUS_LABEL[status] ?? status.replace(/_/g, ' ')} />
+}
+
+/** Label on the left, value on the right — the detail-pane row. */
+function InfoRow({ label, children, mono, muted }: {
+  label: string; children: React.ReactNode; mono?: boolean; muted?: boolean
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+      <span className="text-[13px] text-t-subtle shrink-0">{label}</span>
+      <span className={cn(
+        'text-[13.5px] text-right min-w-0 break-words',
+        mono && 'font-mono text-[12.5px]',
+        muted ? 'text-t-subtle' : 'text-t-primary',
+      )}>
+        {children}
+      </span>
+    </div>
+  )
+}
+
+/** Small inline notice inside a dialog or pane. */
+function Notice({ kind, children }: { kind: 'ok' | 'error'; children: React.ReactNode }) {
+  return (
+    <p className={cn(
+      'text-[12.5px] rounded-lg px-3 py-2 border',
+      kind === 'ok' ? 'text-success bg-success/10 border-success/25' : 'text-danger bg-danger/10 border-danger/25',
+    )}>
+      {children}
+    </p>
+  )
+}
+
+/** Escape closes a dialog. Both dialogs below are centred overlays written
+ *  before components/Modal existed; they get the same keyboard contract until
+ *  they are folded into it. */
+function useEscape(onClose: () => void) {
+  // Held in a ref so an inline callback does not re-bind the listener each render.
+  const cb = useRef(onClose)
+  cb.current = onClose
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') cb.current() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+}
+
+/** Dialog chrome shared by the documents and create-load overlays. */
+function DialogHeader({ eyebrow, title, subtitle, onClose }: {
+  eyebrow?: string; title: string; subtitle?: string; onClose: () => void
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-4 border-b border-border shrink-0">
+      <div className="min-w-0">
+        {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
+        <p className="font-display text-[24px] leading-tight text-t-primary">{title}</p>
+        {subtitle && <p className="text-[13px] text-t-subtle mt-1">{subtitle}</p>}
+      </div>
+      <button type="button" onClick={onClose} aria-label="Close"
+        className="p-1.5 rounded-lg border border-border hover:bg-raised text-t-subtle hover:text-t-primary transition-colors">
+        <X size={15} />
+      </button>
+    </div>
+  )
+}
+
+const inputCls = 'w-full h-10 bg-card border border-border rounded-lg px-3 text-[13.5px] text-t-primary placeholder:text-t-subtle outline-none focus:border-accent transition-colors'
+const labelCls = 'block text-[12.5px] text-t-subtle mb-1.5'
 
 function DocumentsModal(
   { loadId, brokerEmail, loadRef, onClose }:
@@ -158,151 +226,148 @@ function DocumentsModal(
       <button type="button" aria-label="Close dialog" tabIndex={-1}
         className="absolute inset-0 bg-black/60 cursor-default" onClick={() => onClose(docs.length)} />
       <div role="dialog" aria-modal="true" aria-label="Documents"
-        className="relative bg-surface border border-border rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[80vh]">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
-          <div>
-            <p className="text-[13px] font-bold text-t-primary">Documents</p>
-            <p className="text-[10px] text-t-subtle">Files are saved automatically on upload</p>
-          </div>
-          <button onClick={() => onClose(docs.length)} className="text-t-subtle hover:text-t-primary"><X size={16} /></button>
-        </div>
+        className="relative bg-bg border border-border rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[82vh]">
+        <DialogHeader
+          eyebrow={`Load ${loadRef}`}
+          title="Documents"
+          subtitle="Files are saved as soon as they upload."
+          onClose={() => onClose(docs.length)}
+        />
 
-        {/* Upload zone */}
-        <div
-          className="mx-5 mt-4 border-2 border-dashed border-border rounded-lg p-4 text-center cursor-pointer hover:border-cyan/50 hover:bg-cyan/5 transition-colors shrink-0"
-          onClick={() => inputRef.current?.click()}
-          onDragOver={e => e.preventDefault()}
-          onDrop={e => {
-            e.preventDefault()
-            const file = e.dataTransfer.files[0]
-            if (file) handleUpload(file)
-          }}
-        >
-          <input
-            ref={inputRef}
-            type="file"
-            className="hidden"
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
-            onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }}
-          />
-          {uploading
-            ? <div className="flex items-center justify-center gap-2 text-[12px] text-t-muted"><Loader2 size={14} className="animate-spin" /> Uploading…</div>
-            : <div className="flex flex-col items-center gap-1">
-                <Upload size={16} className="text-t-subtle" />
-                <p className="text-[12px] text-t-muted">Drop a file or <span className="text-cyan">click to browse</span></p>
-                <p className="text-[10px] text-t-subtle">PDF, JPG, PNG, DOCX — max 20 MB</p>
-              </div>
-          }
-        </div>
-
-        {savedName && (
-          <p className="mx-5 mt-2 text-[11px] text-available bg-available/10 border border-available/20 rounded px-3 py-1.5 shrink-0">
-            ✓ &quot;{savedName}&quot; saved
-          </p>
-        )}
-        {error && (
-          <p className="mx-5 mt-2 text-[11px] text-danger bg-danger/10 border border-danger/20 rounded px-3 py-1.5 shrink-0">{error}</p>
-        )}
-        {sentTo && (
-          <p className="mx-5 mt-2 text-[11px] text-available bg-available/10 border border-available/20 rounded px-3 py-1.5 shrink-0">
-            ✓ Sent to {sentTo}
-          </p>
-        )}
-
-        {/* Doc list */}
-        <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2">
-          {loading ? (
-            <div className="space-y-2">
-              {[1,2].map(i => <div key={i} className="h-12 skeleton rounded" />)}
-            </div>
-          ) : docs.length === 0 ? (
-            <p className="text-center text-[12px] text-t-subtle py-8">No documents attached yet</p>
-          ) : docs.map(doc => (
-            <div key={doc.id} className="flex items-center gap-3 px-3 py-2.5 bg-raised rounded-lg">
-              <input
-                type="checkbox"
-                checked={selected.has(doc.id)}
-                onChange={() => toggle(doc.id)}
-                aria-label={`Select ${doc.file_name} to send`}
-                className="shrink-0 accent-cyan w-3.5 h-3.5 cursor-pointer"
-              />
-              <FileText size={14} className="text-t-subtle shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-[12px] text-t-primary truncate">{doc.file_name}</p>
-                <p className="text-[10px] text-t-subtle">{fmtBytes(doc.file_size_bytes)} · {new Date(doc.created_at).toLocaleDateString()}</p>
-              </div>
-              <a href={doc.url} target="_blank" rel="noreferrer" className="p-1.5 hover:bg-border rounded text-t-subtle hover:text-t-primary" title="Download">
-                <Download size={13} />
-              </a>
-              <button
-                onClick={() => handleDelete(doc.id)}
-                disabled={deleting === doc.id}
-                className="p-1.5 hover:bg-danger/10 rounded text-t-subtle hover:text-danger disabled:opacity-40"
-                title="Delete"
-              >
-                {deleting === doc.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-              </button>
-            </div>
-          ))}
-        </div>
-
-        {showSend && (
-          <div className="px-5 py-3 border-t border-border shrink-0 space-y-2">
-            <label htmlFor="send-to" className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">
-              Send to
-            </label>
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-3">
+          {/* Upload zone */}
+          <div
+            role="button"
+            tabIndex={0}
+            className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-5 text-center cursor-pointer hover:border-accent/50 hover:bg-accent/[0.04] transition-colors"
+            onClick={() => inputRef.current?.click()}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click() } }}
+            onDragOver={e => e.preventDefault()}
+            onDrop={e => {
+              e.preventDefault()
+              const file = e.dataTransfer.files[0]
+              if (file) handleUpload(file)
+            }}
+          >
             <input
-              id="send-to"
-              type="email"
-              value={sendTo}
-              onChange={e => setSendTo(e.target.value)}
-              placeholder="broker@example.com"
-              className="w-full bg-raised border border-border rounded px-3 py-2 text-[12px] text-t-primary focus:outline-none focus:border-cyan"
+              ref={inputRef}
+              type="file"
+              className="hidden"
+              accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx"
+              onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }}
             />
-            <p className="text-[10px] text-t-subtle">
-              {selected.size} file{selected.size !== 1 ? 's' : ''} attached to an email about load {loadRef}.
-            </p>
-            <div className="flex gap-2">
-              <button
-                onClick={handleSend}
-                disabled={sending || !sendTo.trim() || selected.size === 0}
-                className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-accent-ink rounded text-[12px] font-medium disabled:opacity-40"
-              >
-                {sending ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
-                {sending ? 'Sending…' : 'Send'}
-              </button>
-              <button
-                onClick={() => setShowSend(false)}
-                className="px-4 py-2 bg-raised border border-border rounded text-[12px] text-t-muted hover:text-t-primary"
-              >
-                Cancel
-              </button>
-            </div>
+            {uploading
+              ? <div className="flex items-center justify-center gap-2 text-[13px] text-t-muted"><Loader2 size={14} className="animate-spin" /> Uploading…</div>
+              : <div className="flex flex-col items-center gap-1.5">
+                  <Upload size={16} className="text-t-subtle" />
+                  <p className="text-[13.5px] text-t-muted">Drop a file here or <span className="text-accent">browse</span></p>
+                  <p className="text-[12px] text-t-subtle">PDF, JPG, PNG or DOCX, up to 20 MB</p>
+                </div>
+            }
           </div>
-        )}
 
-        <div className="px-5 py-3 border-t border-border shrink-0 flex items-center justify-between gap-3">
-          <p className="text-[10px] text-t-subtle">
+          {savedName && <Notice kind="ok">Saved &quot;{savedName}&quot;</Notice>}
+          {error && <Notice kind="error">{error}</Notice>}
+          {sentTo && <Notice kind="ok">Sent to {sentTo}</Notice>}
+
+          <SectionLabel className="!mt-5">Attached</SectionLabel>
+          {loading ? (
+            <Panel>
+              {[1, 2].map(i => (
+                <div key={i} className="px-4 py-3.5"><div className="h-4 w-2/3 skeleton rounded" /><div className="h-3 w-1/3 skeleton rounded mt-2" /></div>
+              ))}
+            </Panel>
+          ) : docs.length === 0 ? (
+            <Panel>
+              <div className="px-5 py-7 text-center">
+                <p className="font-display text-[20px] text-t-primary">No documents yet</p>
+                <p className="text-[13px] text-t-subtle mt-1">Rate confirmations, BOLs and PODs for this load go here.</p>
+              </div>
+            </Panel>
+          ) : (
+            <Panel>
+              {docs.map(doc => (
+                <div key={doc.id} className="flex items-center gap-3 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={selected.has(doc.id)}
+                    onChange={() => toggle(doc.id)}
+                    aria-label={`Select ${doc.file_name} to send`}
+                    className="shrink-0 accent-accent w-4 h-4 cursor-pointer"
+                  />
+                  <FileText size={15} className="text-t-subtle shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13.5px] text-t-primary truncate">{doc.file_name}</p>
+                    <p className="text-[12px] text-t-subtle">
+                      {[fmtBytes(doc.file_size_bytes), new Date(doc.created_at).toLocaleDateString()].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                  <a href={doc.url} target="_blank" rel="noreferrer" title="Download"
+                    className="p-2 rounded-lg text-t-subtle hover:text-t-primary hover:bg-raised transition-colors">
+                    <Download size={14} />
+                  </a>
+                  <button
+                    onClick={() => handleDelete(doc.id)}
+                    disabled={deleting === doc.id}
+                    title="Delete"
+                    className="p-2 rounded-lg text-t-subtle hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-40"
+                  >
+                    {deleting === doc.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                  </button>
+                </div>
+              ))}
+            </Panel>
+          )}
+
+          {showSend && (
+            <div className="pt-2 space-y-2">
+              <label htmlFor="send-to" className={labelCls}>Send to</label>
+              <input
+                id="send-to"
+                type="email"
+                value={sendTo}
+                onChange={e => setSendTo(e.target.value)}
+                placeholder="broker@example.com"
+                className={inputCls}
+              />
+              <p className="text-[12.5px] text-t-subtle">
+                {selected.size} file{selected.size !== 1 ? 's' : ''} attached to an email about load {loadRef}.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="px-6 py-4 border-t border-border shrink-0 flex items-center justify-between gap-3">
+          <p className="text-[12.5px] text-t-subtle">
             {selected.size > 0
               ? `${selected.size} selected`
               : `${docs.length} document${docs.length !== 1 ? 's' : ''} attached`}
           </p>
           <div className="flex items-center gap-2">
-            {selected.size > 0 && !showSend && (
-              <button
-                onClick={() => setShowSend(true)}
-                className="flex items-center gap-1.5 px-4 py-1.5 bg-cyan text-accent-ink rounded text-[12px] font-medium"
-              >
-                <Send size={12} /> Send to broker
-              </button>
+            {showSend ? (
+              <>
+                <button onClick={() => setShowSend(false)} className={btn.secondary}>Cancel</button>
+                <button
+                  onClick={handleSend}
+                  disabled={sending || !sendTo.trim() || selected.size === 0}
+                  className={btn.primary}
+                >
+                  {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                  {sending ? 'Sending…' : 'Send'}
+                </button>
+              </>
+            ) : (
+              <>
+                {selected.size > 0 && (
+                  <button onClick={() => setShowSend(true)} className={btn.ghost}>
+                    <Send size={14} /> Send to broker
+                  </button>
+                )}
+                <button onClick={() => onClose(docs.length)} className={selected.size > 0 ? btn.secondary : btn.primary}>
+                  Done
+                </button>
+              </>
             )}
-            <button
-              onClick={() => onClose(docs.length)}
-              className="px-4 py-1.5 bg-raised border border-border rounded text-[12px] text-t-muted hover:text-t-primary transition-colors"
-            >
-              Done
-            </button>
           </div>
         </div>
       </div>
@@ -310,135 +375,176 @@ function DocumentsModal(
   )
 }
 
-/** Escape closes a dialog. Both dialogs below are centred overlays written
- *  before components/Modal existed; they get the same keyboard contract until
- *  they are folded into it. */
-function useEscape(onClose: () => void) {
-  // Held in a ref so an inline callback does not re-bind the listener each render.
-  const cb = useRef(onClose)
-  cb.current = onClose
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') cb.current() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+/** Inline driver picker for a load with nobody on it. */
+function AssignDriver({ load, onCancel, onAssigned }: {
+  load: ApiLoad; onCancel: () => void; onAssigned: (driverName: string | null, status: string) => void
+}) {
+  const [drivers, setDrivers] = useState<ApiDriver[] | null>(null)
+  const [driverId, setDriverId] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => { api.drivers().then(setDrivers).catch(() => setDrivers([])) }, [])
+
+  async function submit() {
+    if (!driverId) return
+    setSaving(true)
+    setError(null)
+    try {
+      const res = await api.assignLoad(load.id, driverId)
+      onAssigned(res.driver_name, res.status)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not assign the driver')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div>
+      <SectionLabel>Assign a driver</SectionLabel>
+      <Panel>
+        <div className="px-4 py-4 space-y-3">
+          <label htmlFor="assign-driver" className={labelCls}>Driver</label>
+          <select id="assign-driver" className={inputCls} value={driverId} onChange={e => setDriverId(e.target.value)} disabled={drivers === null}>
+            <option value="">{drivers === null ? 'Loading drivers…' : 'Choose a driver'}</option>
+            {(drivers ?? []).map(d => (
+              <option key={d.id} value={d.id}>{d.full_name}{d.status ? ` · ${d.status.replace(/_/g, ' ')}` : ''}</option>
+            ))}
+          </select>
+          {drivers !== null && drivers.length === 0 && (
+            <p className="text-[12.5px] text-t-subtle">No drivers yet. Invite them from Drivers.</p>
+          )}
+          {error && <Notice kind="error">{error}</Notice>}
+          <div className="flex justify-end gap-2 pt-1">
+            <button type="button" onClick={onCancel} className={btn.secondary}>Cancel</button>
+            <button type="button" onClick={submit} disabled={!driverId || saving} className={btn.primary}>
+              {saving && <Loader2 size={14} className="animate-spin" />}
+              {saving ? 'Assigning…' : 'Assign'}
+            </button>
+          </div>
+        </div>
+      </Panel>
+    </div>
+  )
 }
 
-function LoadPanel({ load }: { load: ApiLoad }) {
+function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Partial<ApiLoad>) => void }) {
   const [showDocs, setShowDocs] = useState(false)
   const [docCount, setDocCount] = useState<number | null>(null)
+  const [assigning, setAssigning] = useState(false)
 
   useEffect(() => {
+    setAssigning(false)
     api.loadDocuments(load.id).then(d => setDocCount(d.length)).catch(() => {})
   }, [load.id])
 
+  const rpm = ratePerMile(load.rate, load.miles)
+  const equipment = load.equipment_type
+    ? (EQUIPMENT_LABELS[load.equipment_type] ?? load.equipment_type) +
+      (load.equipment_type === 'reefer' && load.temperature_f != null ? ` · ${load.temperature_f}°F` : '')
+    : '—'
+
   return (
-    <div className="p-6 space-y-6">
-      {/* Status + load number */}
-      <div className="flex items-center gap-2">
-        <StatusBadge status={load.status} />
-        {load.load_number && (
-          <span className="text-[12px] font-mono text-t-subtle">#{load.load_number}</span>
+    <div className="min-h-full flex flex-col">
+      <div className="flex-1 px-6 pb-6">
+        {/* Status + load number */}
+        <div className="flex items-center justify-between gap-3 pt-5">
+          <LoadStatus status={load.status} />
+          {load.load_number && <span className="text-[12.5px] font-mono text-t-subtle">#{load.load_number}</span>}
+        </div>
+
+        {/* Route */}
+        <SectionLabel>Route</SectionLabel>
+        <Panel>
+          {[
+            { label: 'Pickup',   place: load.pickup_location,   time: load.pickup_time,   ref: load.pickup_number,   color: tone.accent },
+            { label: 'Delivery', place: load.delivery_location, time: load.delivery_time, ref: load.delivery_number, color: tone.success },
+          ].map(stop => (
+            <div key={stop.label} className="flex gap-3 px-4 py-3.5">
+              <span className="mt-[7px] w-[7px] h-[7px] rounded-full shrink-0" style={{ background: stop.color }} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[12.5px] text-t-subtle">{stop.label}</p>
+                <p className="text-[15px] font-medium text-t-primary mt-0.5">{stop.place ?? '—'}</p>
+                {stop.time && <p className="text-[12.5px] text-t-muted mt-1">{fmtDate(stop.time)}</p>}
+              </div>
+            </div>
+          ))}
+        </Panel>
+
+        {/* Rate */}
+        {load.rate ? (
+          <>
+            <SectionLabel>Rate</SectionLabel>
+            <Panel>
+              <div className="px-4 py-4 flex items-baseline justify-between gap-3">
+                <p className="font-display text-[30px] leading-none text-t-primary tabular-nums">{fmtRate(load.rate)}</p>
+                {rpm && <span className="text-[13px] text-t-subtle tabular-nums">{rpm}</span>}
+              </div>
+            </Panel>
+          </>
+        ) : null}
+
+        {/* Details */}
+        <SectionLabel>Details</SectionLabel>
+        <Panel>
+          <InfoRow label="Driver" muted={!load.driver_name}>
+            {load.driver_name
+              ? <span className="inline-flex items-center gap-2"><Avatar initials={mkInitials(load.driver_name)} size={22} />{load.driver_name}</span>
+              : 'Unassigned'}
+          </InfoRow>
+          <InfoRow label="Equipment" muted={!load.equipment_type}>{equipment}</InfoRow>
+          <InfoRow label="Commodity" muted={!load.commodity}>{load.commodity ?? '—'}</InfoRow>
+          <InfoRow label="Weight" muted={!load.weight_lbs}>{load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : '—'}</InfoRow>
+          <InfoRow label="Miles" muted={!load.miles}>{load.miles ? `${load.miles.toLocaleString()} mi${rpm ? ` · ${rpm}` : ''}` : '—'}</InfoRow>
+          <InfoRow label="Pickup number" mono={!!load.pickup_number} muted={!load.pickup_number}>{load.pickup_number ?? '—'}</InfoRow>
+          <InfoRow label="Delivery number" mono={!!load.delivery_number} muted={!load.delivery_number}>{load.delivery_number ?? '—'}</InfoRow>
+        </Panel>
+
+        <SectionLabel>Broker</SectionLabel>
+        <Panel>
+          <InfoRow label="Company" muted={!load.broker_name}>{load.broker_name ?? '—'}</InfoRow>
+          <InfoRow label="Contact" muted={!load.broker_email}>{load.broker_email ?? '—'}</InfoRow>
+        </Panel>
+
+        {/* Notes */}
+        {load.driver_instructions && (
+          <>
+            <SectionLabel>Driver instructions</SectionLabel>
+            <Panel>
+              <p className="px-4 py-3.5 text-[13.5px] text-t-muted leading-relaxed whitespace-pre-line">{load.driver_instructions}</p>
+            </Panel>
+          </>
+        )}
+        {load.special_requirements && (
+          <>
+            <SectionLabel>Special requirements</SectionLabel>
+            <Panel>
+              <p className="px-4 py-3.5 text-[13.5px] text-t-muted leading-relaxed whitespace-pre-line">{load.special_requirements}</p>
+            </Panel>
+          </>
+        )}
+
+        {assigning && !load.driver_name && (
+          <AssignDriver
+            load={load}
+            onCancel={() => setAssigning(false)}
+            onAssigned={(driverName, status) => { setAssigning(false); onChanged({ driver_name: driverName, status }) }}
+          />
         )}
       </div>
-
-      {/* Route */}
-      <div className="bg-raised rounded-lg p-4">
-        <div className="flex items-stretch gap-3">
-          <div className="flex flex-col items-center gap-1 pt-1">
-            <div className="w-2.5 h-2.5 rounded-full bg-cyan border-2 border-bg" />
-            <div className="w-px flex-1 border-l border-dashed border-border" />
-            <div className="w-2.5 h-2.5 rounded-full bg-available border-2 border-bg" />
-          </div>
-          <div className="flex-1 space-y-4">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-0.5">Pickup</p>
-              <p className="text-[13px] font-semibold text-t-primary">{load.pickup_location ?? '—'}</p>
-              {load.pickup_time && (
-                <p className="text-[11px] text-cyan mt-1 flex items-center gap-1"><Calendar size={10} />{fmtDate(load.pickup_time)}</p>
-              )}
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-0.5">Delivery</p>
-              <p className="text-[13px] font-semibold text-t-primary">{load.delivery_location ?? '—'}</p>
-              {load.delivery_time && (
-                <p className="text-[11px] text-available mt-1 flex items-center gap-1"><Calendar size={10} />{fmtDate(load.delivery_time)}</p>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Details */}
-      <div className="bg-raised rounded-lg divide-y divide-border/50">
-        {[
-          { icon: Truck,     label: 'Equipment', value: load.equipment_type ? (EQUIPMENT_LABELS[load.equipment_type] ?? load.equipment_type) + (load.equipment_type === 'reefer' && load.temperature_f != null ? ` · ${load.temperature_f}°F` : '') : '—' },
-          { icon: Package,   label: 'Commodity', value: load.commodity ?? '—' },
-          { icon: Weight,    label: 'Weight',    value: load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : '—' },
-          { icon: Route,     label: 'Miles',     value: load.miles ? `${load.miles.toLocaleString()} mi${ratePerMile(load.rate, load.miles) ? ` · ${ratePerMile(load.rate, load.miles)}` : ''}` : '—' },
-          { icon: Hash,      label: 'PU #',      value: load.pickup_number ?? '—' },
-          { icon: Hash,      label: 'DEL #',     value: load.delivery_number ?? '—' },
-          { icon: User,      label: 'Driver',    value: load.driver_name ?? 'Unassigned', unassigned: !load.driver_name },
-          { icon: Building2, label: 'Broker',    value: load.broker_name ?? '—' },
-          { icon: FileText,  label: 'Contact',   value: load.broker_email ?? '—' },
-        ].map(row => (
-          <div key={row.label} className="flex items-center gap-3 px-4 py-2.5">
-            <row.icon size={12} className="text-t-subtle shrink-0" />
-            <span className="text-[11px] text-t-subtle w-20 shrink-0">{row.label}</span>
-            <span className={cn('text-[12px]', row.unassigned ? 'text-idle italic' : 'text-t-muted')}>
-              {row.value}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      {/* Rate */}
-      {load.rate && (
-        <div className="bg-available/5 border border-available/20 rounded-lg p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1">Rate Confirmed</p>
-          <div className="flex items-baseline gap-2">
-            <p className="font-display text-[26px] text-available">{fmtRate(load.rate)}</p>
-            {ratePerMile(load.rate, load.miles) && (
-              <span className="text-[12px] font-mono text-available/70">{ratePerMile(load.rate, load.miles)}</span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Notes */}
-      {load.driver_instructions && (
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-2">Driver Instructions</p>
-          <p className="text-[12px] text-t-muted leading-relaxed bg-raised border border-border rounded-md px-4 py-3">
-            {load.driver_instructions}
-          </p>
-        </div>
-      )}
-      {load.special_requirements && (
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-t-subtle mb-2">Special Requirements</p>
-          <p className="text-[12px] text-t-muted leading-relaxed bg-raised border border-border rounded-md px-4 py-3">
-            {load.special_requirements}
-          </p>
-        </div>
-      )}
 
       {/* Actions */}
-      <div className="flex gap-2 pt-2">
-        {!load.driver_name && (
-          <button className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 bg-cyan text-accent-ink font-semibold rounded text-[12px] hover:opacity-90 transition-opacity">
-            <Truck size={12} /> Assign Driver
+      <div className="sticky bottom-0 px-6 py-4 border-t border-border bg-bg flex gap-2">
+        {!load.driver_name && !assigning && (
+          <button onClick={() => setAssigning(true)} className={cn(btn.primary, 'flex-1')}>
+            Assign a driver
           </button>
         )}
-        <button
-          onClick={() => setShowDocs(true)}
-          className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2 border border-border text-t-muted hover:text-t-primary hover:bg-raised rounded text-[12px] transition-colors"
-        >
-          <FileText size={12} /> Documents
+        <button onClick={() => setShowDocs(true)} className={cn(btn.secondary, 'flex-1')}>
+          <FileText size={14} /> Documents
           {docCount !== null && docCount > 0 && (
-            <span className="ml-1 bg-cyan text-accent-ink text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none">
-              {docCount}
-            </span>
+            <span className="text-[12px] text-accent tabular-nums">{docCount}</span>
           )}
         </button>
       </div>
@@ -451,6 +557,15 @@ function LoadPanel({ load }: { load: ApiLoad }) {
           onClose={(count) => { setShowDocs(false); if (count !== undefined) setDocCount(count) }}
         />
       )}
+    </div>
+  )
+}
+
+function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="eyebrow mb-3">{title}</p>
+      {children}
     </div>
   )
 }
@@ -491,9 +606,6 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
     }
   }
 
-  const inputCls = 'w-full bg-card border border-border rounded px-3 py-2 text-[13px] text-t-primary placeholder:text-t-subtle outline-none focus:border-cyan transition-colors'
-  const labelCls = 'block text-[10px] font-bold uppercase tracking-wider text-t-subtle mb-1'
-  const sectionCls = 'text-[10px] font-bold uppercase tracking-widest text-cyan/80 border-b border-border pb-1.5'
   const rpm = ratePerMile(form.rate, form.miles)
 
   return (
@@ -503,55 +615,48 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
       <form
         onSubmit={handleSubmit}
         role="dialog" aria-modal="true" aria-label="Load"
-        className="relative bg-surface border border-border rounded-xl shadow-2xl w-full max-w-xl flex flex-col max-h-[90vh]"
+        className="relative bg-bg border border-border rounded-xl shadow-2xl w-full max-w-2xl flex flex-col max-h-[90vh]"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
-          <div>
-            <p className="text-[14px] font-bold text-t-primary">Add Load Manually</p>
-            <p className="text-[11px] text-t-subtle">For loads booked via phone call</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-t-subtle hover:text-t-primary"><X size={16} /></button>
-        </div>
+        <DialogHeader
+          eyebrow="New load"
+          title="Create a load"
+          subtitle="For loads booked by phone or outside the inbox."
+          onClose={onClose}
+        />
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-          {/* Route */}
-          <div className="space-y-3">
-            <p className={sectionCls}>Route</p>
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+          <FormSection title="Route">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>Pickup Location *</label>
+                <label className={labelCls}>Pickup location *</label>
                 <input className={inputCls} placeholder="City, ST" value={form.pickup_location}
                   onChange={e => set('pickup_location', e.target.value)} required />
               </div>
               <div>
-                <label className={labelCls}>Pickup Date &amp; Time</label>
+                <label className={labelCls}>Pickup date and time</label>
                 <input type="datetime-local" className={inputCls} value={form.pickup_time ?? ''}
                   onChange={e => set('pickup_time', e.target.value || undefined)} />
               </div>
               <div>
-                <label className={labelCls}>Delivery Location *</label>
+                <label className={labelCls}>Delivery location *</label>
                 <input className={inputCls} placeholder="City, ST" value={form.delivery_location}
                   onChange={e => set('delivery_location', e.target.value)} required />
               </div>
               <div>
-                <label className={labelCls}>Delivery Date &amp; Time</label>
+                <label className={labelCls}>Delivery date and time</label>
                 <input type="datetime-local" className={inputCls} value={form.delivery_time ?? ''}
                   onChange={e => set('delivery_time', e.target.value || undefined)} />
               </div>
             </div>
-          </div>
+          </FormSection>
 
-          {/* Freight */}
-          <div className="space-y-3">
-            <p className={sectionCls}>Freight &amp; Equipment</p>
+          <FormSection title="Freight and equipment">
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className={labelCls}>Equipment</label>
                 <select className={inputCls} value={form.equipment_type ?? ''}
                   onChange={e => set('equipment_type', e.target.value || undefined)}>
-                  <option value="">— Select —</option>
+                  <option value="">Select</option>
                   {EQUIPMENT_TYPES.map(t => (
                     <option key={t.value} value={t.value}>{t.label}</option>
                   ))}
@@ -559,126 +664,114 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
               </div>
               <div>
                 <label className={labelCls}>Commodity</label>
-                <input className={inputCls} placeholder="e.g. General freight" value={form.commodity ?? ''}
+                <input className={inputCls} placeholder="General freight" value={form.commodity ?? ''}
                   onChange={e => set('commodity', e.target.value || undefined)} />
               </div>
               <div>
                 <label className={labelCls}>Weight (lbs)</label>
-                <input type="number" min="0" className={inputCls} placeholder="e.g. 42000"
+                <input type="number" min="0" className={inputCls} placeholder="42000"
                   value={form.weight_lbs ?? ''} onChange={e => set('weight_lbs', e.target.value ? parseInt(e.target.value) : undefined)} />
               </div>
-            </div>
-            {form.equipment_type === 'reefer' && (
-              <div className="grid grid-cols-3 gap-3">
+              {form.equipment_type === 'reefer' && (
                 <div>
-                  <label className={labelCls}>Temp (°F)</label>
-                  <input type="number" className={inputCls} placeholder="e.g. -10"
+                  <label className={labelCls}>Temperature (°F)</label>
+                  <input type="number" className={inputCls} placeholder="-10"
                     value={form.temperature_f ?? ''}
                     onChange={e => set('temperature_f', e.target.value ? parseInt(e.target.value) : undefined)} />
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </FormSection>
 
-          {/* Rate */}
-          <div className="space-y-3">
-            <p className={sectionCls}>Rate</p>
+          <FormSection title="Rate">
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className={labelCls}>Rate ($)</label>
-                <input type="number" min="0" step="0.01" className={inputCls} placeholder="e.g. 2800"
+                <input type="number" min="0" step="0.01" className={inputCls} placeholder="2800"
                   value={form.rate ?? ''} onChange={e => set('rate', e.target.value ? parseFloat(e.target.value) : undefined)} />
               </div>
               <div>
                 <label className={labelCls}>Miles</label>
-                <input type="number" min="0" className={inputCls} placeholder="e.g. 850"
+                <input type="number" min="0" className={inputCls} placeholder="850"
                   value={form.miles ?? ''} onChange={e => set('miles', e.target.value ? parseInt(e.target.value) : undefined)} />
               </div>
-              <div className="flex items-end pb-0.5">
+              <div className="flex flex-col justify-end">
                 {rpm && (
-                  <span className="inline-flex items-center gap-1 text-[12px] font-mono font-semibold text-available bg-available/10 border border-available/20 rounded px-2.5 py-1.5">
-                    <DollarSign size={11} />{rpm.slice(1)}
-                  </span>
+                  <div className="h-10 flex items-baseline gap-2 pt-2">
+                    <span className="font-display text-[22px] leading-none text-t-primary tabular-nums">{rpm.replace('/mi', '')}</span>
+                    <span className="text-[12.5px] text-t-subtle">per mile</span>
+                  </div>
                 )}
               </div>
             </div>
-          </div>
+          </FormSection>
 
-          {/* References */}
-          <div className="space-y-3">
-            <p className={sectionCls}>Broker &amp; References</p>
+          <FormSection title="Broker and references">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>Broker Name</label>
-                <input className={inputCls} placeholder="e.g. NFI Industries" value={form.broker_name ?? ''}
+                <label className={labelCls}>Broker name</label>
+                <input className={inputCls} placeholder="NFI Industries" value={form.broker_name ?? ''}
                   onChange={e => set('broker_name', e.target.value || undefined)} />
               </div>
               <div>
-                <label className={labelCls}>Broker Email</label>
+                <label className={labelCls}>Broker email</label>
                 <input type="email" className={inputCls} placeholder="broker@example.com" value={form.broker_email ?? ''}
                   onChange={e => set('broker_email', e.target.value || undefined)} />
               </div>
               <div>
-                <label className={labelCls}>Load # (Broker Ref)</label>
-                <input className={inputCls} placeholder="e.g. NFI-10042" value={form.load_number ?? ''}
+                <label className={labelCls}>Load number (broker reference)</label>
+                <input className={cn(inputCls, 'font-mono text-[13px]')} placeholder="NFI-10042" value={form.load_number ?? ''}
                   onChange={e => set('load_number', e.target.value || undefined)} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>PU #</label>
-                  <input className={inputCls} placeholder="Pickup ref" value={form.pickup_number ?? ''}
+                  <label className={labelCls}>Pickup number</label>
+                  <input className={cn(inputCls, 'font-mono text-[13px]')} placeholder="Pickup ref" value={form.pickup_number ?? ''}
                     onChange={e => set('pickup_number', e.target.value || undefined)} />
                 </div>
                 <div>
-                  <label className={labelCls}>DEL #</label>
-                  <input className={inputCls} placeholder="Delivery ref" value={form.delivery_number ?? ''}
+                  <label className={labelCls}>Delivery number</label>
+                  <input className={cn(inputCls, 'font-mono text-[13px]')} placeholder="Delivery ref" value={form.delivery_number ?? ''}
                     onChange={e => set('delivery_number', e.target.value || undefined)} />
                 </div>
               </div>
             </div>
-          </div>
+          </FormSection>
 
-          {/* Dispatch */}
-          <div className="space-y-3">
-            <p className={sectionCls}>Dispatch</p>
-            <div>
-              <label className={labelCls}>Assign Driver</label>
-              <select className={inputCls} value={form.driver_id ?? ''}
-                onChange={e => set('driver_id', e.target.value || undefined)}>
-                <option value="">— Unassigned —</option>
-                {drivers.map(d => (
-                  <option key={d.id} value={d.id}>{d.full_name}</option>
-                ))}
-              </select>
+          <FormSection title="Dispatch">
+            <div className="space-y-3">
+              <div>
+                <label className={labelCls}>Driver</label>
+                <select className={inputCls} value={form.driver_id ?? ''}
+                  onChange={e => set('driver_id', e.target.value || undefined)}>
+                  <option value="">Unassigned</option>
+                  {drivers.map(d => (
+                    <option key={d.id} value={d.id}>{d.full_name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>Driver instructions</label>
+                <textarea rows={2} className={cn(inputCls, 'h-auto py-2.5 resize-none')} placeholder="Gate codes, lumper info, delivery contact"
+                  value={form.driver_instructions ?? ''}
+                  onChange={e => set('driver_instructions', e.target.value || undefined)} />
+              </div>
+              <div>
+                <label className={labelCls}>Special requirements</label>
+                <textarea rows={2} className={cn(inputCls, 'h-auto py-2.5 resize-none')} placeholder="Tarps, straps, liftgate, TWIC, hazmat"
+                  value={form.special_requirements ?? ''}
+                  onChange={e => set('special_requirements', e.target.value || undefined)} />
+              </div>
             </div>
-            <div>
-              <label className={labelCls}>Driver Instructions</label>
-              <textarea rows={2} className={cn(inputCls, 'resize-none')} placeholder="Gate codes, lumper info, delivery contact…"
-                value={form.driver_instructions ?? ''}
-                onChange={e => set('driver_instructions', e.target.value || undefined)} />
-            </div>
-            <div>
-              <label className={labelCls}>Special Requirements</label>
-              <textarea rows={2} className={cn(inputCls, 'resize-none')} placeholder="Tarps, straps, liftgate, TWIC, hazmat…"
-                value={form.special_requirements ?? ''}
-                onChange={e => set('special_requirements', e.target.value || undefined)} />
-            </div>
-          </div>
+          </FormSection>
 
-          {error && (
-            <p className="text-[12px] text-danger bg-danger/10 border border-danger/20 rounded px-3 py-2">{error}</p>
-          )}
+          {error && <Notice kind="error">{error}</Notice>}
         </div>
 
-        {/* Footer */}
-        <div className="px-5 py-3 border-t border-border shrink-0 flex items-center justify-end gap-3">
-          <button type="button" onClick={onClose}
-            className="px-4 py-2 rounded border border-border text-[12px] text-t-muted hover:text-t-primary transition-colors">
-            Cancel
-          </button>
-          <button type="submit" disabled={saving}
-            className="flex items-center gap-2 px-5 py-2 rounded bg-cyan text-accent-ink font-semibold text-[13px] hover:opacity-90 transition-opacity disabled:opacity-50">
-            {saving ? <><Loader2 size={13} className="animate-spin" /> Saving…</> : <><Plus size={13} /> Add Load</>}
+        <div className="px-6 py-4 border-t border-border shrink-0 flex items-center justify-end gap-2">
+          <button type="button" onClick={onClose} className={btn.secondary}>Cancel</button>
+          <button type="submit" disabled={saving} className={btn.primary}>
+            {saving ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : 'Create load'}
           </button>
         </div>
       </form>
@@ -693,9 +786,11 @@ const FILTER_LABELS: Record<FilterKey, string> = {
   all:        'All',
   offered:    'Offered',
   booked:     'Booked',
-  in_transit: 'In Transit',
+  in_transit: 'In transit',
   delivered:  'Delivered',
 }
+
+const COLS = 'grid-cols-[minmax(110px,140px)_minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_96px_124px_20px]'
 
 export default function LoadsPage() {
   const [loads,       setLoads]       = useState<ApiLoad[]>([])
@@ -708,7 +803,11 @@ export default function LoadsPage() {
 
   function load(silent = false) {
     if (!silent) setLoading(true)
-    api.loads().then(d => { setLoads(d); setLoading(false) }).catch(() => setLoading(false))
+    api.loads().then(d => {
+      setLoads(d)
+      setSelected(prev => (prev ? (d.find(x => x.id === prev.id) ?? prev) : null))
+      setLoading(false)
+    }).catch(() => setLoading(false))
   }
   useEffect(() => {
     load()
@@ -734,152 +833,184 @@ export default function LoadsPage() {
 
   const totalRevenue = loads.reduce((s, l) => s + (l.rate ?? 0), 0)
   const activeLoads  = loads.filter(l => ['in_transit', 'dispatched', 'at_pickup', 'picked_up', 'at_delivery'].includes(l.status)).length
+  const filteredRevenue = filtered.reduce((s, l) => s + (l.rate ?? 0), 0)
+
+  function patchLoad(id: string, patch: Partial<ApiLoad>) {
+    setLoads(prev => prev.map(l => (l.id === id ? { ...l, ...patch } : l)))
+    setSelected(prev => (prev && prev.id === id ? { ...prev, ...patch } : prev))
+    load(true)
+  }
+
+  const subtitle = loading && loads.length === 0
+    ? 'Every load on the board, from offer to delivery.'
+    : `${loads.length} ${loads.length === 1 ? 'load' : 'loads'} on the board, ${activeLoads} on the road and ${counts['delivered'] ?? 0} delivered.`
 
   return (
     <>
-      <div className="flex flex-col h-[calc(100vh-48px)]">
-        {/* Toolbar */}
-        <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-surface shrink-0 gap-3">
-          <div className="flex items-center gap-1">
+      <div className="px-8 py-7 max-w-[1400px]">
+        <PageHeader
+          eyebrow="Dispatch"
+          title="Loads"
+          subtitle={subtitle}
+          right={<>
+            <button onClick={() => load(false)} disabled={loading} className={btn.secondary} aria-label="Refresh loads">
+              <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> Refresh
+            </button>
+            <button onClick={() => setShowAddLoad(true)} className={btn.primary}>
+              <Plus size={15} /> Create a load
+            </button>
+          </>}
+        />
+
+        <StatRow items={[
+          { value: loads.length, label: 'loads in total' },
+          { value: activeLoads, label: 'on the road', color: activeLoads ? tone.accent : undefined },
+          { value: counts['offered'] ?? 0, label: 'offered' },
+          { value: counts['delivered'] ?? 0, label: 'delivered' },
+          { value: fmtRate(totalRevenue) ?? '$0', label: 'total revenue' },
+        ]} />
+
+        {/* Filters + search */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mt-7 mb-3">
+          <div className="flex items-center gap-1 rounded-lg border border-border bg-card/60 p-1" role="tablist" aria-label="Filter by status">
             {FILTER_KEYS.map(f => (
               <button
                 key={f}
+                role="tab"
+                aria-selected={filter === f}
                 onClick={() => setFilter(f)}
                 className={cn(
-                  'px-3 py-1.5 rounded text-[12px] font-medium transition-all',
-                  filter === f ? 'bg-raised text-t-primary' : 'text-t-muted hover:text-t-primary hover:bg-raised'
+                  'h-8 px-3 rounded-md text-[13px] transition-colors',
+                  filter === f ? 'bg-raised text-accent font-medium' : 'text-t-muted hover:text-t-primary',
                 )}
               >
                 {FILTER_LABELS[f]}
-                <span className={cn('ml-1.5 text-[10px] font-mono', filter === f ? 'text-cyan' : 'text-t-subtle')}>
+                <span className={cn('ml-1.5 tabular-nums text-[12px]', filter === f ? 'text-accent/80' : 'text-t-subtle')}>
                   {counts[f] ?? 0}
                 </span>
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 bg-raised border border-border rounded px-3 py-1.5 w-52">
-              <Search size={12} className="text-t-subtle shrink-0" />
-              <input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Search loads…"
-                className="bg-transparent text-[12px] text-t-primary placeholder:text-t-subtle outline-none w-full"
-              />
-            </div>
-            <button onClick={() => load(false)} disabled={loading}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] text-t-muted hover:text-t-primary hover:bg-raised transition-all">
-              <RefreshCw size={12} className={cn(loading && 'animate-spin')} /> Refresh
-            </button>
-            <button
-              onClick={() => setShowAddLoad(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-cyan text-accent-ink text-[12px] font-semibold hover:opacity-90 transition-opacity"
-            >
-              <Plus size={12} /> Add Load
-            </button>
+          <div className="flex items-center gap-2 h-10 w-full sm:w-72 rounded-lg border border-border bg-card/60 px-3 focus-within:border-accent transition-colors">
+            <Search size={14} className="text-t-subtle shrink-0" />
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search loads, brokers, drivers"
+              aria-label="Search loads"
+              className="bg-transparent text-[13.5px] text-t-primary placeholder:text-t-subtle outline-none w-full"
+            />
+            {search && (
+              <button onClick={() => setSearch('')} aria-label="Clear search" className="text-t-subtle hover:text-t-primary">
+                <X size={13} />
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Stats strip with mini proportion rings */}
-        <div className="grid grid-cols-5 divide-x divide-border border-b border-border bg-surface shrink-0">
-          {(() => {
-            const strip = [
-              { label: 'Total Loads',   value: loads.length,              hexColor: tone.accent,
-                pct: 100 },
-              { label: 'Active',        value: activeLoads,                hexColor: tone.info,
-                pct: loads.length > 0 ? (activeLoads / loads.length) * 100 : 0 },
-              { label: 'Offered',       value: counts['offered'] ?? 0,    hexColor: tone.accent,
-                pct: loads.length > 0 ? ((counts['offered'] ?? 0) / loads.length) * 100 : 0 },
-              { label: 'Delivered',     value: counts['delivered'] ?? 0,  hexColor: tone.faint,
-                pct: loads.length > 0 ? ((counts['delivered'] ?? 0) / loads.length) * 100 : 0 },
-              { label: 'Total Revenue', value: fmtRate(totalRevenue) ?? '$0', hexColor: tone.success,
-                pct: Math.min(100, (totalRevenue / 50000) * 100) },
-            ]
-            const r = 11, size = 28, circ = 2 * Math.PI * r
-            return strip.map(s => (
-              <div key={s.label} className="px-4 py-3 flex items-center gap-2.5">
-                <svg width={size} height={size} className="shrink-0" aria-hidden>
-                  <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={tone.border} strokeWidth={2.5} />
-                  <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={s.hexColor} strokeWidth={2.5}
-                    strokeDasharray={`${Math.min(Math.max(s.pct,0),100)/100*circ} ${circ}`} strokeLinecap="round"
-                    transform={`rotate(-90 ${size/2} ${size/2})`}
-                    style={{ transition: 'stroke-dasharray 0.8s ease' }} />
-                </svg>
-                <div>
-                  <p className="font-display text-[26px] leading-none" style={{ color: s.hexColor }}>{s.value}</p>
-                  <p className="text-[9px] text-t-subtle uppercase tracking-wider mt-1">{s.label}</p>
+        {/* Table */}
+        <div className="rounded-xl border border-border bg-card/70 overflow-hidden">
+          <div className="overflow-x-auto">
+            <div className="min-w-[860px]">
+              <div className={cn('grid gap-4 px-5 py-3 border-b border-border', COLS)}>
+                {['Load', 'Route', 'Driver', 'Broker', 'Rate', 'Status', ''].map((h, i) => (
+                  <p key={i} className={cn('eyebrow', h === 'Rate' && 'text-right')}>{h}</p>
+                ))}
+              </div>
+
+              {loading ? (
+                <div className="divide-y divide-border">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className={cn('grid gap-4 px-5 h-[60px] items-center', COLS)}>
+                      <div className="h-3.5 w-20 skeleton rounded" />
+                      <div><div className="h-3.5 w-3/4 skeleton rounded" /><div className="h-3 w-1/3 skeleton rounded mt-2" /></div>
+                      <div className="h-3.5 w-2/3 skeleton rounded" />
+                      <div className="h-3.5 w-1/2 skeleton rounded" />
+                      <div className="h-3.5 w-12 skeleton rounded ml-auto" />
+                      <div className="h-3.5 w-16 skeleton rounded" />
+                      <div />
+                    </div>
+                  ))}
                 </div>
-              </div>
-            ))
-          })()}
-        </div>
-
-        {/* Table header */}
-        <div className="grid grid-cols-[130px_1fr_1fr_150px_130px_100px_32px] gap-3 px-6 py-2 border-b border-border bg-surface shrink-0">
-          {['Load #', 'Pickup', 'Delivery', 'Driver', 'Broker', 'Status', ''].map(h => (
-            <div key={h} className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">{h}</div>
-          ))}
-        </div>
-
-        {/* Rows */}
-        <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="p-6 space-y-2">
-              {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-11 skeleton rounded" />)}
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-64 gap-3 text-t-subtle">
-              <Package size={32} className="opacity-30" />
-              <p className="text-sm">{loads.length === 0 ? 'No loads yet — they will appear here once booked' : 'No loads match this filter'}</p>
-            </div>
-          ) : filtered.map(l => {
-            const statusColor = (STATUS_META[l.status] ?? { color: tone.muted }).color
-            return (
-            <button
-              key={l.id}
-              onClick={() => startTransition(() => setSelected(l))}
-              className={cn(
-                'w-full text-left grid grid-cols-[130px_1fr_1fr_150px_130px_100px_32px] gap-3 px-6 h-12 items-center border-b border-border/50 hover:bg-raised transition-colors',
-                selected?.id === l.id && 'bg-raised'
+              ) : filtered.length === 0 ? (
+                <div className="px-6 py-14 text-center">
+                  <p className="font-display text-[24px] text-t-primary">
+                    {loads.length === 0 ? 'No loads yet' : 'Nothing matches'}
+                  </p>
+                  <p className="text-[13.5px] text-t-subtle mt-1">
+                    {loads.length === 0
+                      ? 'Loads appear here once they are booked from the inbox or created by hand.'
+                      : 'Try another status or clear the search.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-border">
+                  {filtered.map(l => {
+                    const pu = fmtDay(l.pickup_time)
+                    const del = fmtDay(l.delivery_time)
+                    const dates = pu && del ? `${pu} → ${del}` : pu ? `Pickup ${pu}` : del ? `Delivery ${del}` : null
+                    return (
+                      <button
+                        key={l.id}
+                        onClick={() => startTransition(() => setSelected(l))}
+                        className={cn(
+                          'w-full text-left grid gap-4 px-5 min-h-[60px] py-2.5 items-center hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised',
+                          COLS,
+                          selected?.id === l.id && 'bg-raised/70',
+                        )}
+                      >
+                        <span className="font-mono text-[13px] font-medium text-t-primary truncate">
+                          {l.load_number ?? l.id.slice(0, 8)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[14px] text-t-primary truncate">
+                            {l.pickup_location ?? '—'}
+                            <span className="text-t-subtle mx-1.5">→</span>
+                            {l.delivery_location ?? '—'}
+                          </p>
+                          {dates && <p className="text-[12.5px] text-t-subtle mt-0.5 truncate">{dates}</p>}
+                        </div>
+                        <div className="min-w-0 flex items-center gap-2.5">
+                          {l.driver_name ? (
+                            <>
+                              <Avatar initials={mkInitials(l.driver_name)} size={26} />
+                              <span className="text-[13.5px] text-t-muted truncate">{l.driver_name}</span>
+                            </>
+                          ) : (
+                            <StatusDot color={tone.warning} label="Needs driver" />
+                          )}
+                        </div>
+                        <span className="text-[13.5px] text-t-subtle truncate">{l.broker_name ?? '—'}</span>
+                        <span className={cn('text-[14px] text-right tabular-nums', l.rate ? 'text-t-primary font-medium' : 'text-t-subtle')}>
+                          {fmtRate(l.rate) ?? '—'}
+                        </span>
+                        <LoadStatus status={l.status} />
+                        <ChevronRight size={15} className="text-t-subtle" />
+                      </button>
+                    )
+                  })}
+                </div>
               )}
-            >
-              {/* Load # with colored left accent */}
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="w-1.5 h-5 rounded-full shrink-0" style={{ background: statusColor }} />
-                <span className="text-[12px] font-mono font-semibold text-cyan truncate">{l.load_number ?? l.id.slice(0, 8)}</span>
-              </div>
-              {/* Pickup with orange origin dot */}
-              <div className="flex items-center gap-1.5 min-w-0">
-                <div className="w-2 h-2 rounded-full shrink-0" style={{ background: tone.warning }} />
-                <span className="text-[12px] text-t-muted truncate">{l.pickup_location ?? '—'}</span>
-              </div>
-              {/* Delivery with green dest dot */}
-              <div className="flex items-center gap-1.5 min-w-0">
-                <div className="w-2 h-2 rounded-full shrink-0" style={{ background: tone.success }} />
-                <span className="text-[12px] text-t-muted truncate">{l.delivery_location ?? '—'}</span>
-              </div>
-              <div className="flex items-center gap-1.5 min-w-0">
-                {l.driver_name
-                  ? <><Truck size={10} className="text-t-subtle shrink-0" /><span className="text-[12px] text-t-muted truncate">{l.driver_name}</span></>
-                  : <span className="text-[11px] text-idle italic">Unassigned</span>
-                }
-              </div>
-              <span className="text-[11px] text-t-subtle truncate">{l.broker_name ?? '—'}</span>
-              <StatusBadge status={l.status} />
-              <ChevronRight size={14} className="text-t-subtle" />
-            </button>
-          )})}
-        </div>
-
-        {/* Footer */}
-        <div className="px-6 py-2 border-t border-border bg-surface flex items-center justify-between shrink-0">
-          <p className="text-[11px] text-t-subtle">{filtered.length} loads</p>
-          {loads.length > 0 && (
-            <div className="flex items-center gap-3 text-[11px] text-t-subtle">
-              <span className="flex items-center gap-1"><DollarSign size={10} />Total revenue: <span className="font-mono text-t-muted ml-1">{fmtRate(totalRevenue)}</span></span>
-              <span className="flex items-center gap-1"><Clock size={10} />Active loads: <span className="font-mono text-t-muted ml-1">{activeLoads}</span></span>
             </div>
-          )}
+          </div>
+
+          {/* Footer */}
+          <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-t-subtle">
+            <p>
+              {filtered.length === loads.length
+                ? `${loads.length} ${loads.length === 1 ? 'load' : 'loads'}`
+                : `${filtered.length} of ${loads.length} loads`}
+            </p>
+            {loads.length > 0 && (
+              <p>
+                Revenue shown <span className="text-t-muted tabular-nums">{fmtRate(filteredRevenue) ?? '$0'}</span>
+                <span className="mx-2">·</span>
+                Total revenue <span className="text-t-muted tabular-nums">{fmtRate(totalRevenue) ?? '$0'}</span>
+                <span className="mx-2">·</span>
+                Active loads <span className="text-t-muted tabular-nums">{activeLoads}</span>
+              </p>
+            )}
+          </div>
         </div>
       </div>
 
@@ -887,11 +1018,11 @@ export default function LoadsPage() {
       <SlideOut
         open={selected !== null}
         onClose={() => setSelected(null)}
-        title={selected?.load_number ? `Load #${selected.load_number}` : 'Load Detail'}
-        subtitle={selected ? `${selected.pickup_location ?? ''} → ${selected.delivery_location ?? ''}` : ''}
+        title={selected?.load_number ? `Load ${selected.load_number}` : 'Load detail'}
+        subtitle={selected ? `${selected.pickup_location ?? '—'} → ${selected.delivery_location ?? '—'}` : ''}
         width="w-[520px]"
       >
-        {selected && <LoadPanel load={selected} />}
+        {selected && <LoadPanel load={selected} onChanged={patch => patchLoad(selected.id, patch)} />}
       </SlideOut>
 
       {showAddLoad && (
