@@ -2,27 +2,66 @@
 
 import { tone, alpha } from '@/lib/palette'
 import { useState } from 'react'
-import {
-  Search, Truck, MapPin, DollarSign, TrendingUp, TrendingDown, Minus,
-  Send, Clock, Package, ArrowRight, Loader2, Zap, Filter, Star,
-  Mail, Phone, AlertCircle, CheckCircle2, ChevronDown,
-} from 'lucide-react'
+import { Search, Loader2, Mail, Phone, ArrowRight, Send, CheckCircle2, AlertCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
+import { PageHeader, SectionLabel, Panel, Row, StatusDot, btn } from '@/components/ui'
 import { api, type LoadSearchResult, type LoadSearchResponse } from '@/lib/api'
 
+/**
+ * Find loads — natural-language search over the connected load boards.
+ *
+ * The search parses a two-letter pickup state (and optionally a destination)
+ * out of the query. Today the only live source is Warp Freight quotes; the
+ * 123Loadboard client is built but waits on its API key, and the page says so
+ * rather than implying a full load board is behind the search.
+ */
+
 const QUICK_SEARCHES = [
-  'Flatbeds from Dallas, any destination',
-  'Reefer loads from Chicago, high RPM',
-  'Dry van from Atlanta to Florida',
+  'Flatbeds from Dallas TX, any destination',
+  'Reefer loads from Chicago IL, high RPM',
+  'Dry van from GA to FL',
   'All loads from Rockville MD, $3+ per mile',
 ]
 
-const VERDICT_META: Record<string, { label: string; color: string; icon: typeof TrendingUp }> = {
-  premium:      { label: 'Premium',      color: tone.success, icon: TrendingUp },
-  recommended:  { label: 'Recommended',  color: tone.info, icon: Star },
-  below_market: { label: 'Below Market', color: tone.warning, icon: TrendingDown },
-  skip:         { label: 'Skip',         color: tone.faint, icon: Minus },
+const VERDICT_META: Record<string, { label: string; color: string }> = {
+  premium:      { label: 'Premium',      color: tone.success },
+  recommended:  { label: 'Recommended',  color: tone.info },
+  below_market: { label: 'Below market', color: tone.warning },
+  skip:         { label: 'Skip',         color: tone.muted },
+}
+
+const SOURCE_LABEL: Record<string, string> = {
+  '123loadboard': '123Loadboard',
+  warp: 'Warp Freight',
+}
+
+function sourceName(s: string): string {
+  return SOURCE_LABEL[s] ?? s
+}
+
+function usd(n: number): string {
+  return `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+}
+
+function rpmColor(rpm: number): string {
+  return rpm >= 3 ? tone.success : rpm >= 2 ? tone.warning : tone.error
+}
+
+function words(s: string | null | undefined): string {
+  if (!s) return ''
+  const w = s.replace(/_/g, ' ')
+  return w.charAt(0).toUpperCase() + w.slice(1)
+}
+
+/** Label/value line used inside detail panels. */
+function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-4 py-3">
+      <span className="text-[13px] text-t-subtle">{label}</span>
+      <span className="text-[13.5px] text-t-primary text-right min-w-0 truncate">{children}</span>
+    </div>
+  )
 }
 
 function MarketBar({ rate, avg }: { rate: number; avg: number }) {
@@ -32,151 +71,188 @@ function MarketBar({ rate, avg }: { rate: number; avg: number }) {
   const pct = Math.max(0, Math.min(100, ((rate - low) / range) * 100))
   const avgPct = ((avg - low) / range) * 100
   const isBelow = rate < avg
+  const c = isBelow ? tone.warning : tone.success
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-[10px]">
-        <span className="text-t-subtle">${low.toFixed(0)}</span>
-        <span className={cn('font-bold', isBelow ? 'text-idle' : 'text-available')}>
-          ${rate.toLocaleString()} {isBelow ? '(below)' : '(above)'}
+    <div className="px-4 py-4 space-y-2">
+      <div className="flex items-baseline justify-between">
+        <span className="text-[12px] text-t-subtle tabular-nums">{usd(low)}</span>
+        <span className="text-[13px] font-medium tabular-nums" style={{ color: c }}>
+          {usd(rate)} · {isBelow ? 'below average' : 'above average'}
         </span>
-        <span className="text-t-subtle">${high.toFixed(0)}</span>
+        <span className="text-[12px] text-t-subtle tabular-nums">{usd(high)}</span>
       </div>
-      <div className="relative h-2 bg-raised rounded-full overflow-hidden">
-        {/* Average marker */}
-        <div className="absolute top-0 h-full w-0.5 bg-t-subtle/60" style={{ left: `${avgPct}%` }} />
-        {/* Rate position */}
-        <div className="absolute top-0 h-full rounded-full" style={{
-          left: 0, width: `${pct}%`,
-          background: isBelow ? tone.warning : tone.success,
-        }} />
+      <div className="relative h-1.5 bg-raised rounded-full overflow-hidden">
+        <div className="absolute top-0 h-full rounded-full" style={{ left: 0, width: `${pct}%`, background: c }} />
+        <div className="absolute top-0 h-full w-0.5 bg-t-subtle/70" style={{ left: `${avgPct}%` }} />
       </div>
-      <p className="text-[9px] text-t-subtle text-center">Avg ${avg.toLocaleString()} based on lane history</p>
+      <p className="text-[12px] text-t-subtle">Lane average {usd(avg)}, from your lane history.</p>
     </div>
   )
 }
 
-function LoadDetailPanel({ load, onBid }: { load: LoadSearchResult; onBid: (rate?: number) => void }) {
+function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onBid: (rate?: number) => void; bidding: boolean }) {
   const [bidRate, setBidRate] = useState('')
   const vm = VERDICT_META[load.ai_verdict] || VERDICT_META.recommended
 
+  const details = [
+    { label: 'Equipment', value: words(load.equipment_type) },
+    { label: 'Commodity', value: load.commodity },
+    { label: 'Weight', value: load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : null },
+    { label: 'Pickup', value: load.pickup_date },
+    { label: 'Delivery', value: load.delivery_date },
+    { label: 'Deadhead', value: load.deadhead_miles ? `${load.deadhead_miles} mi` : null },
+  ].filter(r => r.value)
+
   return (
-    <div className="p-6 space-y-5">
-      {/* Score + Verdict */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded-xl border-2 flex flex-col items-center justify-center"
-            style={{ borderColor: vm.color, background: `${alpha(vm.color, 0.06)}` }}>
-            <span className="font-display text-[28px]" style={{ color: vm.color }}>{load.ai_score}</span>
-            <span className="text-[8px] font-bold uppercase" style={{ color: vm.color }}>Score</span>
-          </div>
+    <div className="flex flex-col min-h-full">
+      <div className="p-6 space-y-1 flex-1">
+        {/* Score + verdict */}
+        <div className="flex items-end justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2 py-0.5 rounded-full border"
-              style={{ color: vm.color, borderColor: `${alpha(vm.color, 0.25)}`, background: `${alpha(vm.color, 0.06)}` }}>
-              <vm.icon size={10} /> {vm.label}
-            </span>
-            <p className="text-[11px] text-t-subtle mt-1">{load.driver_count} driver{load.driver_count !== 1 ? 's' : ''} available</p>
+            <p className="eyebrow mb-1.5">Fit score</p>
+            <div className="flex items-baseline gap-3">
+              <span className="font-display text-[44px] leading-none tabular-nums" style={{ color: vm.color }}>{Math.round(load.ai_score)}</span>
+              <StatusDot color={vm.color} label={vm.label} />
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-[13px] text-t-muted">{load.driver_count} driver{load.driver_count !== 1 ? 's' : ''} available</p>
+            <p className="text-[12px] text-t-subtle mt-0.5">via {sourceName(load.source)}</p>
           </div>
         </div>
-        <span className="text-[10px] text-t-subtle font-mono">{load.source}</span>
+
+        {/* Route + money */}
+        <SectionLabel>Route</SectionLabel>
+        <Panel>
+          <div className="px-4 py-4 flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-medium text-t-primary truncate">{load.origin}</p>
+              <p className="text-[12px] text-t-subtle">Origin</p>
+            </div>
+            <ArrowRight size={14} className="text-t-subtle shrink-0" />
+            <div className="min-w-0 flex-1 text-right">
+              <p className="text-[15px] font-medium text-t-primary truncate">{load.destination}</p>
+              <p className="text-[12px] text-t-subtle">Destination</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 divide-x divide-border">
+            <div className="px-4 py-3">
+              <p className="font-display text-[26px] leading-none text-t-primary tabular-nums">{load.rate ? usd(load.rate) : '—'}</p>
+              <p className="text-[12px] text-t-subtle mt-1.5">Rate</p>
+            </div>
+            <div className="px-4 py-3">
+              <p className="font-display text-[26px] leading-none tabular-nums" style={load.rate_per_mile ? { color: rpmColor(load.rate_per_mile) } : undefined}>
+                {load.rate_per_mile ? `$${load.rate_per_mile.toFixed(2)}` : '—'}
+              </p>
+              <p className="text-[12px] text-t-subtle mt-1.5">Per mile</p>
+            </div>
+            <div className="px-4 py-3">
+              <p className="font-display text-[26px] leading-none text-t-primary tabular-nums">{load.miles?.toLocaleString() ?? '—'}</p>
+              <p className="text-[12px] text-t-subtle mt-1.5">Miles</p>
+            </div>
+          </div>
+        </Panel>
+
+        {load.rate && load.market_rate_avg && (
+          <>
+            <SectionLabel>Market rate</SectionLabel>
+            <Panel><MarketBar rate={load.rate} avg={load.market_rate_avg} /></Panel>
+          </>
+        )}
+
+        {details.length > 0 && (
+          <>
+            <SectionLabel>Details</SectionLabel>
+            <Panel>
+              {details.map(r => <InfoRow key={r.label} label={r.label}>{r.value}</InfoRow>)}
+            </Panel>
+          </>
+        )}
+
+        {(load.broker_name || load.broker_email || load.broker_phone) && (
+          <>
+            <SectionLabel>Broker</SectionLabel>
+            <Panel>
+              {load.broker_name && <InfoRow label="Name">{load.broker_name}</InfoRow>}
+              {load.broker_mc && <InfoRow label="MC number"><span className="font-mono text-[12.5px]">{load.broker_mc}</span></InfoRow>}
+              {load.broker_email && (
+                <InfoRow label="Email">
+                  <span className="inline-flex items-center gap-1.5 text-accent"><Mail size={12} /> {load.broker_email}</span>
+                </InfoRow>
+              )}
+              {load.broker_phone && (
+                <InfoRow label="Phone">
+                  <span className="inline-flex items-center gap-1.5 text-t-muted"><Phone size={12} /> {load.broker_phone}</span>
+                </InfoRow>
+              )}
+            </Panel>
+          </>
+        )}
+
+        {/* Bid */}
+        <SectionLabel>Email the broker</SectionLabel>
+        <Panel>
+          <div className="px-4 py-4 space-y-3">
+            <label className="block">
+              <span className="text-[13px] text-t-subtle">Your rate (optional)</span>
+              <div className="relative mt-1.5">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[14px]">$</span>
+                <input
+                  type="number"
+                  value={bidRate}
+                  onChange={e => setBidRate(e.target.value)}
+                  placeholder={load.rate ? String(load.rate) : 'Rate'}
+                  className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[14px] text-t-primary tabular-nums outline-none focus:border-accent/60 transition-colors"
+                />
+              </div>
+            </label>
+            <p className="text-[12.5px] text-t-subtle leading-relaxed">
+              We draft a short outreach email for you to read first. Nothing is sent until you press send.
+            </p>
+          </div>
+        </Panel>
       </div>
 
-      {/* Route */}
-      <div className="bg-raised rounded-lg p-4 space-y-3">
-        <div className="flex items-center gap-3">
-          <MapPin size={14} className="text-cyan shrink-0" />
-          <div>
-            <p className="text-[14px] font-semibold text-t-primary">{load.origin}</p>
-            <p className="text-[10px] text-t-subtle">Origin</p>
-          </div>
-          <ArrowRight size={14} className="text-t-subtle mx-2" />
-          <div>
-            <p className="text-[14px] font-semibold text-t-primary">{load.destination}</p>
-            <p className="text-[10px] text-t-subtle">Destination</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-3 pt-2 border-t border-border/50">
-          <div><p className="font-display text-[26px] text-t-primary">{load.miles?.toLocaleString() ?? '—'}</p><p className="text-[10px] text-t-subtle">Miles</p></div>
-          <div><p className="font-display text-[26px] text-t-primary">{load.rate ? `$${load.rate.toLocaleString()}` : '—'}</p><p className="text-[10px] text-t-subtle">Rate</p></div>
-          <div><p className="font-display text-[26px] text-t-primary">{load.rate_per_mile ? `$${load.rate_per_mile.toFixed(2)}` : '—'}</p><p className="text-[10px] text-t-subtle">RPM</p></div>
-        </div>
-      </div>
-
-      {/* Market Rate Context */}
-      {load.rate && load.market_rate_avg && (
-        <div className="bg-card border border-border rounded-lg p-4">
-          <p className="text-[11px] font-bold uppercase text-t-subtle mb-3 flex items-center gap-1.5">
-            <DollarSign size={11} className="text-cyan" /> Market Rate Context
-          </p>
-          <MarketBar rate={load.rate} avg={load.market_rate_avg} />
-        </div>
-      )}
-
-      {/* Details */}
-      <div className="bg-raised rounded-lg divide-y divide-border/50">
-        {[
-          { icon: Package, label: 'Equipment', value: load.equipment_type?.replace(/_/g, ' ') },
-          { icon: Package, label: 'Commodity', value: load.commodity },
-          { icon: Truck, label: 'Weight', value: load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : null },
-          { icon: Clock, label: 'Pickup', value: load.pickup_date },
-          { icon: Clock, label: 'Delivery', value: load.delivery_date },
-          { icon: MapPin, label: 'Deadhead', value: load.deadhead_miles ? `${load.deadhead_miles} mi` : null },
-        ].filter(r => r.value).map(r => (
-          <div key={r.label} className="flex items-center gap-3 px-4 py-2.5">
-            <r.icon size={12} className="text-t-subtle shrink-0" />
-            <span className="text-[11px] text-t-subtle w-16 shrink-0">{r.label}</span>
-            <span className="text-[12px] text-t-primary capitalize">{r.value}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* Broker Info */}
-      {(load.broker_name || load.broker_email || load.broker_phone) && (
-        <div className="bg-card border border-border rounded-lg p-4">
-          <p className="text-[11px] font-bold uppercase text-t-subtle mb-2">Broker</p>
-          {load.broker_name && <p className="text-[13px] font-semibold text-t-primary">{load.broker_name}</p>}
-          {load.broker_mc && <p className="text-[11px] text-t-subtle font-mono">MC# {load.broker_mc}</p>}
-          <div className="flex gap-3 mt-2">
-            {load.broker_email && (
-              <span className="flex items-center gap-1 text-[11px] text-cyan">
-                <Mail size={10} /> {load.broker_email}
-              </span>
-            )}
-            {load.broker_phone && (
-              <span className="flex items-center gap-1 text-[11px] text-t-subtle">
-                <Phone size={10} /> {load.broker_phone}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Bid Section */}
-      <div className="bg-card border border-border rounded-lg p-4 space-y-3">
-        <p className="text-[11px] font-bold uppercase text-t-subtle flex items-center gap-1.5">
-          <Send size={11} className="text-ai" /> Email Broker
-        </p>
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[13px]">$</span>
-            <input
-              type="number"
-              value={bidRate}
-              onChange={e => setBidRate(e.target.value)}
-              placeholder={load.rate ? String(load.rate) : 'Rate'}
-              className="w-full bg-raised border border-border rounded-md pl-7 pr-3 py-2 text-[13px] text-t-primary font-mono outline-none focus:border-cyan transition-colors"
-            />
-          </div>
-          <button
-            onClick={() => onBid(bidRate ? parseFloat(bidRate) : undefined)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-cyan text-accent-ink text-[12px] font-semibold hover:bg-cyan-dim transition-colors"
-          >
-            <Send size={12} /> Draft Email
-          </button>
-        </div>
-        <p className="text-[10px] text-t-subtle">AI drafts a professional outreach email. Review before sending.</p>
+      <div className="sticky bottom-0 border-t border-border bg-bg px-6 py-4 flex justify-end">
+        <button
+          onClick={() => onBid(bidRate ? parseFloat(bidRate) : undefined)}
+          disabled={bidding}
+          className={btn.primary}
+        >
+          {bidding ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+          {bidding ? 'Drafting…' : 'Draft email'}
+        </button>
       </div>
     </div>
+  )
+}
+
+function SkeletonRows() {
+  return (
+    <Panel>
+      {[0, 1, 2, 3, 4].map(i => (
+        <div key={i} className="flex items-center gap-4 px-4 py-4">
+          <div className="w-8 h-8 rounded-full bg-raised animate-pulse" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3.5 w-1/3 rounded bg-raised animate-pulse" />
+            <div className="h-3 w-1/2 rounded bg-raised/70 animate-pulse" />
+          </div>
+          <div className="w-16 h-5 rounded bg-raised animate-pulse" />
+        </div>
+      ))}
+    </Panel>
+  )
+}
+
+function EmptyState({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Panel>
+      <div className="px-6 py-12 text-center">
+        <p className="font-display text-[26px] text-t-primary">{title}</p>
+        <div className="text-[13.5px] text-t-subtle mt-2 max-w-md mx-auto leading-relaxed">{children}</div>
+      </div>
+    </Panel>
   )
 }
 
@@ -187,6 +263,7 @@ export default function FindLoadsPage() {
   const [selected, setSelected] = useState<LoadSearchResult | null>(null)
   const [bidding, setBidding]   = useState(false)
   const [bidDraft, setBidDraft] = useState<{ draft: string; broker: string; sent: boolean } | null>(null)
+  const [sending, setSending]   = useState(false)
   const [filter, setFilter]     = useState<string>('all')
   const [error, setError]       = useState<string | null>(null)
 
@@ -211,11 +288,30 @@ export default function FindLoadsPage() {
     setBidding(true)
     try {
       const res = await api.searchBid(selected.cache_id, rate, false)
-      setBidDraft({ draft: res.draft, broker: res.broker_email, sent: res.sent })
+      // The API names these email_draft / email_sent; accept either shape.
+      const raw = res as typeof res & { email_draft?: string; email_sent?: boolean }
+      setBidDraft({
+        draft: raw.draft ?? raw.email_draft ?? '',
+        broker: raw.broker_email ?? selected.broker_email ?? '',
+        sent: raw.sent ?? raw.email_sent ?? false,
+      })
     } catch (e) {
       alert(e instanceof Error ? e.message : 'Bid failed')
     } finally {
       setBidding(false)
+    }
+  }
+
+  async function handleSend() {
+    if (!selected || !bidDraft) return
+    setSending(true)
+    try {
+      await api.searchBid(selected.cache_id, undefined, true)
+      setBidDraft({ ...bidDraft, sent: true })
+    } catch (e) {
+      alert(e instanceof Error ? e.message : 'Send failed')
+    } finally {
+      setSending(false)
     }
   }
 
@@ -227,235 +323,223 @@ export default function FindLoadsPage() {
     recommended: results.filter(r => r.ai_verdict === 'recommended').length,
     below_market: results.filter(r => r.ai_verdict === 'below_market').length,
   }
+  const parsed = response?.parsed_params
+  const parsedBits = parsed ? [
+    parsed.origin ? `from ${parsed.origin}` : null,
+    parsed.destination ? `to ${parsed.destination}` : null,
+    parsed.equipment ? words(parsed.equipment) : null,
+    parsed.min_rpm ? `$${parsed.min_rpm}+ per mile` : null,
+  ].filter(Boolean) : []
 
   return (
     <>
-      <div className="flex flex-col h-[calc(100vh-48px)]">
-        {/* Search Header */}
-        <div className="px-6 py-5 border-b border-border bg-surface space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <Zap size={16} className="text-cyan" />
-              <h1 className="font-display text-[30px] leading-[1.1] text-t-primary">Find Loads</h1>
-            </div>
-            {response && (
-              <span className="text-[11px] text-t-subtle">
-                {response.total} loads from {response.sources.join(', ')}
-              </span>
-            )}
-          </div>
+      <div className="px-8 py-7 max-w-[1400px]">
+        <PageHeader
+          eyebrow="Load board"
+          title="Find loads"
+          subtitle="Describe the freight you want in plain words. Results are ranked by how well they pay for your fleet."
+        />
 
-          {/* Search Bar */}
-          <div className="flex gap-3">
-            <div className="flex-1 flex items-center gap-2 bg-raised border border-border rounded-lg px-4 py-2.5">
-              <Search size={14} className="text-t-subtle shrink-0" />
+        {/* Search hero */}
+        <div className="rounded-xl border border-border bg-card/70 p-5">
+          <form
+            className="flex items-center gap-3"
+            onSubmit={e => { e.preventDefault(); handleSearch() }}
+          >
+            <div className="flex-1 flex items-center gap-3 h-12 rounded-xl border border-border bg-bg px-4 focus-within:border-accent/60 transition-colors">
+              <Search size={17} className="text-t-subtle shrink-0" />
               <input
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && handleSearch()}
-                placeholder="Find reefer loads from Chicago, $3+ per mile..."
-                className="bg-transparent text-[14px] text-t-primary placeholder:text-t-subtle outline-none w-full"
+                placeholder="Reefer loads from Chicago IL, $3+ per mile"
+                aria-label="Describe the loads you want"
+                className="bg-transparent text-[16px] text-t-primary placeholder:text-t-subtle outline-none w-full"
               />
             </div>
-            <button
-              onClick={() => handleSearch()}
-              disabled={searching || !query.trim()}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-lg bg-cyan text-accent-ink font-semibold text-[13px] hover:bg-cyan-dim transition-colors disabled:opacity-40"
-            >
-              {searching ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
+            <button type="submit" disabled={searching || !query.trim()} className={cn(btn.primary, 'h-12 px-6')}>
+              {searching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
               Search
             </button>
-          </div>
-
-          {/* Quick Searches */}
-          <div className="flex gap-2 flex-wrap">
+          </form>
+          <div className="flex items-center gap-2 flex-wrap mt-4">
+            <span className="text-[12.5px] text-t-subtle mr-1">Try</span>
             {QUICK_SEARCHES.map(q => (
               <button
                 key={q}
                 onClick={() => { setQuery(q); handleSearch(q) }}
-                className="text-[11px] px-3 py-1.5 bg-raised border border-border rounded-full text-t-muted hover:text-t-primary hover:border-cyan/30 transition-colors"
+                className="text-[12.5px] px-3 py-1.5 rounded-full border border-border text-t-muted hover:text-t-primary hover:bg-raised transition-colors"
               >
                 {q}
               </button>
             ))}
           </div>
+          <p className="text-[12.5px] text-t-subtle mt-4 leading-relaxed">
+            Write the pickup state as two letters (TX, IL, GA). Quotes come from Warp Freight today.
+            123Loadboard is not connected yet; its results appear here once the API key is set up.
+          </p>
         </div>
 
-        {/* Filter Bar */}
-        {response && (
-          <div className="flex items-center gap-1 px-6 py-2 border-b border-border bg-surface shrink-0">
-            {(['all', 'premium', 'recommended', 'below_market'] as const).map(f => {
-              const meta = f === 'all' ? { label: 'All', color: tone.accent } : VERDICT_META[f]
-              return (
-                <button key={f} onClick={() => setFilter(f)}
-                  className={cn('px-3 py-1.5 rounded text-[12px] font-medium transition-all',
-                    filter === f ? 'bg-raised text-t-primary' : 'text-t-muted hover:text-t-primary hover:bg-raised')}>
-                  {meta.label}
-                  <span className={cn('ml-1.5 text-[10px] font-mono', filter === f ? 'text-cyan' : 'text-t-subtle')}>
-                    {counts[f as keyof typeof counts] ?? 0}
-                  </span>
-                </button>
-              )
-            })}
-
-            {response.parsed_params?.origin && (
-              <div className="ml-auto flex items-center gap-2 text-[11px] text-t-subtle">
-                <Filter size={10} />
-                Parsed: {response.parsed_params.origin}
-                {response.parsed_params.destination && ` → ${response.parsed_params.destination}`}
-                {response.parsed_params.equipment && ` · ${response.parsed_params.equipment}`}
-                {response.parsed_params.min_rpm && ` · $${response.parsed_params.min_rpm}+ RPM`}
-              </div>
-            )}
+        {error && (
+          <div className="mt-5 flex items-center gap-2 px-4 py-3 rounded-xl border border-danger/30 bg-danger/10 text-danger text-[13.5px]">
+            <AlertCircle size={14} className="shrink-0" /> {error}
           </div>
         )}
 
-        {/* Results */}
-        <div className="flex-1 overflow-y-auto">
-          {error && (
-            <div className="m-6 flex items-center gap-2 px-4 py-3 rounded-lg bg-critical/10 border border-critical/20 text-critical text-[13px]">
-              <AlertCircle size={14} /> {error}
-            </div>
-          )}
-
-          {!response && !searching && (
-            <div className="flex flex-col items-center justify-center h-full gap-4 text-t-subtle">
-              <Zap size={36} className="opacity-20" />
-              <div className="text-center">
-                <p className="text-[14px] font-medium text-t-muted">AI Load Finder</p>
-                <p className="text-[12px] mt-1 max-w-sm">Search load boards using natural language. AI ranks results by profitability and drafts broker outreach emails.</p>
-              </div>
-            </div>
-          )}
-
-          {searching && (
-            <div className="flex flex-col items-center justify-center h-48 gap-3">
-              <Loader2 size={24} className="text-cyan animate-spin" />
-              <p className="text-[13px] text-t-subtle">Searching load boards and ranking results...</p>
-            </div>
-          )}
-
-          {response && !searching && filtered.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-48 gap-3 text-t-subtle">
-              <Truck size={28} className="opacity-30" />
-              <p className="text-sm">No loads match this filter</p>
-            </div>
-          )}
-
-          {response && !searching && filtered.length > 0 && (
-            <div className="divide-y divide-border">
-              {filtered.map((ld, i) => {
-                const vm = VERDICT_META[ld.ai_verdict] || VERDICT_META.recommended
+        {/* Results header: filter chips + how the query was read */}
+        {response && !searching && results.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-7 mb-3 px-1">
+            <div className="flex items-center gap-1 rounded-xl border border-border bg-card/70 p-1">
+              {(['all', 'premium', 'recommended', 'below_market'] as const).map(f => {
+                const label = f === 'all' ? 'All' : VERDICT_META[f].label
                 return (
                   <button
-                    key={ld.cache_id}
-                    onClick={() => { setSelected(ld); setBidDraft(null) }}
+                    key={f}
+                    onClick={() => setFilter(f)}
                     className={cn(
-                      'w-full text-left px-6 py-3 hover:bg-raised transition-colors flex items-center gap-4',
-                      selected?.cache_id === ld.cache_id && 'bg-raised'
+                      'px-3 py-1.5 rounded-lg text-[13px] transition-colors',
+                      filter === f ? 'bg-raised text-accent' : 'text-t-muted hover:text-t-primary',
                     )}
                   >
-                    {/* Rank */}
-                    <span className="text-[11px] font-mono text-t-subtle w-6 shrink-0 text-center">{i + 1}</span>
-
-                    {/* Score circle */}
-                    <div className="w-9 h-9 rounded-lg flex items-center justify-center text-[13px] font-bold shrink-0"
-                      style={{ background: `${alpha(vm.color, 0.08)}`, color: vm.color }}>
-                      {ld.ai_score}
-                    </div>
-
-                    {/* Verdict */}
-                    <span className="text-[9px] font-bold uppercase w-16 shrink-0" style={{ color: vm.color }}>
-                      {vm.label}
-                    </span>
-
-                    {/* Source */}
-                    <span className="text-[10px] font-bold text-cyan bg-cyan/10 px-1.5 py-0.5 rounded shrink-0">
-                      {ld.source === '123loadboard' ? '123' : ld.source.slice(0, 3).toUpperCase()}
-                    </span>
-
-                    {/* Rate */}
-                    <div className="w-20 shrink-0">
-                      <p className="text-[14px] font-bold font-mono text-t-primary">{ld.rate ? `$${ld.rate.toLocaleString()}` : '—'}</p>
-                      {ld.rate_per_mile && (
-                        <p className="text-[10px] font-mono" style={{ color: ld.rate_per_mile >= 3 ? tone.success : ld.rate_per_mile >= 2 ? tone.warning : tone.error }}>
-                          ${ld.rate_per_mile.toFixed(2)}/mi
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Miles */}
-                    <span className="text-[12px] font-mono text-t-muted w-14 shrink-0">{ld.miles ? `${ld.miles} mi` : '—'}</span>
-
-                    {/* Route */}
-                    <div className="flex-1 min-w-0 flex items-center gap-2">
-                      <MapPin size={10} className="text-t-subtle shrink-0" />
-                      <span className="text-[12px] text-t-primary truncate">{ld.origin}</span>
-                      <ArrowRight size={10} className="text-t-subtle shrink-0" />
-                      <span className="text-[12px] text-t-primary truncate">{ld.destination}</span>
-                    </div>
-
-                    {/* Equipment */}
-                    <span className="text-[10px] px-2 py-0.5 bg-raised border border-border/70 rounded text-t-subtle shrink-0">
-                      {ld.equipment_type?.replace(/_/g, ' ') || '—'}
-                    </span>
-
-                    {/* Broker */}
-                    <span className="text-[11px] text-t-muted truncate w-32 shrink-0">{ld.broker_name || '—'}</span>
-
-                    {/* Actions */}
-                    {ld.broker_email && (
-                      <Mail size={12} className="text-t-subtle shrink-0" />
-                    )}
+                    {label}
+                    <span className={cn('ml-1.5 tabular-nums', filter === f ? 'text-accent/80' : 'text-t-subtle')}>{counts[f]}</span>
                   </button>
                 )
               })}
             </div>
+            <p className="text-[12.5px] text-t-subtle">
+              {response.total} {response.total === 1 ? 'load' : 'loads'} from {response.sources.map(sourceName).join(', ')}
+              {parsedBits.length > 0 && <> · read as {parsedBits.join(', ')}</>}
+            </p>
+          </div>
+        )}
+
+        {/* Body */}
+        <div className={cn(!(response && !searching && results.length > 0) && 'mt-7')}>
+          {searching ? (
+            <>
+              <p className="eyebrow px-1 mb-2">Searching and ranking</p>
+              <SkeletonRows />
+            </>
+          ) : !response ? (
+            !error && (
+              <EmptyState title="Ask for the freight you want">
+                Name a pickup state, and a destination or equipment if you have one in mind.
+                Each result gets a fit score, and you can draft a broker email from any of them.
+              </EmptyState>
+            )
+          ) : results.length === 0 ? (
+            !parsed?.origin ? (
+              <EmptyState title="We need a pickup state">
+                The search could not find a two-letter state in “{response.query}”. Try something like
+                “dry van from GA to FL”.
+              </EmptyState>
+            ) : (
+              <EmptyState title="No loads came back">
+                Nothing was quoted from {parsed.origin}{parsed.destination ? ` to ${parsed.destination}` : ''} right now.
+                123Loadboard is not connected yet, so only Warp Freight was searched.
+              </EmptyState>
+            )
+          ) : filtered.length === 0 ? (
+            <EmptyState title="Nothing in this group">
+              None of the {results.length} results were rated {VERDICT_META[filter]?.label.toLowerCase() ?? filter}. Pick another filter.
+            </EmptyState>
+          ) : (
+            <Panel>
+              {filtered.map((ld, i) => {
+                const vm = VERDICT_META[ld.ai_verdict] || VERDICT_META.recommended
+                const sub = [
+                  words(ld.equipment_type) || 'Any equipment',
+                  ld.miles ? `${ld.miles.toLocaleString()} mi` : null,
+                  ld.pickup_date ? `pickup ${ld.pickup_date}` : null,
+                  ld.broker_name,
+                  sourceName(ld.source),
+                ].filter(Boolean).join(' · ')
+                return (
+                  <Row
+                    key={ld.cache_id}
+                    onClick={() => { setSelected(ld); setBidDraft(null) }}
+                    className={cn('py-3.5', selected?.cache_id === ld.cache_id && 'bg-raised/70')}
+                    leading={
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="w-5 text-right text-[12px] text-t-subtle tabular-nums">{i + 1}</span>
+                        <span
+                          className="w-10 h-10 rounded-full flex items-center justify-center font-display text-[17px] tabular-nums"
+                          style={{ color: vm.color, background: alpha(vm.color, 0.1), boxShadow: `inset 0 0 0 1px ${alpha(vm.color, 0.35)}` }}
+                          title="Fit score"
+                        >
+                          {Math.round(ld.ai_score)}
+                        </span>
+                      </div>
+                    }
+                    title={
+                      <span className="inline-flex items-center gap-2 max-w-full">
+                        <span className="truncate">{ld.origin}</span>
+                        <ArrowRight size={12} className="text-t-subtle shrink-0" />
+                        <span className="truncate">{ld.destination}</span>
+                        {ld.broker_email && <Mail size={12} className="text-t-subtle shrink-0" aria-label="Broker email on file" />}
+                      </span>
+                    }
+                    subtitle={sub}
+                    trailing={<span className="font-display text-[20px] font-normal leading-none">{ld.rate ? usd(ld.rate) : '—'}</span>}
+                    trailingSub={
+                      <span className="flex items-center gap-3">
+                        {ld.rate_per_mile && (
+                          <span className="text-[12.5px] tabular-nums" style={{ color: rpmColor(ld.rate_per_mile) }}>
+                            ${ld.rate_per_mile.toFixed(2)}/mi
+                          </span>
+                        )}
+                        <StatusDot color={vm.color} label={vm.label} />
+                      </span>
+                    }
+                  />
+                )
+              })}
+            </Panel>
           )}
         </div>
       </div>
 
-      {/* Detail Slide-out */}
+      {/* Detail slide-out */}
       <SlideOut
         open={selected !== null}
         onClose={() => { setSelected(null); setBidDraft(null) }}
         title={selected ? `${selected.origin} → ${selected.destination}` : ''}
-        subtitle={selected ? `${selected.source} · ${selected.equipment_type || 'Any'}` : ''}
+        subtitle={selected ? `${sourceName(selected.source)} · ${words(selected.equipment_type) || 'Any equipment'}` : ''}
         width="w-[460px]"
       >
-        {selected && !bidDraft && <LoadDetailPanel load={selected} onBid={handleBid} />}
+        {selected && !bidDraft && <LoadDetailPanel load={selected} onBid={handleBid} bidding={bidding} />}
 
-        {/* Bid Draft View */}
+        {/* Draft review */}
         {selected && bidDraft && (
-          <div className="p-6 space-y-4">
-            <div className="flex items-center gap-2 text-available">
-              <CheckCircle2 size={16} />
-              <span className="text-[13px] font-semibold">Email Draft Ready</span>
+          <div className="flex flex-col min-h-full">
+            <div className="p-6 flex-1">
+              <p className="eyebrow mb-1.5">Draft email</p>
+              <p className="font-display text-[24px] text-t-primary leading-tight">
+                {bidDraft.sent ? 'Sent to the broker' : 'Read it before it goes'}
+              </p>
+              <SectionLabel>Message</SectionLabel>
+              <Panel>
+                <InfoRow label="To">{bidDraft.broker || '—'}</InfoRow>
+                <div className="px-4 py-4 text-[14px] text-t-muted leading-relaxed whitespace-pre-wrap">
+                  {bidDraft.draft}
+                </div>
+              </Panel>
+              {bidDraft.sent && (
+                <div className="mt-4 flex items-center gap-2">
+                  <StatusDot color={tone.success} label="Sent" />
+                </div>
+              )}
             </div>
-            <p className="text-[11px] text-t-subtle">To: {bidDraft.broker}</p>
-            <div className="bg-card border border-border rounded-lg p-4 text-[13px] text-t-muted leading-relaxed whitespace-pre-wrap font-mono">
-              {bidDraft.draft}
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setBidDraft(null)}
-                className="flex-1 px-4 py-2.5 rounded-lg border border-border text-t-muted hover:text-t-primary text-[13px] font-medium transition-colors"
-              >
-                Edit Rate
+            <div className="sticky bottom-0 border-t border-border bg-bg px-6 py-4 flex justify-end gap-2">
+              <button onClick={() => setBidDraft(null)} className={btn.secondary}>
+                Change rate
               </button>
-              <button
-                onClick={async () => {
-                  try {
-                    await api.searchBid(selected.cache_id, undefined, true)
-                    setBidDraft({ ...bidDraft, sent: true })
-                  } catch (e) {
-                    alert(e instanceof Error ? e.message : 'Send failed')
-                  }
-                }}
-                disabled={bidDraft.sent}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-cyan text-accent-ink font-semibold text-[13px] hover:bg-cyan-dim transition-colors disabled:opacity-50"
-              >
-                {bidDraft.sent ? <><CheckCircle2 size={14} /> Sent</> : <><Send size={14} /> Send Email</>}
+              <button onClick={handleSend} disabled={bidDraft.sent || sending} className={btn.primary}>
+                {bidDraft.sent
+                  ? <><CheckCircle2 size={14} /> Sent</>
+                  : sending
+                    ? <><Loader2 size={14} className="animate-spin" /> Sending…</>
+                    : <><Send size={14} /> Send email</>}
               </button>
             </div>
           </div>
