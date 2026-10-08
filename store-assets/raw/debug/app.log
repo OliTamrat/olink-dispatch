@@ -1,0 +1,80 @@
+2026-10-08 18:10:38.598513+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+)} (error: (null))
+2026-10-08 18:10:38.598723+0000 0x1370c    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query  with results: <XCTElementQueryResults: 0x600000dd7210> (error: (null))
+2026-10-08 18:10:38.893973+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-10-08 18:10:38.894051+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+)} (error: (null))
+2026-10-08 18:10:38.894258+0000 0x1370c    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query  with results: <XCTElementQueryResults: 0x600000dd1410> (error: (null))
+2026-10-08 18:10:39.194895+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-10-08 18:10:39.194975+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+)} (error: (null))
+2026-10-08 18:10:39.195167+0000 0x1370c    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query  with results: <XCTElementQueryResults: 0x600000dd1e60> (error: (null))
+2026-10-08 18:10:39.477628+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-10-08 18:10:39.477713+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+)} (error: (null))
+2026-10-08 18:10:39.477933+0000 0x1370c    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query  with results: <XCTElementQueryResults: 0x600000df9c80> (error: (null))
+2026-10-08 18:10:39.770477+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-10-08 18:10:39.770555+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+)} (error: (null))
+2026-10-08 18:10:39.770759+0000 0x1370c    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query  with results: <XCTElementQueryResults: 0x600000dfc240> (error: (null))
+2026-10-08 18:10:40.047917+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-10-08 18:10:40.047989+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+)} (error: (null))
+2026-10-08 18:10:40.048184+0000 0x1370c    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query  with results: <XCTElementQueryResults: 0x600000d7f0c0> (error: (null))
+2026-10-08 18:10:40.319672+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-10-08 18:10:40.319747+0000 0x1370c    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+)} (error: (null))
+2026-10-08 18:10:40.319932+0000 0x1370c    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query  with results: <XCTElementQueryResults: 0x600000dd34e0> (error: (null))
+}: (no error) for children using XC_kAXXCAttributeChildren
+)} (error: (null))
+2026-10-08 18:10:40.931879+0000 0x1370c    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query ↪︎ Children matching type Any (First Match) with results: <XCTElementQueryResults: 0x600000dd1f20> (error: (null))
+2026-10-08 18:10:41.034792+0000 0x13701    Default     0x4020f              26110  0    OlinkDispatch: (BoardServices) [com.apple.BoardServices:XPCErrors] [C:4] Alloc com.apple.PointerUI.pointeruid.service
+2026-10-08 18:10:41.360405+0000 0x13701    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-10-08 18:10:41.360477+0000 0x13701    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+)} (error: (null))
+2026-10-08 18:10:41.360653+0000 0x13701    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query  with results: <XCTElementQueryResults: 0x600000d6a220> (error: (null))
+}: (no error) for children using XC_kAXXCAttributeChildren
+)} (error: (null))
+2026-10-08 18:10:42.026322+0000 0x1370b    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query ↪︎ Children matching type Any (First Match) with results: <XCTElementQueryResults: 0x600000d578a0> (error: (null))
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+}: (no error) for children using XC_kAXXCAttributeChildren
+}: (no error) for elementType using XC_kAXXCAttributeElementType, XC_kAXXCAttributeElementBaseType, XC_kAXXCAttributeTraits, XC_kAXXCAttributeAutomationType
+)} (error: (null))
+2026-10-08 18:10:45.282856+0000 0x1370b    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching type Keyboard (First Match) with results: <XCTElementQueryResults: 0x600000e04ab0> (error: (null))
+2026-10-08 18:10:45.345033+0000 0x1370e    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-10-08 18:10:45.345321+0000 0x1370e    Error       0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+)} (error: (null))
+2026-10-08 18:10:45.345604+0000 0x1370e    Default     0x0                  26110  0    OlinkDispatch: (XCTAutomationSupport) [com.apple.dt.xctest:Default] Replying to query  with results: <XCTElementQueryResults: 0x600000da1080> (error: (null))
