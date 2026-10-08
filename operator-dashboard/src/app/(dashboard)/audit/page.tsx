@@ -41,8 +41,8 @@ const ACTION_OPTIONS = ['', 'auto_reply', 'queue_approval', 'classify', 'draft_r
 
 const INTENT_COLORS: Record<string, string> = {
   load_offer: tone.info,
-  info_request: tone.accent,
-  check_call: tone.accent,
+  info_request: tone.info,
+  check_call: tone.info,
   document_request: tone.warning,
   rate_confirm: tone.success,
   other: tone.muted,

@@ -10,10 +10,10 @@ import { PageHeader, SectionLabel, Panel, StatusDot, btn } from '@/components/ui
 const DUTY_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   driving:    { label: 'Driving',    color: tone.success },
   on_duty:    { label: 'On duty',    color: tone.info },
-  sleeper:    { label: 'Sleeper',    color: tone.accent },
+  sleeper:    { label: 'Sleeper',    color: tone.muted },
   off_duty:   { label: 'Off duty',   color: tone.muted },
   yard_move:  { label: 'Yard move',  color: tone.warning },
-  personal:   { label: 'Personal',   color: tone.accent },
+  personal:   { label: 'Personal',   color: tone.muted },
 }
 
 // Federal property-carrier limits, used only to draw the quiet meters.
@@ -51,7 +51,7 @@ function InfoRow({ label, children }: { label: string; children: React.ReactNode
 /** Remaining time as a plain number over a hairline meter. */
 function Remaining({ seconds, limit, warnColor }: { seconds: number; limit: number; warnColor?: string }) {
   const pct = Math.max(0, Math.min(100, (seconds / limit) * 100))
-  const c = warnColor ?? tone.accent
+  const c = warnColor ?? tone.info
   return (
     <div className="w-[120px]">
       <span className="text-[14px] tabular-nums" style={warnColor ? { color: warnColor } : undefined}>

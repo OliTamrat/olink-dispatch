@@ -28,7 +28,7 @@ export const STATUS_META: Record<LoadStatus, { label: string; color: string }> =
   empty:       { label: 'Available',   color: tone.success },
   loaded:      { label: 'In transit',  color: tone.info },
   at_pickup:   { label: 'At pickup',   color: tone.warning },
-  at_delivery: { label: 'At delivery', color: tone.accent },
+  at_delivery: { label: 'At delivery', color: tone.warning },
   idle:        { label: 'Idle',        color: tone.muted },
 }
 

@@ -555,7 +555,7 @@ export default function SettingsPage() {
                           subtitle={`${p.truck_range} · ${p.blurb}`}
                           trailing={<span><span className="font-display text-[18px]">${price}</span><span className="text-[12px] text-t-muted font-normal"> /mo</span></span>}
                           trailingSub={isCurrent
-                            ? <StatusDot color={tone.accent} label="Current plan" />
+                            ? <StatusDot color={tone.success} label="Current plan" />
                             : (
                               <button
                                 type="button"

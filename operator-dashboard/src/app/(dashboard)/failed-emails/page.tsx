@@ -16,7 +16,7 @@ function fmtDate(iso: string | null): string {
 const ERROR_COLORS: Record<string, string> = {
   parse_error: tone.error,
   timeout: tone.warning,
-  api_error: tone.accent,
+  api_error: tone.warning,
   auth_error: tone.error,
   rate_limit: tone.warning,
   unknown: tone.muted,

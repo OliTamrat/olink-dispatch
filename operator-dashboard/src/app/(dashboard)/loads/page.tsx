@@ -461,7 +461,7 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
         <SectionLabel>Route</SectionLabel>
         <Panel>
           {[
-            { label: 'Pickup',   place: load.pickup_location,   time: load.pickup_time,   ref: load.pickup_number,   color: tone.accent },
+            { label: 'Pickup',   place: load.pickup_location,   time: load.pickup_time,   ref: load.pickup_number,   color: tone.info },
             { label: 'Delivery', place: load.delivery_location, time: load.delivery_time, ref: load.delivery_number, color: tone.success },
           ].map(stop => (
             <div key={stop.label} className="flex gap-3 px-4 py-3.5">
@@ -867,7 +867,7 @@ export default function LoadsPage() {
 
         <StatRow items={[
           { value: loads.length, label: 'loads in total' },
-          { value: activeLoads, label: 'on the road', color: activeLoads ? tone.accent : undefined },
+          { value: activeLoads, label: 'on the road' },
           { value: counts['offered'] ?? 0, label: 'offered' },
           { value: counts['delivered'] ?? 0, label: 'delivered' },
           { value: fmtRate(totalRevenue) ?? '$0', label: 'total revenue' },

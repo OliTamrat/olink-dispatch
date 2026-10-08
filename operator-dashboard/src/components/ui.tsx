@@ -5,7 +5,8 @@
  */
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
-import { tone } from '@/lib/palette'
+import { tone, alpha } from '@/lib/palette'
+import { Truck, PhoneCall, MessageSquare, FileText, BadgeDollarSign, AlertTriangle, Mail, type LucideIcon } from 'lucide-react'
 
 export function PageHeader({ eyebrow, title, subtitle, right }: {
   eyebrow?: string; title: React.ReactNode; subtitle?: React.ReactNode; right?: React.ReactNode
@@ -70,21 +71,60 @@ export function Row({ leading, title, subtitle, trailing, trailingSub, onClick, 
   return body
 }
 
+/*
+ * Colour carries meaning, never decoration (ADR-0017 addendum):
+ *   green  = done / paid        amber = waiting on you / needs eyes
+ *   coral  = late / failed      blue  = moving / informational
+ *   grey   = planned, idle, off  — and lilac is reserved for "do this next".
+ */
 const STATUS_TONE: Record<string, string> = {
-  available: tone.success, delivered: tone.success, auto_replied: tone.success, finalized: tone.success, paid: tone.success,
-  on_load: tone.accent, in_transit: tone.accent, loaded: tone.accent, picked_up: tone.accent, dispatched: tone.info, booked: tone.info,
-  at_pickup: tone.warning, at_delivery: tone.warning, awaiting_approval: tone.warning, draft: tone.muted,
-  escalated: tone.error, failed: tone.error, cancelled: tone.muted, off_duty: tone.muted, offered: tone.muted,
+  available: tone.success, delivered: tone.success, auto_replied: tone.success, finalized: tone.success, paid: tone.success, active: tone.success, sent: tone.success,
+  on_load: tone.info, in_transit: tone.info, loaded: tone.info, picked_up: tone.info,
+  at_pickup: tone.warning, at_delivery: tone.warning, awaiting_approval: tone.warning, waiting: tone.warning, needs_driver: tone.warning, draft: tone.warning, pending: tone.warning,
+  escalated: tone.error, failed: tone.error, late: tone.error, past_due: tone.error, rejected: tone.error,
+  dispatched: tone.muted, booked: tone.muted, offered: tone.muted, cancelled: tone.muted, off_duty: tone.muted, idle: tone.muted,
 }
 
-/** Status as a coloured dot and a sentence-case word. */
+/** Status as a soft tinted chip: coloured dot + sentence-case word on a tint of the same colour. */
 export function StatusDot({ status, label, color }: { status?: string; label?: string; color?: string }) {
   const c = color ?? STATUS_TONE[status ?? ''] ?? tone.muted
   const words = label ?? (status ?? '').replace(/_/g, ' ')
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium whitespace-nowrap" style={{ color: c }}>
-      <span className="w-[7px] h-[7px] rounded-full" style={{ background: c }} />
+    <span
+      className="inline-flex w-fit max-w-full items-center gap-1.5 h-[22px] px-2 rounded-full text-[12.5px] font-medium whitespace-nowrap"
+      style={{ color: c, background: alpha(c, 0.14), boxShadow: `inset 0 0 0 1px ${alpha(c, 0.22)}` }}
+    >
+      <span className="w-[6px] h-[6px] rounded-full shrink-0" style={{ background: c }} />
       {words.charAt(0).toUpperCase() + words.slice(1)}
+    </span>
+  )
+}
+
+/** One colour and icon per kind of broker email, so a row's type reads before its words. */
+export const INTENT_STYLE: Record<string, { label: string; color: string; Icon: LucideIcon }> = {
+  load_offer:        { label: 'Load offer',        color: tone.accent,  Icon: Truck },
+  check_call:        { label: 'Check call',        color: tone.info,    Icon: PhoneCall },
+  info_request:      { label: 'Info request',      color: tone.info,    Icon: MessageSquare },
+  document_request:  { label: 'Document request',  color: tone.warning, Icon: FileText },
+  rate_confirmation: { label: 'Rate confirmation', color: tone.success, Icon: BadgeDollarSign },
+  escalated:         { label: 'Escalated',         color: tone.error,   Icon: AlertTriangle },
+}
+const INTENT_FALLBACK = { label: 'Other', color: tone.muted, Icon: Mail }
+
+export function intentStyle(intent?: string | null) {
+  return INTENT_STYLE[intent ?? ''] ?? INTENT_FALLBACK
+}
+
+/** Rounded tile with the email type's icon on a tint of its colour. */
+export function IntentTile({ intent, size = 34 }: { intent?: string | null; size?: number }) {
+  const { color, Icon, label } = intentStyle(intent)
+  return (
+    <span
+      title={label}
+      className="inline-flex items-center justify-center rounded-[10px] shrink-0"
+      style={{ width: size, height: size, color, background: alpha(color, 0.15), boxShadow: `inset 0 0 0 1px ${alpha(color, 0.25)}` }}
+    >
+      <Icon size={Math.round(size * 0.47)} strokeWidth={2} />
     </span>
   )
 }

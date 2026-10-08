@@ -170,7 +170,7 @@ export function Ring({ pct, color, size = 96, label, caption }: {
 export interface DayVolume { day: string; dayFull: string; total: number; auto: number }
 
 export const VOLUME_TONE = {
-  auto: tone.accent,
+  auto: tone.success,
   queued: alpha(tone.info, 0.38),
 }
 

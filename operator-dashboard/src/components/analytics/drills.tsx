@@ -39,10 +39,10 @@ export function DrillEmails({ a }: { a: Analytics }) {
   return (
     <Pane>
       <div className="flex items-center gap-6 pt-5">
-        <Ring pct={pct(a.autoReplied, a.totalEmails)} color={tone.accent} size={104} label={`${a.totalEmails}`} caption="All time" />
+        <Ring pct={pct(a.autoReplied, a.totalEmails)} color={tone.success} size={104} label={`${a.totalEmails}`} caption="All time" />
         <Panel className="flex-1">
           <InfoRow label="Total emails" value={a.totalEmails} />
-          <InfoRow label="Auto-replied" value={a.autoReplied} color={tone.accent} />
+          <InfoRow label="Auto-replied" value={a.autoReplied} color={tone.success} />
           <InfoRow label="Queued for review" value={a.pending} color={tone.warning} />
         </Panel>
       </div>
@@ -75,7 +75,7 @@ export function DrillAutoReply({ a }: { a: Analytics }) {
   return (
     <Pane>
       <div className="flex items-center gap-8 pt-5">
-        <Ring pct={rate} color={tone.accent} size={112} label={`${rate}%`} caption="Auto-reply rate" />
+        <Ring pct={rate} color={tone.success} size={112} label={`${rate}%`} caption="Auto-reply rate" />
         <div className="flex-1 space-y-4">
           <div>
             <p className="text-[12.5px] text-t-subtle mb-1">Average classifier confidence</p>
@@ -90,7 +90,7 @@ export function DrillAutoReply({ a }: { a: Analytics }) {
       <SectionLabel>Pipeline breakdown</SectionLabel>
       <Panel>
         <InfoRow label="Classified" value={a.totalEmails} />
-        <InfoRow label="Auto-replied" value={a.autoReplied} color={tone.accent} />
+        <InfoRow label="Auto-replied" value={a.autoReplied} color={tone.success} />
         <InfoRow label="Sent to queue" value={a.pending} color={tone.warning} />
         <InfoRow label="Average confidence" value={`${a.avgConfidence}%`} color={tone.success} />
       </Panel>
@@ -233,7 +233,7 @@ export function DrillAIPipeline({ a }: { a: Analytics }) {
       <div className="grid grid-cols-2 gap-px rounded-xl border border-border bg-border overflow-hidden mt-5">
         {[
           { label: 'Average confidence', value: `${a.avgConfidence}%`, color: tone.success, pct: a.avgConfidence },
-          { label: 'Auto-reply rate',    value: `${autoRate}%`,        color: tone.accent,  pct: autoRate },
+          { label: 'Auto-reply rate',    value: `${autoRate}%`,        color: tone.success,  pct: autoRate },
           { label: 'Escalation rate',    value: `${escRate}%`,         color: tone.warning, pct: escRate },
           { label: 'Queue pending',      value: `${a.pending}`,        color: tone.info,    pct: a.pending > 0 ? 100 : 0 },
         ].map(s => (
@@ -247,7 +247,7 @@ export function DrillAIPipeline({ a }: { a: Analytics }) {
         {[
           { label: 'Emails received',         value: a.totalEmails, color: tone.info,    pct: 100 },
           { label: 'Successfully classified', value: a.totalEmails, color: tone.info,    pct: 100 },
-          { label: 'Auto-replied',            value: a.autoReplied, color: tone.accent,  pct: autoRate },
+          { label: 'Auto-replied',            value: a.autoReplied, color: tone.success,  pct: autoRate },
           { label: 'Sent to queue',           value: a.pending,     color: tone.warning, pct: escRate },
         ].map(s => (
           <div key={s.label} className="px-4 py-3">
@@ -276,7 +276,7 @@ export function DrillDrivers({ a }: { a: Analytics }) {
         <Ring pct={util} color={tone.info} size={104} label={`${util}%`} caption="On a load" />
         <Panel className="flex-1">
           <InfoRow label="Total drivers" value={a.drivers.length} />
-          <InfoRow label="On load" value={onLoad} color={tone.accent} />
+          <InfoRow label="On load" value={onLoad} color={tone.info} />
           <InfoRow label="Available" value={avail} color={tone.success} />
           <InfoRow label="Off duty" value={a.drivers.filter(d => d.status === 'off_duty').length} color={tone.muted} />
         </Panel>

@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import { api, type Approval } from '@/lib/api'
 import { cn, fmtTime } from '@/lib/utils'
 import { tone } from '@/lib/palette'
-import { PageHeader, SectionLabel, Panel, StatusDot, Avatar, btn } from '@/components/ui'
+import { PageHeader, SectionLabel, Panel, StatusDot, Avatar, IntentTile, intentStyle, btn } from '@/components/ui'
 
 type LoadData = NonNullable<NonNullable<Approval['context']>['load_data']>
 type LaneHistory = NonNullable<NonNullable<Approval['context']>['lane_history']>
@@ -316,17 +316,22 @@ export default function ApprovalsPage() {
                       done && 'opacity-50',
                     )}
                   >
+                    <div className="flex items-center gap-3">
+                    <IntentTile intent={q.context?.intent ?? q.intent} size={32} />
+                    <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-3">
                       <span className={cn('min-w-0 flex-1 truncate text-[14px] font-medium', active ? 'text-accent' : 'text-t-primary')}>
                         {q.subject ?? '(no subject)'}
                       </span>
                       <span className="shrink-0 text-[12px] text-t-subtle tabular-nums">{fmtTime(q.created_at)}</span>
                     </div>
-                    <div className="flex items-center justify-between gap-3 mt-0.5">
+                    <div className="flex items-center justify-between gap-3 mt-1">
                       <span className="min-w-0 flex-1 truncate text-[12.5px] text-t-subtle">{q.broker_email ?? 'Unknown broker'}</span>
                       {done
                         ? <StatusDot color={tone.success} label="Done" />
-                        : <StatusDot status="awaiting_approval" label={intentLabel(q.context?.intent ?? q.intent)} />}
+                        : <StatusDot status="awaiting_approval" label="Waiting" />}
+                    </div>
+                    </div>
                     </div>
                   </button>
                 )
@@ -351,7 +356,10 @@ export default function ApprovalsPage() {
               {/* Head */}
               <div className="px-6 pt-6 pb-5 rounded-t-xl bg-accent/[0.05] border-b border-border">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="eyebrow !text-accent">{intentLabel(ctx.intent ?? item.intent)} · AI draft</p>
+                  <div className="flex items-center gap-2.5">
+                    <IntentTile intent={ctx.intent ?? item.intent} size={28} />
+                    <p className="eyebrow" style={{ color: intentStyle(ctx.intent ?? item.intent).color }}>{intentLabel(ctx.intent ?? item.intent)} · AI draft</p>
+                  </div>
                   <span className="text-[12.5px] text-t-subtle">{fmtTime(item.created_at)}</span>
                 </div>
                 <h2 className="font-display text-[28px] leading-[1.15] text-t-primary mt-2">{item.subject ?? '(no subject)'}</h2>

@@ -6,8 +6,8 @@ import Link from 'next/link'
 import { RefreshCw, CheckSquare, Archive, CornerUpRight } from 'lucide-react'
 import { api, type Thread, type ThreadDetail } from '@/lib/api'
 import SlideOut from '@/components/SlideOut'
-import { PageHeader, SectionLabel, Panel, StatusDot, Avatar, btn } from '@/components/ui'
-import { cn, fmtTime, brokerInitials, brokerName } from '@/lib/utils'
+import { PageHeader, SectionLabel, Panel, StatusDot, IntentTile, intentStyle, btn } from '@/components/ui'
+import { cn, fmtTime, brokerName } from '@/lib/utils'
 
 const INTENT_LABEL: Record<string, string> = {
   load_offer:        'Load offer',
@@ -65,7 +65,7 @@ function ThreadSlideOut({ thread, onClose }: { thread: Thread; onClose: () => vo
         <Panel>
           <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
             <span className="text-[13px] text-t-subtle">Type</span>
-            <span className="text-[13.5px] font-medium text-t-primary">{intentLabel(thread.intent)}</span>
+            <span className="inline-flex items-center gap-2 text-[13.5px] font-medium text-t-primary"><IntentTile intent={thread.intent} size={24} />{intentLabel(thread.intent)}</span>
           </div>
           <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
             <span className="text-[13px] text-t-subtle">Status</span>
@@ -270,7 +270,7 @@ export default function InboxPage() {
                   />
                 </div>
 
-                <Avatar initials={brokerInitials(t.broker_email).slice(0, 2)} size={32} />
+                <IntentTile intent={t.intent} />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-3">
@@ -283,7 +283,7 @@ export default function InboxPage() {
                     <span className="min-w-0 flex-1 truncate text-[12.5px] text-t-subtle">
                       <span className="capitalize">{brokerName(t.broker_email)}</span>
                       <span className="mx-1.5 opacity-60">·</span>
-                      {intentLabel(t.intent)}
+                      <span className="font-medium" style={{ color: intentStyle(t.intent).color }}>{intentLabel(t.intent)}</span>
                       {conf && (
                         <>
                           <span className="mx-1.5 opacity-60">·</span>

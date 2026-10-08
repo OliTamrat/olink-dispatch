@@ -8,18 +8,18 @@ import { api, type Thread, type Approval, type ApiDriver, type ApiLoad, type Act
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import Link from 'next/link'
-import { PageHeader, SectionLabel, Panel, Row, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
+import { PageHeader, SectionLabel, Panel, Row, StatRow, StatusDot, Avatar, IntentTile, intentStyle, btn } from '@/components/ui'
 import { DriverDetailPanel, apiToMapDriver, mkInitials, type MapDriver } from '@/components/DriverDetailPanel'
 
 // Maps an activity `kind` to its feed icon + accent colour (parity with mobile Command).
 const ACTIVITY_VISUAL: Record<string, { Icon: typeof Zap; color: string }> = {
   approval: { Icon: CheckSquare, color: tone.success },
   rate:     { Icon: DollarSign,  color: tone.warning },
-  ai:       { Icon: Zap,         color: tone.accent },
-  load:     { Icon: Truck,       color: tone.accent },
+  ai:       { Icon: Zap,         color: tone.success },
+  load:     { Icon: Truck,       color: tone.info },
   email:    { Icon: Mail,        color: tone.info },
   driver:   { Icon: MapPin,      color: tone.info },
-  event:    { Icon: Activity,    color: tone.accent },
+  event:    { Icon: Activity,    color: tone.muted },
 }
 
 function relTime(iso: string | null): string {
@@ -146,7 +146,7 @@ function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: Ap
     // 4-state color — matches Fleet Map exactly
     const loadStatusColor: Record<string, string> = {
       at_pickup:   tone.warning,
-      at_delivery: tone.accent,
+      at_delivery: tone.warning,
       loaded:      tone.info,
       empty:       tone.success,
     }
@@ -361,7 +361,7 @@ export default function DashboardPage() {
     {
       label: 'Drivers', value: `${availableDrivers}/${drivers.length}`,
       sub: `${onLoadDrivers} on load · ${staleDrivers} without a fix`,
-      color: tone.accent, pct: drivers.length ? (availableDrivers / drivers.length) * 100 : 0,
+      color: tone.success, pct: drivers.length ? (availableDrivers / drivers.length) * 100 : 0,
       href: '/drivers',
     },
     {
@@ -397,7 +397,7 @@ export default function DashboardPage() {
       <StatRow items={[
         { value: inFlight.length, label: 'loads in flight', href: '/loads' },
         { value: unassigned.length, label: 'need a driver', href: '/loads', color: unassigned.length ? tone.warning : undefined },
-        { value: approvals.length, label: 'to approve', href: '/approvals', color: approvals.length ? tone.accent : undefined },
+        { value: approvals.length, label: 'to approve', href: '/approvals', color: approvals.length ? tone.warning : undefined },
         { value: `${onLoadDrivers}/${drivers.length}`, label: 'drivers on a load', href: '/drivers' },
         { value: `$${flightRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`, label: 'revenue in flight', href: '/loads' },
       ]} />
@@ -408,7 +408,10 @@ export default function DashboardPage() {
           {first ? (
             <div className="rounded-xl border border-accent/40 bg-accent/[0.07] p-5">
               <div className="flex items-center justify-between gap-3">
-                <p className="eyebrow !text-accent">{(first.intent || 'review').replace(/_/g, ' ')}</p>
+                <div className="flex items-center gap-2.5">
+                  <IntentTile intent={first.intent} size={28} />
+                  <p className="eyebrow" style={{ color: intentStyle(first.intent).color }}>{intentStyle(first.intent).label}</p>
+                </div>
                 <span className="text-[12px] text-t-subtle">{relTime(first.created_at)} ago</span>
               </div>
               <p className="text-[17px] font-semibold text-t-primary mt-2 leading-snug">{first.subject}</p>

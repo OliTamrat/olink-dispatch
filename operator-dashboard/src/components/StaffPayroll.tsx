@@ -78,7 +78,7 @@ function paySummary(m: StaffPayMember): string {
 
 const STATUS_COLOR: Record<StaffPayStatus, string> = {
   draft:     tone.warning,
-  finalized: tone.accent,
+  finalized: tone.info,
   paid:      tone.success,
 }
 const STATUS_WORD: Record<StaffPayStatus, string> = { draft: 'Draft', finalized: 'Finalized', paid: 'Paid' }
@@ -554,7 +554,7 @@ function ManageStaffPay({ myRole, company }: { myRole: StaffRole; company: StubC
     <div>
       <StatRow items={[
         { value: money0(ytdTotal), label: 'paid this year' },
-        { value: money0(owed.reduce((sum, s) => sum + s.net_pay, 0)), label: 'finalized, not yet paid', color: owed.length ? tone.accent : undefined },
+        { value: money0(owed.reduce((sum, s) => sum + s.net_pay, 0)), label: 'finalized, not yet paid', color: owed.length ? tone.warning : undefined },
         { value: drafts, label: 'in draft', color: drafts ? tone.warning : undefined },
         { value: members.length, label: members.length === 1 ? 'person on the team' : 'people on the team' },
       ]} />

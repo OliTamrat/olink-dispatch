@@ -27,7 +27,7 @@ import { mkInitials } from '@/components/DriverDetailPanel'
 type DutyStatus = 'on-load' | 'available' | 'idle' | 'off-duty'
 
 const STATUS_META: Record<DutyStatus, { label: string; color: string }> = {
-  'on-load':   { label: 'On a load', color: tone.accent },
+  'on-load':   { label: 'On a load', color: tone.info },
   available:   { label: 'Available', color: tone.success },
   idle:        { label: 'Idle',      color: tone.warning },
   'off-duty':  { label: 'Off duty',  color: tone.muted },

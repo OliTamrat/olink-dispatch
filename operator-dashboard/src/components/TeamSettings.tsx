@@ -17,10 +17,10 @@ export const ROLE_INFO: Record<StaffRole, { label: string; desc: string }> = {
 const ROLES = Object.keys(ROLE_INFO) as StaffRole[]
 
 const ROLE_TONE: Record<StaffRole, string> = {
-  owner:          tone.accent,
-  dispatcher:     tone.success,
-  driver_manager: tone.info,
-  accountant:     tone.warning,
+  owner:          tone.info,
+  dispatcher:     tone.muted,
+  driver_manager: tone.muted,
+  accountant:     tone.muted,
   read_only:      tone.muted,
 }
 

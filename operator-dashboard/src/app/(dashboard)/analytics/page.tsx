@@ -141,7 +141,7 @@ export default function AnalyticsPage() {
 
   const loadSummary = a ? [
     { label: 'Total loads',        value: a.loads.length,                                                             color: tone.text },
-    { label: 'In transit',         value: a.loads.filter(l => l.status === 'in_transit').length,                      color: tone.accent },
+    { label: 'In transit',         value: a.loads.filter(l => l.status === 'in_transit').length,                      color: tone.info },
     { label: 'At pickup or delivery', value: a.loads.filter(l => ['at_pickup', 'at_delivery'].includes(l.status)).length, color: tone.warning },
     { label: 'Dispatched',         value: a.loads.filter(l => l.status === 'dispatched').length,                      color: tone.info },
     { label: 'Offered or booked',  value: a.loads.filter(l => ['offered', 'booked'].includes(l.status)).length,       color: tone.info },
@@ -193,7 +193,7 @@ export default function AnalyticsPage() {
             value: a ? `${autoRate}%` : null,
             label: 'answered by AI',
             sub: a ? `${a.windowAutoReplied} of ${a.windowEmails} handled` : undefined,
-            color: tone.accent,
+            color: tone.success,
             onClick: () => setDrill('auto_reply'),
           },
           {
@@ -309,7 +309,7 @@ export default function AnalyticsPage() {
               cols="grid-cols-3 lg:grid-cols-6"
               items={[
                 { key: 'processed', label: 'emails processed', value: metrics.emails.total_processed.toLocaleString() },
-                { key: 'rate', label: 'auto-reply rate', value: `${Math.round(metrics.emails.auto_reply_rate * 100)}%`, color: tone.accent },
+                { key: 'rate', label: 'auto-reply rate', value: `${Math.round(metrics.emails.auto_reply_rate * 100)}%`, color: tone.success },
                 {
                   // 0 ms is not a latency anyone measured — show a dash.
                   key: 'latency', label: 'median latency',
@@ -369,7 +369,7 @@ export default function AnalyticsPage() {
                 {metrics.cost.total_cogs_usd > 0 ? (
                   <div className="divide-y divide-border border-t border-border">
                     {[
-                      { label: 'Language model', value: metrics.cost.total_llm_cost_usd, color: tone.accent },
+                      { label: 'Language model', value: metrics.cost.total_llm_cost_usd, color: tone.info },
                       { label: 'SMS',            value: metrics.cost.total_sms_cost_usd, color: tone.info },
                       { label: 'Total',          value: metrics.cost.total_cogs_usd,     color: tone.warning },
                     ].map(c => (
