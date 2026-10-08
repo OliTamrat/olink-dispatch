@@ -11,8 +11,9 @@
  * dot and a word rather than a loud fill.
  *
  * Text ladder on the ink bg (all ≥ WCAG 4.5:1; on `card` in brackets):
- *   textPrimary 18.2:1 (15.8) > textBody 15.5:1 (13.4) > textSecondary 11.2:1 (9.7)
- *   > textMuted 8.8:1 (7.6) > textTertiary 7.0:1 (6.1)
+ *   textPrimary 18.9:1 (16.4) > textBody 16.4:1 (14.2) > textSecondary 12.8:1 (11.1)
+ *   > textMuted 10.5:1 (9.1) > textTertiary 8.4:1 (7.3)
+ * The greys lean warm (paper, not steel) so long reading stays comfortable.
  *
  * `brand` is the fill behind white text (white on it = 5.4:1); `brandLight`
  * (lilac) is the accent for text, icons and the selected state.
@@ -36,11 +37,11 @@ export const colors = {
   surface: '#111318',
   card: '#191C23',
   border: '#242833',
-  textPrimary: '#F6F6F4',
-  textBody: '#E2E4E9',
-  textSecondary: '#BFC3CC',
-  textMuted: '#A8ADB9',
-  textTertiary: '#959AA6',
+  textPrimary: '#FCFAF6',
+  textBody: '#EEEAE3',
+  textSecondary: '#D6D0C7',
+  textMuted: '#C3BDB3',
+  textTertiary: '#AFA99F',
 
   white: '#FFFFFF',
   black: '#000000',
