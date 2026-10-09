@@ -2,7 +2,7 @@
 
 import { tone, alpha } from '@/lib/palette'
 import { useEffect, useState, useCallback } from 'react'
-import { Plus, Printer, Trash2, X, Check, CalendarDays, Sparkles, Loader2, Fuel } from 'lucide-react'
+import { Plus, Printer, Trash2, X, Check, CalendarDays, Sparkles, Loader2, Fuel, FileText } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import DataTable from '@/components/DataTable'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
@@ -291,12 +291,6 @@ function SettlementForm({
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-5 pb-8">
 
-        {onView && (
-          <button type="button" onClick={onView} className={cn(btn.secondary, 'w-full mb-5')}>
-            <Printer size={15} /> View, print or share statement
-          </button>
-        )}
-
         {/* Statement header — who this is for, at a glance */}
         <div className="flex items-center gap-3">
           <Avatar initials={initialsOf(form.driverName)} ring={form.driverName ? tone.accent : undefined} size={40} />
@@ -305,14 +299,22 @@ function SettlementForm({
               {form.driverName || 'Select a driver'}
             </p>
             <p className="text-[14.5px] text-t-subtle truncate mt-0.5">
-              {[form.driverPhone, form.periodStart || form.periodEnd ? fmtRange(form.periodStart, form.periodEnd) : null]
+              {[form.driverPhone, form.truckUnit ? `Unit ${form.truckUnit}` : null, form.periodStart || form.periodEnd ? fmtRange(form.periodStart, form.periodEnd) : null]
                 .filter(Boolean).join(' · ') || 'No phone or period yet'}
             </p>
           </div>
-          {form.truckUnit && (
-            <span className="shrink-0 text-[14px] text-t-subtle">
-              Unit <span className="font-mono text-t-muted">{form.truckUnit}</span>
-            </span>
+          {/* A quiet pill, like the header's round buttons: the statement is one
+              tap away without a full-width box shouting over the form. */}
+          {onView && (
+            <button
+              type="button"
+              onClick={onView}
+              aria-label="View, print or share statement"
+              title="View, print, save as PDF or share"
+              className="shrink-0 inline-flex items-center gap-1.5 h-9 pl-3 pr-3.5 rounded-full border border-border bg-card/40 text-[14px] font-medium text-t-primary hover:bg-raised transition-colors"
+            >
+              <FileText size={14} className="text-accent" /> Statement
+            </button>
           )}
         </div>
 
