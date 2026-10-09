@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import {
-  View, StyleSheet, Pressable, ActivityIndicator, ScrollView, Modal, KeyboardAvoidingView, Platform, TextInput,
+  View, StyleSheet, Pressable, ActivityIndicator, ScrollView, Modal, KeyboardAvoidingView, Platform, TextInput, useWindowDimensions,
   type StyleProp, type ViewStyle, type TextStyle, type TextInputProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -389,16 +389,24 @@ export function EmptyState({ icon: I, title, body, action }: { icon: Icon; title
 
 // ── Sheets + forms ─────────────────────────────────────────────────────────
 
-/** Bottom sheet: serif title, scrolling body, an optional pinned footer. */
+/**
+ * Bottom sheet: serif title, scrolling body, an optional pinned footer.
+ *
+ * The height cap is in points, not '88%', and the body may shrink but not grow:
+ * with a percentage cap on a content-sized sheet, a long body (a pay statement
+ * with ten loads) sized the ScrollView to its full content, so it never scrolled
+ * and the footer (PDF / Print / Share) was pushed below the screen.
+ */
 export function Sheet({ visible, title, eyebrow, onClose, children, footer }: {
   visible: boolean; title: string; eyebrow?: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.sheetOverlay}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close" onPress={onClose} />
-        <View style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <View style={[s.sheet, { maxHeight: Math.round(height * 0.88) - insets.top, paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={s.sheetGrip} />
           <View style={s.sheetHead}>
             <View style={{ flex: 1 }}>
@@ -409,7 +417,7 @@ export function Sheet({ visible, title, eyebrow, onClose, children, footer }: {
               <X size={18} color={colors.textSecondary} />
             </Pressable>
           </View>
-          <ScrollView style={s.sheetBody} contentContainerStyle={{ paddingBottom: 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView style={s.sheetBody} contentContainerStyle={{ paddingBottom: 16 }} keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator={false}>
             {children}
           </ScrollView>
           {footer ? <View style={s.sheetFoot}>{footer}</View> : null}
@@ -509,13 +517,13 @@ const s = StyleSheet.create({
   emptyBody: { fontSize: 14.5, color: colors.textMuted, textAlign: 'center', lineHeight: 19 },
 
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(4,5,8,0.72)', justifyContent: 'flex-end' },
-  sheet: { maxHeight: '88%', backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 0.5, borderColor: colors.border },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 0.5, borderColor: colors.border },
   sheetGrip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: 8 },
-  sheetHead: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 14 },
+  sheetHead: { flexShrink: 0, flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 14 },
   sheetTitle: { fontFamily: fonts.display, fontSize: 26, color: colors.textPrimary },
   sheetClose: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  sheetBody: { paddingHorizontal: GUTTER },
-  sheetFoot: { paddingHorizontal: GUTTER, paddingTop: 12, gap: 8, borderTopWidth: 0.5, borderTopColor: colors.border },
+  sheetBody: { flexGrow: 0, flexShrink: 1, paddingHorizontal: GUTTER },
+  sheetFoot: { flexShrink: 0, paddingHorizontal: GUTTER, paddingTop: 12, gap: 8, borderTopWidth: 0.5, borderTopColor: colors.border },
 
   formSection: { marginTop: 18, marginBottom: 2 },
   field: { marginTop: 12 },

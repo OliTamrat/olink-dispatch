@@ -2,6 +2,7 @@ import { colors } from '../../src/constants/theme';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, CheckCircle2, Package, Users, MoreHorizontal } from 'lucide-react-native';
 import useLivePoll from '../../src/hooks/useLivePoll';
 import { getApprovals } from '../../src/services/operator';
@@ -13,6 +14,7 @@ import { getApprovals } from '../../src/services/operator';
  */
 export default function TabsLayout() {
   const { t } = useTranslation();
+  const tabInset = Math.max(useSafeAreaInsets().bottom, 10);
   const [pending, setPending] = useState(0);
   const poll = useCallback(async () => {
     try { setPending((await getApprovals()).length); } catch { /* keep the last count */ }
@@ -27,13 +29,15 @@ export default function TabsLayout() {
           backgroundColor: colors.bg,
           borderTopColor: colors.border,
           borderTopWidth: 0.5,
-          height: 86,
-          paddingBottom: 30,
+          // Room for the icon and a full label line above the home indicator:
+          // a fixed 86/30 left 48pt and cut the bottom off "Home" and "Approvals".
+          height: 64 + tabInset,
           paddingTop: 8,
+          paddingBottom: tabInset,
         },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textTertiary,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '500' },
+        tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
         tabBarBadgeStyle: {
           backgroundColor: colors.accent,
           color: colors.accentInk,
