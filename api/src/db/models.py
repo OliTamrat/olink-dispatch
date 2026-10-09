@@ -186,6 +186,8 @@ class Carrier(Base):
     subscription_current_period_end: Mapped[datetime | None] = mapped_column()  # NULL = no expiry (not billed)
     subscription_enforced: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     subscription_interval: Mapped[str] = mapped_column(Text, server_default="monthly")  # monthly | yearly
+    # When the "ends in 2 days" email went out for the current period; renewal clears it.
+    subscription_reminder_sent_at: Mapped[datetime | None] = mapped_column()
     timezone: Mapped[str] = mapped_column(Text, server_default="America/New_York")
     fleet_size_estimate: Mapped[int | None] = mapped_column(Integer)
     country: Mapped[str] = mapped_column(Text, server_default="US")

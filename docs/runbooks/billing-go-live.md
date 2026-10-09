@@ -13,14 +13,16 @@ the invariants:
    Manager, webhook endpoint registered. **Test and live are parallel
    worlds** — separate keys AND separate webhook signing secrets
    (`integrations/stripe.md`).
-3. Monthly Cloud Scheduler job → expire-check endpoint with the cron
-   secret (idempotent; daily is also safe).
-4. Decide trial expiry (new registrations currently never expire — the
-   14-day trial is marketing until `subscription_current_period_end` is set
-   at register).
-5. Flip `subscription_enforced=true` on a **test carrier first**, verify a
-   gated route returns 402 and a Stripe test webhook reactivates — then,
-   and only then, consider the pilot tenant.
+3. Add the `CRON_SECRET` repo secret (same value as Secret Manager
+   `olink-dispatch-cron-secret`). `.github/workflows/subscription-cron.yml`
+   then runs the sweep daily; run it once by hand (Actions → Subscription
+   sweep → Run workflow) and check it answers HTTP 200.
+4. Trial is decided (ADR-0018): 7 days, reminder 2 days out, locked at the
+   end. Only carriers created after migration 0031 is deployed get it.
+5. Verify on a **test carrier first**: register a fresh account, set its
+   `subscription_current_period_end` to the past, run the sweep, and check a
+   gated route returns 402 and the dashboard shows the wall; then a Stripe
+   test webhook reactivates it. Leave the pilot tenant unenforced.
 
 ## Invariants that must survive go-live (security-audit hardened)
 

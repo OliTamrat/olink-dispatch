@@ -7,7 +7,8 @@ audits every transition, and sends best-effort renewal emails via Resend.
 
 from __future__ import annotations
 
-from datetime import datetime
+import html
+from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
@@ -21,8 +22,12 @@ from src.services.subscription import (
     ACTIVE,
     CANCELED,
     PAST_DUE,
+    REMINDER_DAYS_BEFORE,
+    TRIAL,
+    days_remaining,
     next_period_end,
     normalize_interval,
+    reminder_due,
 )
 from src.utils.time import utcnow
 
@@ -32,12 +37,47 @@ log = structlog.get_logger()
 async def run_subscription_expiry_check(
     db: AsyncSession, *, now: datetime | None = None
 ) -> dict[str, Any]:
-    """Flip every ACTIVE carrier past its paid period end to PAST_DUE.
+    """Daily subscription sweep (ADR-0018). Two passes, both idempotent:
 
-    Idempotent (only touches active+expired rows), so it's safe to run monthly
-    or daily. Audits each transition and emails the carrier to renew.
+    1. Remind: every ACTIVE carrier whose period ends within
+       REMINDER_DAYS_BEFORE days gets one "ends soon" email per period.
+    2. Lock: every ACTIVE carrier past its period end flips to PAST_DUE and gets
+       a "renew to continue" email. For enforced carriers (every self-serve
+       sign-up) that is the lock: paid routes answer 402, the dashboards show
+       the renewal wall and inbound broker email stops being processed.
+
+    Audits each transition. Emails go out only after the state is committed.
     """
     now = now or utcnow()
+
+    soon = await db.execute(
+        select(Carrier).where(
+            Carrier.subscription_status == ACTIVE,
+            Carrier.subscription_current_period_end.is_not(None),
+            Carrier.subscription_current_period_end > now,
+            Carrier.subscription_current_period_end <= now + timedelta(days=REMINDER_DAYS_BEFORE),
+            Carrier.subscription_reminder_sent_at.is_(None),
+        )
+    )
+    to_remind = [
+        c for c in soon.scalars().all()
+        if reminder_due(c.subscription_status, c.subscription_current_period_end,
+                        c.subscription_reminder_sent_at, now)
+    ]
+    for carrier in to_remind:
+        carrier.subscription_reminder_sent_at = now
+        db.add(AuditLog(
+            carrier_id=carrier.id,
+            actor="system",
+            action="subscription_reminder_sent",
+            entity_type="carrier",
+            entity_id=str(carrier.id),
+            log_metadata={
+                "period_end": carrier.subscription_current_period_end.isoformat()
+                if carrier.subscription_current_period_end else None,
+                "tier": carrier.subscription_tier,
+            },
+        ))
 
     result = await db.execute(
         select(Carrier).where(
@@ -60,16 +100,24 @@ async def run_subscription_expiry_check(
                 "period_end": carrier.subscription_current_period_end.isoformat()
                 if carrier.subscription_current_period_end else None,
                 "tier": carrier.subscription_tier,
+                "locked": carrier.subscription_enforced,
             },
         ))
     await db.commit()
 
     # Best-effort notifications after the state is durably committed.
+    for carrier in to_remind:
+        await _send_reminder_email(carrier, now)
     for carrier in expired:
         await _send_renewal_email(carrier)
 
-    log.info("subscription_expiry_check", expired=len(expired))
-    return {"expired": len(expired), "carrier_ids": [str(c.id) for c in expired]}
+    log.info("subscription_expiry_check", reminded=len(to_remind), expired=len(expired))
+    return {
+        "reminded": len(to_remind),
+        "expired": len(expired),
+        "carrier_ids": [str(c.id) for c in expired],
+        "reminded_carrier_ids": [str(c.id) for c in to_remind],
+    }
 
 
 async def renew_subscription(
@@ -99,6 +147,7 @@ async def renew_subscription(
     carrier.subscription_current_period_end = new_end
     carrier.subscription_status = ACTIVE
     carrier.subscription_interval = resolved_interval
+    carrier.subscription_reminder_sent_at = None  # the new period gets its own reminder
     if tier:
         carrier.subscription_tier = tier
     db.add(AuditLog(
@@ -148,41 +197,90 @@ async def cancel_subscription(
     log.info("subscription_canceled", carrier_id=str(carrier.id))
 
 
+def _plan_label(carrier: Carrier) -> str:
+    tier = carrier.subscription_tier
+    return "free trial" if tier == TRIAL else f"{tier} plan"
+
+
+async def _send_reminder_email(carrier: Carrier, now: datetime) -> None:
+    """Best-effort "your trial/plan ends in N days" email. Never raises."""
+    days = days_remaining(carrier.subscription_current_period_end, now) or 1
+    when = "tomorrow" if days <= 1 else f"in {days} days"
+    end = carrier.subscription_current_period_end
+    end_text = end.strftime("%B %-d") if end else "soon"
+    plan = _plan_label(carrier)
+    await _send_billing_email(
+        carrier,
+        subject=f"Your Olink Dispatch {plan} ends {when}",
+        heading=f"Your {plan} ends {when}",
+        body=(
+            f"Hi {carrier.name}, your Olink Dispatch {plan} ends on {end_text}. "
+            "Pick a plan before then to keep broker emails, approvals and fleet tools "
+            "running without a break. Your loads, drivers and settlements stay as they are."
+        ),
+        cta="Choose a plan",
+        kind="reminder",
+    )
+
+
 async def _send_renewal_email(carrier: Carrier) -> None:
-    """Best-effort 'your subscription expired — renew' email. Never raises."""
+    """Best-effort "ended — renew to continue" email. Never raises."""
+    plan = _plan_label(carrier)
+    locked = carrier.subscription_enforced
+    await _send_billing_email(
+        carrier,
+        subject=f"[Action required] Your Olink Dispatch {plan} has ended",
+        heading=f"Your {plan} has ended",
+        body=(
+            f"Hi {carrier.name}, your Olink Dispatch {plan} has ended. "
+            + (
+                "Your account is paused: the assistant has stopped reading broker email "
+                "and approvals, loads and payroll are read-only. Your drivers can still "
+                "finish the loads they are on. Choose a plan to switch everything back on; "
+                "nothing has been deleted."
+                if locked else
+                "Renew to keep the AI dispatch pipeline, approvals and fleet tools active."
+            )
+        ),
+        cta="Choose a plan" if carrier.subscription_tier == TRIAL else "Renew subscription",
+        kind="expired",
+    )
+
+
+async def _send_billing_email(
+    carrier: Carrier, *, subject: str, heading: str, body: str, cta: str, kind: str
+) -> None:
+    """Send one billing email through Resend. Never raises: email must never break the cron."""
     if not settings.resend_api_key:
-        log.warning("renewal_email_skipped", reason="RESEND_API_KEY not set")
+        log.warning("billing_email_skipped", kind=kind, reason="RESEND_API_KEY not set")
         return
     to = carrier.contact_email or settings.operator_email
     if not to:
-        log.warning("renewal_email_skipped", reason="no contact email", carrier_id=str(carrier.id))
+        log.warning(
+            "billing_email_skipped", kind=kind, reason="no contact email",
+            carrier_id=str(carrier.id),
+        )
         return
 
-    billing_url = f"{settings.app_base_url}/settings"
+    billing_url = f"{settings.app_base_url}/settings?tab=billing"
     html_body = f"""
-<h2 style="color:#18181b;font-family:sans-serif">Your Olink Dispatch subscription has expired</h2>
-<p style="font-family:sans-serif;font-size:14px;color:#3f3f46">
-  Hi {carrier.name}, your {carrier.subscription_tier} plan's billing period has ended.
-  Renew to keep the AI dispatch pipeline, approvals, and fleet tools active.
+<h2 style="color:#18181b;font-family:sans-serif">{html.escape(heading)}</h2>
+<p style="font-family:sans-serif;font-size:14px;line-height:1.5;color:#3f3f46">
+  {html.escape(body)}
 </p>
 <p style="margin-top:20px">
   <a href="{billing_url}"
-     style="background:#7c3aed;color:#fff;padding:10px 20px;border-radius:8px;
+     style="background:#5b45d6;color:#fff;padding:10px 20px;border-radius:8px;
             text-decoration:none;font-family:sans-serif;font-size:14px;font-weight:600">
-    Renew subscription
+    {html.escape(cta)}
   </a>
 </p>
 """
-    text_body = (
-        f"Your Olink Dispatch subscription has expired.\n\n"
-        f"Your {carrier.subscription_tier} plan has reached the end of its billing period.\n"
-        f"Renew to keep dispatch active: {billing_url}\n"
-    )
     payload = {
         "from": f"Olink Dispatch <{settings.resend_from_email}>",
         "to": [to],
-        "subject": "[Action Required] Renew your Olink Dispatch subscription",
-        "text": text_body,
+        "subject": subject,
+        "text": f"{heading}\n\n{body}\n\n{cta}: {billing_url}\n",
         "html": html_body,
     }
     try:
@@ -193,8 +291,10 @@ async def _send_renewal_email(carrier: Carrier) -> None:
                 headers={"Authorization": f"Bearer {settings.resend_api_key}"},
             )
         if resp.status_code not in (200, 201):
-            log.error("renewal_email_error", status=resp.status_code, body=resp.text[:200])
+            log.error(
+                "billing_email_error", kind=kind, status=resp.status_code, body=resp.text[:200],
+            )
         else:
-            log.info("renewal_email_sent", carrier_id=str(carrier.id), to=to)
+            log.info("billing_email_sent", kind=kind, carrier_id=str(carrier.id), to=to)
     except Exception as e:  # noqa: BLE001 — email must never break the cron
-        log.error("renewal_email_error", error=str(e))
+        log.error("billing_email_error", kind=kind, error=str(e))

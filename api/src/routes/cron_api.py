@@ -156,9 +156,11 @@ async def subscription_expire_check(
     x_cron_secret: str = Header(alias="X-Cron-Secret"),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """Flip carriers past their paid period end to past_due, and email them to renew.
+    """Daily trial/subscription sweep (ADR-0018): email carriers whose trial or
+    plan ends within 2 days, and lock (past_due) the ones whose period has ended.
 
-    Called by Cloud Scheduler (monthly; idempotent so daily is fine too).
+    Run DAILY (the reminder window is 2 days). Idempotent, so extra runs are harmless.
+    Scheduled by .github/workflows/subscription-cron.yml; a Cloud Scheduler job works too.
     Requires header X-Cron-Secret: <settings.cron_secret>.
 
     Suggested Cloud Scheduler job:

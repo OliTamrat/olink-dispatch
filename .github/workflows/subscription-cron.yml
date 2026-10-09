@@ -1,0 +1,46 @@
+name: Subscription sweep
+
+# Daily trial/subscription sweep (ADR-0018). Calls the API, which:
+#   1. emails every carrier whose free trial or plan ends within 2 days (once per period)
+#   2. locks (past_due) every carrier whose trial or plan has ended
+# The endpoint is idempotent, so a re-run or a manual run the same day is harmless.
+#
+# Required repo secret:
+#   CRON_SECRET — the same value as Secret Manager `olink-dispatch-cron-secret`
+# Optional repo variable:
+#   API_URL     — defaults to the production Cloud Run URL below
+on:
+  schedule:
+    - cron: '17 13 * * *'   # every day 13:17 UTC (09:17 New York)
+  workflow_dispatch:
+
+concurrency:
+  group: subscription-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the sweep
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_URL: ${{ vars.API_URL || 'https://olink-dispatch-api-77787515848.us-east1.run.app' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET repo secret is not set — add it under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o body.json -w '%{http_code}' -X POST \
+              "$API_URL/cron/subscriptions/expire-check" \
+              -H "X-Cron-Secret: $CRON_SECRET" -H "Content-Length: 0" || echo 000)
+            if [ "$code" = "200" ]; then
+              cat body.json; echo
+              exit 0
+            fi
+            echo "Attempt $attempt: HTTP $code"; cat body.json 2>/dev/null || true; echo
+            sleep $((attempt * 20))
+          done
+          echo "::error::Subscription sweep failed after 3 attempts."
+          exit 1

@@ -223,6 +223,9 @@ export default function SettingsPage() {
 
     // Reflect the Stripe redirect result (?billing=success|cancelled) then clean the URL.
     const params = new URLSearchParams(window.location.search)
+    // Deep link from the trial banner and the reminder email: /settings?tab=billing
+    const t = params.get('tab')
+    if (t && TABS.some(x => x.key === t)) setTab(t as Tab)
     const b = params.get('billing')
     if (b === 'success' || b === 'cancelled') {
       setBillingBanner(b)

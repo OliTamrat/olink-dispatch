@@ -23,3 +23,4 @@ ADR naming what they supersede.
 | 0015 | Office staff pay is recorded in Olink, not run through it |
 | 0016 | One pay statement template everywhere; tax IDs stored as last four only |
 | 0017 | "Blue Hour" brand direction for the apps |
+| 0018 | 7-day free trial: reminder 2 days out, locked when it ends |
