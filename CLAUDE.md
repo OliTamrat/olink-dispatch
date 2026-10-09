@@ -35,7 +35,7 @@ advertised prices, ADR numbering) are enforced by
 ## Localization scope
 
 - **Outbound broker emails:** English only — brokers expect English.
-- **Operator dashboard:** English + Spanish — dispatchers are often Spanish-speaking.
+- **Operator dashboard:** English + Spanish — dispatchers are often Spanish-speaking. Web: `t('English text')` from `src/lib/i18n.tsx`, Spanish in `src/i18n/es/*.json`; CI (`scripts/check-i18n.mjs`) fails on a string without Spanish (ADR-0019). Screen checks: `operator-dashboard/e2e` (Playwright, recorded API data) run in CI at phone + laptop width.
 - **Driver app + inbound SMS parsing:** English + Spanish.
 - **No other languages.**
 

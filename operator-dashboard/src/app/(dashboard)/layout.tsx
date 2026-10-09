@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '@/lib/i18n'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Sidebar from '@/components/Sidebar'
@@ -87,7 +88,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {isMobile && sidebarOpen && (
         <button
           type="button"
-          aria-label="Close navigation"
+          aria-label={t('Close navigation')}
           tabIndex={-1}
           className="fixed inset-0 bg-black/60 z-[9995] cursor-default"
           onClick={() => setSidebarOpen(false)}

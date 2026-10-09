@@ -75,3 +75,17 @@ jobs:
       - run: npm install
       - name: typecheck
         run: npx tsc --noEmit
+      - name: Spanish for every on-screen string
+        run: node scripts/check-i18n.mjs
+      - name: build
+        run: npx next build
+      - name: install chromium
+        run: npx playwright install --with-deps chromium
+      - name: screen checks (phone + laptop, recorded API data)
+        run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: operator-dashboard/playwright-report
+          retention-days: 7

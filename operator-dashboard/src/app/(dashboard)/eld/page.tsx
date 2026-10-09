@@ -6,7 +6,9 @@ import { RefreshCw, ChevronDown } from 'lucide-react'
 import { api, type EldStatus, type EldProvider, type HosClock } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { PageHeader, SectionLabel, Panel, StatusDot, btn } from '@/components/ui'
+import { t } from '@/lib/i18n'
 
+// Labels are English; translated at render.
 const DUTY_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   driving:    { label: 'Driving',    color: tone.success },
   on_duty:    { label: 'On duty',    color: tone.info },
@@ -14,6 +16,12 @@ const DUTY_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   off_duty:   { label: 'Off duty',   color: tone.muted },
   yard_move:  { label: 'Yard move',  color: tone.warning },
   personal:   { label: 'Personal',   color: tone.muted },
+}
+
+const HEALTH_LABEL: Record<string, string> = {
+  healthy: 'Healthy',
+  degraded: 'Degraded',
+  disconnected: 'Disconnected',
 }
 
 // Federal property-carrier limits, used only to draw the quiet meters.
@@ -28,15 +36,15 @@ function fmtSeconds(s: number): string {
 }
 
 function relTime(iso: string | null): string {
-  if (!iso) return 'Never'
+  if (!iso) return t('Never')
   const diff = Date.now() - new Date(iso).getTime()
   if (Number.isNaN(diff)) return '—'
   const m = Math.floor(diff / 60000)
-  if (m < 1) return 'Just now'
-  if (m < 60) return `${m}m ago`
+  if (m < 1) return t('Just now')
+  if (m < 60) return t('{n}m ago', { n: m })
   const h = Math.floor(m / 60)
-  if (h < 24) return `${h}h ago`
-  return `${Math.floor(h / 24)}d ago`
+  if (h < 24) return t('{n}h ago', { n: h })
+  return t('{n}d ago', { n: Math.floor(h / 24) })
 }
 
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
@@ -119,7 +127,7 @@ export default function EldPage() {
       const s = await api.eld.status().catch(() => null)
       setStatus(s)
     } catch (e: unknown) {
-      setConnectErr(e instanceof Error ? e.message : 'Connection failed')
+      setConnectErr(e instanceof Error ? e.message : t('Connection failed'))
     }
     setConnecting(false)
   }
@@ -135,13 +143,13 @@ export default function EldPage() {
   return (
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
-        eyebrow="Integrations"
-        title="ELD"
-        subtitle="Your electronic logging device connection and each driver's hours of service."
+        eyebrow={t('Integrations')}
+        title={t('ELD')}
+        subtitle={t("Your electronic logging device connection and each driver's hours of service.")}
         right={
           <button onClick={handleSync} disabled={syncing || !status?.connected} className={btn.secondary}>
             <RefreshCw size={14} className={cn(syncing && 'animate-spin')} />
-            {syncing ? 'Syncing…' : 'Sync now'}
+            {syncing ? t('Syncing…') : t('Sync now')}
           </button>
         }
       />
@@ -149,7 +157,7 @@ export default function EldPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6">
         {/* Connection */}
         <div className="min-w-0">
-          <SectionLabel className="mt-0">Connection</SectionLabel>
+          <SectionLabel className="mt-0">{t('Connection')}</SectionLabel>
           {loading ? (
             <Panel>
               {[0, 1, 2].map(i => (
@@ -161,16 +169,16 @@ export default function EldPage() {
             </Panel>
           ) : status?.connected ? (
             <Panel>
-              <InfoRow label="Provider">
+              <InfoRow label={t('Provider')}>
                 <span className="inline-flex items-center gap-3">
                   <span className="font-medium">{providerName(status.provider)}</span>
-                  <StatusDot color={tone.success} label="Connected" />
+                  <StatusDot color={tone.success} label={t('Connected')} />
                 </span>
               </InfoRow>
-              <InfoRow label="Health"><StatusDot color={healthColor} label={status.health ?? 'Unknown'} /></InfoRow>
-              <InfoRow label="Last sync"><span className="text-t-muted">{relTime(status.last_sync)}</span></InfoRow>
+              <InfoRow label={t('Health')}><StatusDot color={healthColor} label={status.health ? (HEALTH_LABEL[status.health] ? t(HEALTH_LABEL[status.health]) /* i18n-ok: health labels are in common.json / tools.json */ : status.health) : t('Unknown')} /></InfoRow>
+              <InfoRow label={t('Last sync')}><span className="text-t-muted">{relTime(status.last_sync)}</span></InfoRow>
               {status.features.length > 0 && (
-                <InfoRow label="Provides">
+                <InfoRow label={t('Provides')}>
                   <span className="text-t-muted">
                     {status.features.map(f => f.replace(/_/g, ' ')).join(', ')}
                   </span>
@@ -179,12 +187,11 @@ export default function EldPage() {
             </Panel>
           ) : (
             <Panel>
-              <InfoRow label="Provider"><StatusDot color={tone.muted} label="Not connected" /></InfoRow>
+              <InfoRow label={t('Provider')}><StatusDot color={tone.muted} label={t('Not connected')} /></InfoRow>
               <div className="px-5 py-7">
-                <p className="font-display text-[24px] text-t-primary">No ELD connected</p>
+                <p className="font-display text-[24px] text-t-primary">{t('No ELD connected')}</p>
                 <p className="text-[15px] text-t-subtle mt-1 leading-relaxed max-w-sm">
-                  Connect your ELD to see each driver&apos;s remaining hours here. Until then, driver
-                  locations come from the driver app.
+                  {t("Connect your ELD to see each driver's remaining hours here. Until then, driver locations come from the driver app.")}
                 </p>
               </div>
             </Panel>
@@ -193,18 +200,18 @@ export default function EldPage() {
 
         {/* Connect form */}
         <div className="min-w-0">
-          <SectionLabel className="mt-7 lg:mt-0">{status?.connected ? 'Change provider' : 'Connect a provider'}</SectionLabel>
+          <SectionLabel className="mt-7 lg:mt-0">{status?.connected ? t('Change provider') : t('Connect a provider')}</SectionLabel>
           <Panel>
             <div className="px-4 py-4 space-y-4">
               <label className="block">
-                <span className="text-[14.5px] text-t-subtle">Provider</span>
+                <span className="text-[14.5px] text-t-subtle">{t('Provider')}</span>
                 <div className="relative mt-1.5">
                   <select
                     value={selProvider}
                     onChange={e => setSelProvider(e.target.value)}
                     className={cn(fieldCls, 'appearance-none cursor-pointer pr-9')}
                   >
-                    <option value="">Select a provider</option>
+                    <option value="">{t('Select a provider')}</option>
                     {providers.map(p => (
                       <option key={p.id} value={p.id}>{p.name}</option>
                     ))}
@@ -219,12 +226,12 @@ export default function EldPage() {
               </label>
 
               <label className="block">
-                <span className="text-[14.5px] text-t-subtle">API key</span>
+                <span className="text-[14.5px] text-t-subtle">{t('API key')}</span>
                 <input
                   type="password"
                   value={apiKey}
                   onChange={e => setApiKey(e.target.value)}
-                  placeholder="Paste the key from your ELD account"
+                  placeholder={t('Paste the key from your ELD account')}
                   className={cn(fieldCls, 'mt-1.5')}
                 />
               </label>
@@ -232,14 +239,14 @@ export default function EldPage() {
               <div className="flex items-center justify-between gap-3 pt-1">
                 <div className="min-w-0 text-[14.5px]">
                   {connectErr && <StatusDot color={tone.error} label={connectErr} />}
-                  {connectOk && <StatusDot color={tone.success} label="Connected" />}
+                  {connectOk && <StatusDot color={tone.success} label={t('Connected')} />}
                 </div>
                 <button
                   onClick={handleConnect}
                   disabled={connecting || !selProvider || !apiKey}
                   className={btn.primary}
                 >
-                  {connecting ? 'Connecting…' : 'Connect'}
+                  {connecting ? t('Connecting…') : t('Connect')}
                 </button>
               </div>
             </div>
@@ -249,8 +256,8 @@ export default function EldPage() {
 
       {/* Hours of service */}
       <SectionLabel>
-        Hours of service · {hos.length} driver{hos.length !== 1 ? 's' : ''}
-        {lowDrive > 0 && ` · ${lowDrive} under an hour of driving`}
+        {t('Hours of service')} · {hos.length === 1 ? t('1 driver') : t('{n} drivers', { n: hos.length })}
+        {lowDrive > 0 && ` · ${t('{n} under an hour of driving', { n: lowDrive })}`}
       </SectionLabel>
       {loading ? (
         <Panel>
@@ -265,8 +272,8 @@ export default function EldPage() {
       ) : hos.length === 0 ? (
         <Panel>
           <div className="px-6 py-10 text-center">
-            <p className="font-display text-[27px] text-t-primary">No hours to show</p>
-            <p className="text-[15px] text-t-subtle mt-1">Driver hours appear here once an ELD provider is connected and synced.</p>
+            <p className="font-display text-[27px] text-t-primary">{t('No hours to show')}</p>
+            <p className="text-[15px] text-t-subtle mt-1">{t('Driver hours appear here once an ELD provider is connected and synced.')}</p>
           </div>
         </Panel>
       ) : (
@@ -274,7 +281,7 @@ export default function EldPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                {['Driver', 'Duty status', 'Drive left', 'Shift left', 'Cycle left', 'Updated'].map(h => (
+                {[t('Driver'), t('Duty status'), t('Drive left'), t('Shift left'), t('Cycle left'), t('Updated')].map(h => (
                   <th key={h} className="text-left eyebrow font-normal px-5 py-3">{h}</th>
                 ))}
               </tr>
@@ -289,7 +296,7 @@ export default function EldPage() {
                     <td className="px-5 h-[60px]">
                       <span className="text-[15.5px] font-medium text-t-primary">{h.driver_name}</span>
                     </td>
-                    <td className="px-5"><StatusDot color={cfg.color} label={cfg.label} /></td>
+                    <td className="px-5"><StatusDot color={cfg.color} label={t(cfg.label) /* i18n-ok: duty labels are in common.json / tools.json */} /></td>
                     <td className="px-5">
                       <Remaining seconds={h.drive_remaining_seconds} limit={DRIVE_LIMIT_S} warnColor={driveWarning ? tone.error : undefined} />
                     </td>

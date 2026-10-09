@@ -8,6 +8,7 @@ import { tone } from '@/lib/palette'
 import { api, type Subscription, type RecurringDeduction, type ApiDriver, type EldStatus, type StaffRole } from '@/lib/api'
 import { PageHeader, SectionLabel, Panel, Row, StatusDot, Avatar, btn } from '@/components/ui'
 import TeamSettings from '@/components/TeamSettings'
+import { t, dateLocale, LANGS, useLang } from '@/lib/i18n'
 
 type Tab = 'account' | 'team' | 'notifications' | 'ai' | 'carrier' | 'connections' | 'billing' | 'deductions'
 
@@ -33,13 +34,16 @@ const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six']
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—'
-  try { return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) }
+  try { return new Date(iso).toLocaleDateString(dateLocale(), { year: 'numeric', month: 'short', day: 'numeric' }) }
   catch { return '—' }
 }
 
 function fmtMoney(n: number): string {
   return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
+
+// Spanish takes the number as a word too; index 1 is handled by its own sentence.
+const NUM_WORDS_ES = ['cero', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis']
 
 // ── Local primitives ────────────────────────────────────────────────────────
 
@@ -90,7 +94,7 @@ function FieldRow({ label, value, onChange, type = 'text', placeholder, readOnly
           )}
         />
         {type === 'password' && (
-          <button type="button" onClick={() => setShowPwd(v => !v)} aria-label={showPwd ? 'Hide password' : 'Show password'}
+          <button type="button" onClick={() => setShowPwd(v => !v)} aria-label={showPwd ? t('Hide password') : t('Show password')}
             className="absolute right-2.5 top-1/2 -translate-y-1/2 text-t-subtle hover:text-t-primary transition-colors">
             {showPwd ? <EyeOff size={14} /> : <Eye size={14} />}
           </button>
@@ -130,7 +134,7 @@ function Note({ color, children, onClose }: { color: string; children: React.Rea
       <span className="w-[7px] h-[7px] rounded-full mt-[7px] shrink-0" style={{ background: color }} />
       <p className="flex-1 text-[15px] text-t-muted leading-relaxed">{children}</p>
       {onClose && (
-        <button type="button" onClick={onClose} aria-label="Dismiss" className="text-t-subtle hover:text-t-primary mt-0.5">
+        <button type="button" onClick={onClose} aria-label={t('Dismiss')} className="text-t-subtle hover:text-t-primary mt-0.5">
           <X size={14} />
         </button>
       )}
@@ -157,6 +161,7 @@ const inputBox = 'w-full h-10 rounded-lg border border-border bg-bg/40 px-3 text
 
 export default function SettingsPage() {
   const [tab, setTab]         = useState<Tab>('account')
+  const { lang, setLang }     = useLang()
 
   // Role (owner-only areas: billing, carrier profile, connections)
   const [myRole, setMyRole] = useState<StaffRole | null>(null)
@@ -224,8 +229,8 @@ export default function SettingsPage() {
     // Reflect the Stripe redirect result (?billing=success|cancelled) then clean the URL.
     const params = new URLSearchParams(window.location.search)
     // Deep link from the trial banner and the reminder email: /settings?tab=billing
-    const t = params.get('tab')
-    if (t && TABS.some(x => x.key === t)) setTab(t as Tab)
+    const want = params.get('tab')
+    if (want && TABS.some(x => x.key === want)) setTab(want as Tab)
     const b = params.get('billing')
     if (b === 'success' || b === 'cancelled') {
       setBillingBanner(b)
@@ -276,9 +281,9 @@ export default function SettingsPage() {
       const r = await api.updateMe({ full_name: name, phone })
       setName(r.full_name)
       setPhone(r.phone ?? '')
-      setProfileMsg({ ok: true, text: r.changed.length ? 'Saved' : 'Nothing to change' })
+      setProfileMsg({ ok: true, text: r.changed.length ? t('Saved') : t('Nothing to change') })
     } catch (e) {
-      setProfileMsg({ ok: false, text: e instanceof Error ? e.message : 'Could not save' })
+      setProfileMsg({ ok: false, text: e instanceof Error ? e.message : t('Could not save') })
     } finally {
       setProfileSaving(false)
     }
@@ -286,16 +291,16 @@ export default function SettingsPage() {
 
   async function changePassword() {
     setPwdMsg(null)
-    if (newPwd.length < 8) { setPwdMsg({ ok: false, text: 'Use at least 8 characters' }); return }
-    if (newPwd !== cfmPwd) { setPwdMsg({ ok: false, text: 'The new passwords do not match' }); return }
+    if (newPwd.length < 8) { setPwdMsg({ ok: false, text: t('Use at least 8 characters') }); return }
+    if (newPwd !== cfmPwd) { setPwdMsg({ ok: false, text: t('The new passwords do not match') }); return }
     setPwdSaving(true)
     try {
       await api.changePassword(curPwd, newPwd)
       setShowPwdForm(false)
       setCurPwd(''); setNewPwd(''); setCfmPwd('')
-      setPwdMsg({ ok: true, text: 'Password updated' })
+      setPwdMsg({ ok: true, text: t('Password updated') })
     } catch (e) {
-      setPwdMsg({ ok: false, text: e instanceof Error ? e.message : 'Could not update the password' })
+      setPwdMsg({ ok: false, text: e instanceof Error ? e.message : t('Could not update the password') })
     } finally {
       setPwdSaving(false)
     }
@@ -360,34 +365,34 @@ export default function SettingsPage() {
     finally { setDedBusy(null) }
   }
 
-  const current = TABS.find(t => t.key === tab) ?? TABS[0]
-  const ownerNote = 'Only an owner can change this.'
+  const current = TABS.find(x => x.key === tab) ?? TABS[0]
+  const ownerNote = t('Only an owner can change this.')
   const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'
 
   return (
     <div className="h-[calc(100vh-56px)] overflow-y-auto">
       <div className="px-4 sm:px-8 py-7 max-w-[1400px]">
         <PageHeader
-          eyebrow={carrierName || 'Settings'}
-          title="Settings"
-          subtitle="Your account, your team, billing and how the AI works for you."
+          eyebrow={carrierName || t('Settings')}
+          title={t('Settings')}
+          subtitle={t('Your account, your team, billing and how the AI works for you.')}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)] gap-x-10">
           {/* Section nav: quiet text list on wide screens, segmented chips on narrow */}
-          <nav aria-label="Settings sections" className="min-w-0">
-            <p className="eyebrow px-1 mb-2 mt-7 hidden lg:block">Sections</p>
+          <nav aria-label={t('Settings sections')} className="min-w-0">
+            <p className="eyebrow px-1 mb-2 mt-7 hidden lg:block">{t('Sections')}</p>
             <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible -mx-1 px-1 pb-2 lg:pb-0 mt-2 lg:mt-0">
-              {TABS.map(t => {
-                const active = tab === t.key
+              {TABS.map(x => {
+                const active = tab === x.key
                 return (
-                  <button key={t.key} type="button" onClick={() => setTab(t.key)}
+                  <button key={x.key} type="button" onClick={() => setTab(x.key)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'shrink-0 text-left rounded-lg px-3 py-2 text-[15.5px] transition-colors whitespace-nowrap',
                       active ? 'bg-raised text-accent font-medium' : 'text-t-muted hover:text-t-primary hover:bg-raised/50'
                     )}>
-                    {t.label}
+                    {t(x.label) /* i18n-ok: every tab label is in settings.json */}
                   </button>
                 )
               })}
@@ -396,55 +401,75 @@ export default function SettingsPage() {
 
           <div className="min-w-0 max-w-[780px]">
             <div className="mt-7 mb-1 px-1">
-              <h2 className="font-display text-[27px] leading-tight text-t-primary">{current.label}</h2>
-              <p className="text-[15px] text-t-muted mt-1">{current.blurb}</p>
+              <h2 className="font-display text-[27px] leading-tight text-t-primary">{t(current.label) /* i18n-ok */}</h2>
+              <p className="text-[15px] text-t-muted mt-1">{t(current.blurb) /* i18n-ok: every blurb is in settings.json */}</p>
             </div>
 
             {/* ── Account ── */}
             {tab === 'account' && (<>
-              <SectionLabel>Profile</SectionLabel>
+              <SectionLabel>{t('Profile')}</SectionLabel>
               <Panel>
                 <Row
                   leading={<Avatar initials={initials} ring={tone.accent} size={44} />}
                   title={<span className="text-[16.5px]">{name || '—'}</span>}
                   subtitle={userEmail}
                 />
-                <FieldRow label="Full name" value={name} onChange={setName} placeholder="Your name" />
-                <FieldRow label="Email" value={userEmail} readOnly hint="Contact support to change your login email" />
-                <FieldRow label="Phone number" value={phone} onChange={setPhone} placeholder="+1 (555) ..." />
+                <FieldRow label={t('Full name')} value={name} onChange={setName} placeholder={t('Your name')} />
+                <FieldRow label={t('Email')} value={userEmail} readOnly hint={t('Contact support to change your login email')} />
+                <FieldRow label={t('Phone number')} value={phone} onChange={setPhone} placeholder="+1 (555) ..." />
                 <PanelFooter note={profileMsg ? <StatusDot color={profileMsg.ok ? tone.success : tone.error} label={profileMsg.text} /> : undefined}>
                   <button type="button" onClick={saveProfile} disabled={profileSaving || !name.trim()} className={btn.primary}>
-                    {profileSaving ? 'Saving…' : 'Save changes'}
+                    {profileSaving ? t('Saving…') : t('Save changes')}
                   </button>
                 </PanelFooter>
               </Panel>
 
-              <SectionLabel>Security</SectionLabel>
+              <SectionLabel>{t('Security')}</SectionLabel>
               <Panel>
                 {!showPwdForm ? (
                   <Row
-                    title="Password"
-                    subtitle={pwdMsg?.ok ? <StatusDot color={tone.success} label={pwdMsg.text} /> : 'Change your login password'}
+                    title={t('Password')}
+                    subtitle={pwdMsg?.ok ? <StatusDot color={tone.success} label={pwdMsg.text} /> : t('Change your login password')}
                     trailing={
                       <button type="button" onClick={() => { setShowPwdForm(true); setPwdMsg(null) }} className="text-[15px] text-accent hover:underline">
-                        Change ›
+                        {t('Change ›')}
                       </button>
                     }
                   />
                 ) : (<>
-                  <FieldRow label="Current password" value={curPwd} onChange={setCurPwd} type="password" />
-                  <FieldRow label="New password" value={newPwd} onChange={setNewPwd} type="password" placeholder="At least 8 characters" />
-                  <FieldRow label="Confirm new password" value={cfmPwd} onChange={setCfmPwd} type="password" />
+                  <FieldRow label={t('Current password')} value={curPwd} onChange={setCurPwd} type="password" />
+                  <FieldRow label={t('New password')} value={newPwd} onChange={setNewPwd} type="password" placeholder={t('At least 8 characters')} />
+                  <FieldRow label={t('Confirm new password')} value={cfmPwd} onChange={setCfmPwd} type="password" />
                   <PanelFooter note={pwdMsg && !pwdMsg.ok ? <StatusDot color={tone.error} label={pwdMsg.text} /> : undefined}>
                     <button type="button" onClick={() => { setShowPwdForm(false); setPwdMsg(null); setCurPwd(''); setNewPwd(''); setCfmPwd('') }}
                       className={btn.secondary}>
-                      Cancel
+                      {t('Cancel')}
                     </button>
                     <button type="button" onClick={changePassword} disabled={pwdSaving || !curPwd || !newPwd || !cfmPwd} className={btn.primary}>
-                      {pwdSaving ? 'Updating…' : 'Update password'}
+                      {pwdSaving ? t('Updating…') : t('Update password')}
                     </button>
                   </PanelFooter>
                 </>)}
+              </Panel>
+
+              <SectionLabel>{t('Language')}</SectionLabel>
+              <Panel>
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 min-h-[52px]">
+                  <p className="text-[15px] text-t-muted min-w-0 flex-1">
+                    {t('Screens in this browser. Emails to brokers always go out in English.')}
+                  </p>
+                  <div className="inline-flex gap-1 p-1 rounded-full border border-border bg-bg/40" role="group" aria-label={t('Language')}>
+                    {LANGS.map(({ key, label }) => (
+                      <button key={key} type="button" lang={key} onClick={() => setLang(key)} aria-pressed={lang === key}
+                        className={cn(
+                          'px-3.5 py-1.5 rounded-full text-[14.5px] transition-colors',
+                          lang === key ? 'bg-raised text-t-primary font-medium' : 'text-t-muted hover:text-t-primary'
+                        )}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </Panel>
             </>)}
 
@@ -457,76 +482,76 @@ export default function SettingsPage() {
               {billingBanner && (
                 <Note color={billingBanner === 'success' ? tone.success : tone.muted} onClose={() => setBillingBanner(null)}>
                   {billingBanner === 'success'
-                    ? 'Payment received. Your subscription is active.'
-                    : 'Checkout was cancelled. No charge was made.'}
+                    ? t('Payment received. Your subscription is active.')
+                    : t('Checkout was cancelled. No charge was made.')}
                 </Note>
               )}
 
               {subLoading ? <SkeletonRows n={4} /> : !sub ? (
                 <Panel>
                   <div className="px-5 py-8 text-center">
-                    <p className="font-display text-[24px] text-t-primary">Billing is unavailable</p>
-                    <p className="text-[15px] text-t-muted mt-1">We could not load your subscription. Try again in a moment.</p>
+                    <p className="font-display text-[24px] text-t-primary">{t('Billing is unavailable')}</p>
+                    <p className="text-[15px] text-t-muted mt-1">{t('We could not load your subscription. Try again in a moment.')}</p>
                   </div>
                 </Panel>
               ) : (<>
                 {sub.needs_renewal && (
-                  <Note color={tone.error}>Your subscription is past due. Renew below to restore full access.</Note>
+                  <Note color={tone.error}>{t('Your subscription is past due. Renew below to restore full access.')}</Note>
                 )}
 
-                <SectionLabel className="!mt-0">Current plan</SectionLabel>
+                <SectionLabel className="!mt-0">{t('Current plan')}</SectionLabel>
                 <Panel>
                   <div className="px-5 py-5">
                     <p className="font-display text-[40px] leading-none text-t-primary">{sub.plan?.name ?? (sub.tier.charAt(0).toUpperCase() + sub.tier.slice(1))}</p>
                     {sub.plan && <p className="text-[15px] text-t-muted mt-2">{sub.plan.truck_range} · {sub.plan.blurb}</p>}
                   </div>
-                  <InfoRow label="Status">
+                  <InfoRow label={t('Status')}>
                     {(() => {
                       const s = SUB_STATUS[sub.tier === 'trial' ? 'trial' : sub.status] ?? SUB_STATUS.active
-                      return <StatusDot color={s.color} label={s.label} />
+                      return <StatusDot color={s.color} label={t(s.label) /* i18n-ok: labels are in common.json */} />
                     })()}
                   </InfoRow>
                   <InfoRow
-                    label={sub.status === 'past_due' ? 'Expired' : 'Renews'}
-                    hint={sub.days_remaining != null && sub.status === 'active' ? `${sub.days_remaining} days left` : undefined}
+                    label={sub.status === 'past_due' ? t('Expired') : t('Renews')}
+                    hint={sub.days_remaining != null && sub.status === 'active' ? (sub.days_remaining === 1 ? t('1 day left') : t('{n} days left', { n: sub.days_remaining })) : undefined}
                   >
                     {fmtDate(sub.current_period_end)}
                   </InfoRow>
                   <InfoRow
-                    label="Billing"
+                    label={t('Billing')}
                     hint={(() => {
                       const free = sub.plan
                         ? Math.round((sub.plan.monthly_price * 12 - sub.plan.yearly_price) / sub.plan.monthly_price)
                         : 2
-                      const saving = free > 0 ? `save about ${NUM_WORDS[free] ?? free} ${free === 1 ? 'month' : 'months'}` : null
-                      if (!saving) return undefined
+                      if (free <= 0) return undefined
+                      const n = (lang === 'es' ? NUM_WORDS_ES[free] : NUM_WORDS[free]) ?? free
                       return billingInterval === 'yearly'
-                        ? <span className="text-accent">Yearly billing, you {saving}</span>
-                        : `Pay yearly and ${saving}`
+                        ? <span className="text-accent">{free === 1 ? t('Yearly billing, you save about one month') : t('Yearly billing, you save about {n} months', { n })}</span>
+                        : (free === 1 ? t('Pay yearly and save about one month') : t('Pay yearly and save about {n} months', { n }))
                     })()}
                   >
-                    <div className="inline-flex gap-1 p-1 rounded-full border border-border bg-bg/40" role="group" aria-label="Billing period">
+                    <div className="inline-flex gap-1 p-1 rounded-full border border-border bg-bg/40" role="group" aria-label={t('Billing period')}>
                       {(['monthly', 'yearly'] as const).map((opt) => (
                         <button key={opt} type="button" onClick={() => setBillingInterval(opt)} aria-pressed={billingInterval === opt}
                           className={cn(
                             'px-3.5 py-1.5 rounded-full text-[14.5px] transition-colors',
                             billingInterval === opt ? 'bg-raised text-t-primary font-medium' : 'text-t-muted hover:text-t-primary'
                           )}>
-                          {opt === 'monthly' ? 'Monthly' : 'Yearly'}
+                          {opt === 'monthly' ? t('Monthly') : t('Yearly')}
                         </button>
                       ))}
                     </div>
                   </InfoRow>
                   {sub.plan && (
-                    <InfoRow label="Price" hint={billingInterval === 'yearly' ? `Billed $${sub.plan.yearly_price.toLocaleString('en-US')} a year` : 'Billed monthly'}>
+                    <InfoRow label={t('Price')} hint={billingInterval === 'yearly' ? t('Billed ${price} a year', { price: sub.plan.yearly_price.toLocaleString('en-US') }) : t('Billed monthly')}>
                       <span className="font-display text-[27px] leading-none tabular-nums">
                         ${billingInterval === 'monthly' ? sub.plan.monthly_price : Math.round(sub.plan.yearly_price / 12)}
                       </span>
-                      <span className="text-[14.5px] text-t-muted"> /mo</span>
+                      <span className="text-[14.5px] text-t-muted"> {t('/mo')}</span>
                     </InfoRow>
                   )}
                   <PanelFooter note={
-                    !sub.billing_enabled ? 'Online billing is being finalized. Contact support to activate a plan.'
+                    !sub.billing_enabled ? t('Online billing is being finalized. Contact support to activate a plan.')
                     : !isOwner ? ownerNote : undefined
                   }>
                     <button
@@ -536,16 +561,16 @@ export default function SettingsPage() {
                       className={btn.primary}
                     >
                       {checkoutBusy && <Loader2 size={14} className="animate-spin" />}
-                      {checkoutBusy ? 'Starting checkout…'
-                        : sub.needs_renewal ? 'Renew subscription'
-                        : sub.tier === 'trial' ? 'Choose a plan'
-                        : `Manage billing · ${billingInterval === 'yearly' ? 'Annual' : 'Monthly'}`}
+                      {checkoutBusy ? t('Starting checkout…')
+                        : sub.needs_renewal ? t('Renew subscription')
+                        : sub.tier === 'trial' ? t('Choose a plan')
+                        : billingInterval === 'yearly' ? t('Manage billing · Annual') : t('Manage billing · Monthly')}
                     </button>
                   </PanelFooter>
                 </Panel>
 
                 {plans.length > 0 && (<>
-                  <SectionLabel>Change plan</SectionLabel>
+                  <SectionLabel>{t('Change plan')}</SectionLabel>
                   <Panel>
                     {plans.map((p) => {
                       const isCurrent = p.id === sub.tier
@@ -556,9 +581,9 @@ export default function SettingsPage() {
                           className="min-h-[60px]"
                           title={p.name}
                           subtitle={`${p.truck_range} · ${p.blurb}`}
-                          trailing={<span><span className="font-display text-[19.5px]">${price}</span><span className="text-[13.5px] text-t-muted font-normal"> /mo</span></span>}
+                          trailing={<span><span className="font-display text-[19.5px]">${price}</span><span className="text-[13.5px] text-t-muted font-normal"> {t('/mo')}</span></span>}
                           trailingSub={isCurrent
-                            ? <StatusDot color={tone.success} label="Current plan" />
+                            ? <StatusDot color={tone.success} label={t('Current plan')} />
                             : (
                               <button
                                 type="button"
@@ -566,7 +591,7 @@ export default function SettingsPage() {
                                 disabled={checkoutBusy || !sub.billing_enabled || !isOwner}
                                 className="text-[14.5px] text-accent hover:underline disabled:opacity-40 disabled:no-underline"
                               >
-                                Select ›
+                                {t('Select ›')}
                               </button>
                             )}
                         />
@@ -580,21 +605,18 @@ export default function SettingsPage() {
             {/* ── Recurring deductions ── */}
             {tab === 'deductions' && (<>
               <p className="text-[15px] text-t-muted leading-relaxed px-1 mt-4">
-                These are the real amounts your settlements use. The dispatch fee comes
-                off gross first at each driver&apos;s own rate, then actual fleet-card fuel,
-                then the charges below. Nothing on a settlement is estimated &mdash; if a
-                charge is not listed here, it is not deducted.
+                {t('These are the real amounts your settlements use. The dispatch fee comes off gross first at each driver’s own rate, then actual fleet-card fuel, then the charges below. Nothing on a settlement is estimated — if a charge is not listed here, it is not deducted.')}
               </p>
 
               {dedError && <div className="mt-4"><Note color={tone.error}>{dedError}</Note></div>}
 
-              <SectionLabel>Charges</SectionLabel>
+              <SectionLabel>{t('Charges')}</SectionLabel>
               {dedLoading ? <SkeletonRows n={3} /> : deds.length === 0 ? (
                 <Panel>
                   <div className="px-5 py-8 text-center">
-                    <p className="font-display text-[24px] text-t-primary">No recurring deductions yet</p>
+                    <p className="font-display text-[24px] text-t-primary">{t('No recurring deductions yet')}</p>
                     <p className="text-[15px] text-t-muted mt-1">
-                      Settlements will apply only the dispatch fee and fuel until you add some.
+                      {t('Settlements will apply only the dispatch fee and fuel until you add some.')}
                     </p>
                   </div>
                 </Panel>
@@ -603,10 +625,10 @@ export default function SettingsPage() {
                   <table className="w-full text-[15.5px]">
                     <thead>
                       <tr className="border-b border-border">
-                        <th className="text-left px-4 py-2.5"><span className="eyebrow">Charge</span></th>
-                        <th className="text-left px-3 py-2.5 w-40"><span className="eyebrow">Applies to</span></th>
-                        <th className="text-right px-3 py-2.5 w-32"><span className="eyebrow">Amount</span></th>
-                        <th className="text-center px-3 py-2.5 w-20"><span className="eyebrow">Active</span></th>
+                        <th className="text-left px-4 py-2.5"><span className="eyebrow">{t('Charge')}</span></th>
+                        <th className="text-left px-3 py-2.5 w-40"><span className="eyebrow">{t('Applies to')}</span></th>
+                        <th className="text-right px-3 py-2.5 w-32"><span className="eyebrow">{t('Amount')}</span></th>
+                        <th className="text-center px-3 py-2.5 w-20"><span className="eyebrow">{t('Active')}</span></th>
                         <th className="w-12" />
                       </tr>
                     </thead>
@@ -623,14 +645,14 @@ export default function SettingsPage() {
                                   const v = e.target.value.trim()
                                   if (v && v !== d.label) saveDeduction(d.id, { label: v })
                                 }}
-                                aria-label={`Charge name for ${d.label}`}
+                                aria-label={t('Charge name for {label}', { label: d.label })}
                                 className="w-full h-9 bg-transparent text-t-primary outline-none rounded-lg px-2 -ml-2 border border-transparent hover:bg-raised/60 focus:bg-raised focus:border-accent/50"
                               />
                             </td>
                             <td className="px-3 py-1.5 text-[15px]">
                               {d.scope === 'driver'
-                                ? <span className="text-t-primary">{drv?.full_name ?? 'One driver'}</span>
-                                : <span className="text-t-muted">All drivers</span>}
+                                ? <span className="text-t-primary">{drv?.full_name ?? t('One driver')}</span>
+                                : <span className="text-t-muted">{t('All drivers')}</span>}
                             </td>
                             <td className="px-3 py-1.5 text-right whitespace-nowrap">
                               <span className="text-t-subtle">$</span>
@@ -643,13 +665,13 @@ export default function SettingsPage() {
                                     saveDeduction(d.id, { amount: v })
                                   }
                                 }}
-                                aria-label={`Amount for ${d.label}`}
+                                aria-label={t('Amount for {label}', { label: d.label })}
                                 className="w-24 h-9 bg-transparent text-t-primary text-right tabular-nums outline-none rounded-lg px-2 border border-transparent hover:bg-raised/60 focus:bg-raised focus:border-accent/50"
                               />
                             </td>
                             <td className="px-3 py-1.5">
                               <div className="flex justify-center">
-                                <Toggle on={d.active} label={`${d.label} active`} onToggle={() => saveDeduction(d.id, { active: !d.active })} />
+                                <Toggle on={d.active} label={t('{label} active', { label: d.label })} onToggle={() => saveDeduction(d.id, { active: !d.active })} />
                               </div>
                             </td>
                             <td className="px-3 py-1.5 text-right">
@@ -657,7 +679,7 @@ export default function SettingsPage() {
                                 type="button"
                                 onClick={() => removeDeduction(d.id)}
                                 disabled={busy}
-                                aria-label={`Remove ${d.label}`}
+                                aria-label={t('Remove {label}', { label: d.label })}
                                 className="p-1.5 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors disabled:opacity-40"
                               >
                                 {busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
@@ -667,11 +689,11 @@ export default function SettingsPage() {
                         )
                       })}
                       <tr className="border-t border-border h-[56px]">
-                        <td className="px-4 text-t-muted">Total per settlement</td>
+                        <td className="px-4 text-t-muted">{t('Total per settlement')}</td>
                         <td />
                         <td className="px-3 text-right">
                           <span className="font-display text-[22px] text-t-primary tabular-nums">
-                            ${fmtMoney(deds.filter(d => d.active).reduce((t, d) => t + d.amount, 0))}
+                            ${fmtMoney(deds.filter(d => d.active).reduce((sum, d) => sum + d.amount, 0))}
                           </span>
                         </td>
                         <td colSpan={2} />
@@ -681,19 +703,19 @@ export default function SettingsPage() {
                 </div>
               )}
 
-              <SectionLabel>Add a charge</SectionLabel>
+              <SectionLabel>{t('Add a charge')}</SectionLabel>
               <Panel>
                 <div className="px-4 py-4">
                   <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_128px_192px] gap-3">
                     <div>
-                      <label htmlFor="ded-label" className="block text-[14px] text-t-muted mb-1.5">Charge name</label>
+                      <label htmlFor="ded-label" className="block text-[14px] text-t-muted mb-1.5">{t('Charge name')}</label>
                       <input
                         id="ded-label" value={newLabel} onChange={e => setNewLabel(e.target.value)}
-                        placeholder="Trailer rental" className={inputBox}
+                        placeholder={t('Trailer rental')} className={inputBox}
                       />
                     </div>
                     <div>
-                      <label htmlFor="ded-amount" className="block text-[14px] text-t-muted mb-1.5">Amount ($)</label>
+                      <label htmlFor="ded-amount" className="block text-[14px] text-t-muted mb-1.5">{t('Amount ($)')}</label>
                       <input
                         id="ded-amount" type="number" min="0" step="0.01"
                         value={newAmount} onChange={e => setNewAmount(e.target.value)}
@@ -701,12 +723,12 @@ export default function SettingsPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="ded-scope" className="block text-[14px] text-t-muted mb-1.5">Applies to</label>
+                      <label htmlFor="ded-scope" className="block text-[14px] text-t-muted mb-1.5">{t('Applies to')}</label>
                       <select
                         id="ded-scope" value={newScope} onChange={e => setNewScope(e.target.value)}
                         className={inputBox}
                       >
-                        <option value="">All drivers</option>
+                        <option value="">{t('All drivers')}</option>
                         {dedDrivers.map(d => (
                           <option key={d.id} value={d.id}>{d.full_name}</option>
                         ))}
@@ -714,14 +736,14 @@ export default function SettingsPage() {
                     </div>
                   </div>
                 </div>
-                <PanelFooter note="Applies from the next settlement onward. A charge set for one driver replaces the all-drivers charge with the same name.">
+                <PanelFooter note={t('Applies from the next settlement onward. A charge set for one driver replaces the all-drivers charge with the same name.')}>
                   <button
                     type="button" onClick={addDeduction}
                     disabled={!newLabel.trim() || newAmount === '' || dedBusy === 'new'}
                     className={btn.primary}
                   >
                     {dedBusy === 'new' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                    Add charge
+                    {t('Add charge')}
                   </button>
                 </PanelFooter>
               </Panel>
@@ -729,36 +751,38 @@ export default function SettingsPage() {
 
             {/* ── Notifications ── */}
             {tab === 'notifications' && (<>
-              <SectionLabel>Alerts</SectionLabel>
+              <SectionLabel>{t('Alerts')}</SectionLabel>
               <Panel>
                 <Row
-                  title="Approval alerts"
-                  subtitle={`Emailed to ${bizEmail || 'your carrier contact address'} whenever a draft is waiting for your review`}
-                  trailingSub={<StatusDot color={tone.success} label="On" />}
+                  title={t('Approval alerts')}
+                  subtitle={bizEmail
+                    ? t('Emailed to {email} whenever a draft is waiting for your review', { email: bizEmail })
+                    : t('Emailed to your carrier contact address whenever a draft is waiting for your review')}
+                  trailingSub={<StatusDot color={tone.success} label={t('On')} />}
                 />
                 <Row
-                  title="Live updates"
-                  subtitle="Approvals, inbox and the fleet map refresh on their own while the dashboard is open"
-                  trailingSub={<StatusDot color={tone.success} label="On" />}
+                  title={t('Live updates')}
+                  subtitle={t('Approvals, inbox and the fleet map refresh on their own while the dashboard is open')}
+                  trailingSub={<StatusDot color={tone.success} label={t('On')} />}
                 />
               </Panel>
               <p className="text-[14.5px] text-t-muted mt-3 px-1">
-                Alerts go to the contact email on the Carrier tab. Change that address to change where they arrive.
+                {t('Alerts go to the contact email on the Carrier tab. Change that address to change where they arrive.')}
               </p>
             </>)}
 
             {/* ── AI Pipeline ── */}
             {tab === 'ai' && (<>
-              <SectionLabel>Automatic replies</SectionLabel>
+              <SectionLabel>{t('Automatic replies')}</SectionLabel>
               <Panel>
                 <Row
-                  title="Routine broker emails are answered for you"
-                  subtitle="The three kinds marked Auto-send below are answered right away. The AI never agrees to a rate."
-                  trailingSub={<StatusDot color={tone.success} label="On" />}
+                  title={t('Routine broker emails are answered for you')}
+                  subtitle={t('The three kinds marked Auto-send below are answered right away. The AI never agrees to a rate.')}
+                  trailingSub={<StatusDot color={tone.success} label={t('On')} />}
                 />
               </Panel>
 
-              <SectionLabel>Auto-reply allowlist</SectionLabel>
+              <SectionLabel>{t('Auto-reply allowlist')}</SectionLabel>
               <Panel>
                 {[
                   { label: 'Info request', on: true },
@@ -768,42 +792,42 @@ export default function SettingsPage() {
                   { label: 'Rate confirm', on: false },
                 ].map(i => (
                   <Row key={i.label}
-                    title={i.label}
-                    subtitle={i.on ? 'Sent without manual review' : 'Always goes to the approval queue'}
-                    trailingSub={<StatusDot color={i.on ? tone.success : tone.muted} label={i.on ? 'Auto-send' : 'Needs approval'} />}
+                    title={t(i.label) /* i18n-ok: every label is in settings.json */}
+                    subtitle={i.on ? t('Sent without manual review') : t('Always goes to the approval queue')}
+                    trailingSub={<StatusDot color={i.on ? tone.success : tone.muted} label={i.on ? t('Auto-send') : t('Needs approval')} />}
                   />
                 ))}
               </Panel>
 
-              <SectionLabel>Model</SectionLabel>
+              <SectionLabel>{t('Model')}</SectionLabel>
               <Panel>
-                <InfoRow label="AI model" hint="Classifier and reply agent">Gemini 2.5 Flash</InfoRow>
+                <InfoRow label={t('AI model')} hint={t('Classifier and reply agent')}>Gemini 2.5 Flash</InfoRow>
               </Panel>
             </>)}
 
             {/* ── Carrier ── */}
             {tab === 'carrier' && (<>
               {carrierLoading ? (<><div className="mt-7" /><SkeletonRows n={5} /></>) : (<>
-                <SectionLabel>Company</SectionLabel>
+                <SectionLabel>{t('Company')}</SectionLabel>
                 <Panel>
-                  <FieldRow label="Company name" value={carrierName} onChange={setCarrierName} readOnly={!isOwner} />
-                  <FieldRow label="DOT number" value={dotNumber} onChange={setDotNumber} readOnly={!isOwner} />
-                  <FieldRow label="MC number" value={mcNumber} onChange={setMcNumber} readOnly={!isOwner} />
-                  <FieldRow label="Dispatch email" value={dispatchEmail} onChange={setDispatchEmail} readOnly={!isOwner}
-                    hint="The Gmail inbox where broker emails arrive. Must match your Gmail connection." />
+                  <FieldRow label={t('Company name')} value={carrierName} onChange={setCarrierName} readOnly={!isOwner} />
+                  <FieldRow label={t('DOT number')} value={dotNumber} onChange={setDotNumber} readOnly={!isOwner} />
+                  <FieldRow label={t('MC number')} value={mcNumber} onChange={setMcNumber} readOnly={!isOwner} />
+                  <FieldRow label={t('Dispatch email')} value={dispatchEmail} onChange={setDispatchEmail} readOnly={!isOwner}
+                    hint={t('The Gmail inbox where broker emails arrive. Must match your Gmail connection.')} />
                 </Panel>
 
-                <SectionLabel>Business information</SectionLabel>
+                <SectionLabel>{t('Business information')}</SectionLabel>
                 <Panel>
-                  <div className="px-4 py-2.5 text-[14px] text-t-muted">Printed on pay stubs and settlement statements.</div>
-                  <FieldRow label="Business address" value={bizAddress} onChange={setBizAddress} readOnly={!isOwner}
+                  <div className="px-4 py-2.5 text-[14px] text-t-muted">{t('Printed on pay stubs and settlement statements.')}</div>
+                  <FieldRow label={t('Business address')} value={bizAddress} onChange={setBizAddress} readOnly={!isOwner}
                     placeholder="123 Main St, Suite 4, Columbus, OH 43215" />
-                  <FieldRow label="Business phone" value={bizPhone} onChange={setBizPhone} readOnly={!isOwner} placeholder="+1 (555) 555-0100" />
-                  <FieldRow label="Business email" value={bizEmail} onChange={setBizEmail} readOnly={!isOwner} placeholder="office@yourcompany.com" />
-                  <PanelFooter note={!isOwner ? ownerNote : carrierSaved ? <StatusDot color={tone.success} label="Saved" /> : undefined}>
+                  <FieldRow label={t('Business phone')} value={bizPhone} onChange={setBizPhone} readOnly={!isOwner} placeholder="+1 (555) 555-0100" />
+                  <FieldRow label={t('Business email')} value={bizEmail} onChange={setBizEmail} readOnly={!isOwner} placeholder="office@yourcompany.com" />
+                  <PanelFooter note={!isOwner ? ownerNote : carrierSaved ? <StatusDot color={tone.success} label={t('Saved')} /> : undefined}>
                     <button type="button" onClick={saveCarrier} disabled={carrierSaving || !isOwner} className={btn.primary}>
                       {carrierSaving && <Loader2 size={14} className="animate-spin" />}
-                      {carrierSaving ? 'Saving…' : carrierSaved ? 'Saved' : 'Save changes'}
+                      {carrierSaving ? t('Saving…') : carrierSaved ? t('Saved') : t('Save changes')}
                     </button>
                   </PanelFooter>
                 </Panel>
@@ -812,48 +836,49 @@ export default function SettingsPage() {
 
             {/* ── Connections ── */}
             {tab === 'connections' && (<>
-              <SectionLabel>Email</SectionLabel>
+              <SectionLabel>{t('Email')}</SectionLabel>
               <Panel>
                 <Row
                   className="min-h-[64px]"
                   leading={<span className="w-9 h-9 rounded-lg bg-raised flex items-center justify-center shrink-0"><Mail size={16} className="text-t-muted" /></span>}
                   title="Gmail"
-                  subtitle={carrierLoading ? 'Checking…' : gmailConnected
-                    ? `Watching ${dispatchEmail || 'your dispatch inbox'} for broker emails`
-                    : 'Connect Gmail so the AI agent can process broker emails automatically'}
+                  subtitle={carrierLoading ? t('Checking…') : gmailConnected
+                    ? (dispatchEmail
+                      ? t('Watching {email} for broker emails', { email: dispatchEmail })
+                      : t('Watching your dispatch inbox for broker emails'))
+                    : t('Connect Gmail so the AI agent can process broker emails automatically')}
                   trailingSub={carrierLoading ? undefined : (
-                    <StatusDot color={gmailConnected ? tone.success : tone.error} label={gmailConnected ? 'Connected' : 'Not connected'} />
+                    <StatusDot color={gmailConnected ? tone.success : tone.error} label={gmailConnected ? t('Connected') : t('Not connected')} />
                   )}
                 />
-                <PanelFooter note={!isOwner ? ownerNote : gmailConnected ? 'Reconnect only if you changed your Google password or revoked access.' : undefined}>
+                <PanelFooter note={!isOwner ? ownerNote : gmailConnected ? t('Reconnect only if you changed your Google password or revoked access.') : undefined}>
                   {isOwner && (
                     <a
                       href={carrierId ? `/api/proxy/gmail/auth?carrier_id=${carrierId}&email=${encodeURIComponent(dispatchEmail)}` : '#'}
                       className={gmailConnected ? btn.secondary : btn.primary}
                     >
-                      {gmailConnected ? 'Reconnect Gmail' : 'Connect Gmail'}
+                      {gmailConnected ? t('Reconnect Gmail') : t('Connect Gmail')}
                     </a>
                   )}
                 </PanelFooter>
               </Panel>
               <p className="text-[14px] text-t-muted px-1 mt-2 leading-relaxed">
-                Required permissions: read, send, and modify Gmail messages.
-                Olink Dispatch only reads broker-related emails — it does not access personal messages.
+                {t('Required permissions: read, send, and modify Gmail messages. Olink Dispatch only reads broker-related emails — it does not access personal messages.')}
               </p>
 
-              <SectionLabel action="Open ELD" href="/eld">ELD</SectionLabel>
+              <SectionLabel action={t('Open ELD')} href="/eld">{t('ELD')}</SectionLabel>
               <Panel>
                 <Row
                   className="min-h-[64px]"
                   href="/eld"
                   leading={<span className="w-9 h-9 rounded-lg bg-raised flex items-center justify-center shrink-0"><Radio size={16} className="text-t-muted" /></span>}
                   title={eld?.provider ? `ELD · ${eld.provider}` : 'ELD'}
-                  subtitle={eldLoading ? 'Checking…'
+                  subtitle={eldLoading ? t('Checking…')
                     : eld?.connected
-                      ? (eld.last_sync ? `Last synced ${fmtDate(eld.last_sync)}` : 'Connected, not synced yet')
-                      : 'Driver location comes from the driver app until an ELD is connected'}
+                      ? (eld.last_sync ? t('Last synced {date}', { date: fmtDate(eld.last_sync) }) : t('Connected, not synced yet'))
+                      : t('Driver location comes from the driver app until an ELD is connected')}
                   trailingSub={eldLoading ? undefined : (
-                    <StatusDot color={eld?.connected ? tone.success : tone.muted} label={eld?.connected ? 'Connected' : 'Not connected'} />
+                    <StatusDot color={eld?.connected ? tone.success : tone.muted} label={eld?.connected ? t('Connected') : t('Not connected')} />
                   )}
                 />
               </Panel>

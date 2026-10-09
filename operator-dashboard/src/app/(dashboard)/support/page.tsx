@@ -5,6 +5,10 @@ import { Book, Mail, Shield, ChevronRight } from 'lucide-react'
 import { PageHeader, SectionLabel, Panel, Row, StatusDot } from '@/components/ui'
 import { tone } from '@/lib/palette'
 import { api, type EldStatus } from '@/lib/api'
+import { t } from '@/lib/i18n'
+
+// FAQS and CONTACTS stay English here and are translated at render time
+// (every q, a, label, sub and action is in src/i18n/es/settings.json).
 
 const FAQS = [
   {
@@ -47,29 +51,29 @@ export default function SupportPage() {
   return (
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
-        eyebrow="Help"
-        title="Support"
-        subtitle="Answers to common questions, and how to reach us."
+        eyebrow={t('Help')}
+        title={t('Support')}
+        subtitle={t('Answers to common questions, and how to reach us.')}
       />
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-x-6">
         <div className="min-w-0">
-          <SectionLabel className="mt-0">Common questions</SectionLabel>
+          <SectionLabel className="mt-0">{t('Common questions')}</SectionLabel>
           <Panel>
             {FAQS.map((faq, i) => (
               <details key={i} className="group">
                 <summary className="flex items-center justify-between gap-3 list-none cursor-pointer px-4 py-3.5 min-h-[52px] text-[15.5px] font-medium text-t-primary hover:bg-raised/70 transition-colors [&::-webkit-details-marker]:hidden">
-                  {faq.q}
+                  {t(faq.q) /* i18n-ok */}
                   <ChevronRight size={15} className="text-t-subtle shrink-0 group-open:rotate-90 transition-transform" />
                 </summary>
-                <p className="px-4 pb-4 -mt-0.5 text-[15px] text-t-muted leading-relaxed max-w-[72ch]">{faq.a}</p>
+                <p className="px-4 pb-4 -mt-0.5 text-[15px] text-t-muted leading-relaxed max-w-[72ch]">{t(faq.a) /* i18n-ok */}</p>
               </details>
             ))}
           </Panel>
         </div>
 
         <div className="min-w-0">
-          <SectionLabel className="mt-7 xl:mt-0">Contact</SectionLabel>
+          <SectionLabel className="mt-7 xl:mt-0">{t('Contact')}</SectionLabel>
           <Panel>
             {CONTACTS.map(c => (
               <Row
@@ -80,23 +84,23 @@ export default function SupportPage() {
                     <c.icon size={15} className="text-t-muted" />
                   </span>
                 }
-                title={c.label}
-                subtitle={c.sub}
-                trailing={<span className="text-[14.5px] font-normal text-accent">{c.action} ›</span>}
+                title={t(c.label) /* i18n-ok */}
+                subtitle={c.href.startsWith('mailto:') ? c.sub : t(c.sub) /* i18n-ok: the email address stays as is */}
+                trailing={<span className="text-[14.5px] font-normal text-accent">{t(c.action) /* i18n-ok */} ›</span>}
               />
             ))}
           </Panel>
 
-          <SectionLabel action="Settings" href="/settings">Your connections</SectionLabel>
+          <SectionLabel action={t('Settings')} href="/settings">{t('Your connections')}</SectionLabel>
           <Panel>
-            <Row title="Gmail" subtitle="Where broker emails are read from"
+            <Row title="Gmail" subtitle={t('Where broker emails are read from')}
               trailing={gmail === null
-                ? <span className="text-[14.5px] text-t-muted">Checking…</span>
-                : <StatusDot color={gmail ? tone.success : tone.error} label={gmail ? 'Connected' : 'Not connected'} />} />
-            <Row title="ELD" subtitle={eld?.provider ? `Hours of service from ${eld.provider}` : 'Hours of service from your ELD'}
+                ? <span className="text-[14.5px] text-t-muted">{t('Checking…')}</span>
+                : <StatusDot color={gmail ? tone.success : tone.error} label={gmail ? t('Connected') : t('Not connected')} />} />
+            <Row title={t('ELD')} subtitle={eld?.provider ? t('Hours of service from {provider}', { provider: eld.provider }) : t('Hours of service from your ELD')}
               trailing={eld === undefined
-                ? <span className="text-[14.5px] text-t-muted">Checking…</span>
-                : <StatusDot color={eld?.connected ? tone.success : tone.muted} label={eld?.connected ? 'Connected' : 'Not connected'} />} />
+                ? <span className="text-[14.5px] text-t-muted">{t('Checking…')}</span>
+                : <StatusDot color={eld?.connected ? tone.success : tone.muted} label={eld?.connected ? t('Connected') : t('Not connected')} />} />
           </Panel>
         </div>
       </div>

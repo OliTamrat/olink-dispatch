@@ -8,6 +8,19 @@
  */
 import { cn } from '@/lib/utils'
 import { tone, alpha } from '@/lib/palette'
+import { t } from '@/lib/i18n'
+
+/**
+ * The day labels come from data.ts in English ("Mon", "Monday 08/15",
+ * "Week ending 08/15", or a bare "08/15"); translate them at render time.
+ */
+export function dayText(s: string): string {
+  const week = s.match(/^Week ending (.+)$/)
+  if (week) return t('Week ending {date}', { date: week[1] })
+  const full = s.match(/^([A-Za-z]+) (\d\d\/\d\d)$/)
+  if (full) return `${t(full[1]) /* i18n-ok: weekday names are in tools.json */} ${full[2]}`
+  return /^[A-Za-z]+$/.test(s) ? t(s) /* i18n-ok: short weekday names are in tools.json */ : s
+}
 
 // ── Range control ────────────────────────────────────────────────────────────
 
@@ -210,7 +223,7 @@ export function VolumeChart({ data }: { data: DayVolume[] }) {
               const totalH = (d.total / top) * H
               const autoH = (d.auto / top) * H
               return (
-                <div key={i} className="flex-1 min-w-0 h-full flex flex-col justify-end items-center group/bar relative" title={`${d.dayFull}: ${d.total} emails, ${d.auto} handled by AI`}>
+                <div key={i} className="flex-1 min-w-0 h-full flex flex-col justify-end items-center group/bar relative" title={t('{day}: {n} emails, {auto} handled by AI', { day: dayText(d.dayFull), n: d.total, auto: d.auto })}>
                   {d.total > 0 && (
                     <span
                       className="absolute left-1/2 -translate-x-1/2 text-[12.5px] text-t-muted tabular-nums opacity-0 group-hover/bar:opacity-100 transition-opacity"
@@ -234,7 +247,7 @@ export function VolumeChart({ data }: { data: DayVolume[] }) {
             // Only every Nth cell carries a label, so letting it overflow its
             // empty neighbours is safe and avoids clipping "08/15" to "08…".
             <span key={i} className="flex-1 min-w-0 text-center text-[12.5px] text-t-subtle whitespace-nowrap">
-              {i % every === 0 ? d.day : ''}
+              {i % every === 0 ? dayText(d.day) : ''}
             </span>
           ))}
         </div>

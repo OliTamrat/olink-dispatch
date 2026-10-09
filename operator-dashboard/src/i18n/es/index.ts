@@ -1,0 +1,27 @@
+/**
+ * Spanish dictionary: English text → Spanish. One JSON file per area so
+ * parallel edits don't collide. Keys must match the English passed to t()
+ * exactly; scripts/check-i18n.mjs enforces it in CI.
+ *
+ * Glossary (keep these consistent): load = carga · driver = conductor ·
+ * broker = bróker · dispatch = despacho · settlement = liquidación ·
+ * payroll = nómina · approval = aprobación · rate confirmation = confirmación
+ * de tarifa · check call = llamada de seguimiento · pickup = recogida ·
+ * delivery = entrega · truck = camión · trailer = remolque · lane = ruta ·
+ * rate = tarifa · deduction = deducción · fuel = combustible · inbox = bandeja
+ * de entrada · pay stub = talón de pago. Use "tú", short and plain.
+ */
+import common from './common.json'
+import dispatch from './dispatch.json'
+import loads from './loads.json'
+import fleet from './fleet.json'
+import payroll from './payroll.json'
+import settings from './settings.json'
+import tools from './tools.json'
+import auth from './auth.json'
+
+const es: Record<string, string> = {
+  ...common, ...dispatch, ...loads, ...fleet, ...payroll, ...settings, ...tools, ...auth,
+}
+
+export default es

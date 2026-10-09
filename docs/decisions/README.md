@@ -24,3 +24,4 @@ ADR naming what they supersede.
 | 0016 | One pay statement template everywhere; tax IDs stored as last four only |
 | 0017 | "Blue Hour" brand direction for the apps |
 | 0018 | 7-day free trial: reminder 2 days out, locked when it ends |
+| 0019 | Web dashboard in English and Spanish, checked in CI |

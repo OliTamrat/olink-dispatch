@@ -3,6 +3,7 @@
  * the mobile kit: serif page headers, mono section labels, hairline panels of
  * rows, serif stat rows, a dot-and-word status, one filled accent button.
  */
+import { t } from '@/lib/i18n'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { tone, alpha } from '@/lib/palette'
@@ -88,7 +89,9 @@ const STATUS_TONE: Record<string, string> = {
 /** Status as a soft tinted chip: coloured dot + sentence-case word on a tint of the same colour. */
 export function StatusDot({ status, label, color }: { status?: string; label?: string; color?: string }) {
   const c = color ?? STATUS_TONE[status ?? ''] ?? tone.muted
-  const words = label ?? (status ?? '').replace(/_/g, ' ')
+  // Status words come from a fixed set (STATUS_TONE keys etc.), all in common.json.
+  const raw = label ?? (status ?? '').replace(/_/g, ' ')
+  const words = label ? label : t(raw.charAt(0).toUpperCase() + raw.slice(1)) // i18n-ok
   return (
     <span
       className="inline-flex w-fit max-w-full items-center gap-1.5 h-[22px] px-2 rounded-full text-[14px] font-medium whitespace-nowrap"
@@ -112,7 +115,8 @@ export const INTENT_STYLE: Record<string, { label: string; color: string; Icon: 
 const INTENT_FALLBACK = { label: 'Other', color: tone.muted, Icon: Mail }
 
 export function intentStyle(intent?: string | null) {
-  return INTENT_STYLE[intent ?? ''] ?? INTENT_FALLBACK
+  const s = INTENT_STYLE[intent ?? ''] ?? INTENT_FALLBACK
+  return { ...s, label: t(s.label) } // i18n-ok: intent labels are in common.json
 }
 
 /** Rounded tile with the email type's icon on a tint of its colour. */
@@ -160,8 +164,8 @@ export function Avatar({ initials, ring, size = 32 }: { initials: string; ring?:
 }
 
 export const btn = {
-  primary: 'inline-flex items-center justify-center gap-2 h-[42px] px-5 rounded-[11px] bg-accent text-accent-ink text-[15.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50',
-  secondary: 'inline-flex items-center justify-center gap-2 h-[42px] px-5 rounded-[11px] border border-border bg-card text-t-muted text-[15.5px] font-medium hover:bg-raised transition-colors disabled:opacity-50',
-  ghost: 'inline-flex items-center justify-center gap-2 h-[42px] px-5 rounded-[11px] border border-accent/40 bg-accent/10 text-accent text-[15.5px] font-medium hover:bg-accent/15 transition-colors disabled:opacity-50',
-  danger: 'inline-flex items-center justify-center gap-2 h-[42px] px-5 rounded-[11px] border border-danger/40 bg-danger/10 text-danger text-[15.5px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
+  primary: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] bg-accent text-accent-ink text-[15.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50',
+  secondary: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-border bg-card text-t-muted text-[15.5px] font-medium hover:bg-raised transition-colors disabled:opacity-50',
+  ghost: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-accent/40 bg-accent/10 text-accent text-[15.5px] font-medium hover:bg-accent/15 transition-colors disabled:opacity-50',
+  danger: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-danger/40 bg-danger/10 text-danger text-[15.5px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
 }

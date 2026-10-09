@@ -8,6 +8,7 @@
 import { useEffect, useRef } from 'react'
 import { AlertCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { t, useLang, LANGS } from '@/lib/i18n'
 
 export function Wordmark({ sub }: { sub?: string }) {
   return (
@@ -19,6 +20,35 @@ export function Wordmark({ sub }: { sub?: string }) {
         <p className="font-display text-[20.5px] leading-none text-t-primary">Olink Dispatch</p>
         {sub && <p className="eyebrow mt-1.5">{sub}</p>}
       </div>
+    </div>
+  )
+}
+
+/**
+ * Quiet "English · Español" switch. People pick a language before they have
+ * an account, so it sits in the corner of every sign-in screen.
+ */
+function LanguageSwitch() {
+  const { lang, setLang } = useLang()
+  return (
+    <div className="flex items-center gap-1.5 text-[13.5px]" role="group" aria-label={t('Language')}>
+      {LANGS.map((l, i) => (
+        <span key={l.key} className="flex items-center gap-1.5">
+          {i > 0 && <span className="text-t-subtle" aria-hidden>·</span>}
+          <button
+            type="button"
+            onClick={() => setLang(l.key)}
+            aria-pressed={lang === l.key}
+            lang={l.key}
+            className={cn(
+              'py-1 transition-colors',
+              lang === l.key ? 'text-t-primary font-medium' : 'text-t-subtle hover:text-t-primary',
+            )}
+          >
+            {l.label}
+          </button>
+        </span>
+      ))}
     </div>
   )
 }
@@ -81,6 +111,9 @@ export function AuthShell({ aside, children, wide }: {
 
       {/* Right: the form on the page glow */}
       <div className="flex-1 min-w-0 relative">
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10">
+          <LanguageSwitch />
+        </div>
         <div className="min-h-screen flex items-center justify-center px-6 py-12">
           <div className={cn('w-full', wide ? 'max-w-[460px]' : 'max-w-[380px]')}>
             {children}
@@ -135,19 +168,19 @@ export function Spinner() {
 export function StoreLinks() {
   return (
     <div className="mt-8 pt-6 border-t border-border">
-      <p className="eyebrow text-center mb-3">Get the mobile app</p>
+      <p className="eyebrow text-center mb-3">{t('Get the mobile app')}</p>
       <div className="flex justify-center gap-2">
         <a href="#" className="inline-flex items-center gap-2 h-10 px-3.5 rounded-[11px] border border-border text-t-muted hover:bg-raised transition-colors">
           <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
           <span className="text-left leading-none">
-            <span className="block text-[11.5px] text-t-subtle">Download on the</span>
+            <span className="block text-[11.5px] text-t-subtle">{t('Download on the')}</span>
             <span className="block text-[14.5px] font-medium mt-0.5">App Store</span>
           </span>
         </a>
         <a href="#" className="inline-flex items-center gap-2 h-10 px-3.5 rounded-[11px] border border-border text-t-muted hover:bg-raised transition-colors">
           <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true"><path d="M3.61 1.81L13.79 12 3.61 22.19a1 1 0 01-.61-.92V2.73a1 1 0 01.61-.92zM14.5 10.8l3-2.3 3.51 2.03a1 1 0 010 1.73L17.5 15.5l-3-2.3L13.79 12zM4.85 1.25L16.5 8l-2 1.5zM4.85 22.75L14.5 14.5l2 1.5z"/></svg>
           <span className="text-left leading-none">
-            <span className="block text-[11.5px] text-t-subtle">Get it on</span>
+            <span className="block text-[11.5px] text-t-subtle">{t('Get it on')}</span>
             <span className="block text-[14.5px] font-medium mt-0.5">Google Play</span>
           </span>
         </a>
