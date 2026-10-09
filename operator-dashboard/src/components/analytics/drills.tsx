@@ -4,8 +4,9 @@
 import DataTable from '@/components/DataTable'
 import { Panel, Row, SectionLabel, StatusDot } from '@/components/ui'
 import { tone } from '@/lib/palette'
-import { type Analytics, city, money, plural } from './data'
-import { InfoRow, Key, Meter, Ring, VOLUME_TONE } from './parts'
+import { t } from '@/lib/i18n'
+import { type Analytics, city, money } from './data'
+import { InfoRow, Key, Meter, Ring, VOLUME_TONE, dayText } from './parts'
 
 function Pane({ children }: { children: React.ReactNode }) {
   return <div className="px-6 pb-6 pt-1">{children}</div>
@@ -33,26 +34,27 @@ function Empty({ title, hint }: { title: string; hint: string }) {
 }
 
 const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : 0)
+const loadsN = (n: number) => (n === 1 ? t('1 load') : t('{n} loads', { n }))
 
 export function DrillEmails({ a }: { a: Analytics }) {
   const maxVol = Math.max(...a.weeklyVolume.map(d => d.total), 1)
   return (
     <Pane>
       <div className="flex items-center gap-6 pt-5">
-        <Ring pct={pct(a.autoReplied, a.totalEmails)} color={tone.success} size={104} label={`${a.totalEmails}`} caption="All time" />
+        <Ring pct={pct(a.autoReplied, a.totalEmails)} color={tone.success} size={104} label={`${a.totalEmails}`} caption={t('All time')} />
         <Panel className="flex-1">
-          <InfoRow label="Total emails" value={a.totalEmails} />
-          <InfoRow label="Auto-replied" value={a.autoReplied} color={tone.success} />
-          <InfoRow label="Queued for review" value={a.pending} color={tone.warning} />
+          <InfoRow label={t('Total emails')} value={a.totalEmails} />
+          <InfoRow label={t('Auto-replied')} value={a.autoReplied} color={tone.success} />
+          <InfoRow label={t('Queued for review')} value={a.pending} color={tone.warning} />
         </Panel>
       </div>
-      <SectionLabel>Daily breakdown</SectionLabel>
+      <SectionLabel>{t('Daily breakdown')}</SectionLabel>
       <Panel>
         {a.weeklyVolume.map(d => (
           <div key={d.dayFull} className="px-4 py-3">
             <div className="flex justify-between text-[14.5px] mb-2">
-              <span className="text-t-muted">{d.dayFull}</span>
-              <span className="text-t-subtle tabular-nums">{d.auto} by AI · {d.total} total</span>
+              <span className="text-t-muted">{dayText(d.dayFull)}</span>
+              <span className="text-t-subtle tabular-nums">{t('{auto} by AI · {total} total', { auto: d.auto, total: d.total })}</span>
             </div>
             <div className="relative h-[3px] rounded-full overflow-hidden" style={{ background: tone.border }}>
               <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(d.total / maxVol) * 100}%`, background: VOLUME_TONE.queued }} />
@@ -62,8 +64,8 @@ export function DrillEmails({ a }: { a: Analytics }) {
         ))}
       </Panel>
       <div className="mt-3 flex items-center gap-4 px-1">
-        <Key color={VOLUME_TONE.auto}>Handled by AI</Key>
-        <Key color={VOLUME_TONE.queued}>Queued</Key>
+        <Key color={VOLUME_TONE.auto}>{t('Handled by AI')}</Key>
+        <Key color={VOLUME_TONE.queued}>{t('Queued')}</Key>
       </div>
     </Pane>
   )
@@ -75,39 +77,39 @@ export function DrillAutoReply({ a }: { a: Analytics }) {
   return (
     <Pane>
       <div className="flex items-center gap-8 pt-5">
-        <Ring pct={rate} color={tone.success} size={112} label={`${rate}%`} caption="Auto-reply rate" />
+        <Ring pct={rate} color={tone.success} size={112} label={`${rate}%`} caption={t('Auto-reply rate')} />
         <div className="flex-1 space-y-4">
           <div>
-            <p className="text-[14px] text-t-subtle mb-1">Average classifier confidence</p>
+            <p className="text-[14px] text-t-subtle mb-1">{t('Average classifier confidence')}</p>
             <p className="font-display text-[34px] leading-none tabular-nums" style={{ color: tone.success }}>{a.avgConfidence}%</p>
           </div>
           <div>
-            <p className="text-[14px] text-t-subtle mb-1">Escalation rate</p>
+            <p className="text-[14px] text-t-subtle mb-1">{t('Escalation rate')}</p>
             <p className="font-display text-[34px] leading-none tabular-nums" style={{ color: tone.warning }}>{escRate}%</p>
           </div>
         </div>
       </div>
-      <SectionLabel>Pipeline breakdown</SectionLabel>
+      <SectionLabel>{t('Pipeline breakdown')}</SectionLabel>
       <Panel>
-        <InfoRow label="Classified" value={a.totalEmails} />
-        <InfoRow label="Auto-replied" value={a.autoReplied} color={tone.success} />
-        <InfoRow label="Sent to queue" value={a.pending} color={tone.warning} />
-        <InfoRow label="Average confidence" value={`${a.avgConfidence}%`} color={tone.success} />
+        <InfoRow label={t('Classified')} value={a.totalEmails} />
+        <InfoRow label={t('Auto-replied')} value={a.autoReplied} color={tone.success} />
+        <InfoRow label={t('Sent to queue')} value={a.pending} color={tone.warning} />
+        <InfoRow label={t('Average confidence')} value={`${a.avgConfidence}%`} color={tone.success} />
       </Panel>
-      <SectionLabel>By intent</SectionLabel>
+      <SectionLabel>{t('By intent')}</SectionLabel>
       {a.intents.length > 0 ? (
         <Panel>
           {a.intents.map(int => (
             <div key={int.label} className="px-4 py-3">
               <div className="flex justify-between text-[14.5px] mb-2">
-                <span className="text-t-muted">{int.label}</span>
-                <span className="text-t-subtle tabular-nums">{int.autoRate}% auto</span>
+                <span className="text-t-muted">{t(int.label) /* i18n-ok: INTENT_META labels are in tools.json */}</span>
+                <span className="text-t-subtle tabular-nums">{t('{n}% auto', { n: int.autoRate })}</span>
               </div>
               <Meter value={int.autoRate} max={100} color={int.color} />
             </div>
           ))}
         </Panel>
-      ) : <Empty title="No email in this period" hint="Intent rates appear once mail is classified." />}
+      ) : <Empty title={t('No email in this period')} hint={t('Intent rates appear once mail is classified.')} />}
     </Pane>
   )
 }
@@ -117,8 +119,13 @@ export function DrillRevenue({ a }: { a: Analytics }) {
   const maxRate = Math.max(...a.loads.map(l => l.rate ?? 0), 1)
   return (
     <Pane>
-      <Headline eyebrow="Estimated revenue" value={money(a.estRevenue)} sub={`${plural(rated.length, 'load')} with confirmed rates`} color={tone.success} />
-      <SectionLabel>Per load</SectionLabel>
+      <Headline
+        eyebrow={t('Estimated revenue')}
+        value={money(a.estRevenue)}
+        sub={rated.length === 1 ? t('1 load with a confirmed rate') : t('{n} loads with confirmed rates', { n: rated.length })}
+        color={tone.success}
+      />
+      <SectionLabel>{t('Per load')}</SectionLabel>
       {rated.length > 0 ? (
         <Panel>
           {rated.map(l => (
@@ -131,15 +138,15 @@ export function DrillRevenue({ a }: { a: Analytics }) {
             </div>
           ))}
         </Panel>
-      ) : <Empty title="No confirmed rates" hint="Revenue appears once loads carry a rate." />}
-      <SectionLabel>By lane</SectionLabel>
+      ) : <Empty title={t('No confirmed rates')} hint={t('Revenue appears once loads carry a rate.')} />}
+      <SectionLabel>{t('By lane')}</SectionLabel>
       {a.laneRevenue.length > 0 ? (
         <Panel>
           {a.laneRevenue.map(lane => (
-            <Row key={lane.lane} title={lane.lane} subtitle={plural(lane.loads, 'load')} trailing={money(lane.revenue)} />
+            <Row key={lane.lane} title={lane.lane} subtitle={loadsN(lane.loads)} trailing={money(lane.revenue)} />
           ))}
         </Panel>
-      ) : <Empty title="No lanes yet" hint="Lanes need a pickup and delivery city." />}
+      ) : <Empty title={t('No lanes yet')} hint={t('Lanes need a pickup and delivery city.')} />}
     </Pane>
   )
 }
@@ -159,17 +166,17 @@ export function DrillLoads({ a }: { a: Analytics }) {
   return (
     <Pane>
       <div className="flex items-center gap-6 pt-5">
-        <Ring pct={pct(delivered, a.loads.length)} color={tone.success} size={104} label={`${a.loads.length}`} caption="Delivered share" />
+        <Ring pct={pct(delivered, a.loads.length)} color={tone.success} size={104} label={`${a.loads.length}`} caption={t('Delivered share')} />
         <Panel className="flex-1">
           {counts.length > 0 ? counts.map(s => (
             <div key={s.key} className="flex items-center justify-between px-4 py-2.5">
-              <StatusDot status={s.key} label={s.label} />
+              <StatusDot status={s.key} label={t(s.label) /* i18n-ok: LOAD_STATUS labels are in common.json */} />
               <span className="text-[15.5px] font-medium text-t-primary tabular-nums">{s.n}</span>
             </div>
-          )) : <InfoRow label="No loads" value="0" />}
+          )) : <InfoRow label={t('No loads')} value="0" />}
         </Panel>
       </div>
-      <SectionLabel>Load list</SectionLabel>
+      <SectionLabel>{t('Load list')}</SectionLabel>
       {a.loads.length > 0 ? (
         <Panel>
           {a.loads.map(l => (
@@ -183,11 +190,11 @@ export function DrillLoads({ a }: { a: Analytics }) {
                 </span>
               }
               trailing={l.rate ? money(l.rate) : undefined}
-              trailingSub={<StatusDot status={l.status} label={LOAD_STATUS.find(s => s.key === l.status)?.label} />}
+              trailingSub={<StatusDot status={l.status} label={(() => { const lbl = LOAD_STATUS.find(s => s.key === l.status)?.label; return lbl ? t(lbl) /* i18n-ok: LOAD_STATUS labels are in common.json */ : undefined })()} />}
             />
           ))}
         </Panel>
-      ) : <Empty title="No loads yet" hint="Loads you create or book appear here." />}
+      ) : <Empty title={t('No loads yet')} hint={t('Loads you create or book appear here.')} />}
     </Pane>
   )
 }
@@ -197,8 +204,12 @@ export function DrillIntent({ a }: { a: Analytics }) {
   const classified = a.intents.reduce((s, i) => s + i.count, 0)
   return (
     <Pane>
-      <Headline eyebrow="Total classified" value={a.totalEmails} sub={`${plural(a.intents.length, 'intent type')} detected in this period`} />
-      <SectionLabel>Intent distribution</SectionLabel>
+      <Headline
+        eyebrow={t('Total classified')}
+        value={a.totalEmails}
+        sub={a.intents.length === 1 ? t('1 intent type detected in this period') : t('{n} intent types detected in this period', { n: a.intents.length })}
+      />
+      <SectionLabel>{t('Intent distribution')}</SectionLabel>
       {a.intents.length > 0 ? (
         <Panel>
           {a.intents.map(int => (
@@ -206,7 +217,7 @@ export function DrillIntent({ a }: { a: Analytics }) {
               <div className="flex justify-between text-[15px] mb-2">
                 <span className="inline-flex items-center gap-2 text-t-primary font-medium">
                   <span className="w-[7px] h-[7px] rounded-full" style={{ background: int.color }} />
-                  {int.label}
+                  {t(int.label) /* i18n-ok: INTENT_META labels are in tools.json */}
                 </span>
                 <span className="text-t-primary tabular-nums">{int.count}</span>
               </div>
@@ -215,12 +226,14 @@ export function DrillIntent({ a }: { a: Analytics }) {
                 <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(int.count / maxCount) * int.autoRate}%`, background: int.color }} />
               </div>
               <p className="text-[13.5px] text-t-subtle mt-1.5">
-                {plural(int.count, 'email')} · {pct(int.count, classified)}% of the period · {int.autoRate}% auto-replied
+                {int.count === 1
+                  ? t('1 email · {p}% of the period · {r}% auto-replied', { p: pct(int.count, classified), r: int.autoRate })
+                  : t('{n} emails · {p}% of the period · {r}% auto-replied', { n: int.count, p: pct(int.count, classified), r: int.autoRate })}
               </p>
             </div>
           ))}
         </Panel>
-      ) : <Empty title="No email in this period" hint="Try a longer range." />}
+      ) : <Empty title={t('No email in this period')} hint={t('Try a longer range.')} />}
     </Pane>
   )
 }
@@ -232,23 +245,23 @@ export function DrillAIPipeline({ a }: { a: Analytics }) {
     <Pane>
       <div className="grid grid-cols-2 gap-px rounded-xl border border-border bg-border overflow-hidden mt-5">
         {[
-          { label: 'Average confidence', value: `${a.avgConfidence}%`, color: tone.success, pct: a.avgConfidence },
-          { label: 'Auto-reply rate',    value: `${autoRate}%`,        color: tone.success,  pct: autoRate },
-          { label: 'Escalation rate',    value: `${escRate}%`,         color: tone.warning, pct: escRate },
-          { label: 'Queue pending',      value: `${a.pending}`,        color: tone.info,    pct: a.pending > 0 ? 100 : 0 },
+          { label: t('Average confidence'), value: `${a.avgConfidence}%`, color: tone.success, pct: a.avgConfidence },
+          { label: t('Auto-reply rate'),    value: `${autoRate}%`,        color: tone.success,  pct: autoRate },
+          { label: t('Escalation rate'),    value: `${escRate}%`,         color: tone.warning, pct: escRate },
+          { label: t('Queue pending'),      value: `${a.pending}`,        color: tone.info,    pct: a.pending > 0 ? 100 : 0 },
         ].map(s => (
           <div key={s.label} className="bg-card/90 p-4 flex justify-center">
             <Ring pct={s.pct} color={s.color} size={76} label={s.value} caption={s.label} />
           </div>
         ))}
       </div>
-      <SectionLabel>Pipeline funnel</SectionLabel>
+      <SectionLabel>{t('Pipeline funnel')}</SectionLabel>
       <Panel>
         {[
-          { label: 'Emails received',         value: a.totalEmails, color: tone.info,    pct: 100 },
-          { label: 'Successfully classified', value: a.totalEmails, color: tone.info,    pct: 100 },
-          { label: 'Auto-replied',            value: a.autoReplied, color: tone.success,  pct: autoRate },
-          { label: 'Sent to queue',           value: a.pending,     color: tone.warning, pct: escRate },
+          { label: t('Emails received'),         value: a.totalEmails, color: tone.info,    pct: 100 },
+          { label: t('Successfully classified'), value: a.totalEmails, color: tone.info,    pct: 100 },
+          { label: t('Auto-replied'),            value: a.autoReplied, color: tone.success,  pct: autoRate },
+          { label: t('Sent to queue'),           value: a.pending,     color: tone.warning, pct: escRate },
         ].map(s => (
           <div key={s.label} className="px-4 py-3">
             <div className="flex justify-between text-[14.5px] mb-2">
@@ -264,7 +277,7 @@ export function DrillAIPipeline({ a }: { a: Analytics }) {
 }
 
 const driverStatus = (s: string) =>
-  s === 'on_load' ? 'On load' : s === 'available' ? 'Available' : 'Off duty'
+  s === 'on_load' ? t('On load') : s === 'available' ? t('Available') : t('Off duty')
 
 export function DrillDrivers({ a }: { a: Analytics }) {
   const onLoad = a.drivers.filter(d => d.status === 'on_load').length
@@ -273,15 +286,15 @@ export function DrillDrivers({ a }: { a: Analytics }) {
   return (
     <Pane>
       <div className="flex items-center gap-6 pt-5">
-        <Ring pct={util} color={tone.info} size={104} label={`${util}%`} caption="On a load" />
+        <Ring pct={util} color={tone.info} size={104} label={`${util}%`} caption={t('On a load')} />
         <Panel className="flex-1">
-          <InfoRow label="Total drivers" value={a.drivers.length} />
-          <InfoRow label="On load" value={onLoad} color={tone.info} />
-          <InfoRow label="Available" value={avail} color={tone.success} />
-          <InfoRow label="Off duty" value={a.drivers.filter(d => d.status === 'off_duty').length} color={tone.muted} />
+          <InfoRow label={t('Total drivers')} value={a.drivers.length} />
+          <InfoRow label={t('On load')} value={onLoad} color={tone.info} />
+          <InfoRow label={t('Available')} value={avail} color={tone.success} />
+          <InfoRow label={t('Off duty')} value={a.drivers.filter(d => d.status === 'off_duty').length} color={tone.muted} />
         </Panel>
       </div>
-      <SectionLabel>Driver status</SectionLabel>
+      <SectionLabel>{t('Driver status')}</SectionLabel>
       {/* An avatar row per driver is a 5,000px scroll at a hundred drivers,
           inside a slide-out, with nothing to sort or search by. */}
       <div className="rounded-xl border border-border overflow-hidden" style={{ height: 420 }}>
@@ -289,12 +302,12 @@ export function DrillDrivers({ a }: { a: Analytics }) {
           rows={a.drivers}
           rowKey={d => d.id}
           searchText={d => `${d.full_name} ${d.phone ?? ''}`}
-          searchPlaceholder="Search drivers…"
-          emptyTitle="No drivers match"
+          searchPlaceholder={t('Search drivers…')}
+          emptyTitle={t('No drivers match')}
           columns={[
             {
               key: 'name',
-              header: 'Driver',
+              header: t('Driver'),
               sortValue: d => d.full_name,
               render: d => (
                 <div className="min-w-0">
@@ -305,7 +318,7 @@ export function DrillDrivers({ a }: { a: Analytics }) {
             },
             {
               key: 'status',
-              header: 'Status',
+              header: t('Status'),
               width: 'w-28',
               sortValue: d => d.status,
               render: d => <StatusDot status={d.status === 'on_load' || d.status === 'available' ? d.status : 'off_duty'} label={driverStatus(d.status)} />,
@@ -322,8 +335,13 @@ export function DrillLanes({ a }: { a: Analytics }) {
   const rated = a.loads.filter(l => l.rate)
   return (
     <Pane>
-      <Headline eyebrow="Total estimated revenue" value={money(a.estRevenue)} sub={`${plural(a.laneRevenue.length, 'top lane')} shown`} color={tone.success} />
-      <SectionLabel>Revenue by lane</SectionLabel>
+      <Headline
+        eyebrow={t('Total estimated revenue')}
+        value={money(a.estRevenue)}
+        sub={a.laneRevenue.length === 1 ? t('1 top lane shown') : t('{n} top lanes shown', { n: a.laneRevenue.length })}
+        color={tone.success}
+      />
+      <SectionLabel>{t('Revenue by lane')}</SectionLabel>
       {a.laneRevenue.length > 0 ? (
         <Panel>
           {a.laneRevenue.map((lane, i) => (
@@ -336,25 +354,27 @@ export function DrillLanes({ a }: { a: Analytics }) {
               </div>
               <Meter value={lane.revenue} max={maxRev} color={tone.success} />
               <p className="text-[13.5px] text-t-subtle mt-1.5">
-                {plural(lane.loads, 'load')} · average {money(lane.loads > 0 ? Math.round(lane.revenue / lane.loads) : 0)} a load
+                {lane.loads === 1
+                  ? t('1 load · average {avg} a load', { avg: money(lane.revenue) })
+                  : t('{n} loads · average {avg} a load', { n: lane.loads, avg: money(lane.loads > 0 ? Math.round(lane.revenue / lane.loads) : 0) })}
               </p>
             </div>
           ))}
         </Panel>
-      ) : <Empty title="No lanes yet" hint="Lanes need a pickup and delivery city." />}
-      <SectionLabel>Load detail</SectionLabel>
+      ) : <Empty title={t('No lanes yet')} hint={t('Lanes need a pickup and delivery city.')} />}
+      <SectionLabel>{t('Load detail')}</SectionLabel>
       {rated.length > 0 ? (
         <Panel>
           {rated.map(l => (
             <Row
               key={l.id}
               title={`${city(l.pickup_location, '')} → ${city(l.delivery_location, '')}`}
-              subtitle={`${l.driver_name ?? 'Unassigned'} · ${l.commodity ?? '—'}`}
+              subtitle={`${l.driver_name ?? t('Unassigned')} · ${l.commodity ?? '—'}`}
               trailing={money(l.rate ?? 0)}
             />
           ))}
         </Panel>
-      ) : <Empty title="No confirmed rates" hint="Revenue appears once loads carry a rate." />}
+      ) : <Empty title={t('No confirmed rates')} hint={t('Revenue appears once loads carry a rate.')} />}
     </Pane>
   )
 }
@@ -363,8 +383,8 @@ export function DrillBrokers({ a }: { a: Analytics }) {
   const maxRev = Math.max(...a.brokerRevenue.map(b => b.revenue), 1)
   return (
     <Pane>
-      <Headline eyebrow="Brokers on your loads" value={a.brokerRevenue.length} sub="Across every load, all time" />
-      <SectionLabel>All brokers</SectionLabel>
+      <Headline eyebrow={t('Brokers on your loads')} value={a.brokerRevenue.length} sub={t('Across every load, all time')} />
+      <SectionLabel>{t('All brokers')}</SectionLabel>
       {a.brokerRevenue.length > 0 ? (
         <Panel>
           {a.brokerRevenue.map((b, i) => (
@@ -376,13 +396,13 @@ export function DrillBrokers({ a }: { a: Analytics }) {
                 <span className="text-t-primary font-medium tabular-nums shrink-0">{money(b.revenue)}</span>
               </div>
               <p className="text-[13.5px] text-t-subtle mt-0.5 mb-2 truncate">
-                {plural(b.loads, 'load')}{b.email && b.email !== b.broker ? ` · ${b.email}` : ''}
+                {loadsN(b.loads)}{b.email && b.email !== b.broker ? ` · ${b.email}` : ''}
               </p>
               <Meter value={b.revenue} max={maxRev} color={tone.info} />
             </div>
           ))}
         </Panel>
-      ) : <Empty title="No brokers yet" hint="Brokers appear once a load names one." />}
+      ) : <Empty title={t('No brokers yet')} hint={t('Brokers appear once a load names one.')} />}
     </Pane>
   )
 }

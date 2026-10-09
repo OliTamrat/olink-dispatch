@@ -6,17 +6,18 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api, type AgentAction } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { PageHeader, SectionLabel, Panel, StatusDot, btn } from '@/components/ui'
+import { t, dateLocale } from '@/lib/i18n'
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—'
   const d = new Date(iso)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-    ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  return d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric' }) +
+    ' ' + d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
 function fmtTime(iso: string | null): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+  return new Date(iso).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit', second: '2-digit' })
 }
 
 function dayKey(iso: string | null): string {
@@ -26,14 +27,14 @@ function dayKey(iso: string | null): string {
 }
 
 function dayLabel(iso: string | null): string {
-  if (!iso) return 'No date'
+  if (!iso) return t('No date')
   const d = new Date(iso)
   const today = new Date()
   const yest = new Date(); yest.setDate(today.getDate() - 1)
   const same = (a: Date, b: Date) => a.toDateString() === b.toDateString()
-  if (same(d, today)) return 'Today'
-  if (same(d, yest)) return 'Yesterday'
-  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  if (same(d, today)) return t('Today')
+  if (same(d, yest)) return t('Yesterday')
+  return d.toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 }
 
 const INTENT_OPTIONS = ['', 'load_offer', 'info_request', 'check_call', 'document_request', 'rate_confirm', 'other']
@@ -49,7 +50,7 @@ const INTENT_COLORS: Record<string, string> = {
 }
 
 /** What the agent did, as the second half of a sentence that starts "Agent …". */
-const ACTION_SENTENCE: Record<string, string> = {
+const ACTION_SENTENCE: Record<string, string> = { // English; translated at render
   auto_reply: 'sent an auto-reply',
   queue_approval: 'queued a draft for approval',
   classify: 'classified an email',
@@ -58,8 +59,25 @@ const ACTION_SENTENCE: Record<string, string> = {
   reject: 'rejected an email',
 }
 
+/** Readable English names for the intent and action keys; translated at render. */
+const OPTION_LABEL: Record<string, string> = {
+  load_offer: 'Load offer',
+  info_request: 'Info request',
+  check_call: 'Check call',
+  document_request: 'Document request',
+  rate_confirm: 'Rate confirm',
+  other: 'Other',
+  auto_reply: 'Auto reply',
+  queue_approval: 'Queue approval',
+  classify: 'Classify',
+  draft_reply: 'Draft reply',
+  counter_offer: 'Counter offer',
+  reject: 'Reject',
+}
+
 const words = (s: string) => s.replace(/_/g, ' ')
 const sentence = (s: string) => { const w = words(s); return w.charAt(0).toUpperCase() + w.slice(1) }
+const optionLabel = (s: string) => (OPTION_LABEL[s] ? t(OPTION_LABEL[s]) /* i18n-ok: labels are in common.json / tools.json */ : sentence(s))
 
 function Chips({ label, value, options, allLabel, onChange }: {
   label: string; value: string; options: string[]; allLabel: string; onChange: (v: string) => void
@@ -83,7 +101,7 @@ function Chips({ label, value, options, allLabel, onChange }: {
                   : 'border-border text-t-subtle hover:text-t-primary hover:bg-raised/60',
               )}
             >
-              {o ? sentence(o) : allLabel}
+              {o ? optionLabel(o) : allLabel}
             </button>
           )
         })}
@@ -165,30 +183,30 @@ export default function AuditPage() {
   return (
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
-        eyebrow="Activity"
-        title="Audit log"
-        subtitle="Every action the AI agents took, with the decision, the cost and the trace."
+        eyebrow={t('Activity')}
+        title={t('Audit log')}
+        subtitle={t('Every action the AI agents took, with the decision, the cost and the trace.')}
       />
 
       {/* Filters */}
       <div className="space-y-2.5">
-        <Chips label="Intent" value={intent} options={INTENT_OPTIONS} allLabel="All intents"
+        <Chips label={t('Intent')} value={intent} options={INTENT_OPTIONS} allLabel={t('All intents')}
           onChange={v => { setIntent(v); setPage(1) }} />
-        <Chips label="Action" value={action} options={ACTION_OPTIONS} allLabel="All actions"
+        <Chips label={t('Action')} value={action} options={ACTION_OPTIONS} allLabel={t('All actions')}
           onChange={v => { setAction(v); setPage(1) }} />
         <div className="flex items-center gap-3 flex-wrap">
-          <span className="eyebrow w-[64px] shrink-0">Dates</span>
+          <span className="eyebrow w-[64px] shrink-0">{t('Dates')}</span>
           <label className="flex items-center gap-2 text-[14px] text-t-subtle">
-            From
+            {t('From')}
             <input type="date" value={startDate} onChange={e => { setStartDate(e.target.value); setPage(1) }} className={dateCls} />
           </label>
           <label className="flex items-center gap-2 text-[14px] text-t-subtle">
-            To
+            {t('To')}
             <input type="date" value={endDate} onChange={e => { setEndDate(e.target.value); setPage(1) }} className={dateCls} />
           </label>
           {filtered && (
             <button onClick={resetFilters} className="text-[14.5px] text-accent hover:underline ml-1">
-              Clear filters
+              {t('Clear filters')}
             </button>
           )}
         </div>
@@ -196,9 +214,15 @@ export default function AuditPage() {
 
       <div className="flex items-center justify-between px-1 mt-7 mb-2">
         <p className="text-[14.5px] text-t-subtle">
-          {loading ? 'Loading…' : `${total.toLocaleString('en-US')} action${total !== 1 ? 's' : ''}${filtered ? ' match' : ''}`}
+          {loading
+            ? t('Loading…')
+            : total === 1
+              ? (filtered ? t('1 action matches') : t('1 action'))
+              : (filtered
+                ? t('{n} actions match', { n: total.toLocaleString('en-US') })
+                : t('{n} actions', { n: total.toLocaleString('en-US') }))}
         </p>
-        <p className="text-[14px] text-t-subtle tabular-nums">Page {page} of {totalPages}</p>
+        <p className="text-[14px] text-t-subtle tabular-nums">{t('Page {page} of {total}', { page, total: totalPages })}</p>
       </div>
 
       {loading ? (
@@ -213,9 +237,9 @@ export default function AuditPage() {
       ) : items.length === 0 ? (
         <Panel>
           <div className="px-5 py-10 text-center">
-            <p className="font-display text-[27px] text-t-primary">Nothing logged</p>
+            <p className="font-display text-[27px] text-t-primary">{t('Nothing logged')}</p>
             <p className="text-[15px] text-t-subtle mt-1">
-              {filtered ? 'No agent actions match these filters.' : 'Agent actions appear here as broker emails are processed.'}
+              {filtered ? t('No agent actions match these filters.') : t('Agent actions appear here as broker emails are processed.')}
             </p>
           </div>
         </Panel>
@@ -227,7 +251,9 @@ export default function AuditPage() {
               {g.rows.map(item => {
                 const isExpanded = expanded === item.id
                 const intentColor = INTENT_COLORS[item.intent ?? ''] ?? tone.muted
-                const verb = item.action ? (ACTION_SENTENCE[item.action] ?? words(item.action)) : 'took an action'
+                const verb = item.action
+                  ? (ACTION_SENTENCE[item.action] ? t(ACTION_SENTENCE[item.action]) /* i18n-ok: action sentences are in tools.json */ : words(item.action))
+                  : t('took an action')
                 const conf = item.confidence
                 const confColor = conf == null ? undefined : conf >= 0.8 ? tone.success : conf >= 0.5 ? tone.warning : tone.error
                 return (
@@ -244,25 +270,25 @@ export default function AuditPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-3">
                           <p className="min-w-0 flex-1 truncate text-[15.5px] text-t-primary">
-                            <span className="font-medium">Agent</span> {verb}
+                            <span className="font-medium">{t('Agent')}</span> {verb}
                           </p>
                           <span className="shrink-0 text-[14px] text-t-subtle tabular-nums">{fmtTime(item.created_at)}</span>
                         </div>
                         <div className="flex items-center justify-between gap-3 mt-0.5">
                           <p className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">
-                            {item.thread_id && <span className="font-mono text-[13px] text-t-muted">thread {item.thread_id.slice(0, 12)}</span>}
+                            {item.thread_id && <span className="font-mono text-[13px] text-t-muted">{t('thread {id}', { id: item.thread_id.slice(0, 12) })}</span>}
                             {item.thread_id && ' · '}
                             {conf != null
-                              ? <span style={{ color: confColor }}>{Math.round(conf * 100)}% confident</span>
-                              : 'No confidence score'}
+                              ? <span style={{ color: confColor }}>{t('{n}% confident', { n: Math.round(conf * 100) })}</span>
+                              : t('No confidence score')}
                             {item.latency_ms != null && ` · ${item.latency_ms.toLocaleString('en-US')} ms`}
                             {item.cost_usd != null && ` · $${item.cost_usd.toFixed(4)}`}
                             {item.trace_id && <> · <span className="font-mono text-[13px]">{item.trace_id.slice(0, 12)}</span></>}
                           </p>
                           <span className="shrink-0 flex items-center gap-2">
                             {item.intent
-                              ? <StatusDot color={intentColor} label={words(item.intent)} />
-                              : <span className="text-[14px] text-t-subtle">No intent</span>}
+                              ? <StatusDot color={intentColor} label={optionLabel(item.intent)} />
+                              : <span className="text-[14px] text-t-subtle">{t('No intent')}</span>}
                             <ChevronDown size={13} className={cn('text-t-subtle transition-transform', isExpanded && 'rotate-180')} />
                           </span>
                         </div>
@@ -272,19 +298,19 @@ export default function AuditPage() {
                     {isExpanded && (
                       <div className="px-4 pb-4 pt-1 bg-raised/50 grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div className="min-w-0">
-                          <p className="eyebrow mb-2 px-1">Outbound body</p>
+                          <p className="eyebrow mb-2 px-1">{t('Outbound body')}</p>
                           {item.outbound_body ? (
                             <pre className="text-[14px] leading-relaxed text-t-muted bg-card/70 border border-border rounded-xl p-4 whitespace-pre-wrap max-h-56 overflow-y-auto font-sans">
                               {item.outbound_body}
                             </pre>
                           ) : (
-                            <p className="text-[14.5px] text-t-subtle px-1">No outbound body</p>
+                            <p className="text-[14.5px] text-t-subtle px-1">{t('No outbound body')}</p>
                           )}
                         </div>
 
                         <div className="min-w-0 space-y-4">
                           <div>
-                            <p className="eyebrow mb-2 px-1">Fields sent</p>
+                            <p className="eyebrow mb-2 px-1">{t('Fields sent')}</p>
                             {item.fields_sent && Object.keys(item.fields_sent).length > 0 ? (
                               <Panel className="max-h-48 overflow-y-auto">
                                 {Object.entries(item.fields_sent).map(([k, v]) => (
@@ -292,21 +318,21 @@ export default function AuditPage() {
                                 ))}
                               </Panel>
                             ) : (
-                              <p className="text-[14.5px] text-t-subtle px-1">No fields</p>
+                              <p className="text-[14.5px] text-t-subtle px-1">{t('No fields')}</p>
                             )}
                           </div>
 
                           <div>
-                            <p className="eyebrow mb-2 px-1">Details</p>
+                            <p className="eyebrow mb-2 px-1">{t('Details')}</p>
                             <Panel>
-                              <InfoRow label="Broker verification">
+                              <InfoRow label={t('Broker verification')}>
                                 <StatusDot
                                   color={item.broker_verified ? tone.success : tone.muted}
-                                  label={item.broker_verified == null ? 'Unknown' : item.broker_verified ? 'Verified' : 'Not verified'}
+                                  label={item.broker_verified == null ? t('Unknown') : item.broker_verified ? t('Verified') : t('Not verified')}
                                 />
                               </InfoRow>
-                              <InfoRow label="Logged">{fmtDate(item.created_at)}</InfoRow>
-                              {item.trace_id && <InfoRow label="Full trace ID" mono>{item.trace_id}</InfoRow>}
+                              <InfoRow label={t('Logged')}>{fmtDate(item.created_at)}</InfoRow>
+                              {item.trace_id && <InfoRow label={t('Full trace ID')} mono>{item.trace_id}</InfoRow>}
                             </Panel>
                           </div>
                         </div>
@@ -328,7 +354,7 @@ export default function AuditPage() {
             disabled={page <= 1}
             className={cn(btn.secondary, 'h-9 px-3 text-[14.5px] disabled:cursor-not-allowed')}
           >
-            <ChevronLeft size={14} /> Previous
+            <ChevronLeft size={14} /> {t('Previous')}
           </button>
 
           {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
@@ -362,7 +388,7 @@ export default function AuditPage() {
             disabled={page >= totalPages}
             className={cn(btn.secondary, 'h-9 px-3 text-[14.5px] disabled:cursor-not-allowed')}
           >
-            Next <ChevronRight size={14} />
+            {t('Next')} <ChevronRight size={14} />
           </button>
         </div>
       )}

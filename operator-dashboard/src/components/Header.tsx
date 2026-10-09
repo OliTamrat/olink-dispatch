@@ -1,17 +1,19 @@
 'use client'
 
-import { Search, Sun, Moon, Monitor, Bell, LogOut, CheckSquare, Mail, Menu } from 'lucide-react'
+import { Search, Sun, Moon, Monitor, Bell, LogOut, CheckSquare, Mail, Menu, Languages } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { tone, alpha } from '@/lib/palette'
+import { t, LANGS, useLang } from '@/lib/i18n'
+import CommandPalette from '@/components/CommandPalette'
 
 type Theme = 'dark' | 'light' | 'system'
 
-function applyTheme(t: Theme) {
-  const dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+function applyTheme(th: Theme) {
+  const dark = th === 'dark' || (th === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.classList.toggle('dark', dark)
-  localStorage.setItem('olink_theme', t)
+  localStorage.setItem('olink_theme', th)
 }
 
 interface HeaderProps {
@@ -35,13 +37,15 @@ const roundBtn =
 /**
  * Top bar (ADR-0017): calm like Kintale's — wordmark on phones, round hairline
  * buttons, nothing shouting. Desktop keeps search, alerts, appearance and the
- * account menu in view; phones fold appearance and sign-out into the account
- * menu so the bar holds four controls, not seven.
+ * account menu in view; phones fold appearance, language and sign-out into the
+ * account menu so the bar holds five controls, not eight.
  */
 export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbox = 0, onMenuToggle, isMobile = false }: HeaderProps) {
   const [theme, setTheme] = useState<Theme>('dark')
   const [user,  setUser]  = useState<string>('')
   const [open,  setOpen]  = useState<null | 'notifs' | 'theme' | 'account'>(null)
+  const [searching, setSearching] = useState(false)
+  const { lang, setLang } = useLang()
   const barRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -60,9 +64,20 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [])
 
-  function selectTheme(t: Theme) {
-    setTheme(t)
-    applyTheme(t)
+  // ⌘K / Ctrl+K anywhere, or "/" when not typing in a field, opens search.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))
+      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setSearching(s => !s) }
+      else if (e.key === '/' && !typing) { e.preventDefault(); setSearching(true) }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  function selectTheme(th: Theme) {
+    setTheme(th)
+    applyTheme(th)
     setOpen(null)
   }
 
@@ -74,24 +89,35 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
   const toggle = (m: 'notifs' | 'theme' | 'account') => setOpen(o => (o === m ? null : m))
   const totalNotifs = pendingApprovals + pendingInbox
   const initials = user.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || 'OP'
-  const ThemeIcon = THEMES.find(t => t.key === theme)?.Icon ?? Moon
+  const ThemeIcon = THEMES.find(x => x.key === theme)?.Icon ?? Moon
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+
+  const choice = (on: boolean) => cn(
+    'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[15px] transition-colors',
+    on ? 'bg-raised text-t-primary font-medium' : 'text-t-muted hover:bg-raised hover:text-t-primary',
+  )
 
   const themeChoices = (
     <div className="p-1">
-      <p className="eyebrow px-2.5 pt-2 pb-1.5">Appearance</p>
+      <p className="eyebrow px-2.5 pt-2 pb-1.5">{t('Appearance')}</p>
       {THEMES.map(({ key, label, Icon }) => (
-        <button
-          key={key}
-          type="button"
-          onClick={() => selectTheme(key)}
-          className={cn(
-            'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[15px] transition-colors',
-            theme === key ? 'bg-raised text-t-primary font-medium' : 'text-t-muted hover:bg-raised hover:text-t-primary',
-          )}
-        >
+        <button key={key} type="button" onClick={() => selectTheme(key)} className={choice(theme === key)}>
           <Icon size={15} className={theme === key ? 'text-accent' : 'text-t-subtle'} />
-          {label}
+          {t(label) /* i18n-ok: Dark / Light / System are in common.json */}
           {theme === key && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-accent" />}
+        </button>
+      ))}
+    </div>
+  )
+
+  const langChoices = (
+    <div className="p-1">
+      <p className="eyebrow px-2.5 pt-2 pb-1.5">{t('Language')}</p>
+      {LANGS.map(({ key, label }) => (
+        <button key={key} type="button" lang={key} onClick={() => { setOpen(null); setLang(key) }} className={choice(lang === key)}>
+          <Languages size={15} className={lang === key ? 'text-accent' : 'text-t-subtle'} />
+          {label}
+          {lang === key && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-accent" />}
         </button>
       ))}
     </div>
@@ -100,115 +126,138 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
   const menu = 'absolute right-0 top-full mt-2 bg-bg border border-border rounded-2xl shadow-2xl z-[9999] overflow-hidden'
 
   return (
-    <header
-      ref={barRef}
-      className="fixed top-0 right-0 h-14 bg-bg/70 backdrop-blur-md border-b border-border/70 flex items-center justify-between gap-3 px-4 md:px-6 z-[9997] transition-all duration-250"
-      style={{ left: sidebarWidth }}
-    >
-      {/* Left: menu + wordmark on phones, search on desktop */}
-      <div className="flex items-center gap-3 min-w-0">
-        {isMobile && (
-          <>
-            <button type="button" onClick={onMenuToggle} aria-label="Open navigation" className={roundBtn}>
-              <Menu size={16} />
-            </button>
-            <Link href="/dashboard" className="font-display text-[24px] leading-none text-t-primary">Olink</Link>
-          </>
-        )}
-        <div className="hidden md:flex items-center gap-2 h-9 w-72 rounded-full border border-border bg-card/40 px-4 cursor-pointer hover:border-subtle transition-colors">
-          <Search size={14} className="text-t-subtle" />
-          <span className="text-[14.5px] text-t-subtle">Search loads, drivers…</span>
-          <kbd className="ml-auto text-[12px] text-t-subtle font-mono">⌘K</kbd>
-        </div>
-      </div>
-
-      {/* Right */}
-      <div className="flex items-center gap-2">
-        {/* Alerts */}
-        <div className="relative">
-          <button type="button" onClick={() => toggle('notifs')} aria-label="Notifications" className={roundBtn}>
-            <Bell size={15} />
-            {totalNotifs > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center bg-accent text-accent-ink text-[11.5px] font-semibold rounded-full px-1">
-                {totalNotifs}
-              </span>
-            )}
-          </button>
-          {open === 'notifs' && (
-            <div className={cn(menu, 'w-80')}>
-              <p className="eyebrow px-4 pt-4 pb-2">Notifications</p>
-              {totalNotifs === 0 ? (
-                <p className="px-4 pb-5 text-[14.5px] text-t-muted">Nothing new. Approvals and broker emails that need you show up here.</p>
-              ) : (
-                <div className="divide-y divide-border">
-                  {pendingApprovals > 0 && (
-                    <Link href="/approvals" onClick={() => setOpen(null)} className="flex items-start gap-3 px-4 py-3 hover:bg-raised transition-colors">
-                      <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0" style={{ color: tone.warning, background: alpha(tone.warning, 0.15) }}>
-                        <CheckSquare size={15} />
-                      </span>
-                      <span>
-                        <span className="block text-[15px] font-medium text-t-primary">{pendingApprovals} {pendingApprovals > 1 ? 'replies' : 'reply'} waiting for you</span>
-                        <span className="block text-[13.5px] text-t-subtle mt-0.5">Drafted by the assistant, not sent yet</span>
-                      </span>
-                    </Link>
-                  )}
-                  {pendingInbox > 0 && (
-                    <Link href="/inbox" onClick={() => setOpen(null)} className="flex items-start gap-3 px-4 py-3 hover:bg-raised transition-colors">
-                      <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0" style={{ color: tone.info, background: alpha(tone.info, 0.15) }}>
-                        <Mail size={15} />
-                      </span>
-                      <span>
-                        <span className="block text-[15px] font-medium text-t-primary">{pendingInbox} new broker {pendingInbox > 1 ? 'emails' : 'email'}</span>
-                        <span className="block text-[13.5px] text-t-subtle mt-0.5">In the inbox</span>
-                      </span>
-                    </Link>
-                  )}
-                </div>
-              )}
-              <Link href="/inbox" onClick={() => setOpen(null)} className="block px-4 py-3 border-t border-border text-[14px] text-accent hover:underline">
-                Open the inbox ›
-              </Link>
-            </div>
+    <>
+      <header
+        ref={barRef}
+        className="fixed top-0 right-0 h-14 bg-bg/70 backdrop-blur-md border-b border-border/70 flex items-center justify-between gap-3 px-4 md:px-6 z-[9997] transition-all duration-250"
+        style={{ left: sidebarWidth }}
+      >
+        {/* Left: menu + wordmark on phones, search on desktop */}
+        <div className="flex items-center gap-3 min-w-0">
+          {isMobile && (
+            <>
+              <button type="button" onClick={onMenuToggle} aria-label={t('Open navigation')} className={roundBtn}>
+                <Menu size={16} />
+              </button>
+              <Link href="/dashboard" className="font-display text-[24px] leading-none text-t-primary">Olink</Link>
+            </>
           )}
-        </div>
-
-        {/* Appearance — its own button on desktop */}
-        {!isMobile && (
-          <div className="relative">
-            <button type="button" onClick={() => toggle('theme')} aria-label="Appearance" title="Appearance" className={roundBtn}>
-              <ThemeIcon size={15} />
-            </button>
-            {open === 'theme' && <div className={cn(menu, 'w-48')}>{themeChoices}</div>}
-          </div>
-        )}
-
-        {/* Account */}
-        <div className="relative">
           <button
             type="button"
-            onClick={() => toggle('account')}
-            aria-label="Account"
-            className="flex items-center gap-2 h-9 rounded-full border border-border bg-card/40 pl-1 pr-1 md:pr-3.5 hover:bg-raised transition-colors"
+            onClick={() => setSearching(true)}
+            className="hidden md:flex items-center gap-2 h-9 w-72 rounded-full border border-border bg-card/40 px-4 hover:border-subtle transition-colors text-left"
           >
-            <span className="w-7 h-7 rounded-full bg-raised flex items-center justify-center text-[12px] font-semibold text-t-muted" style={{ boxShadow: `inset 0 0 0 1.5px ${alpha(tone.accent, 0.5)}` }}>
-              {initials}
-            </span>
-            <span className="hidden md:block text-[14.5px] font-medium text-t-primary max-w-[160px] truncate">{user}</span>
+            <Search size={14} className="text-t-subtle" />
+            <span className="text-[14.5px] text-t-subtle">{t('Search loads, drivers…')}</span>
+            <kbd className="ml-auto text-[12px] text-t-subtle font-mono">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
           </button>
-          {open === 'account' && (
-            <div className={cn(menu, 'w-60')}>
-              <div className="px-4 pt-4 pb-3 border-b border-border">
-                <p className="text-[15px] font-medium text-t-primary truncate">{user}</p>
-                <Link href="/settings" onClick={() => setOpen(null)} className="text-[13.5px] text-accent hover:underline">Account settings ›</Link>
+        </div>
+
+        {/* Right */}
+        <div className="flex items-center gap-2">
+          {isMobile && (
+            <button type="button" onClick={() => setSearching(true)} aria-label={t('Search')} className={roundBtn}>
+              <Search size={15} />
+            </button>
+          )}
+
+          {/* Alerts */}
+          <div className="relative">
+            <button type="button" onClick={() => toggle('notifs')} aria-label={t('Notifications')} className={roundBtn}>
+              <Bell size={15} />
+              {totalNotifs > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center bg-accent text-accent-ink text-[11.5px] font-semibold rounded-full px-1">
+                  {totalNotifs}
+                </span>
+              )}
+            </button>
+            {open === 'notifs' && (
+              <div className={cn(menu, 'w-80 max-w-[calc(100vw-2rem)]')}>
+                <p className="eyebrow px-4 pt-4 pb-2">{t('Notifications')}</p>
+                {totalNotifs === 0 ? (
+                  <p className="px-4 pb-5 text-[14.5px] text-t-muted">{t('Nothing new. Approvals and broker emails that need you show up here.')}</p>
+                ) : (
+                  <div className="divide-y divide-border">
+                    {pendingApprovals > 0 && (
+                      <Link href="/approvals" onClick={() => setOpen(null)} className="flex items-start gap-3 px-4 py-3 hover:bg-raised transition-colors">
+                        <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0" style={{ color: tone.warning, background: alpha(tone.warning, 0.15) }}>
+                          <CheckSquare size={15} />
+                        </span>
+                        <span>
+                          <span className="block text-[15px] font-medium text-t-primary">
+                            {pendingApprovals > 1 ? t('{n} replies waiting for you', { n: pendingApprovals }) : t('1 reply waiting for you')}
+                          </span>
+                          <span className="block text-[13.5px] text-t-subtle mt-0.5">{t('Drafted by the assistant, not sent yet')}</span>
+                        </span>
+                      </Link>
+                    )}
+                    {pendingInbox > 0 && (
+                      <Link href="/inbox" onClick={() => setOpen(null)} className="flex items-start gap-3 px-4 py-3 hover:bg-raised transition-colors">
+                        <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0" style={{ color: tone.info, background: alpha(tone.info, 0.15) }}>
+                          <Mail size={15} />
+                        </span>
+                        <span>
+                          <span className="block text-[15px] font-medium text-t-primary">
+                            {pendingInbox > 1 ? t('{n} new broker emails', { n: pendingInbox }) : t('1 new broker email')}
+                          </span>
+                          <span className="block text-[13.5px] text-t-subtle mt-0.5">{t('In the inbox')}</span>
+                        </span>
+                      </Link>
+                    )}
+                  </div>
+                )}
+                <Link href="/inbox" onClick={() => setOpen(null)} className="block px-4 py-3 border-t border-border text-[14px] text-accent hover:underline">
+                  {t('Open the inbox ›')}
+                </Link>
               </div>
-              {isMobile && <div className="border-b border-border">{themeChoices}</div>}
-              <button type="button" onClick={logout} className="w-full flex items-center gap-2.5 px-4 py-3 text-[15px] text-t-muted hover:bg-raised hover:text-danger transition-colors">
-                <LogOut size={15} /> Sign out
+            )}
+          </div>
+
+          {/* Appearance + language — their own button on desktop */}
+          {!isMobile && (
+            <div className="relative">
+              <button type="button" onClick={() => toggle('theme')} aria-label={t('Appearance and language')} title={t('Appearance and language')} className={roundBtn}>
+                <ThemeIcon size={15} />
               </button>
+              {open === 'theme' && (
+                <div className={cn(menu, 'w-52')}>
+                  {themeChoices}
+                  <div className="border-t border-border">{langChoices}</div>
+                </div>
+              )}
             </div>
           )}
+
+          {/* Account */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggle('account')}
+              aria-label={t('Account')}
+              className="flex items-center gap-2 h-9 rounded-full border border-border bg-card/40 pl-1 pr-1 md:pr-3.5 hover:bg-raised transition-colors"
+            >
+              <span className="w-7 h-7 rounded-full bg-raised flex items-center justify-center text-[12px] font-semibold text-t-muted" style={{ boxShadow: `inset 0 0 0 1.5px ${alpha(tone.accent, 0.5)}` }}>
+                {initials}
+              </span>
+              <span className="hidden md:block text-[14.5px] font-medium text-t-primary max-w-[160px] truncate">{user}</span>
+            </button>
+            {open === 'account' && (
+              <div className={cn(menu, 'w-60')}>
+                <div className="px-4 pt-4 pb-3 border-b border-border">
+                  <p className="text-[15px] font-medium text-t-primary truncate">{user}</p>
+                  <Link href="/settings" onClick={() => setOpen(null)} className="text-[13.5px] text-accent hover:underline">{t('Account settings ›')}</Link>
+                </div>
+                {isMobile && <div className="border-b border-border">{themeChoices}</div>}
+                {isMobile && <div className="border-b border-border">{langChoices}</div>}
+                <button type="button" onClick={logout} className="w-full flex items-center gap-2.5 px-4 py-3 text-[15px] text-t-muted hover:bg-raised hover:text-danger transition-colors">
+                  <LogOut size={15} /> {t('Sign out')}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+      <CommandPalette open={searching} onClose={() => setSearching(false)} />
+    </>
   )
 }

@@ -9,6 +9,7 @@ import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from
 import { api, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction, type StaffRole } from '@/lib/api'
 import StaffPayroll from '@/components/StaffPayroll'
 import { driverSettlementStatement, type StatementCompany } from '@/lib/payStatement'
+import { t, dateLocale } from '@/lib/i18n'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -118,9 +119,9 @@ function printSettlement(s: Settlement, company: StatementCompany) {
 
 /** "Sep 28 – Oct 4"; the year is added only when the period is not this year. */
 function fmtRange(start: string, end: string) {
-  if (!start && !end) return 'No period set'
+  if (!start && !end) return t('No period set')
   const day = (iso: string) =>
-    iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'
+    iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }) : '—'
   const yr = (end || start).slice(0, 4)
   const tail = yr && yr !== String(new Date().getFullYear()) ? `, ${yr}` : ''
   return `${day(start)} – ${day(end)}${tail}`
@@ -255,7 +256,7 @@ function SettlementForm({
         setFuelCardAdded(true)
       }
     } catch (e) {
-      alert(`Auto-fill failed: ${(e as Error).message}`)
+      alert(t('Auto-fill failed: {error}', { error: (e as Error).message }))
     } finally {
       setAutoFilling(false)
     }
@@ -296,11 +297,11 @@ function SettlementForm({
           <Avatar initials={initialsOf(form.driverName)} ring={form.driverName ? tone.accent : undefined} size={40} />
           <div className="min-w-0 flex-1">
             <p className="font-display text-[24px] leading-tight text-t-primary truncate">
-              {form.driverName || 'Select a driver'}
+              {form.driverName || t('Select a driver')}
             </p>
             <p className="text-[14.5px] text-t-subtle truncate mt-0.5">
-              {[form.driverPhone, form.truckUnit ? `Unit ${form.truckUnit}` : null, form.periodStart || form.periodEnd ? fmtRange(form.periodStart, form.periodEnd) : null]
-                .filter(Boolean).join(' · ') || 'No phone or period yet'}
+              {[form.driverPhone, form.truckUnit ? t('Unit {unit}', { unit: form.truckUnit }) : null, form.periodStart || form.periodEnd ? fmtRange(form.periodStart, form.periodEnd) : null]
+                .filter(Boolean).join(' · ') || t('No phone or period yet')}
             </p>
           </div>
           {/* A quiet pill, like the header's round buttons: the statement is one
@@ -309,11 +310,11 @@ function SettlementForm({
             <button
               type="button"
               onClick={onView}
-              aria-label="View, print or share statement"
-              title="View, print, save as PDF or share"
+              aria-label={t('View, print or share statement')}
+              title={t('View, print, save as PDF or share')}
               className="shrink-0 inline-flex items-center gap-1.5 h-9 pl-3 pr-3.5 rounded-full border border-border bg-card/40 text-[14px] font-medium text-t-primary hover:bg-raised transition-colors"
             >
-              <FileText size={14} className="text-accent" /> Statement
+              <FileText size={14} className="text-accent" /> {t('Statement')}
             </button>
           )}
         </div>
@@ -322,44 +323,44 @@ function SettlementForm({
         {canAutoFill && (
           <button type="button" onClick={autoFill} disabled={autoFilling} className={cn(btn.ghost, 'w-full mt-5')}>
             {autoFilling
-              ? <><Loader2 size={14} className="animate-spin" /> Pulling loads from the database…</>
-              : <><Sparkles size={14} /> Auto-fill this period&apos;s loads and suggest deductions</>}
+              ? <><Loader2 size={14} className="animate-spin" /> {t('Pulling loads from the database…')}</>
+              : <><Sparkles size={14} /> {t("Auto-fill this period's loads and suggest deductions")}</>}
           </button>
         )}
 
-        <SectionLabel className="mt-6">Driver</SectionLabel>
+        <SectionLabel className="mt-6">{t('Driver')}</SectionLabel>
         <Panel>
-          <Field label="Driver">
+          <Field label={t('Driver')}>
             {drivers.length > 0 ? (
               <select className={fieldCls} defaultValue="" onChange={e => selectDriver(e.target.value)}>
-                <option value="">{form.driverName ? `${form.driverName} (choose to refill)` : 'Select driver…'}</option>
+                <option value="">{form.driverName ? t('{name} (choose to refill)', { name: form.driverName }) : t('Select driver…')}</option>
                 {drivers.map(d => (
                   <option key={d.id} value={d.id}>{d.full_name}</option>
                 ))}
               </select>
             ) : (
-              <input className={fieldCls} placeholder="Driver name"
+              <input className={fieldCls} placeholder={t('Driver name')}
                 value={form.driverName} onChange={e => set('driverName', e.target.value)} />
             )}
           </Field>
-          <Field label="Phone">
+          <Field label={t('Phone')}>
             <input className={fieldCls} placeholder="+1 (xxx) xxx-xxxx"
               value={form.driverPhone} onChange={e => set('driverPhone', e.target.value)} />
           </Field>
-          <Field label="Truck unit">
-            <input className={cn(fieldCls, 'font-mono')} placeholder="e.g. 1616"
+          <Field label={t('Truck unit')}>
+            <input className={cn(fieldCls, 'font-mono')} placeholder={t('e.g. {n}', { n: '1616' })}
               value={form.truckUnit} onChange={e => set('truckUnit', e.target.value)} />
           </Field>
-          <Field label="Carrier">
+          <Field label={t('Carrier')}>
             <input className={fieldCls} placeholder="Nehm Trucking LLC"
               value={form.carrierName} onChange={e => set('carrierName', e.target.value)} />
           </Field>
         </Panel>
 
-        <SectionLabel className="mt-6">Pay period</SectionLabel>
+        <SectionLabel className="mt-6">{t('Pay period')}</SectionLabel>
         <Panel>
           {(['periodStart', 'periodEnd'] as const).map((field, i) => (
-            <Field key={field} label={i === 0 ? 'From' : 'To'}>
+            <Field key={field} label={i === 0 ? t('From') : t('To')}>
               <div className="relative">
                 <input
                   id={`date-${field}`}
@@ -371,7 +372,7 @@ function SettlementForm({
                 <button
                   type="button"
                   tabIndex={-1}
-                  aria-label="Open calendar"
+                  aria-label={t('Open calendar')}
                   onClick={() => (document.getElementById(`date-${field}`) as HTMLInputElement | null)?.showPicker()}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-t-subtle hover:text-accent transition-colors"
                 >
@@ -384,9 +385,9 @@ function SettlementForm({
           <div className="px-4 py-3">
             <div className="grid grid-cols-3 p-[3px] rounded-xl bg-surface border border-border">
               {([
-                { l: 'This week', back: 6,  endOffset: 0 },
-                { l: 'Last week', back: 6,  endOffset: 7 },
-                { l: 'Two weeks', back: 13, endOffset: 0 },
+                { l: t('This week'), back: 6,  endOffset: 0 },
+                { l: t('Last week'), back: 6,  endOffset: 7 },
+                { l: t('Two weeks'), back: 13, endOffset: 0 },
               ] as const).map(q => (
                 <button
                   key={q.l} type="button"
@@ -421,38 +422,39 @@ function SettlementForm({
           </div>
         )}
 
-        <SectionLabel className="mt-6" action="Add load" onAction={addLoad}>Loads · {form.loads.length}</SectionLabel>
+        <SectionLabel className="mt-6" action={t('Add load')} onAction={addLoad}>{t('Loads · {n}', { n: form.loads.length })}</SectionLabel>
         <Panel>
           {form.loads.map((l, i) => (
             <div key={l.id} className="px-4 py-3 space-y-2">
-              <div className="grid gap-2 items-center" style={{ gridTemplateColumns: 'minmax(0,1fr) 120px 28px' }}>
-                <input className={boxCls} placeholder={`Load ${i + 1} route, e.g. Sterling VA → York PA`} aria-label="Route"
+              <div className="grid gap-2 items-center" style={{ gridTemplateColumns: 'minmax(0,1fr) 104px 28px' }}>
+                <input className={boxCls} placeholder={t('Load {n} route, e.g. Sterling VA → York PA', { n: i + 1 })} aria-label={t('Route')}
                   value={l.route} onChange={e => updateLoad(l.id, 'route', e.target.value)} />
-                <input type="number" className={cn(boxCls, 'text-right tabular-nums')} placeholder="$0" aria-label="Amount"
+                <input type="number" className={cn(boxCls, 'text-right tabular-nums')} placeholder="$0" aria-label={t('Amount')}
                   value={l.amount || ''} onChange={e => updateLoad(l.id, 'amount', parseFloat(e.target.value) || 0)} />
-                <button type="button" onClick={() => removeLoad(l.id)} aria-label="Remove load"
+                <button type="button" onClick={() => removeLoad(l.id)} aria-label={t('Remove load')}
                   className="flex items-center justify-center h-8 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors">
                   <X size={14} />
                 </button>
               </div>
-              <div className="grid grid-cols-2 gap-2 pr-[36px]">
+              {/* One date per line on phones so the fields never run past the panel edge. */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pr-[36px]">
                 <label className="flex items-center gap-2">
-                  <span className="w-[68px] shrink-0 text-[13.5px] text-t-subtle">Picked up</span>
-                  <input type="date" className={boxCls}
+                  <span className="w-[68px] shrink-0 text-[13.5px] text-t-subtle">{t('Picked up')}</span>
+                  <input type="date" className={cn(boxCls, 'min-w-0 flex-1')}
                     value={l.pickDate} onChange={e => updateLoad(l.id, 'pickDate', e.target.value)} />
                 </label>
                 <label className="flex items-center gap-2">
-                  <span className="w-[68px] shrink-0 text-[13.5px] text-t-subtle">Delivered</span>
-                  <input type="date" className={boxCls}
+                  <span className="w-[68px] shrink-0 text-[13.5px] text-t-subtle">{t('Delivered')}</span>
+                  <input type="date" className={cn(boxCls, 'min-w-0 flex-1')}
                     value={l.delDate} onChange={e => updateLoad(l.id, 'delDate', e.target.value)} />
                 </label>
               </div>
             </div>
           ))}
           {form.loads.length === 0 && (
-            <p className="px-4 py-4 text-[14.5px] text-t-subtle">No loads on this statement. Add one, or auto-fill from the period.</p>
+            <p className="px-4 py-4 text-[14.5px] text-t-subtle">{t('No loads on this statement. Add one, or auto-fill from the period.')}</p>
           )}
-          <TotalRow label="Gross pay" value={fmtMoney(gross)} />
+          <TotalRow label={t('Gross pay')} value={fmtMoney(gross)} />
         </Panel>
 
         {/* Fleet card charges — fetched when a driver is selected */}
@@ -462,65 +464,65 @@ function SettlementForm({
               <Fuel size={16} className="shrink-0" style={{ color: tone.info }} />
               <div className="min-w-0 flex-1">
                 <p className="text-[15.5px] font-medium text-t-primary">
-                  Fleet card · {fuelCard.count} fill-up{fuelCard.count > 1 ? 's' : ''}
+                  {fuelCard.count > 1 ? t('Fleet card · {n} fill-ups', { n: fuelCard.count }) : t('Fleet card · 1 fill-up')}
                 </p>
-                <p className="text-[14px] text-t-subtle">{fmtMoney(fuelCard.total)} logged by the driver this period</p>
+                <p className="text-[14px] text-t-subtle">{t('{amount} logged by the driver this period', { amount: fmtMoney(fuelCard.total) })}</p>
               </div>
               <button type="button" onClick={addFuelCardDeduction} className={cn(btn.secondary, 'h-8 px-3 text-[14.5px]')}>
-                <Plus size={13} /> Add as deduction
+                <Plus size={13} /> {t('Add as deduction')}
               </button>
             </div>
           </Panel>
         )}
         {fuelCard && fuelCardAdded && (
           <p className="mt-3 px-1 flex items-center gap-1.5 text-[14px]" style={{ color: tone.success }}>
-            <Check size={13} /> Fleet card fuel ({fmtMoney(fuelCard.total)}) is in the deductions
+            <Check size={13} /> {t('Fleet card fuel ({amount}) is in the deductions', { amount: fmtMoney(fuelCard.total) })}
           </p>
         )}
 
-        <SectionLabel className="mt-6" action="Add deduction" onAction={addDeduction}>Deductions</SectionLabel>
+        <SectionLabel className="mt-6" action={t('Add deduction')} onAction={addDeduction}>{t('Deductions')}</SectionLabel>
         <Panel>
           {form.deductions.map(d => (
-            <div key={d.id} className="grid gap-2 items-center px-4 py-2" style={{ gridTemplateColumns: 'minmax(0,1fr) 120px 28px' }}>
-              <input className={boxCls} placeholder="Description, e.g. Fuel"
+            <div key={d.id} className="grid gap-2 items-center px-4 py-2" style={{ gridTemplateColumns: 'minmax(0,1fr) 104px 28px' }}>
+              <input className={boxCls} placeholder={t('Description, e.g. Fuel')}
                 value={d.label} onChange={e => updateDed(d.id, 'label', e.target.value)} />
-              <input type="number" className={cn(boxCls, 'text-right tabular-nums')} placeholder="$0" aria-label="Deduction amount"
+              <input type="number" className={cn(boxCls, 'text-right tabular-nums')} placeholder="$0" aria-label={t('Deduction amount')}
                 value={d.amount || ''} onChange={e => updateDed(d.id, 'amount', parseFloat(e.target.value) || 0)} />
-              <button type="button" onClick={() => removeDed(d.id)} aria-label="Remove deduction"
+              <button type="button" onClick={() => removeDed(d.id)} aria-label={t('Remove deduction')}
                 className="flex items-center justify-center h-8 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors">
                 <X size={14} />
               </button>
             </div>
           ))}
           {form.deductions.length === 0 && (
-            <p className="px-4 py-4 text-[14.5px] text-t-subtle">No deductions.</p>
+            <p className="px-4 py-4 text-[14.5px] text-t-subtle">{t('No deductions.')}</p>
           )}
-          <TotalRow label="Total deductions" value={`(${fmtMoney(totDed)})`} tone={totDed > 0 ? tone.error : undefined} />
+          <TotalRow label={t('Total deductions')} value={`(${fmtMoney(totDed)})`} tone={totDed > 0 ? tone.error : undefined} />
         </Panel>
 
-        <SectionLabel className="mt-6">Summary</SectionLabel>
+        <SectionLabel className="mt-6">{t('Summary')}</SectionLabel>
         <Panel>
-          <TotalRow label="Gross pay" value={fmtMoney(gross)} />
-          <TotalRow label="Deductions" value={`(${fmtMoney(totDed)})`} />
-          <TotalRow label="Net pay" value={fmtMoney(net)} tone={net < 0 ? tone.error : tone.success} big />
+          <TotalRow label={t('Gross pay')} value={fmtMoney(gross)} />
+          <TotalRow label={t('Deductions')} value={`(${fmtMoney(totDed)})`} />
+          <TotalRow label={t('Net pay')} value={fmtMoney(net)} tone={net < 0 ? tone.error : tone.success} big />
         </Panel>
         {gross === 0 && (
           <p className="mt-2 px-1 flex items-center gap-1.5 text-[14px]" style={{ color: tone.warning }}>
             <span className="w-[7px] h-[7px] rounded-full" style={{ background: tone.warning }} />
-            Nothing earned on this statement yet. Check the loads before finalizing.
+            {t('Nothing earned on this statement yet. Check the loads before finalizing.')}
           </p>
         )}
       </div>
 
       {/* Footer actions — one filled button */}
       <div className="shrink-0 border-t border-border px-6 py-4 flex items-center gap-2 bg-surface">
-        <button type="button" onClick={onCancel} className={cn(btn.secondary, 'hidden sm:inline-flex')}>Cancel</button>
+        <button type="button" onClick={onCancel} className={cn(btn.secondary, 'hidden sm:inline-flex')}>{t('Cancel')}</button>
         <span className="flex-1" />
         <button type="button" onClick={() => onSave({ ...form, status: 'draft' })} disabled={saving} className={cn(btn.secondary, 'whitespace-nowrap')}>
-          {saving ? 'Saving…' : 'Save draft'}
+          {saving ? t('Saving…') : t('Save draft')}
         </button>
         <button type="button" onClick={() => onSave({ ...form, status: 'finalized' })} disabled={saving} className={btn.primary}>
-          <Check size={15} /> {saving ? 'Saving…' : 'Finalize'}
+          <Check size={15} /> {saving ? t('Saving…') : t('Finalize')}
         </button>
       </div>
     </div>
@@ -544,7 +546,7 @@ function FormPanel({ open, onClose, eyebrow, title, children }: {
   if (!open) return null
   return (
     <>
-      <button type="button" aria-label="Close panel" tabIndex={-1}
+      <button type="button" aria-label={t('Close panel')} tabIndex={-1}
         className="fixed inset-0 bg-black/50 z-[9998] cursor-default" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label={title}
         className="fixed right-0 top-0 h-screen w-full max-w-[680px] bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl">
@@ -553,7 +555,7 @@ function FormPanel({ open, onClose, eyebrow, title, children }: {
             <p className="eyebrow mb-1.5">{eyebrow}</p>
             <h2 className="font-display text-[29px] leading-tight text-t-primary truncate">{title}</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close panel"
+          <button type="button" onClick={onClose} aria-label={t('Close panel')}
             className="mt-1 p-1.5 rounded-md text-t-subtle hover:text-t-primary hover:bg-raised transition-colors">
             <X size={18} />
           </button>
@@ -622,19 +624,19 @@ export default function PayrollPage() {
       setShowForm(false)
       setEditing(null)
     } catch (e) {
-      alert(`Save failed: ${(e as Error).message}`)
+      alert(t('Save failed: {error}', { error: (e as Error).message }))
     } finally {
       setSaving(false)
     }
   }, [editing])
 
   async function del(id: string) {
-    if (!confirm('Delete this settlement?')) return
+    if (!confirm(t('Delete this settlement?'))) return
     try {
       await api.settlements.delete(id)
       setSettlements(prev => prev.filter(s => s.id !== id))
     } catch (e) {
-      alert(`Delete failed: ${(e as Error).message}`)
+      alert(t('Delete failed: {error}', { error: (e as Error).message }))
     }
   }
 
@@ -662,22 +664,22 @@ export default function PayrollPage() {
       <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
 
         <PageHeader
-          eyebrow={view === 'drivers' ? 'Drivers · settlements' : 'Office staff · pay stubs'}
-          title="Payroll"
+          eyebrow={view === 'drivers' ? t('Drivers · settlements') : t('Office staff · pay stubs')}
+          title={t('Payroll')}
           subtitle={view === 'drivers'
-            ? 'Weekly settlement statements for your drivers: loads in, deductions out, net pay.'
+            ? t('Weekly settlement statements for your drivers: loads in, deductions out, net pay.')
             : manages
-              ? 'Weekly pay for dispatchers and office staff: salary, hours, commission on loads, bonuses.'
-              : 'Your pay stubs from the company.'}
+              ? t('Weekly pay for dispatchers and office staff: salary, hours, commission on loads, bonuses.')
+              : t('Your pay stubs from the company.')}
           right={view === 'drivers'
-            ? <button type="button" onClick={openNew} className={btn.primary}><Plus size={15} /> New settlement</button>
+            ? <button type="button" onClick={openNew} className={btn.primary}><Plus size={15} /> {t('New settlement')}</button>
             : undefined}
         />
 
         {/* Drivers | Office staff */}
-        <div role="tablist" aria-label="Payroll for"
+        <div role="tablist" aria-label={t('Payroll for')}
           className="grid grid-cols-2 w-full max-w-[340px] p-[3px] rounded-xl bg-surface border border-border mb-5">
-          {([['drivers', 'Drivers'], ['staff', 'Office staff']] as const).map(([key, label]) => (
+          {([['drivers', t('Drivers')], ['staff', t('Office staff')]] as const).map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}
               className={cn(
                 'py-[7px] rounded-[9px] text-[15px] transition-colors',
@@ -693,26 +695,26 @@ export default function PayrollPage() {
         ) : (<>
 
         <StatRow items={[
-          { value: money0(netPaid), label: 'net paid, finalized' },
-          { value: money0(grossPaid), label: 'gross, finalized' },
-          { value: settlements.length, label: settlements.length === 1 ? 'statement' : 'statements' },
-          { value: drafts.length, label: 'in draft', color: drafts.length ? tone.warning : undefined },
+          { value: money0(netPaid), label: t('net paid, finalized') },
+          { value: money0(grossPaid), label: t('gross, finalized') },
+          { value: settlements.length, label: settlements.length === 1 ? t('statement') : t('statements') },
+          { value: drafts.length, label: t('in draft'), color: drafts.length ? tone.warning : undefined },
         ]} />
 
         {loaded && settlements.length === 0 ? (
           <div className="mt-6">
             <Panel>
               <div className="px-5 py-12 text-center">
-                <p className="font-display text-[29px] text-t-primary">No settlements yet</p>
-                <p className="text-[15px] text-t-subtle mt-1">Pick a driver and a week, and auto-fill pulls their delivered loads.</p>
+                <p className="font-display text-[29px] text-t-primary">{t('No settlements yet')}</p>
+                <p className="text-[15px] text-t-subtle mt-1">{t('Pick a driver and a week, and auto-fill pulls their delivered loads.')}</p>
                 <button type="button" onClick={openNew} className={cn(btn.secondary, 'mt-5')}>
-                  <Plus size={15} /> New settlement
+                  <Plus size={15} /> {t('New settlement')}
                 </button>
               </div>
             </Panel>
           </div>
         ) : (<>
-          <SectionLabel>Statements</SectionLabel>
+          <SectionLabel>{t('Statements')}</SectionLabel>
           {/* A three-across card grid meant one settlement per driver per week
               filled the page and then some. A fleet of 100 produces 100 a week;
               this has to be scannable and sortable by who has not been paid. */}
@@ -725,14 +727,14 @@ export default function PayrollPage() {
               rowKey={s => s.id}
               onRowClick={s => { setEditing(s); setShowForm(true) }}
               searchText={s => `${s.driverName} ${s.truckUnit} ${s.periodStart} ${s.periodEnd} ${fmtRange(s.periodStart, s.periodEnd)}`}
-              searchPlaceholder="Search driver, truck, period…"
+              searchPlaceholder={t('Search driver, truck, period…')}
               attention={s => s.status === 'draft'}
-              attentionLabel="in draft"
-              emptyTitle="No settlements match"
-              emptyHint={statusFilter === 'all' ? 'Clear the search to see the full history.' : 'Try another status or clear the search.'}
+              attentionLabel={t('in draft')}
+              emptyTitle={t('No settlements match')}
+              emptyHint={statusFilter === 'all' ? t('Clear the search to see the full history.') : t('Try another status or clear the search.')}
               toolbar={
                 <div className="flex items-center gap-1">
-                  {([['all', 'All'], ['draft', 'Drafts'], ['finalized', 'Finalized']] as const).map(([k, l]) => (
+                  {([['all', t('All')], ['draft', t('Drafts')], ['finalized', t('Finalized')]] as const).map(([k, l]) => (
                     <button key={k} type="button" onClick={() => setStatusFilter(k)} aria-pressed={statusFilter === k}
                       className={cn(
                         'px-3 py-1.5 rounded-lg text-[14.5px] transition-colors',
@@ -746,16 +748,16 @@ export default function PayrollPage() {
               columns={[
                 {
                   key: 'driver',
-                  header: 'Driver',
+                  header: t('Driver'),
                   sortValue: s => s.driverName,
                   render: s => (
                     <div className="flex items-center gap-3 min-w-0">
                       <Avatar initials={initialsOf(s.driverName)} size={30} />
                       <div className="min-w-0">
-                        <p className="text-[15.5px] font-medium text-t-primary truncate">{s.driverName || 'Unnamed driver'}</p>
+                        <p className="text-[15.5px] font-medium text-t-primary truncate">{s.driverName || t('Unnamed driver')}</p>
                         <p className="text-[14px] text-t-subtle truncate">
-                          {s.truckUnit ? <>Unit <span className="font-mono">{s.truckUnit}</span></> : 'No unit'}
-                          {' · '}{s.loads.length} {s.loads.length === 1 ? 'load' : 'loads'}
+                          {s.truckUnit ? <>{t('Unit')} <span className="font-mono">{s.truckUnit}</span></> : t('No unit')}
+                          {' · '}{s.loads.length === 1 ? t('1 load') : t('{n} loads', { n: s.loads.length })}
                           <span className="lg:hidden">{' · '}{fmtRange(s.periodStart, s.periodEnd)}</span>
                         </p>
                       </div>
@@ -763,7 +765,7 @@ export default function PayrollPage() {
                       <div className="lg:hidden ml-auto shrink-0 text-right">
                         <p className="text-[15.5px] font-semibold text-t-primary tabular-nums">{fmtMoney(netOf(s))}</p>
                         <p className={cn('text-[13px] mt-0.5', calcGross(s.loads) === 0 ? 'text-warning' : s.status === 'finalized' ? 'text-success' : 'text-t-subtle')}>
-                          {calcGross(s.loads) === 0 ? '$0 · check' : s.status === 'finalized' ? 'Finalized' : 'Draft'}
+                          {calcGross(s.loads) === 0 ? t('$0 · check') : s.status === 'finalized' ? t('Finalized') : t('Draft')}
                         </p>
                       </div>
                     </div>
@@ -771,7 +773,7 @@ export default function PayrollPage() {
                 },
                 {
                   key: 'period',
-                  header: 'Period',
+                  header: t('Period'),
                   secondary: true,
                   width: 'w-48',
                   sortValue: s => s.periodEnd || '',
@@ -779,7 +781,7 @@ export default function PayrollPage() {
                 },
                 {
                   key: 'gross',
-                  header: 'Gross',
+                  header: t('Gross'),
                   width: 'w-32',
                   numeric: true,
                   secondary: true,
@@ -788,7 +790,7 @@ export default function PayrollPage() {
                 },
                 {
                   key: 'deductions',
-                  header: 'Deductions',
+                  header: t('Deductions'),
                   width: 'w-32',
                   numeric: true,
                   secondary: true,
@@ -801,7 +803,7 @@ export default function PayrollPage() {
                 {
                   key: 'net',
                   secondary: true,
-                  header: 'Net pay',
+                  header: t('Net pay'),
                   width: 'w-36',
                   numeric: true,
                   sortValue: s => netOf(s),
@@ -812,12 +814,12 @@ export default function PayrollPage() {
                 {
                   key: 'status',
                   secondary: true,
-                  header: 'Status',
+                  header: t('Status'),
                   width: 'w-36',
                   sortValue: s => s.status,
                   render: s => calcGross(s.loads) === 0
-                    ? <StatusDot color={tone.warning} label={s.status === 'finalized' ? '$0 · check' : 'Draft · $0'} />
-                    : <StatusDot color={s.status === 'finalized' ? tone.success : tone.muted} label={s.status === 'finalized' ? 'Finalized' : 'Draft'} />,
+                    ? <StatusDot color={tone.warning} label={s.status === 'finalized' ? t('$0 · check') : t('Draft · $0')} />
+                    : <StatusDot color={s.status === 'finalized' ? tone.success : tone.muted} label={s.status === 'finalized' ? t('Finalized') : t('Draft')} />,
                 },
                 {
                   // Below lg the row is too narrow for this column; opening the
@@ -831,8 +833,8 @@ export default function PayrollPage() {
                       <button
                         type="button"
                         onClick={e => { e.stopPropagation(); printSettlement(s, { ...company, name: company.name || carrierName }) }}
-                        aria-label={`Print settlement for ${s.driverName}`}
-                        title="Print or save as PDF"
+                        aria-label={t('Print settlement for {name}', { name: s.driverName })}
+                        title={t('Print or save as PDF')}
                         className="p-2 rounded-md text-t-subtle hover:text-accent hover:bg-raised transition-colors"
                       >
                         <Printer size={15} />
@@ -840,8 +842,8 @@ export default function PayrollPage() {
                       <button
                         type="button"
                         onClick={e => { e.stopPropagation(); del(s.id) }}
-                        aria-label={`Delete settlement for ${s.driverName}`}
-                        title="Delete"
+                        aria-label={t('Delete settlement for {name}', { name: s.driverName })}
+                        title={t('Delete')}
                         className="p-2 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors"
                       >
                         <Trash2 size={15} />
@@ -860,8 +862,8 @@ export default function PayrollPage() {
       <FormPanel
         open={showForm}
         onClose={closeForm}
-        eyebrow={editing ? (editing.status === 'finalized' ? 'Settlement · finalized' : 'Settlement · draft') : 'New settlement'}
-        title={editing ? (editing.driverName || 'Settlement') : 'Settlement statement'}
+        eyebrow={editing ? (editing.status === 'finalized' ? t('Settlement · finalized') : t('Settlement · draft')) : t('New settlement')}
+        title={editing ? (editing.driverName || t('Settlement')) : t('Settlement statement')}
       >
         <SettlementForm
           key={editing?.id ?? 'new'}

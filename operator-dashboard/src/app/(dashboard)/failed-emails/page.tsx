@@ -5,12 +5,13 @@ import { useEffect, useState } from 'react'
 import { api, type FailedEmail } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, btn } from '@/components/ui'
+import { t, dateLocale } from '@/lib/i18n'
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—'
   const d = new Date(iso)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-    ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  return d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric' }) +
+    ' ' + d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
 }
 
 const ERROR_COLORS: Record<string, string> = {
@@ -21,6 +22,18 @@ const ERROR_COLORS: Record<string, string> = {
   rate_limit: tone.warning,
   unknown: tone.muted,
 }
+
+/** Readable English names for the pipeline's error types; translated at render. */
+const ERROR_LABEL: Record<string, string> = {
+  parse_error: 'Parse error',
+  timeout: 'Timeout',
+  api_error: 'API error',
+  auth_error: 'Auth error',
+  rate_limit: 'Rate limit',
+  unknown: 'Unknown',
+}
+
+const errorLabel = (e: string) => (ERROR_LABEL[e] ? t(ERROR_LABEL[e]) /* i18n-ok: error labels are in tools.json */ : e.replace(/_/g, ' '))
 
 export default function FailedEmailsPage() {
   const [emails, setEmails]         = useState<FailedEmail[]>([])
@@ -59,12 +72,12 @@ export default function FailedEmailsPage() {
   return (
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
-        eyebrow="Email pipeline"
-        title="Failed emails"
-        subtitle="Broker emails the AI pipeline could not process. Check each one, then mark it resolved."
+        eyebrow={t('Email pipeline')}
+        title={t('Failed emails')}
+        subtitle={t('Broker emails the AI pipeline could not process. Check each one, then mark it resolved.')}
         right={
-          <div className="inline-flex p-[3px] rounded-[10px] border border-border bg-surface" role="group" aria-label="Which emails to show">
-            {[{ v: false, l: 'Unresolved' }, { v: true, l: 'All' }].map(o => (
+          <div className="inline-flex p-[3px] rounded-[10px] border border-border bg-surface" role="group" aria-label={t('Which emails to show')}>
+            {[{ v: false, l: t('Unresolved') }, { v: true, l: t('All') }].map(o => (
               <button key={o.l} type="button" onClick={() => setShowResolved(o.v)} aria-pressed={showResolved === o.v}
                 className={cn(
                   'px-3.5 py-1.5 rounded-[7px] text-[14.5px] transition-colors',
@@ -78,13 +91,13 @@ export default function FailedEmailsPage() {
       />
 
       <StatRow items={[
-        { value: total, label: 'failures' },
-        { value: unresolved, label: 'unresolved', color: unresolved ? tone.error : undefined },
-        { value: resolved, label: 'resolved', color: resolved ? tone.success : undefined },
+        { value: total, label: t('failures') },
+        { value: unresolved, label: t('unresolved'), color: unresolved ? tone.error : undefined },
+        { value: resolved, label: t('resolved'), color: resolved ? tone.success : undefined },
       ]} />
 
       <SectionLabel>
-        {showResolved ? 'All failed emails' : 'Unresolved'} · {emails.length} item{emails.length !== 1 ? 's' : ''}
+        {showResolved ? t('All failed emails') : t('Unresolved')} · {emails.length === 1 ? t('1 item') : t('{n} items', { n: emails.length })}
       </SectionLabel>
 
       {loading ? (
@@ -99,9 +112,9 @@ export default function FailedEmailsPage() {
       ) : emails.length === 0 ? (
         <Panel>
           <div className="px-5 py-10 text-center">
-            <p className="font-display text-[27px] text-t-primary">No failed emails</p>
+            <p className="font-display text-[27px] text-t-primary">{t('No failed emails')}</p>
             <p className="text-[15px] text-t-subtle mt-1">
-              {showResolved ? 'No failures recorded.' : 'All failures have been resolved.'}
+              {showResolved ? t('No failures recorded.') : t('All failures have been resolved.')}
             </p>
           </div>
         </Panel>
@@ -115,20 +128,23 @@ export default function FailedEmailsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-3">
                     <p className={cn('min-w-0 flex-1 truncate text-[15.5px] font-medium', email.resolved ? 'text-t-subtle' : 'text-t-primary')}>
-                      {email.subject ?? 'No subject'}
+                      {email.subject ?? t('No subject')}
                     </p>
                     <span className="shrink-0">
                       {email.resolved
-                        ? <StatusDot color={tone.success} label="Resolved" />
-                        : <StatusDot color={errColor} label={email.error_type ? email.error_type.replace(/_/g, ' ') : 'Failed'} />}
+                        ? <StatusDot color={tone.success} label={t('Resolved')} />
+                        : <StatusDot color={errColor} label={email.error_type ? errorLabel(email.error_type) : t('Failed')} />}
                     </span>
                   </div>
                   <p className="text-[14px] text-t-subtle mt-0.5 truncate">
-                    From <span className="text-t-muted">{email.from_email ?? 'unknown sender'}</span>
-                    {' · '}{email.attempts} attempt{email.attempts !== 1 ? 's' : ''}
+                    {(() => {
+                      const [pre, post] = t('From {sender}').split('{sender}')
+                      return <>{pre}<span className="text-t-muted">{email.from_email ?? t('unknown sender')}</span>{post}</>
+                    })()}
+                    {' · '}{email.attempts === 1 ? t('1 attempt') : t('{n} attempts', { n: email.attempts })}
                     {' · '}{fmtDate(email.created_at)}
-                    {email.resolved && email.error_type && <> · {email.error_type.replace(/_/g, ' ')}</>}
-                    {email.resolved_at && <> · resolved {fmtDate(email.resolved_at)}</>}
+                    {email.resolved && email.error_type && <> · {errorLabel(email.error_type)}</>}
+                    {email.resolved_at && <> · {t('resolved {date}', { date: fmtDate(email.resolved_at) })}</>}
                   </p>
                   {email.error_message && (
                     <p className="mt-2 text-[13.5px] font-mono leading-relaxed text-t-muted bg-raised/60 border border-border rounded-lg px-3 py-2 break-all">
@@ -143,7 +159,7 @@ export default function FailedEmailsPage() {
                     disabled={isResolving}
                     className={cn(btn.secondary, 'h-9 px-3.5 text-[14.5px] shrink-0')}
                   >
-                    {isResolving ? 'Resolving…' : 'Mark resolved'}
+                    {isResolving ? t('Resolving…') : t('Mark resolved')}
                   </button>
                 )}
               </div>

@@ -6,6 +6,7 @@ import { api, type Approval } from '@/lib/api'
 import { cn, fmtTime } from '@/lib/utils'
 import { tone } from '@/lib/palette'
 import { PageHeader, SectionLabel, Panel, StatusDot, Avatar, IntentTile, intentStyle, btn } from '@/components/ui'
+import { t } from '@/lib/i18n'
 
 type LoadData = NonNullable<NonNullable<Approval['context']>['load_data']>
 type LaneHistory = NonNullable<NonNullable<Approval['context']>['lane_history']>
@@ -20,8 +21,8 @@ const INTENT_LABEL: Record<string, string> = {
 }
 
 function intentLabel(intent: string | null | undefined): string {
-  if (!intent) return 'Review'
-  return INTENT_LABEL[intent] ?? intent.replace(/_/g, ' ')
+  if (!intent) return t('Review')
+  return INTENT_LABEL[intent] ? t(INTENT_LABEL[intent]) /* i18n-ok: intent labels are in common.json */ : intent.replace(/_/g, ' ')
 }
 
 function money(n: number): string {
@@ -53,26 +54,26 @@ function InfoRow({ label, value, valueColor, mono }: {
 
 function LoadDetails({ data }: { data: LoadData }) {
   const rows = [
-    { label: 'Load number', value: data.load_number, mono: true },
-    { label: 'Route', value: data.origin_city && data.destination_city ? `${data.origin_city} → ${data.destination_city}` : null },
-    { label: 'Pickup', value: data.pickup_date },
-    { label: 'Delivery', value: data.delivery_date },
-    { label: 'Commodity', value: data.commodity },
-    { label: 'Trailer', value: data.trailer_type ? data.trailer_type.replace(/_/g, ' ') : null },
-    { label: 'Miles', value: data.miles ? `${data.miles.toLocaleString('en-US')} mi` : null },
-    { label: 'Rate per mile', value: data.rate_per_mile ? `$${data.rate_per_mile.toFixed(2)}` : null },
+    { label: t('Load number'), value: data.load_number, mono: true },
+    { label: t('Route'), value: data.origin_city && data.destination_city ? `${data.origin_city} → ${data.destination_city}` : null },
+    { label: t('Pickup'), value: data.pickup_date },
+    { label: t('Delivery'), value: data.delivery_date },
+    { label: t('Commodity'), value: data.commodity },
+    { label: t('Trailer'), value: data.trailer_type ? data.trailer_type.replace(/_/g, ' ') : null },
+    { label: t('Miles'), value: data.miles ? `${data.miles.toLocaleString('en-US')} mi` : null },
+    { label: t('Rate per mile'), value: data.rate_per_mile ? `$${data.rate_per_mile.toFixed(2)}` : null },
   ].filter(r => r.value)
 
   if (rows.length === 0 && !data.special_instructions) return null
 
   return (
     <div className="min-w-0">
-      <SectionLabel className="mt-0">Load</SectionLabel>
+      <SectionLabel className="mt-0">{t('Load')}</SectionLabel>
       <Panel>
         {rows.map(r => <InfoRow key={r.label} label={r.label} value={r.value} mono={r.mono} />)}
         {data.special_instructions && (
           <div className="px-4 py-2.5">
-            <p className="text-[14.5px] text-t-subtle">Instructions</p>
+            <p className="text-[14.5px] text-t-subtle">{t('Instructions')}</p>
             <p className="text-[15px] text-t-primary mt-1 leading-relaxed whitespace-pre-wrap">{data.special_instructions}</p>
           </div>
         )}
@@ -93,34 +94,34 @@ function RateAnalysis({ offered, lane, counterRate }: {
 
   return (
     <div className="min-w-0">
-      <SectionLabel className="mt-0">Rate analysis</SectionLabel>
+      <SectionLabel className="mt-0">{t('Rate analysis')}</SectionLabel>
       <Panel>
         {offered ? (
           <div className="px-4 py-3 flex items-baseline justify-between gap-4">
-            <span className="text-[14.5px] text-t-subtle">Offered</span>
+            <span className="text-[14.5px] text-t-subtle">{t('Offered')}</span>
             <span className="font-display text-[29px] leading-none text-t-primary tabular-nums">{money(offered)}</span>
           </div>
         ) : null}
-        {avg ? <InfoRow label="Lane average" value={money(avg)} /> : null}
+        {avg ? <InfoRow label={t('Lane average')} value={money(avg)} /> : null}
         {pct !== null && (
           <InfoRow
-            label="Against the lane"
-            value={`${Math.abs(pct).toFixed(0)}% ${below ? 'below' : 'above'} average`}
+            label={t('Against the lane')}
+            value={below ? t('{pct}% below average', { pct: Math.abs(pct).toFixed(0) }) : t('{pct}% above average', { pct: Math.abs(pct).toFixed(0) })}
             valueColor={verdictColor}
           />
         )}
         {lane && lane.load_count > 0 && (
-          <InfoRow label="Prior loads on this lane" value={lane.load_count} />
+          <InfoRow label={t('Prior loads on this lane')} value={lane.load_count} />
         )}
         {lane && lane.load_count > 0 && lane.min_rate && lane.max_rate && (
-          <InfoRow label="Range" value={`${money(lane.min_rate)} – ${money(lane.max_rate)}`} />
+          <InfoRow label={t('Range')} value={`${money(lane.min_rate)} – ${money(lane.max_rate)}`} />
         )}
-        {counterRate ? <InfoRow label="Your counter" value={money(counterRate)} valueColor={tone.warning} /> : null}
+        {counterRate ? <InfoRow label={t('Your counter')} value={money(counterRate)} valueColor={tone.warning} /> : null}
         {(!lane || lane.load_count === 0) && (
-          <p className="px-4 py-2.5 text-[14.5px] text-t-subtle">No prior loads on this lane, so there is no benchmark yet.</p>
+          <p className="px-4 py-2.5 text-[14.5px] text-t-subtle">{t('No prior loads on this lane, so there is no benchmark yet.')}</p>
         )}
         {pct !== null && below && pct < -10 && (
-          <p className="px-4 py-2.5 text-[14.5px] text-t-muted">This offer is well under the lane average. A counter is worth considering.</p>
+          <p className="px-4 py-2.5 text-[14.5px] text-t-muted">{t('This offer is well under the lane average. A counter is worth considering.')}</p>
         )}
       </Panel>
     </div>
@@ -130,11 +131,11 @@ function RateAnalysis({ offered, lane, counterRate }: {
 function DriverAvailability({ drivers }: { drivers: { id: string; name: string; phone: string }[] }) {
   return (
     <div>
-      <SectionLabel>{drivers.length > 0 ? `Available drivers · ${drivers.length}` : 'Available drivers'}</SectionLabel>
+      <SectionLabel>{drivers.length > 0 ? t('Available drivers · {n}', { n: drivers.length }) : t('Available drivers')}</SectionLabel>
       <Panel>
         {drivers.length === 0 ? (
           <div className="px-4 py-3">
-            <StatusDot color={tone.error} label="No drivers available for this window" />
+            <StatusDot color={tone.error} label={t('No drivers available for this window')} />
           </div>
         ) : drivers.slice(0, 5).map(d => (
           <div key={d.id} className="flex items-center gap-3 px-4 py-3">
@@ -154,8 +155,8 @@ function DriverAvailability({ drivers }: { drivers: { id: string; name: string; 
 function Empty() {
   return (
     <div className="rounded-xl border border-border bg-card/70 px-6 py-16 text-center">
-      <p className="font-display text-[29px] text-t-primary">Nothing waiting on you</p>
-      <p className="text-[15.5px] text-t-subtle mt-2">Every draft has been reviewed. New ones will appear here as brokers write in.</p>
+      <p className="font-display text-[29px] text-t-primary">{t('Nothing waiting on you')}</p>
+      <p className="text-[15.5px] text-t-subtle mt-2">{t('Every draft has been reviewed. New ones will appear here as brokers write in.')}</p>
     </div>
   )
 }
@@ -216,10 +217,10 @@ export default function ApprovalsPage() {
         } else {
           await api.approve(item.id)
         }
-        showToast('Reply sent', true)
+        showToast(t('Reply sent'), true)
       } else {
         await api.reject(item.id)
-        showToast('Draft rejected', false)
+        showToast(t('Draft rejected'), false)
       }
       setIdx(i => i + 1)
     } catch (e) {
@@ -232,13 +233,13 @@ export default function ApprovalsPage() {
   async function handleCounter() {
     if (!item) return
     const rate = parseInt(counterInput, 10)
-    if (!rate || rate <= 0) { showToast('Enter a valid rate', false); counterRef.current?.focus(); return }
+    if (!rate || rate <= 0) { showToast(t('Enter a valid rate'), false); counterRef.current?.focus(); return }
     setCounterLoading(true)
     try {
       const { draft_reply } = await api.counterOffer(item.id, rate)
       setDraft(draft_reply)
       setEditing(true)
-      showToast(`Counter draft at $${rate.toLocaleString()} ready to review`, true)
+      showToast(t('Counter draft at ${rate} ready to review', { rate: rate.toLocaleString('en-US') }), true)
     } catch (e) {
       showToast(String(e), false)
     } finally {
@@ -256,24 +257,24 @@ export default function ApprovalsPage() {
   return (
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
-        eyebrow={loading ? 'Approvals' : remaining > 0 ? `Approvals · ${remaining} waiting` : 'Approvals · all clear'}
-        title="Approvals"
-        subtitle="Replies the assistant drafted for you to check before they go to the broker."
+        eyebrow={loading ? t('Approvals') : remaining > 0 ? t('Approvals · {n} waiting', { n: remaining }) : t('Approvals · all clear')}
+        title={t('Approvals')}
+        subtitle={t('Replies the assistant drafted for you to check before they go to the broker.')}
         right={queue.length > 0 ? (
           <div className="flex items-center gap-1">
             <button
               onClick={() => setIdx(i => Math.max(0, i - 1))}
               disabled={idx === 0}
-              aria-label="Previous approval"
+              aria-label={t('Previous approval')}
               className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border text-t-muted hover:bg-raised disabled:opacity-30 transition-colors"
             >
               <ChevronLeft size={16} />
             </button>
-            <span className="text-[14.5px] text-t-subtle px-2 tabular-nums">{Math.min(idx + 1, queue.length)} of {queue.length}</span>
+            <span className="text-[14.5px] text-t-subtle px-2 tabular-nums">{t('{i} of {n}', { i: Math.min(idx + 1, queue.length), n: queue.length })}</span>
             <button
               onClick={() => setIdx(i => Math.min(queue.length - 1, i + 1))}
               disabled={idx >= queue.length - 1}
-              aria-label="Next approval"
+              aria-label={t('Next approval')}
               className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border text-t-muted hover:bg-raised disabled:opacity-30 transition-colors"
             >
               <ChevronRight size={16} />
@@ -285,7 +286,7 @@ export default function ApprovalsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-6 items-start">
         {/* Queue */}
         <div className="min-w-0 lg:sticky lg:top-[76px]">
-          <SectionLabel className="mt-0">Queue</SectionLabel>
+          <SectionLabel className="mt-0">{t('Queue')}</SectionLabel>
           {loading ? (
             <Panel>
               {[1, 2, 3, 4].map(i => (
@@ -297,7 +298,7 @@ export default function ApprovalsPage() {
             </Panel>
           ) : queue.length === 0 ? (
             <Panel>
-              <p className="px-4 py-4 text-[14.5px] text-t-subtle">No drafts in the queue.</p>
+              <p className="px-4 py-4 text-[14.5px] text-t-subtle">{t('No drafts in the queue.')}</p>
             </Panel>
           ) : (
             <Panel className="lg:max-h-[calc(100vh-200px)] lg:overflow-y-auto">
@@ -321,15 +322,15 @@ export default function ApprovalsPage() {
                     <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-3">
                       <span className={cn('min-w-0 flex-1 truncate text-[15.5px] font-medium', active ? 'text-accent' : 'text-t-primary')}>
-                        {q.subject ?? '(no subject)'}
+                        {q.subject ?? t('(no subject)')}
                       </span>
                       <span className="shrink-0 text-[13.5px] text-t-subtle tabular-nums">{fmtTime(q.created_at)}</span>
                     </div>
                     <div className="flex items-center justify-between gap-3 mt-1">
-                      <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">{q.broker_email ?? 'Unknown broker'}</span>
+                      <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">{q.broker_email ?? t('Unknown broker')}</span>
                       {done
-                        ? <StatusDot color={tone.success} label="Done" />
-                        : <StatusDot status="awaiting_approval" label="Waiting" />}
+                        ? <StatusDot color={tone.success} label={t('Done')} />
+                        : <StatusDot status="awaiting_approval" label={t('Waiting')} />}
                     </div>
                     </div>
                     </div>
@@ -358,15 +359,15 @@ export default function ApprovalsPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <IntentTile intent={ctx.intent ?? item.intent} size={28} />
-                    <p className="eyebrow" style={{ color: intentStyle(ctx.intent ?? item.intent).color }}>{intentLabel(ctx.intent ?? item.intent)} · AI draft</p>
+                    <p className="eyebrow" style={{ color: intentStyle(ctx.intent ?? item.intent).color }}>{t('{intent} · AI draft', { intent: intentLabel(ctx.intent ?? item.intent) })}</p>
                   </div>
                   <span className="text-[14px] text-t-subtle">{fmtTime(item.created_at)}</span>
                 </div>
-                <h2 className="font-display text-[31px] leading-[1.15] text-t-primary mt-2">{item.subject ?? '(no subject)'}</h2>
+                <h2 className="font-display text-[31px] leading-[1.15] text-t-primary mt-2">{item.subject ?? t('(no subject)')}</h2>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
-                  <p className="text-[15px] text-t-subtle">{item.broker_email ?? 'Unknown broker'}</p>
-                  <StatusDot status="awaiting_approval" label="Waiting on you" />
-                  {ctx.counter_rate ? <StatusDot color={tone.warning} label={`Counter at ${money(ctx.counter_rate)}`} /> : null}
+                  <p className="text-[15px] text-t-subtle">{item.broker_email ?? t('Unknown broker')}</p>
+                  <StatusDot status="awaiting_approval" label={t('Waiting on you')} />
+                  {ctx.counter_rate ? <StatusDot color={tone.warning} label={t('Counter at {rate}', { rate: money(ctx.counter_rate) })} /> : null}
                 </div>
                 {item.action_summary && (
                   <p className="text-[16px] text-t-muted leading-relaxed mt-4 max-w-[70ch]">{item.action_summary}</p>
@@ -387,11 +388,11 @@ export default function ApprovalsPage() {
                 {/* Counter-offer — load offers only */}
                 {isLoadOffer && (
                   <div>
-                    <SectionLabel>Counter offer</SectionLabel>
+                    <SectionLabel>{t('Counter offer')}</SectionLabel>
                     <Panel>
                       <div className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
-                          <label htmlFor="counter-rate" className="text-[14.5px] text-t-subtle shrink-0">Your rate</label>
+                          <label htmlFor="counter-rate" className="text-[14.5px] text-t-subtle shrink-0">{t('Your rate')}</label>
                           <div className="relative w-44">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[15.5px]">$</span>
                             <input
@@ -407,7 +408,7 @@ export default function ApprovalsPage() {
                           </div>
                         </div>
                         <p className="text-[14px] text-t-subtle mt-2.5">
-                          Counter drafts a polite reply at your rate. You can still edit it before sending.
+                          {t('Counter drafts a polite reply at your rate. You can still edit it before sending.')}
                         </p>
                       </div>
                     </Panel>
@@ -415,47 +416,47 @@ export default function ApprovalsPage() {
                 )}
 
                 {/* Broker email */}
-                <SectionLabel className={isLoadOffer ? undefined : 'mt-0'}>Broker&apos;s email</SectionLabel>
+                <SectionLabel className={isLoadOffer ? undefined : 'mt-0'}>{t("Broker's email")}</SectionLabel>
                 <Panel>
                   <div className="px-5 py-4">
                     {ctx.body_preview ? (
                       <p className="text-[15.5px] text-t-muted leading-relaxed whitespace-pre-wrap">{ctx.body_preview}</p>
                     ) : (
-                      <p className="text-[15.5px] text-t-subtle">No preview available.</p>
+                      <p className="text-[15.5px] text-t-subtle">{t('No preview available.')}</p>
                     )}
                   </div>
                 </Panel>
 
                 {/* Draft reply */}
-                <SectionLabel action={editing ? 'Preview' : 'Edit'} onAction={() => setEditing(e => !e)}>Draft reply</SectionLabel>
+                <SectionLabel action={editing ? t('Preview') : t('Edit')} onAction={() => setEditing(e => !e)}>{t('Draft reply')}</SectionLabel>
                 <div className="border-l-2 border-accent pl-5 py-1">
                   {editing ? (
                     <textarea
                       value={draft}
                       onChange={e => setDraft(e.target.value)}
                       rows={10}
-                      aria-label="Draft reply"
+                      aria-label={t('Draft reply')}
                       className="w-full bg-card border border-border rounded-lg p-4 text-[16px] text-t-primary leading-relaxed resize-y outline-none focus:border-accent transition-colors"
                     />
                   ) : (
                     <p className="text-[16px] text-t-primary leading-relaxed whitespace-pre-wrap max-w-[72ch]">
-                      {draft || <span className="text-t-subtle">No draft.</span>}
+                      {draft || <span className="text-t-subtle">{t('No draft.')}</span>}
                     </p>
                   )}
                 </div>
                 {editing && (
-                  <p className="text-[14px] text-t-subtle mt-2 pl-5">You are editing the draft. Your version is what will be sent.</p>
+                  <p className="text-[14px] text-t-subtle mt-2 pl-5">{t('You are editing the draft. Your version is what will be sent.')}</p>
                 )}
               </div>
 
               {/* Footer actions */}
               <div className="sticky bottom-0 z-10 px-6 py-4 rounded-b-xl border-t border-border bg-card flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[14.5px] text-t-subtle">
-                  {Math.max(queue.length - idx - 1, 0)} more after this one
+                  {Math.max(queue.length - idx - 1, 0) === 1 ? t('1 more after this one') : t('{n} more after this one', { n: Math.max(queue.length - idx - 1, 0) })}
                 </p>
                 <div className="flex items-center gap-2">
                   <button onClick={() => act('reject')} disabled={acting} className={btn.secondary}>
-                    Reject
+                    {t('Reject')}
                   </button>
                   {isLoadOffer && (
                     <button
@@ -464,11 +465,11 @@ export default function ApprovalsPage() {
                       className={btn.secondary}
                     >
                       {counterLoading && <RefreshCw size={14} className="animate-spin" />}
-                      {counterLoading ? 'Drafting' : 'Counter'}
+                      {counterLoading ? t('Drafting') : t('Counter')}
                     </button>
                   )}
                   <button onClick={() => act('approve')} disabled={acting} className={btn.primary}>
-                    {editing ? 'Send edited reply' : 'Approve and send'}
+                    {editing ? t('Send edited reply') : t('Approve and send')}
                   </button>
                 </div>
               </div>
@@ -480,7 +481,7 @@ export default function ApprovalsPage() {
       {/* Toast */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-[9999] flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-card shadow-xl animate-fade-in">
-          <StatusDot color={toast.ok ? tone.success : tone.error} label={toast.ok ? 'Done' : 'Note'} />
+          <StatusDot color={toast.ok ? tone.success : tone.error} label={toast.ok ? t('Done') : t('Note')} />
           <span className="text-[15.5px] text-t-primary">{toast.msg}</span>
         </div>
       )}

@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import { PageHeader, SectionLabel, Panel, Row, StatusDot, btn } from '@/components/ui'
 import { api, type LoadSearchResult, type LoadSearchResponse } from '@/lib/api'
+import { t } from '@/lib/i18n'
 
 /**
  * Find loads — natural-language search over the connected load boards.
@@ -17,6 +18,7 @@ import { api, type LoadSearchResult, type LoadSearchResponse } from '@/lib/api'
  * rather than implying a full load board is behind the search.
  */
 
+// Sent as the query and the search expects English, so these stay untranslated.
 const QUICK_SEARCHES = [
   'Flatbeds from Dallas TX, any destination',
   'Reefer loads from Chicago IL, high RPM',
@@ -54,6 +56,17 @@ function words(s: string | null | undefined): string {
   return w.charAt(0).toUpperCase() + w.slice(1)
 }
 
+/** Equipment enum as words, in the operator's language (labels live in loads.json). */
+function equipment(s: string | null | undefined): string {
+  const w = words(s)
+  return w ? t(w) : '' // i18n-ok
+}
+
+/** Verdict label in the operator's language. */
+function verdictLabel(v: { label: string }): string {
+  return t(v.label) // i18n-ok
+}
+
 /** Label/value line used inside detail panels. */
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -78,7 +91,7 @@ function MarketBar({ rate, avg }: { rate: number; avg: number }) {
       <div className="flex items-baseline justify-between">
         <span className="text-[13.5px] text-t-subtle tabular-nums">{usd(low)}</span>
         <span className="text-[14.5px] font-medium tabular-nums" style={{ color: c }}>
-          {usd(rate)} · {isBelow ? 'below average' : 'above average'}
+          {usd(rate)} · {isBelow ? t('below average') : t('above average')}
         </span>
         <span className="text-[13.5px] text-t-subtle tabular-nums">{usd(high)}</span>
       </div>
@@ -86,7 +99,7 @@ function MarketBar({ rate, avg }: { rate: number; avg: number }) {
         <div className="absolute top-0 h-full rounded-full" style={{ left: 0, width: `${pct}%`, background: c }} />
         <div className="absolute top-0 h-full w-0.5 bg-t-subtle/70" style={{ left: `${avgPct}%` }} />
       </div>
-      <p className="text-[13.5px] text-t-subtle">Lane average {usd(avg)}, from your lane history.</p>
+      <p className="text-[13.5px] text-t-subtle">{t('Lane average {avg}, from your lane history.', { avg: usd(avg) })}</p>
     </div>
   )
 }
@@ -96,12 +109,12 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
   const vm = VERDICT_META[load.ai_verdict] || VERDICT_META.recommended
 
   const details = [
-    { label: 'Equipment', value: words(load.equipment_type) },
-    { label: 'Commodity', value: load.commodity },
-    { label: 'Weight', value: load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : null },
-    { label: 'Pickup', value: load.pickup_date },
-    { label: 'Delivery', value: load.delivery_date },
-    { label: 'Deadhead', value: load.deadhead_miles ? `${load.deadhead_miles} mi` : null },
+    { label: t('Equipment'), value: equipment(load.equipment_type) },
+    { label: t('Commodity'), value: load.commodity },
+    { label: t('Weight'), value: load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : null },
+    { label: t('Pickup'), value: load.pickup_date },
+    { label: t('Delivery'), value: load.delivery_date },
+    { label: t('Deadhead'), value: load.deadhead_miles ? `${load.deadhead_miles} mi` : null },
   ].filter(r => r.value)
 
   return (
@@ -110,60 +123,62 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
         {/* Score + verdict */}
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="eyebrow mb-1.5">Fit score</p>
+            <p className="eyebrow mb-1.5">{t('Fit score')}</p>
             <div className="flex items-baseline gap-3">
               <span className="font-display text-[50px] leading-none tabular-nums" style={{ color: vm.color }}>{Math.round(load.ai_score)}</span>
-              <StatusDot color={vm.color} label={vm.label} />
+              <StatusDot color={vm.color} label={verdictLabel(vm)} />
             </div>
           </div>
           <div className="text-right">
-            <p className="text-[14.5px] text-t-muted">{load.driver_count} driver{load.driver_count !== 1 ? 's' : ''} available</p>
-            <p className="text-[13.5px] text-t-subtle mt-0.5">via {sourceName(load.source)}</p>
+            <p className="text-[14.5px] text-t-muted">
+              {load.driver_count === 1 ? t('1 driver available') : t('{n} drivers available', { n: load.driver_count })}
+            </p>
+            <p className="text-[13.5px] text-t-subtle mt-0.5">{t('via {source}', { source: sourceName(load.source) })}</p>
           </div>
         </div>
 
         {/* Route + money */}
-        <SectionLabel>Route</SectionLabel>
+        <SectionLabel>{t('Route')}</SectionLabel>
         <Panel>
           <div className="px-4 py-4 flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-[16.5px] font-medium text-t-primary truncate">{load.origin}</p>
-              <p className="text-[13.5px] text-t-subtle">Origin</p>
+              <p className="text-[13.5px] text-t-subtle">{t('Origin')}</p>
             </div>
             <ArrowRight size={14} className="text-t-subtle shrink-0" />
             <div className="min-w-0 flex-1 text-right">
               <p className="text-[16.5px] font-medium text-t-primary truncate">{load.destination}</p>
-              <p className="text-[13.5px] text-t-subtle">Destination</p>
+              <p className="text-[13.5px] text-t-subtle">{t('Destination')}</p>
             </div>
           </div>
           <div className="grid grid-cols-3 divide-x divide-border">
             <div className="px-4 py-3">
               <p className="font-display text-[29px] leading-none text-t-primary tabular-nums">{load.rate ? usd(load.rate) : '—'}</p>
-              <p className="text-[13.5px] text-t-subtle mt-1.5">Rate</p>
+              <p className="text-[13.5px] text-t-subtle mt-1.5">{t('Rate')}</p>
             </div>
             <div className="px-4 py-3">
               <p className="font-display text-[29px] leading-none tabular-nums" style={load.rate_per_mile ? { color: rpmColor(load.rate_per_mile) } : undefined}>
                 {load.rate_per_mile ? `$${load.rate_per_mile.toFixed(2)}` : '—'}
               </p>
-              <p className="text-[13.5px] text-t-subtle mt-1.5">Per mile</p>
+              <p className="text-[13.5px] text-t-subtle mt-1.5">{t('Per mile')}</p>
             </div>
             <div className="px-4 py-3">
               <p className="font-display text-[29px] leading-none text-t-primary tabular-nums">{load.miles?.toLocaleString() ?? '—'}</p>
-              <p className="text-[13.5px] text-t-subtle mt-1.5">Miles</p>
+              <p className="text-[13.5px] text-t-subtle mt-1.5">{t('Miles')}</p>
             </div>
           </div>
         </Panel>
 
         {load.rate && load.market_rate_avg && (
           <>
-            <SectionLabel>Market rate</SectionLabel>
+            <SectionLabel>{t('Market rate')}</SectionLabel>
             <Panel><MarketBar rate={load.rate} avg={load.market_rate_avg} /></Panel>
           </>
         )}
 
         {details.length > 0 && (
           <>
-            <SectionLabel>Details</SectionLabel>
+            <SectionLabel>{t('Details')}</SectionLabel>
             <Panel>
               {details.map(r => <InfoRow key={r.label} label={r.label}>{r.value}</InfoRow>)}
             </Panel>
@@ -172,17 +187,17 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
 
         {(load.broker_name || load.broker_email || load.broker_phone) && (
           <>
-            <SectionLabel>Broker</SectionLabel>
+            <SectionLabel>{t('Broker')}</SectionLabel>
             <Panel>
-              {load.broker_name && <InfoRow label="Name">{load.broker_name}</InfoRow>}
-              {load.broker_mc && <InfoRow label="MC number"><span className="font-mono text-[14px]">{load.broker_mc}</span></InfoRow>}
+              {load.broker_name && <InfoRow label={t('Name')}>{load.broker_name}</InfoRow>}
+              {load.broker_mc && <InfoRow label={t('MC number')}><span className="font-mono text-[14px]">{load.broker_mc}</span></InfoRow>}
               {load.broker_email && (
-                <InfoRow label="Email">
+                <InfoRow label={t('Email')}>
                   <span className="inline-flex items-center gap-1.5 text-accent"><Mail size={12} /> {load.broker_email}</span>
                 </InfoRow>
               )}
               {load.broker_phone && (
-                <InfoRow label="Phone">
+                <InfoRow label={t('Phone')}>
                   <span className="inline-flex items-center gap-1.5 text-t-muted"><Phone size={12} /> {load.broker_phone}</span>
                 </InfoRow>
               )}
@@ -191,24 +206,24 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
         )}
 
         {/* Bid */}
-        <SectionLabel>Email the broker</SectionLabel>
+        <SectionLabel>{t('Email the broker')}</SectionLabel>
         <Panel>
           <div className="px-4 py-4 space-y-3">
             <label className="block">
-              <span className="text-[14.5px] text-t-subtle">Your rate (optional)</span>
+              <span className="text-[14.5px] text-t-subtle">{t('Your rate (optional)')}</span>
               <div className="relative mt-1.5">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[15.5px]">$</span>
                 <input
                   type="number"
                   value={bidRate}
                   onChange={e => setBidRate(e.target.value)}
-                  placeholder={load.rate ? String(load.rate) : 'Rate'}
+                  placeholder={load.rate ? String(load.rate) : t('Rate')}
                   className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[15.5px] text-t-primary tabular-nums outline-none focus:border-accent/60 transition-colors"
                 />
               </div>
             </label>
             <p className="text-[14px] text-t-subtle leading-relaxed">
-              We draft a short outreach email for you to read first. Nothing is sent until you press send.
+              {t('We draft a short outreach email for you to read first. Nothing is sent until you press send.')}
             </p>
           </div>
         </Panel>
@@ -221,7 +236,7 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
           className={btn.primary}
         >
           {bidding ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-          {bidding ? 'Drafting…' : 'Draft email'}
+          {bidding ? t('Drafting…') : t('Draft email')}
         </button>
       </div>
     </div>
@@ -277,7 +292,7 @@ export default function FindLoadsPage() {
       setResponse(res)
       setFilter('all')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Search failed')
+      setError(e instanceof Error ? e.message : t('Search failed'))
     } finally {
       setSearching(false)
     }
@@ -301,7 +316,7 @@ export default function FindLoadsPage() {
         sent: res.email_sent,
       })
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Bid failed')
+      alert(e instanceof Error ? e.message : t('Bid failed'))
     } finally {
       setBidding(false)
     }
@@ -314,7 +329,7 @@ export default function FindLoadsPage() {
       await api.searchBid(selected.cache_id, undefined, true)
       setBidDraft({ ...bidDraft, sent: true })
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Send failed')
+      alert(e instanceof Error ? e.message : t('Send failed'))
     } finally {
       setSending(false)
     }
@@ -330,19 +345,19 @@ export default function FindLoadsPage() {
   }
   const parsed = response?.parsed_params
   const parsedBits = parsed ? [
-    parsed.origin ? `from ${parsed.origin}` : null,
-    parsed.destination ? `to ${parsed.destination}` : null,
-    parsed.equipment ? words(parsed.equipment) : null,
-    parsed.min_rpm ? `$${parsed.min_rpm}+ per mile` : null,
+    parsed.origin ? t('from {place}', { place: parsed.origin }) : null,
+    parsed.destination ? t('to {place}', { place: parsed.destination }) : null,
+    parsed.equipment ? equipment(parsed.equipment) : null,
+    parsed.min_rpm ? t('${n}+ per mile', { n: parsed.min_rpm }) : null,
   ].filter(Boolean) : []
 
   return (
     <>
       <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
         <PageHeader
-          eyebrow="Load board"
-          title="Find loads"
-          subtitle="Describe the freight you want in plain words. Results are ranked by how well they pay for your fleet."
+          eyebrow={t('Load board')}
+          title={t('Find loads')}
+          subtitle={t('Describe the freight you want in plain words. Results are ranked by how well they pay for your fleet.')}
         />
 
         {/* Search hero */}
@@ -357,17 +372,17 @@ export default function FindLoadsPage() {
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Reefer loads from Chicago IL, $3+ per mile"
-                aria-label="Describe the loads you want"
+                aria-label={t('Describe the loads you want')}
                 className="bg-transparent text-[17px] text-t-primary placeholder:text-subtle outline-none w-full"
               />
             </div>
             <button type="submit" disabled={searching || !query.trim()} className={cn(btn.primary, 'h-12 px-6 w-full sm:w-auto')}>
               {searching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
-              Search
+              {t('Search')}
             </button>
           </form>
           <div className="flex items-center gap-2 flex-wrap mt-4">
-            <span className="text-[14px] text-t-subtle mr-1">Try</span>
+            <span className="text-[14px] text-t-subtle mr-1">{t('Try')}</span>
             {QUICK_SEARCHES.map(q => (
               <button
                 key={q}
@@ -379,8 +394,7 @@ export default function FindLoadsPage() {
             ))}
           </div>
           <p className="text-[14px] text-t-subtle mt-4 leading-relaxed">
-            Write the pickup state as two letters (TX, IL, GA). Quotes come from Warp Freight today.
-            123Loadboard is not connected yet; its results appear here once the API key is set up.
+            {t('Write the pickup state as two letters (TX, IL, GA). Quotes come from Warp Freight today. 123Loadboard is not connected yet; its results appear here once the API key is set up.')}
           </p>
         </div>
 
@@ -395,7 +409,7 @@ export default function FindLoadsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 mt-7 mb-3 px-1">
             <div className="flex items-center gap-1 rounded-xl border border-border bg-card/70 p-1">
               {(['all', 'premium', 'recommended', 'below_market'] as const).map(f => {
-                const label = f === 'all' ? 'All' : VERDICT_META[f].label
+                const label = f === 'all' ? t('All') : verdictLabel(VERDICT_META[f])
                 return (
                   <button
                     key={f}
@@ -412,8 +426,10 @@ export default function FindLoadsPage() {
               })}
             </div>
             <p className="text-[14px] text-t-subtle">
-              {response.total} {response.total === 1 ? 'load' : 'loads'} from {response.sources.map(sourceName).join(', ')}
-              {parsedBits.length > 0 && <> · read as {parsedBits.join(', ')}</>}
+              {response.total === 1
+                ? t('1 load from {sources}', { sources: response.sources.map(sourceName).join(', ') })
+                : t('{n} loads from {sources}', { n: response.total, sources: response.sources.map(sourceName).join(', ') })}
+              {parsedBits.length > 0 && <> · {t('read as {terms}', { terms: parsedBits.join(', ') })}</>}
             </p>
           </div>
         )}
@@ -422,40 +438,43 @@ export default function FindLoadsPage() {
         <div className={cn(!(response && !searching && results.length > 0) && 'mt-7')}>
           {searching ? (
             <>
-              <p className="eyebrow px-1 mb-2">Searching and ranking</p>
+              <p className="eyebrow px-1 mb-2">{t('Searching and ranking')}</p>
               <SkeletonRows />
             </>
           ) : !response ? (
             !error && (
-              <EmptyState title="Ask for the freight you want">
-                Name a pickup state, and a destination or equipment if you have one in mind.
-                Each result gets a fit score, and you can draft a broker email from any of them.
+              <EmptyState title={t('Ask for the freight you want')}>
+                {t('Name a pickup state, and a destination or equipment if you have one in mind. Each result gets a fit score, and you can draft a broker email from any of them.')}
               </EmptyState>
             )
           ) : results.length === 0 ? (
             !parsed?.origin ? (
-              <EmptyState title="We need a pickup state">
-                The search could not find a two-letter state in “{response.query}”. Try something like
-                “dry van from GA to FL”.
+              <EmptyState title={t('We need a pickup state')}>
+                {t('The search could not find a two-letter state in “{q}”. Try something like “dry van from GA to FL”.', { q: response.query ?? '' })}
               </EmptyState>
             ) : (
-              <EmptyState title="No loads came back">
-                Nothing was quoted from {parsed.origin}{parsed.destination ? ` to ${parsed.destination}` : ''} right now.
-                123Loadboard is not connected yet, so only Warp Freight was searched.
+              <EmptyState title={t('No loads came back')}>
+                {parsed.destination
+                  ? t('Nothing was quoted from {origin} to {destination} right now.', { origin: parsed.origin, destination: parsed.destination })
+                  : t('Nothing was quoted from {origin} right now.', { origin: parsed.origin })}
+                {' '}{t('123Loadboard is not connected yet, so only Warp Freight was searched.')}
               </EmptyState>
             )
           ) : filtered.length === 0 ? (
-            <EmptyState title="Nothing in this group">
-              None of the {results.length} results were rated {VERDICT_META[filter]?.label.toLowerCase() ?? filter}. Pick another filter.
+            <EmptyState title={t('Nothing in this group')}>
+              {t('None of the {n} results were rated {verdict}. Pick another filter.', {
+                n: results.length,
+                verdict: VERDICT_META[filter] ? verdictLabel(VERDICT_META[filter]).toLowerCase() : filter,
+              })}
             </EmptyState>
           ) : (
             <Panel>
               {filtered.map((ld, i) => {
                 const vm = VERDICT_META[ld.ai_verdict] || VERDICT_META.recommended
                 const sub = [
-                  words(ld.equipment_type) || 'Any equipment',
+                  equipment(ld.equipment_type) || t('Any equipment'),
                   ld.miles ? `${ld.miles.toLocaleString()} mi` : null,
-                  ld.pickup_date ? `pickup ${ld.pickup_date}` : null,
+                  ld.pickup_date ? t('pickup {date}', { date: ld.pickup_date }) : null,
                   ld.broker_name,
                   ld.broker_name === sourceName(ld.source) ? null : sourceName(ld.source),
                 ].filter(Boolean).join(' · ')
@@ -470,7 +489,7 @@ export default function FindLoadsPage() {
                         <span
                           className="w-10 h-10 rounded-full flex items-center justify-center font-display text-[18px] tabular-nums"
                           style={{ color: vm.color, background: alpha(vm.color, 0.1), boxShadow: `inset 0 0 0 1px ${alpha(vm.color, 0.35)}` }}
-                          title="Fit score"
+                          title={t('Fit score')}
                         >
                           {Math.round(ld.ai_score)}
                         </span>
@@ -481,7 +500,7 @@ export default function FindLoadsPage() {
                         <span className="truncate">{ld.origin}</span>
                         <ArrowRight size={12} className="text-t-subtle shrink-0" />
                         <span className="truncate">{ld.destination}</span>
-                        {ld.broker_email && <Mail size={12} className="text-t-subtle shrink-0" aria-label="Broker email on file" />}
+                        {ld.broker_email && <Mail size={12} className="text-t-subtle shrink-0" aria-label={t('Broker email on file')} />}
                       </span>
                     }
                     subtitle={sub}
@@ -493,7 +512,7 @@ export default function FindLoadsPage() {
                             ${ld.rate_per_mile.toFixed(2)}/mi
                           </span>
                         )}
-                        <StatusDot color={vm.color} label={vm.label} />
+                        <StatusDot color={vm.color} label={verdictLabel(vm)} />
                       </span>
                     }
                   />
@@ -509,7 +528,7 @@ export default function FindLoadsPage() {
         open={selected !== null}
         onClose={() => { setSelected(null); setBidDraft(null) }}
         title={selected ? `${selected.origin} → ${selected.destination}` : ''}
-        subtitle={selected ? `${sourceName(selected.source)} · ${words(selected.equipment_type) || 'Any equipment'}` : ''}
+        subtitle={selected ? `${sourceName(selected.source)} · ${equipment(selected.equipment_type) || t('Any equipment')}` : ''}
         width="w-[460px]"
       >
         {selected && !bidDraft && <LoadDetailPanel load={selected} onBid={handleBid} bidding={bidding} />}
@@ -518,33 +537,33 @@ export default function FindLoadsPage() {
         {selected && bidDraft && (
           <div className="flex flex-col min-h-full">
             <div className="p-6 flex-1">
-              <p className="eyebrow mb-1.5">Draft email</p>
+              <p className="eyebrow mb-1.5">{t('Draft email')}</p>
               <p className="font-display text-[27px] text-t-primary leading-tight">
-                {bidDraft.sent ? 'Sent to the broker' : 'Read it before it goes'}
+                {bidDraft.sent ? t('Sent to the broker') : t('Read it before it goes')}
               </p>
-              <SectionLabel>Message</SectionLabel>
+              <SectionLabel>{t('Message')}</SectionLabel>
               <Panel>
-                <InfoRow label="To">{bidDraft.broker || '—'}</InfoRow>
+                <InfoRow label={t('Send to')}>{bidDraft.broker || '—'}</InfoRow>
                 <div className="px-4 py-4 text-[15.5px] text-t-muted leading-relaxed whitespace-pre-wrap">
                   {bidDraft.draft}
                 </div>
               </Panel>
               {bidDraft.sent && (
                 <div className="mt-4 flex items-center gap-2">
-                  <StatusDot color={tone.success} label="Sent" />
+                  <StatusDot color={tone.success} label={t('Sent')} />
                 </div>
               )}
             </div>
             <div className="sticky bottom-0 border-t border-border bg-bg px-6 py-4 flex justify-end gap-2">
               <button onClick={() => setBidDraft(null)} className={btn.secondary}>
-                Change rate
+                {t('Change rate')}
               </button>
               <button onClick={handleSend} disabled={bidDraft.sent || sending} className={btn.primary}>
                 {bidDraft.sent
-                  ? <><CheckCircle2 size={14} /> Sent</>
+                  ? <><CheckCircle2 size={14} /> {t('Sent')}</>
                   : sending
-                    ? <><Loader2 size={14} className="animate-spin" /> Sending…</>
-                    : <><Send size={14} /> Send email</>}
+                    ? <><Loader2 size={14} className="animate-spin" /> {t('Sending…')}</>
+                    : <><Send size={14} /> {t('Send email')}</>}
               </button>
             </div>
           </div>

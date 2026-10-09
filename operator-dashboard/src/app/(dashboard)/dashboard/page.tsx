@@ -10,6 +10,7 @@ import SlideOut from '@/components/SlideOut'
 import Link from 'next/link'
 import { PageHeader, SectionLabel, Panel, Row, StatRow, StatusDot, Avatar, IntentTile, intentStyle, btn } from '@/components/ui'
 import { DriverDetailPanel, apiToMapDriver, mkInitials, type MapDriver } from '@/components/DriverDetailPanel'
+import { t, dateLocale } from '@/lib/i18n'
 
 // Maps an activity `kind` to its feed icon + accent colour (parity with mobile Command).
 const ACTIVITY_VISUAL: Record<string, { Icon: typeof Zap; color: string }> = {
@@ -27,7 +28,7 @@ function relTime(iso: string | null): string {
   const diffMs = Date.now() - new Date(iso).getTime()
   if (Number.isNaN(diffMs)) return ''
   const m = Math.floor(diffMs / 60000)
-  if (m < 1) return 'now'
+  if (m < 1) return t('now')
   if (m < 60) return `${m}m`
   const h = Math.floor(m / 60)
   if (h < 24) return `${h}h`
@@ -163,7 +164,7 @@ function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: Ap
       return tone.muted
     }
     function driverLabel(d: ApiDriver): string {
-      if (d.load_status && loadStatusLabel[d.load_status]) return loadStatusLabel[d.load_status]
+      if (d.load_status && loadStatusLabel[d.load_status]) return t(loadStatusLabel[d.load_status]) // i18n-ok: labels are in dispatch.json/common.json
       return d.status.replace('_', ' ')
     }
 
@@ -219,8 +220,8 @@ function AttentionItem({ icon: Icon, label, sub, color, href }: {
 
 /** Minutes → a label a dispatcher can read at a glance, days included. */
 function ago(mins: number | null): string {
-  if (mins === null) return 'no signal'
-  if (mins < 1) return 'now'
+  if (mins === null) return t('no signal')
+  if (mins < 1) return t('now')
   if (mins < 60) return `${mins}m`
   const h = Math.floor(mins / 60)
   if (h < 24) return `${h}h`
@@ -244,17 +245,17 @@ function FindLoadsBox() {
         <input
           value={q}
           onChange={e => setQ(e.target.value)}
-          placeholder="Describe the freight you want"
-          aria-label="Describe the freight you want"
+          placeholder={t('Describe the freight you want')}
+          aria-label={t('Describe the freight you want')}
           className="flex-1 min-w-0 h-10 rounded-lg border border-border bg-bg px-3 text-[15.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60"
         />
-        <button type="submit" disabled={!q.trim()} className={btn.secondary}>Search</button>
+        <button type="submit" disabled={!q.trim()} className={btn.secondary}>{t('Search')}</button>
       </form>
       <div className="flex flex-wrap gap-1.5 px-4 pt-3 pb-4 !border-t-0">
         {LOAD_IDEAS.map(idea => (
           <button key={idea} type="button" onClick={() => go(idea)}
             className="px-2.5 py-1 rounded-full border border-border text-[14px] text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
-            {idea}
+            {t(idea) /* i18n-ok: LOAD_IDEAS are in dispatch.json */}
           </button>
         ))}
       </div>
@@ -379,7 +380,7 @@ export default function DashboardPage() {
     try { setFirstName((localStorage.getItem('olink_user') || '').trim().split(/\s+/)[0] || '') } catch { /* private mode */ }
   }, [])
   const hour = new Date().getHours()
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  const greeting = hour < 12 ? t('Good morning') : hour < 17 ? t('Good afternoon') : t('Good evening')
   const first = approvals[0]
   const statusOf = (d: ApiDriver) => d.load_status === 'at_pickup' || d.load_status === 'at_delivery' ? d.load_status : d.load_status === 'loaded' ? 'in_transit' : d.status
   const rank = (d: ApiDriver) => (d.status === 'on_load' ? 0 : d.status === 'available' ? 1 : 2)
@@ -389,10 +390,10 @@ export default function DashboardPage() {
     <>
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
-        eyebrow={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-        title={firstName && firstName !== 'Operator' ? `${greeting}, ${firstName}` : greeting}
+        eyebrow={new Date().toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
+        title={firstName && firstName !== 'Operator' ? t('{greeting}, {name}', { greeting, name: firstName }) : greeting}
         right={
-          <Link href="/loads?create=1" aria-label="Create a load" title="Create a load"
+          <Link href="/loads?create=1" aria-label={t('Create a load')} title={t('Create a load')}
             className="w-11 h-11 rounded-full border border-accent/40 bg-accent/10 text-accent flex items-center justify-center hover:bg-accent/15 transition-colors">
             <Plus size={20} />
           </Link>
@@ -400,15 +401,15 @@ export default function DashboardPage() {
       />
 
       <StatRow items={[
-        { value: inFlight.length, label: 'loads in flight', href: '/loads' },
-        { value: unassigned.length, label: 'need a driver', href: '/loads', color: unassigned.length ? tone.warning : undefined },
-        { value: approvals.length, label: 'to approve', href: '/approvals', color: approvals.length ? tone.warning : undefined },
-        { value: `$${flightRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`, label: 'revenue in flight', href: '/loads' },
+        { value: inFlight.length, label: t('loads in flight'), href: '/loads' },
+        { value: unassigned.length, label: t('need a driver'), href: '/loads', color: unassigned.length ? tone.warning : undefined },
+        { value: approvals.length, label: t('to approve'), href: '/approvals', color: approvals.length ? tone.warning : undefined },
+        { value: `$${flightRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`, label: t('revenue in flight'), href: '/loads' },
       ]} />
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-x-6">
         <div className="min-w-0">
-          <SectionLabel action={approvals.length > 1 ? `${approvals.length - 1} more` : undefined} href="/approvals">Needs you</SectionLabel>
+          <SectionLabel action={approvals.length > 1 ? t('{n} more', { n: approvals.length - 1 }) : undefined} href="/approvals">{t('Needs you')}</SectionLabel>
           {first ? (
             <div className="rounded-xl border border-accent/40 bg-accent/[0.07] p-5">
               <div className="flex items-center justify-between gap-3">
@@ -416,57 +417,57 @@ export default function DashboardPage() {
                   <IntentTile intent={first.intent} size={28} />
                   <p className="eyebrow" style={{ color: intentStyle(first.intent).color }}>{intentStyle(first.intent).label}</p>
                 </div>
-                <span className="text-[13.5px] text-t-subtle">{relTime(first.created_at)} ago</span>
+                <span className="text-[13.5px] text-t-subtle">{t('{time} ago', { time: relTime(first.created_at) })}</span>
               </div>
               <p className="font-display text-[26px] md:text-[30px] leading-[1.1] text-t-primary mt-3">{first.subject}</p>
               <p className="text-[14.5px] text-t-subtle mt-1">{first.broker_email}</p>
               {first.action_summary && <p className="text-[15.5px] text-t-muted mt-3 leading-relaxed">{first.action_summary}</p>}
               {first.draft_reply && (
                 <div className="mt-4 border-l-2 border-accent/40 pl-3">
-                  <p className="eyebrow mb-1">Draft reply</p>
+                  <p className="eyebrow mb-1">{t('Draft reply')}</p>
                   <p className="text-[15px] text-t-subtle leading-relaxed line-clamp-3">{first.draft_reply.replace(/\s*\n\s*/g, " ")}</p>
                 </div>
               )}
-              <div className="flex gap-2 mt-5">
-                <Link href="/approvals" className={btn.primary}>Review and send</Link>
-                <Link href={`/inbox`} className={btn.secondary}>Open inbox</Link>
+              <div className="flex flex-wrap gap-2 mt-5">
+                <Link href="/approvals" className={btn.primary}>{t('Review and send')}</Link>
+                <Link href={`/inbox`} className={btn.secondary}>{t('Open inbox')}</Link>
               </div>
             </div>
           ) : (
             <Panel>
               <div className="px-5 py-8 text-center">
-                <p className="font-display text-[27px] text-t-primary">All clear</p>
-                <p className="text-[15px] text-t-subtle mt-1">Nothing is waiting on you. New broker emails that need a decision land here.</p>
+                <p className="font-display text-[27px] text-t-primary">{t('All clear')}</p>
+                <p className="text-[15px] text-t-subtle mt-1">{t('Nothing is waiting on you. New broker emails that need a decision land here.')}</p>
               </div>
             </Panel>
           )}
           {(pending > 0 || unassigned.length > 0) && (
             <Panel className="mt-3">
-              {pending > 0 && <Row href="/inbox" title={`${pending} broker ${pending > 1 ? 'emails' : 'email'} waiting for a reply`} subtitle="Classified, not answered yet" trailingSub={<StatusDot status="awaiting_approval" label="Waiting" />} />}
-              {unassigned.length > 0 && <Row href="/loads" title={`${unassigned.length} ${unassigned.length > 1 ? 'loads' : 'load'} without a driver`} subtitle="In flight, nobody assigned" trailingSub={<StatusDot color={tone.warning} label="Needs driver" />} />}
+              {pending > 0 && <Row href="/inbox" title={pending > 1 ? t('{n} broker emails waiting for a reply', { n: pending }) : t('1 broker email waiting for a reply')} subtitle={t('Classified, not answered yet')} trailingSub={<StatusDot status="awaiting_approval" label={t('Waiting')} />} />}
+              {unassigned.length > 0 && <Row href="/loads" title={unassigned.length > 1 ? t('{n} loads without a driver', { n: unassigned.length }) : t('1 load without a driver')} subtitle={t('In flight, nobody assigned')} trailingSub={<StatusDot color={tone.warning} label={t('Needs driver')} />} />}
             </Panel>
           )}
 
-          <SectionLabel action="Fleet map" href="/fleet-map">On the road</SectionLabel>
+          <SectionLabel action={t('Fleet map')} href="/fleet-map">{t('On the road')}</SectionLabel>
           <div className="relative h-[380px] rounded-xl border border-border overflow-hidden" style={{ isolation: 'isolate' }}>
             <LiveMap drivers={drivers} onSelect={d => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))} />
             {staleDrivers > 0 && (
               <div className="absolute top-3 left-3 z-[1001] flex items-center gap-2 px-3 py-1.5 rounded-full bg-bg/90 backdrop-blur border border-border">
                 <span className="w-[7px] h-[7px] rounded-full bg-warning" />
-                <span className="text-[13.5px] text-t-muted">{staleDrivers} of {drivers.length} without a recent position</span>
+                <span className="text-[13.5px] text-t-muted">{t('{n} of {total} without a recent position', { n: staleDrivers, total: drivers.length })}</span>
               </div>
             )}
           </div>
         </div>
 
         <div className="min-w-0">
-          <SectionLabel action="Load board" href="/find-loads">Find loads</SectionLabel>
+          <SectionLabel action={t('Load board')} href="/find-loads">{t('Find loads')}</SectionLabel>
           <FindLoadsBox />
 
-          <SectionLabel action="All drivers" href="/drivers">Drivers</SectionLabel>
+          <SectionLabel action={t('All drivers')} href="/drivers">{t('Drivers')}</SectionLabel>
           <Panel>
             {roster.length === 0 ? (
-              <p className="px-4 py-6 text-[14.5px] text-t-subtle">No drivers yet. Invite them from Drivers.</p>
+              <p className="px-4 py-6 text-[14.5px] text-t-subtle">{t('No drivers yet. Invite them from Drivers.')}</p>
             ) : roster.map(d => {
               const pm = pingMinsOf(d)
               const stale = pm === null || pm > STALE_AFTER_MIN
@@ -476,17 +477,17 @@ export default function DashboardPage() {
                   onClick={() => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))}
                   leading={<Avatar initials={mkInitials(d.full_name)} ring={d.status === 'on_load' ? tone.accent : d.status === 'available' ? tone.success : undefined} />}
                   title={d.full_name}
-                  subtitle={stale ? (pm === null ? 'No position on file' : `Last seen ${ago(pm)} ago`) : `GPS ${ago(pm)} ago`}
+                  subtitle={stale ? (pm === null ? t('No position on file') : t('Last seen {time} ago', { time: ago(pm) })) : t('GPS {time} ago', { time: ago(pm) })}
                   trailingSub={<StatusDot status={statusOf(d)} />}
                 />
               )
             })}
           </Panel>
 
-          <SectionLabel>Recent activity</SectionLabel>
+          <SectionLabel>{t('Recent activity')}</SectionLabel>
           <Panel>
             {activity.length === 0 ? (
-              <p className="px-4 py-6 text-[14.5px] text-t-subtle">Nothing yet today.</p>
+              <p className="px-4 py-6 text-[14.5px] text-t-subtle">{t('Nothing yet today.')}</p>
             ) : activity.slice(0, 8).map(item => {
               const v = ACTIVITY_VISUAL[item.kind] ?? ACTIVITY_VISUAL.event
               const bare = /^\d+$/.test(item.label ?? '')
@@ -494,7 +495,7 @@ export default function DashboardPage() {
                 <Row
                   key={item.id}
                   leading={<v.Icon size={15} className="shrink-0" style={{ color: v.color }} />}
-                  title={bare ? `${item.kind === 'load' ? 'Load' : 'Ref'} #${item.label}` : item.label}
+                  title={bare ? (item.kind === 'load' ? t('Load #{n}', { n: item.label }) : t('Ref #{n}', { n: item.label })) : item.label}
                   subtitle={item.detail || undefined}
                   trailing={<span className="font-mono text-[13px] text-t-subtle">{relTime(item.created_at)}</span>}
                 />

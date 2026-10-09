@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '@/lib/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronsUpDown, Search, Rows2, Rows3 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -58,8 +59,8 @@ interface DataTableProps<T> {
 type Dir = 'asc' | 'desc'
 
 export default function DataTable<T>({
-  rows, columns, rowKey, onRowClick, searchText, searchPlaceholder = 'Search…',
-  attention, attentionLabel = 'Needs attention', loading, emptyTitle = 'Nothing here',
+  rows, columns, rowKey, onRowClick, searchText, searchPlaceholder = t('Search…'),
+  attention, attentionLabel = t('Needs attention'), loading, emptyTitle = t('Nothing here'),
   emptyHint, toolbar,
 }: DataTableProps<T>) {
   const [query, setQuery] = useState('')
@@ -167,13 +168,13 @@ export default function DataTable<T>({
 
         <div className="ml-auto flex items-center gap-1">
           <span className="text-[13.5px] text-t-subtle tabular-nums mr-1">
-            {visible.length}{visible.length !== rows.length && ` of ${rows.length}`}
+            {visible.length}{visible.length !== rows.length && ` ${t('of')} ${rows.length}`}
           </span>
           <button
             type="button"
             onClick={() => setCompact(c => !c)}
-            aria-label={compact ? 'Comfortable rows' : 'Compact rows'}
-            title={compact ? 'Comfortable rows' : 'Compact rows'}
+            aria-label={compact ? t('Comfortable rows') : t('Compact rows')}
+            title={compact ? t('Comfortable rows') : t('Compact rows')}
             className="p-1.5 rounded text-t-subtle hover:text-t-primary hover:bg-raised transition-colors"
           >
             {compact ? <Rows3 size={14} /> : <Rows2 size={14} />}

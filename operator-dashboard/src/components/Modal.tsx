@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '@/lib/i18n'
 import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -49,7 +50,7 @@ export default function Modal({
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
       <button
         type="button"
-        aria-label="Close dialog"
+        aria-label={t('Close dialog')}
         tabIndex={-1}
         onClick={onClose}
         className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-default"
@@ -73,7 +74,7 @@ export default function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={t('Close dialog')}
             className="p-1 rounded text-t-subtle hover:text-t-primary hover:bg-raised transition-colors"
           >
             <X size={16} />

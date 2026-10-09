@@ -6,6 +6,7 @@ import { AlertTriangle, Plus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api, type IftaCalculation, type ApiDriver } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, btn } from '@/components/ui'
+import { t } from '@/lib/i18n'
 
 /**
  * Quarterly IFTA fuel tax.
@@ -111,23 +112,23 @@ export default function IftaPage() {
   return (
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
-        eyebrow={`Fuel tax · ${quarter}`}
-        title="IFTA"
-        subtitle={calc ? `Quarterly fuel tax return for ${calc.quarter}, due ${calc.deadline}.` : 'Quarterly fuel tax return.'}
+        eyebrow={t('Fuel tax · {quarter}', { quarter })}
+        title={t('IFTA')}
+        subtitle={calc ? t('Quarterly fuel tax return for {quarter}, due {deadline}.', { quarter: calc.quarter, deadline: calc.deadline }) : t('Quarterly fuel tax return.')}
         right={
           <div className="flex items-center gap-1 rounded-xl border border-border bg-card/70 p-1">
-            <button type="button" aria-label="Previous quarter" onClick={() => stepQuarter(-1)}
+            <button type="button" aria-label={t('Previous quarter')} onClick={() => stepQuarter(-1)}
               className="h-8 w-8 rounded-lg flex items-center justify-center text-t-muted hover:bg-raised hover:text-t-primary transition-colors">
               <ChevronLeft size={15} />
             </button>
             <input
-              aria-label="Quarter"
+              aria-label={t('Quarter')}
               value={quarter}
               onChange={e => setQuarter(e.target.value)}
               placeholder="2026-Q3"
               className="bg-transparent h-8 w-[84px] text-center text-[15.5px] text-t-primary tabular-nums outline-none"
             />
-            <button type="button" aria-label="Next quarter" onClick={() => stepQuarter(1)}
+            <button type="button" aria-label={t('Next quarter')} onClick={() => stepQuarter(1)}
               className="h-8 w-8 rounded-lg flex items-center justify-center text-t-muted hover:bg-raised hover:text-t-primary transition-colors">
               <ChevronRight size={15} />
             </button>
@@ -152,15 +153,15 @@ export default function IftaPage() {
               </div>
             ))}
           </div>
-          <p className="text-[14.5px] text-t-subtle mt-4 px-1">Loading {quarter}…</p>
+          <p className="text-[14.5px] text-t-subtle mt-4 px-1">{t('Loading {quarter}…', { quarter })}</p>
         </>
       ) : !calc ? null : (
         <>
           {/* Readiness leads. The total means nothing until this is clear. */}
           {ready && !ready.complete ? (
             <div className="rounded-xl border border-warning/30 bg-warning/[0.06] px-5 py-4">
-              <StatusDot color={tone.warning} label="Not ready to file" />
-              <p className="text-[16.5px] font-medium text-t-primary mt-2">This return is missing inputs</p>
+              <StatusDot color={tone.warning} label={t('Not ready to file')} />
+              <p className="text-[16.5px] font-medium text-t-primary mt-2">{t('This return is missing inputs')}</p>
               <ul className="mt-2 space-y-1">
                 {ready.blockers.map((b, i) => (
                   <li key={i} className="text-[15px] text-t-muted leading-relaxed flex gap-2">
@@ -169,34 +170,33 @@ export default function IftaPage() {
                 ))}
               </ul>
               <p className="text-[14px] text-t-subtle mt-3">
-                The totals below are computed from whatever data exists. With inputs
-                missing they are not a filing figure.
+                {t('The totals below are computed from whatever data exists. With inputs missing they are not a filing figure.')}
               </p>
             </div>
           ) : (
             <div className="rounded-xl border border-border bg-card/70 px-5 py-3.5 flex items-center gap-3">
-              <StatusDot color={tone.success} label="Ready to file" />
-              <span className="text-[15px] text-t-subtle">All inputs present for {calc.quarter}.</span>
+              <StatusDot color={tone.success} label={t('Ready to file')} />
+              <span className="text-[15px] text-t-subtle">{t('All inputs present for {quarter}.', { quarter: calc.quarter })}</span>
             </div>
           )}
 
           {/* Totals */}
           <div className="mt-5">
             <StatRow items={[
-              { label: 'total miles', value: calc.total_miles.toLocaleString(), color: !ready?.has_mileage ? tone.muted : undefined },
-              { label: 'gallons purchased', value: calc.total_gallons.toLocaleString(), color: !ready?.has_fuel ? tone.muted : undefined },
-              { label: 'fleet MPG', value: calc.fleet_mpg || '—', color: !calc.fleet_mpg ? tone.muted : undefined },
-              { label: ready?.complete ? 'net tax due' : 'net tax due, not final', value: money(calc.net_tax_due), color: !ready?.complete ? tone.muted : undefined },
+              { label: t('total miles'), value: calc.total_miles.toLocaleString(), color: !ready?.has_mileage ? tone.muted : undefined },
+              { label: t('gallons purchased'), value: calc.total_gallons.toLocaleString(), color: !ready?.has_fuel ? tone.muted : undefined },
+              { label: t('fleet MPG'), value: calc.fleet_mpg || '—', color: !calc.fleet_mpg ? tone.muted : undefined },
+              { label: ready?.complete ? t('net tax due') : t('net tax due, not final'), value: money(calc.net_tax_due), color: !ready?.complete ? tone.muted : undefined },
             ]} />
           </div>
 
           {/* Per-state */}
-          <SectionLabel>By state · {calc.quarter}</SectionLabel>
+          <SectionLabel>{t('By state · {quarter}', { quarter: calc.quarter })}</SectionLabel>
           {calc.states.length === 0 ? (
             <Panel>
               <div className="px-6 py-10 text-center">
-                <p className="font-display text-[27px] text-t-primary">Nothing recorded yet</p>
-                <p className="text-[15px] text-t-subtle mt-1">No mileage or fuel is recorded for {calc.quarter}. Add state miles below to start.</p>
+                <p className="font-display text-[27px] text-t-primary">{t('Nothing recorded yet')}</p>
+                <p className="text-[15px] text-t-subtle mt-1">{t('No mileage or fuel is recorded for {quarter}. Add state miles below to start.', { quarter: calc.quarter })}</p>
               </div>
             </Panel>
           ) : (
@@ -204,13 +204,13 @@ export default function IftaPage() {
               <table className="w-full text-[15.5px]">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="text-left eyebrow font-normal px-5 py-3">State</th>
-                    <th className="text-right eyebrow font-normal px-5 py-3">Miles</th>
-                    <th className="text-right eyebrow font-normal px-5 py-3">Gal used</th>
-                    <th className="text-right eyebrow font-normal px-5 py-3">Gal bought</th>
-                    <th className="text-right eyebrow font-normal px-5 py-3">Net taxable</th>
-                    <th className="text-right eyebrow font-normal px-5 py-3">Rate</th>
-                    <th className="text-right eyebrow font-normal px-5 py-3">Tax due</th>
+                    <th className="text-left eyebrow font-normal px-5 py-3">{t('State')}</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">{t('Miles')}</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">{t('Gal used')}</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">{t('Gal bought')}</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">{t('Net taxable')}</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">{t('Rate')}</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">{t('Tax due')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -225,7 +225,7 @@ export default function IftaPage() {
                         <td className="px-5 text-right text-t-muted tabular-nums">{st.net_taxable_gallons.toLocaleString()}</td>
                         <td className="px-5 text-right">
                           {noRate
-                            ? <StatusDot color={tone.warning} label="No rate" />
+                            ? <StatusDot color={tone.warning} label={t('No rate')} />
                             : <span className="text-t-muted tabular-nums">{st.tax_rate.toFixed(4)}</span>}
                         </td>
                         <td className="px-5 text-right font-medium text-t-primary tabular-nums">{money(st.tax_due)}</td>
@@ -235,7 +235,7 @@ export default function IftaPage() {
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-border">
-                    <td className="px-5 h-[52px] text-t-subtle">Total</td>
+                    <td className="px-5 h-[52px] text-t-subtle">{t('Total')}</td>
                     <td className="px-5 text-right text-t-primary tabular-nums">{calc.total_miles.toLocaleString()}</td>
                     <td colSpan={4} />
                     <td className="px-5 text-right text-t-primary font-medium tabular-nums">{money(calc.net_tax_due)}</td>
@@ -248,31 +248,30 @@ export default function IftaPage() {
           {/* Inputs */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6">
             <div className="min-w-0">
-              <SectionLabel>Record state mileage</SectionLabel>
+              <SectionLabel>{t('Record state mileage')}</SectionLabel>
               <Panel>
                 <div className="px-4 py-4">
                   <p className="text-[14.5px] text-t-subtle mb-4 leading-relaxed">
-                    Nothing writes this automatically. IFTA mileage is an auditable record,
-                    so it is entered from trip logs rather than estimated from GPS.
+                    {t('Nothing writes this automatically. IFTA mileage is an auditable record, so it is entered from trip logs rather than estimated from GPS.')}
                   </p>
                   <div className="space-y-2">
-                    <select aria-label="Driver" value={mDriver} onChange={e => setMDriver(e.target.value)}
+                    <select aria-label={t('Driver')} value={mDriver} onChange={e => setMDriver(e.target.value)}
                       className={cn(fieldCls, 'w-full')}>
-                      <option value="">Select a driver</option>
+                      <option value="">{t('Select a driver')}</option>
                       {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}
                     </select>
                     <div className="flex gap-2">
-                      <select aria-label="State" value={mState} onChange={e => setMState(e.target.value)}
+                      <select aria-label={t('State')} value={mState} onChange={e => setMState(e.target.value)}
                         className={cn(fieldCls, 'w-24')}>
-                        <option value="">State</option>
+                        <option value="">{t('State')}</option>
                         {STATES.map(st => <option key={st} value={st}>{st}</option>)}
                       </select>
-                      <input aria-label="Miles" type="number" min="0" step="0.1" value={mMiles}
-                        onChange={e => setMMiles(e.target.value)} placeholder="Miles"
+                      <input aria-label={t('Miles')} type="number" min="0" step="0.1" value={mMiles}
+                        onChange={e => setMMiles(e.target.value)} placeholder={t('Miles')}
                         className={cn(fieldCls, 'flex-1 min-w-0 tabular-nums')} />
                       <button type="button" onClick={saveMileage} disabled={saving || !mDriver || !mState || mMiles === ''}
                         className={btn.secondary}>
-                        <Plus size={14} /> Add
+                        <Plus size={14} /> {t('Add')}
                       </button>
                     </div>
                   </div>
@@ -281,28 +280,27 @@ export default function IftaPage() {
             </div>
 
             <div className="min-w-0">
-              <SectionLabel>Enter published tax rate</SectionLabel>
+              <SectionLabel>{t('Enter published tax rate')}</SectionLabel>
               <Panel>
                 <div className="px-4 py-4">
                   <p className="text-[14.5px] text-t-subtle mb-4 leading-relaxed">
-                    Rates are set by each jurisdiction and published quarterly at
-                    iftach.org. They are wrong if guessed, so nothing defaults them.
+                    {t('Rates are set by each jurisdiction and published quarterly at iftach.org. They are wrong if guessed, so nothing defaults them.')}
                   </p>
                   <div className="flex gap-2">
-                    <select aria-label="Rate state" value={rState} onChange={e => setRState(e.target.value)}
+                    <select aria-label={t('Rate state')} value={rState} onChange={e => setRState(e.target.value)}
                       className={cn(fieldCls, 'w-24')}>
-                      <option value="">State</option>
+                      <option value="">{t('State')}</option>
                       {STATES.map(st => <option key={st} value={st}>{st}</option>)}
                     </select>
-                    <input aria-label="Diesel rate" type="number" min="0" step="0.0001" value={rRate}
-                      onChange={e => setRRate(e.target.value)} placeholder="Rate"
+                    <input aria-label={t('Diesel rate')} type="number" min="0" step="0.0001" value={rRate}
+                      onChange={e => setRRate(e.target.value)} placeholder={t('Rate')}
                       className={cn(fieldCls, 'flex-1 min-w-0 tabular-nums')} />
-                    <input aria-label="Surcharge" type="number" min="0" step="0.0001" value={rSurcharge}
-                      onChange={e => setRSurcharge(e.target.value)} placeholder="Surcharge"
+                    <input aria-label={t('Surcharge')} type="number" min="0" step="0.0001" value={rSurcharge}
+                      onChange={e => setRSurcharge(e.target.value)} placeholder={t('Surcharge')}
                       className={cn(fieldCls, 'w-28 tabular-nums')} />
                     <button type="button" onClick={saveRate} disabled={saving || !rState || rRate === ''}
                       className={btn.secondary}>
-                      <Plus size={14} /> Add
+                      <Plus size={14} /> {t('Add')}
                     </button>
                   </div>
                 </div>

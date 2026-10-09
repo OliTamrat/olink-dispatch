@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { tone } from '@/lib/palette'
 import { Panel, Row, StatusDot, Avatar, PageHeader } from '@/components/ui'
 import { api, type ApiDriver } from '@/lib/api'
+import { t, dateLocale } from '@/lib/i18n'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type LeafletLib = any
@@ -109,7 +110,8 @@ function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: Ma
       })
       const marker = Lf.marker([d.lat, d.lng], { icon })
         .addTo(mapRef.current)
-        .bindTooltip(`${d.name} — ${STATUS_META[d.loadStatus].label}`, { direction: 'top', offset: [0, -16] })
+        .bindTooltip(`${d.name} — ${t(STATUS_META[d.loadStatus].label)}`, // i18n-ok: STATUS_META labels are in common.json
+          { direction: 'top', offset: [0, -16] })
       marker.on('click', () => onSelect(d))
       markersRef.current.push(marker)
     })
@@ -125,8 +127,10 @@ function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: Ma
         <span className="w-[7px] h-[7px] rounded-full" style={{ background: located > 0 ? tone.success : tone.warning }} />
         <span className="text-[13.5px] text-t-muted">
           {located > 0
-            ? `${located} of ${drivers.length} driver${drivers.length === 1 ? '' : 's'} with a position`
-            : 'No driver has shared a position yet'}
+            ? drivers.length === 1
+              ? t('{n} of 1 driver with a position', { n: located })
+              : t('{n} of {total} drivers with a position', { n: located, total: drivers.length })
+            : t('No driver has shared a position yet')}
         </span>
       </div>
     </div>
@@ -135,13 +139,15 @@ function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: Ma
 
 /** "GPS 5m ago", or the reason there is no fix. */
 function gpsAgo(iso: string | null): string {
-  if (!iso) return 'No position on file'
+  if (!iso) return t('No position on file')
   const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
-  if (Number.isNaN(m)) return 'No position on file'
-  if (m < 1) return 'GPS just now'
-  if (m < 60) return `GPS ${m}m ago`
+  if (Number.isNaN(m)) return t('No position on file')
+  if (m < 1) return t('GPS just now')
+  if (m < 60) return t('GPS {ago}', { ago: t('{n}m ago', { n: m }) })
   const h = Math.floor(m / 60)
-  return h < 24 ? `GPS ${h}h ago` : `GPS ${Math.floor(h / 24)}d ago`
+  return h < 24
+    ? t('GPS {ago}', { ago: t('{n}h ago', { n: h }) })
+    : t('GPS {ago}', { ago: t('{n}d ago', { n: Math.floor(h / 24) }) })
 }
 
 const ON_LOAD: LoadStatus[] = ['loaded', 'at_pickup', 'at_delivery']
@@ -197,17 +203,17 @@ export default function FleetMapPage() {
     <>
       <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
         <PageHeader
-          eyebrow="Fleet"
-          title="Fleet map"
-          subtitle={`${onLoad} on a load, ${available} available, ${located} with a position on the map.`}
+          eyebrow={t('Fleet')}
+          title={t('Fleet map')}
+          subtitle={t('{onLoad} on a load, {available} available, {located} with a position on the map.', { onLoad, available, located })}
           right={
             <span className="inline-flex items-center gap-2 text-[14px] text-t-subtle">
               <span
                 className={cn('w-[7px] h-[7px] rounded-full transition-colors duration-500', pulse ? 'bg-success' : 'bg-t-subtle/40')}
               />
               {lastUpdated
-                ? <>Updated <span className="tabular-nums">{lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></>
-                : 'Updating every 15s'}
+                ? <>{t('Updated')} <span className="tabular-nums">{lastUpdated.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></>
+                : t('Updating every 15s')}
             </span>
           }
         />
@@ -222,7 +228,7 @@ export default function FleetMapPage() {
             {/* Legend */}
             <div className="absolute top-3 left-3 z-[1001] hidden sm:flex items-center gap-4 px-3.5 py-2 rounded-full bg-bg/90 backdrop-blur border border-border">
               {(['empty', 'at_pickup', 'loaded', 'at_delivery'] as LoadStatus[]).map(s => (
-                <StatusDot key={s} color={STATUS_META[s].color} label={STATUS_META[s].label} />
+                <StatusDot key={s} color={STATUS_META[s].color} label={t(STATUS_META[s].label) /* i18n-ok: STATUS_META labels are in common.json */} />
               ))}
             </div>
           </div>
@@ -230,7 +236,7 @@ export default function FleetMapPage() {
           {/* Driver list */}
           <div className="min-w-0 flex flex-col lg:h-[calc(100dvh-210px)] min-h-0">
             <div className="flex items-center justify-between px-1 mb-2">
-              <p className="eyebrow">Drivers</p>
+              <p className="eyebrow">{t('Drivers')}</p>
               <span className="text-[14px] text-t-subtle tabular-nums">{drivers.length}</span>
             </div>
             <Panel className="min-h-0 overflow-y-auto max-h-[45vh] lg:max-h-full">
@@ -245,8 +251,8 @@ export default function FleetMapPage() {
               ))}
               {loaded && drivers.length === 0 && (
                 <div className="px-5 py-10 text-center">
-                  <p className="font-display text-[24px] text-t-primary">No drivers yet</p>
-                  <p className="text-[14.5px] text-t-subtle mt-1">Drivers appear here once they are added to your carrier.</p>
+                  <p className="font-display text-[24px] text-t-primary">{t('No drivers yet')}</p>
+                  <p className="text-[14.5px] text-t-subtle mt-1">{t('Drivers appear here once they are added to your carrier.')}</p>
                 </div>
               )}
               {drivers.map(d => (
@@ -258,9 +264,9 @@ export default function FleetMapPage() {
                     subtitle={
                       (d.loadStatus === 'loaded' || d.loadStatus === 'at_delivery') && d.eta
                         ? <span className="inline-flex items-center gap-1"><Clock size={11} /> ETA {d.eta}</span>
-                        : [gpsAgo(d.lastPing), d.truck?.unit_number ? `Unit ${d.truck.unit_number}` : null].filter(Boolean).join(' · ')
+                        : [gpsAgo(d.lastPing), d.truck?.unit_number ? t('Unit {n}', { n: d.truck.unit_number }) : null].filter(Boolean).join(' · ')
                     }
-                    trailingSub={<StatusDot color={d.color} label={STATUS_META[d.loadStatus].label} />}
+                    trailingSub={<StatusDot color={d.color} label={t(STATUS_META[d.loadStatus].label) /* i18n-ok: STATUS_META labels are in common.json */} />}
                   />
                 </div>
               ))}
@@ -274,7 +280,7 @@ export default function FleetMapPage() {
         open={selected !== null}
         onClose={() => setSelected(null)}
         title={selected?.name ?? ''}
-        subtitle={selected ? STATUS_META[selected.loadStatus].label : ''}
+        subtitle={selected ? t(STATUS_META[selected.loadStatus].label) /* i18n-ok: STATUS_META labels are in common.json */ : ''}
         width="w-[420px]"
       >
         {selected && <DriverDetailPanel driver={selected} />}

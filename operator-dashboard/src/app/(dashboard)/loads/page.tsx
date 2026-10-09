@@ -3,11 +3,12 @@
 import { tone } from '@/lib/palette'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { Search, ChevronRight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Send } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, takeParam } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
 import { mkInitials } from '@/components/DriverDetailPanel'
 import { api, type ApiLoad, type ApiDriver, type ApiLoadDocument, type LoadCreate } from '@/lib/api'
+import { t, dateLocale } from '@/lib/i18n'
 
 // Sentence-case status words; the dot colour comes from StatusDot's shared map.
 const STATUS_LABEL: Record<string, string> = {
@@ -44,14 +45,14 @@ function ratePerMile(rate: number | null | undefined, miles: number | null | und
 
 function fmtDate(iso: string | null) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 function fmtDay(iso: string | null) {
   if (!iso) return null
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })
 }
 
 function fmtRate(r: number | null) {
@@ -67,7 +68,8 @@ function fmtBytes(b: number | null) {
 }
 
 function LoadStatus({ status }: { status: string }) {
-  return <StatusDot status={status} label={STATUS_LABEL[status] ?? status.replace(/_/g, ' ')} />
+  const label = STATUS_LABEL[status]
+  return <StatusDot status={status} label={label ? t(label) : status.replace(/_/g, ' ')} /> // i18n-ok
 }
 
 /** Label on the left, value on the right — the detail-pane row. */
@@ -125,7 +127,7 @@ function DialogHeader({ eyebrow, title, subtitle, onClose }: {
         <p className="font-display text-[27px] leading-tight text-t-primary">{title}</p>
         {subtitle && <p className="text-[14.5px] text-t-subtle mt-1">{subtitle}</p>}
       </div>
-      <button type="button" onClick={onClose} aria-label="Close"
+      <button type="button" onClick={onClose} aria-label={t('Close')}
         className="p-1.5 rounded-lg border border-border hover:bg-raised text-t-subtle hover:text-t-primary transition-colors">
         <X size={15} />
       </button>
@@ -178,7 +180,7 @@ function DocumentsModal(
       setShowSend(false)
       setTimeout(() => setSentTo(null), 6000)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send the documents')
+      setError(e instanceof Error ? e.message : t('Could not send the documents'))
     } finally {
       setSending(false)
     }
@@ -203,7 +205,7 @@ function DocumentsModal(
       setSavedName(doc.file_name)
       setTimeout(() => setSavedName(null), 4000)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Upload failed')
+      setError(e instanceof Error ? e.message : t('Upload failed'))
     } finally {
       setUploading(false)
     }
@@ -215,7 +217,7 @@ function DocumentsModal(
       await api.deleteDocument(loadId, docId)
       setDocs(prev => prev.filter(d => d.id !== docId))
     } catch {
-      setError('Delete failed')
+      setError(t('Delete failed'))
     } finally {
       setDeleting(null)
     }
@@ -223,14 +225,14 @@ function DocumentsModal(
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
-      <button type="button" aria-label="Close dialog" tabIndex={-1}
+      <button type="button" aria-label={t('Close dialog')} tabIndex={-1}
         className="absolute inset-0 bg-black/60 cursor-default" onClick={() => onClose(docs.length)} />
-      <div role="dialog" aria-modal="true" aria-label="Documents"
+      <div role="dialog" aria-modal="true" aria-label={t('Documents')}
         className="relative bg-bg border border-border rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[82vh]">
         <DialogHeader
-          eyebrow={`Load ${loadRef}`}
-          title="Documents"
-          subtitle="Files are saved as soon as they upload."
+          eyebrow={t('Load {ref}', { ref: loadRef })}
+          title={t('Documents')}
+          subtitle={t('Files are saved as soon as they upload.')}
           onClose={() => onClose(docs.length)}
         />
 
@@ -257,20 +259,20 @@ function DocumentsModal(
               onChange={e => { const f = e.target.files?.[0]; if (f) handleUpload(f) }}
             />
             {uploading
-              ? <div className="flex items-center justify-center gap-2 text-[14.5px] text-t-muted"><Loader2 size={14} className="animate-spin" /> Uploading…</div>
+              ? <div className="flex items-center justify-center gap-2 text-[14.5px] text-t-muted"><Loader2 size={14} className="animate-spin" /> {t('Uploading…')}</div>
               : <div className="flex flex-col items-center gap-1.5">
                   <Upload size={16} className="text-t-subtle" />
-                  <p className="text-[15px] text-t-muted">Drop a file here or <span className="text-accent">browse</span></p>
-                  <p className="text-[13.5px] text-t-subtle">PDF, JPG, PNG or DOCX, up to 20 MB</p>
+                  <p className="text-[15px] text-t-muted">{t('Drop a file here or')} <span className="text-accent">{t('browse')}</span></p>
+                  <p className="text-[13.5px] text-t-subtle">{t('PDF, JPG, PNG or DOCX, up to 20 MB')}</p>
                 </div>
             }
           </div>
 
-          {savedName && <Notice kind="ok">Saved &quot;{savedName}&quot;</Notice>}
+          {savedName && <Notice kind="ok">{t('Saved "{name}"', { name: savedName })}</Notice>}
           {error && <Notice kind="error">{error}</Notice>}
-          {sentTo && <Notice kind="ok">Sent to {sentTo}</Notice>}
+          {sentTo && <Notice kind="ok">{t('Sent to {email}', { email: sentTo })}</Notice>}
 
-          <SectionLabel className="!mt-5">Attached</SectionLabel>
+          <SectionLabel className="!mt-5">{t('Attached')}</SectionLabel>
           {loading ? (
             <Panel>
               {[1, 2].map(i => (
@@ -280,8 +282,8 @@ function DocumentsModal(
           ) : docs.length === 0 ? (
             <Panel>
               <div className="px-5 py-7 text-center">
-                <p className="font-display text-[22px] text-t-primary">No documents yet</p>
-                <p className="text-[14.5px] text-t-subtle mt-1">Rate confirmations, BOLs and PODs for this load go here.</p>
+                <p className="font-display text-[22px] text-t-primary">{t('No documents yet')}</p>
+                <p className="text-[14.5px] text-t-subtle mt-1">{t('Rate confirmations, BOLs and PODs for this load go here.')}</p>
               </div>
             </Panel>
           ) : (
@@ -292,24 +294,24 @@ function DocumentsModal(
                     type="checkbox"
                     checked={selected.has(doc.id)}
                     onChange={() => toggle(doc.id)}
-                    aria-label={`Select ${doc.file_name} to send`}
+                    aria-label={t('Select {name} to send', { name: doc.file_name })}
                     className="shrink-0 accent-accent w-4 h-4 cursor-pointer"
                   />
                   <FileText size={15} className="text-t-subtle shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-[15px] text-t-primary truncate">{doc.file_name}</p>
                     <p className="text-[13.5px] text-t-subtle">
-                      {[fmtBytes(doc.file_size_bytes), new Date(doc.created_at).toLocaleDateString()].filter(Boolean).join(' · ')}
+                      {[fmtBytes(doc.file_size_bytes), new Date(doc.created_at).toLocaleDateString(dateLocale())].filter(Boolean).join(' · ')}
                     </p>
                   </div>
-                  <a href={doc.url} target="_blank" rel="noreferrer" title="Download"
+                  <a href={doc.url} target="_blank" rel="noreferrer" title={t('Download')}
                     className="p-2 rounded-lg text-t-subtle hover:text-t-primary hover:bg-raised transition-colors">
                     <Download size={14} />
                   </a>
                   <button
                     onClick={() => handleDelete(doc.id)}
                     disabled={deleting === doc.id}
-                    title="Delete"
+                    title={t('Delete')}
                     className="p-2 rounded-lg text-t-subtle hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-40"
                   >
                     {deleting === doc.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
@@ -321,7 +323,7 @@ function DocumentsModal(
 
           {showSend && (
             <div className="pt-2 space-y-2">
-              <label htmlFor="send-to" className={labelCls}>Send to</label>
+              <label htmlFor="send-to" className={labelCls}>{t('Send to')}</label>
               <input
                 id="send-to"
                 type="email"
@@ -331,7 +333,9 @@ function DocumentsModal(
                 className={inputCls}
               />
               <p className="text-[14px] text-t-subtle">
-                {selected.size} file{selected.size !== 1 ? 's' : ''} attached to an email about load {loadRef}.
+                {selected.size === 1
+                  ? t('1 file attached to an email about load {ref}.', { ref: loadRef })
+                  : t('{n} files attached to an email about load {ref}.', { n: selected.size, ref: loadRef })}
               </p>
             </div>
           )}
@@ -340,31 +344,31 @@ function DocumentsModal(
         <div className="px-6 py-4 border-t border-border shrink-0 flex items-center justify-between gap-3">
           <p className="text-[14px] text-t-subtle">
             {selected.size > 0
-              ? `${selected.size} selected`
-              : `${docs.length} document${docs.length !== 1 ? 's' : ''} attached`}
+              ? t('{n} selected', { n: selected.size })
+              : docs.length === 1 ? t('1 document attached') : t('{n} documents attached', { n: docs.length })}
           </p>
           <div className="flex items-center gap-2">
             {showSend ? (
               <>
-                <button onClick={() => setShowSend(false)} className={btn.secondary}>Cancel</button>
+                <button onClick={() => setShowSend(false)} className={btn.secondary}>{t('Cancel')}</button>
                 <button
                   onClick={handleSend}
                   disabled={sending || !sendTo.trim() || selected.size === 0}
                   className={btn.primary}
                 >
                   {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                  {sending ? 'Sending…' : 'Send'}
+                  {sending ? t('Sending…') : t('Send')}
                 </button>
               </>
             ) : (
               <>
                 {selected.size > 0 && (
                   <button onClick={() => setShowSend(true)} className={btn.ghost}>
-                    <Send size={14} /> Send to broker
+                    <Send size={14} /> {t('Send to broker')}
                   </button>
                 )}
                 <button onClick={() => onClose(docs.length)} className={selected.size > 0 ? btn.secondary : btn.primary}>
-                  Done
+                  {t('Done')}
                 </button>
               </>
             )}
@@ -397,7 +401,7 @@ function AssignDriver({ load, onCancel, onAssigned }: {
       const res = await api.assignLoad(load.id, driverId)
       onAssigned(res.driver_name, res.status)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not assign the driver')
+      setError(e instanceof Error ? e.message : t('Could not assign the driver'))
     } finally {
       setSaving(false)
     }
@@ -405,25 +409,25 @@ function AssignDriver({ load, onCancel, onAssigned }: {
 
   return (
     <div ref={boxRef}>
-      <SectionLabel>Assign a driver</SectionLabel>
+      <SectionLabel>{t('Assign a driver')}</SectionLabel>
       <Panel>
         <div className="px-4 py-4 space-y-3">
-          <label htmlFor="assign-driver" className={labelCls}>Driver</label>
+          <label htmlFor="assign-driver" className={labelCls}>{t('Driver')}</label>
           <select id="assign-driver" className={inputCls} value={driverId} onChange={e => setDriverId(e.target.value)} disabled={drivers === null}>
-            <option value="">{drivers === null ? 'Loading drivers…' : 'Choose a driver'}</option>
+            <option value="">{drivers === null ? t('Loading drivers…') : t('Choose a driver')}</option>
             {(drivers ?? []).map(d => (
               <option key={d.id} value={d.id}>{d.full_name}{d.status ? ` · ${d.status.replace(/_/g, ' ')}` : ''}</option>
             ))}
           </select>
           {drivers !== null && drivers.length === 0 && (
-            <p className="text-[14px] text-t-subtle">No drivers yet. Invite them from Drivers.</p>
+            <p className="text-[14px] text-t-subtle">{t('No drivers yet. Invite them from Drivers.')}</p>
           )}
           {error && <Notice kind="error">{error}</Notice>}
           <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onCancel} className={btn.secondary}>Cancel</button>
+            <button type="button" onClick={onCancel} className={btn.secondary}>{t('Cancel')}</button>
             <button type="button" onClick={submit} disabled={!driverId || saving} className={btn.primary}>
               {saving && <Loader2 size={14} className="animate-spin" />}
-              {saving ? 'Assigning…' : 'Assign'}
+              {saving ? t('Assigning…') : t('Assign')}
             </button>
           </div>
         </div>
@@ -444,7 +448,7 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
 
   const rpm = ratePerMile(load.rate, load.miles)
   const equipment = load.equipment_type
-    ? (EQUIPMENT_LABELS[load.equipment_type] ?? load.equipment_type) +
+    ? (EQUIPMENT_LABELS[load.equipment_type] ? t(EQUIPMENT_LABELS[load.equipment_type]) : load.equipment_type) + // i18n-ok
       (load.equipment_type === 'reefer' && load.temperature_f != null ? ` · ${load.temperature_f}°F` : '')
     : '—'
 
@@ -458,11 +462,11 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
         </div>
 
         {/* Route */}
-        <SectionLabel>Route</SectionLabel>
+        <SectionLabel>{t('Route')}</SectionLabel>
         <Panel>
           {[
-            { label: 'Pickup',   place: load.pickup_location,   time: load.pickup_time,   ref: load.pickup_number,   color: tone.info },
-            { label: 'Delivery', place: load.delivery_location, time: load.delivery_time, ref: load.delivery_number, color: tone.success },
+            { label: t('Pickup'),   place: load.pickup_location,   time: load.pickup_time,   ref: load.pickup_number,   color: tone.info },
+            { label: t('Delivery'), place: load.delivery_location, time: load.delivery_time, ref: load.delivery_number, color: tone.success },
           ].map(stop => (
             <div key={stop.label} className="flex gap-3 px-4 py-3.5">
               <span className="mt-[7px] w-[7px] h-[7px] rounded-full shrink-0" style={{ background: stop.color }} />
@@ -478,7 +482,7 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
         {/* Rate */}
         {load.rate ? (
           <>
-            <SectionLabel>Rate</SectionLabel>
+            <SectionLabel>{t('Rate')}</SectionLabel>
             <Panel>
               <div className="px-4 py-4 flex items-baseline justify-between gap-3">
                 <p className="font-display text-[34px] leading-none text-t-primary tabular-nums">{fmtRate(load.rate)}</p>
@@ -489,31 +493,31 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
         ) : null}
 
         {/* Details */}
-        <SectionLabel>Details</SectionLabel>
+        <SectionLabel>{t('Details')}</SectionLabel>
         <Panel>
-          <InfoRow label="Driver" muted={!load.driver_name}>
+          <InfoRow label={t('Driver')} muted={!load.driver_name}>
             {load.driver_name
               ? <span className="inline-flex items-center gap-2"><Avatar initials={mkInitials(load.driver_name)} size={22} />{load.driver_name}</span>
-              : 'Unassigned'}
+              : t('Unassigned')}
           </InfoRow>
-          <InfoRow label="Equipment" muted={!load.equipment_type}>{equipment}</InfoRow>
-          <InfoRow label="Commodity" muted={!load.commodity}>{load.commodity ?? '—'}</InfoRow>
-          <InfoRow label="Weight" muted={!load.weight_lbs}>{load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : '—'}</InfoRow>
-          <InfoRow label="Miles" muted={!load.miles}>{load.miles ? `${load.miles.toLocaleString()} mi${rpm ? ` · ${rpm}` : ''}` : '—'}</InfoRow>
-          <InfoRow label="Pickup number" mono={!!load.pickup_number} muted={!load.pickup_number}>{load.pickup_number ?? '—'}</InfoRow>
-          <InfoRow label="Delivery number" mono={!!load.delivery_number} muted={!load.delivery_number}>{load.delivery_number ?? '—'}</InfoRow>
+          <InfoRow label={t('Equipment')} muted={!load.equipment_type}>{equipment}</InfoRow>
+          <InfoRow label={t('Commodity')} muted={!load.commodity}>{load.commodity ?? '—'}</InfoRow>
+          <InfoRow label={t('Weight')} muted={!load.weight_lbs}>{load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : '—'}</InfoRow>
+          <InfoRow label={t('Miles')} muted={!load.miles}>{load.miles ? `${load.miles.toLocaleString()} mi${rpm ? ` · ${rpm}` : ''}` : '—'}</InfoRow>
+          <InfoRow label={t('Pickup number')} mono={!!load.pickup_number} muted={!load.pickup_number}>{load.pickup_number ?? '—'}</InfoRow>
+          <InfoRow label={t('Delivery number')} mono={!!load.delivery_number} muted={!load.delivery_number}>{load.delivery_number ?? '—'}</InfoRow>
         </Panel>
 
-        <SectionLabel>Broker</SectionLabel>
+        <SectionLabel>{t('Broker')}</SectionLabel>
         <Panel>
-          <InfoRow label="Company" muted={!load.broker_name}>{load.broker_name ?? '—'}</InfoRow>
-          <InfoRow label="Contact" muted={!load.broker_email}>{load.broker_email ?? '—'}</InfoRow>
+          <InfoRow label={t('Company')} muted={!load.broker_name}>{load.broker_name ?? '—'}</InfoRow>
+          <InfoRow label={t('Contact')} muted={!load.broker_email}>{load.broker_email ?? '—'}</InfoRow>
         </Panel>
 
         {/* Notes */}
         {load.driver_instructions && (
           <>
-            <SectionLabel>Driver instructions</SectionLabel>
+            <SectionLabel>{t('Driver instructions')}</SectionLabel>
             <Panel>
               <p className="px-4 py-3.5 text-[15px] text-t-muted leading-relaxed whitespace-pre-line">{load.driver_instructions}</p>
             </Panel>
@@ -521,7 +525,7 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
         )}
         {load.special_requirements && (
           <>
-            <SectionLabel>Special requirements</SectionLabel>
+            <SectionLabel>{t('Special requirements')}</SectionLabel>
             <Panel>
               <p className="px-4 py-3.5 text-[15px] text-t-muted leading-relaxed whitespace-pre-line">{load.special_requirements}</p>
             </Panel>
@@ -541,11 +545,11 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
       <div className="sticky bottom-0 px-6 py-4 border-t border-border bg-bg flex gap-2">
         {!load.driver_name && !assigning && (
           <button onClick={() => setAssigning(true)} className={cn(btn.primary, 'flex-1')}>
-            Assign a driver
+            {t('Assign a driver')}
           </button>
         )}
         <button onClick={() => setShowDocs(true)} className={cn(btn.secondary, 'flex-1')}>
-          <FileText size={14} /> Documents
+          <FileText size={14} /> {t('Documents')}
           {docCount !== null && docCount > 0 && (
             <span className="text-[13.5px] text-accent tabular-nums">{docCount}</span>
           )}
@@ -594,7 +598,7 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.pickup_location.trim() || !form.delivery_location.trim()) {
-      setError('Pickup and delivery locations are required.')
+      setError(t('Pickup and delivery locations are required.'))
       return
     }
     setSaving(true)
@@ -603,7 +607,7 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
       const load = await api.createLoad(form)
       onCreated(load)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create load')
+      setError(err instanceof Error ? err.message : t('Failed to create load'))
     } finally {
       setSaving(false)
     }
@@ -613,71 +617,71 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
-      <button type="button" aria-label="Close dialog" tabIndex={-1}
+      <button type="button" aria-label={t('Close dialog')} tabIndex={-1}
         className="absolute inset-0 bg-black/60 cursor-default" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
-        role="dialog" aria-modal="true" aria-label="Load"
+        role="dialog" aria-modal="true" aria-label={t('Load')}
         className="relative bg-bg border border-border rounded-xl shadow-2xl w-full max-w-2xl flex flex-col max-h-[90vh]"
       >
         <DialogHeader
-          eyebrow="New load"
-          title="Create a load"
-          subtitle="For loads booked by phone or outside the inbox."
+          eyebrow={t('New load')}
+          title={t('Create a load')}
+          subtitle={t('For loads booked by phone or outside the inbox.')}
           onClose={onClose}
         />
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-          <FormSection title="Route">
+          <FormSection title={t('Route')}>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>Pickup location *</label>
-                <input className={inputCls} placeholder="City, ST" value={form.pickup_location}
+                <label className={labelCls}>{t('Pickup location *')}</label>
+                <input className={inputCls} placeholder={t('City, ST')} value={form.pickup_location}
                   onChange={e => set('pickup_location', e.target.value)} required />
               </div>
               <div>
-                <label className={labelCls}>Pickup date and time</label>
+                <label className={labelCls}>{t('Pickup date and time')}</label>
                 <input type="datetime-local" className={inputCls} value={form.pickup_time ?? ''}
                   onChange={e => set('pickup_time', e.target.value || undefined)} />
               </div>
               <div>
-                <label className={labelCls}>Delivery location *</label>
-                <input className={inputCls} placeholder="City, ST" value={form.delivery_location}
+                <label className={labelCls}>{t('Delivery location *')}</label>
+                <input className={inputCls} placeholder={t('City, ST')} value={form.delivery_location}
                   onChange={e => set('delivery_location', e.target.value)} required />
               </div>
               <div>
-                <label className={labelCls}>Delivery date and time</label>
+                <label className={labelCls}>{t('Delivery date and time')}</label>
                 <input type="datetime-local" className={inputCls} value={form.delivery_time ?? ''}
                   onChange={e => set('delivery_time', e.target.value || undefined)} />
               </div>
             </div>
           </FormSection>
 
-          <FormSection title="Freight and equipment">
+          <FormSection title={t('Freight and equipment')}>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className={labelCls}>Equipment</label>
+                <label className={labelCls}>{t('Equipment')}</label>
                 <select className={inputCls} value={form.equipment_type ?? ''}
                   onChange={e => set('equipment_type', e.target.value || undefined)}>
-                  <option value="">Select</option>
-                  {EQUIPMENT_TYPES.map(t => (
-                    <option key={t.value} value={t.value}>{t.label}</option>
+                  <option value="">{t('Select')}</option>
+                  {EQUIPMENT_TYPES.map(eq => (
+                    <option key={eq.value} value={eq.value}>{t(eq.label) /* i18n-ok */}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Commodity</label>
-                <input className={inputCls} placeholder="General freight" value={form.commodity ?? ''}
+                <label className={labelCls}>{t('Commodity')}</label>
+                <input className={inputCls} placeholder={t('General freight')} value={form.commodity ?? ''}
                   onChange={e => set('commodity', e.target.value || undefined)} />
               </div>
               <div>
-                <label className={labelCls}>Weight (lbs)</label>
+                <label className={labelCls}>{t('Weight (lbs)')}</label>
                 <input type="number" min="0" className={inputCls} placeholder="42000"
                   value={form.weight_lbs ?? ''} onChange={e => set('weight_lbs', e.target.value ? parseInt(e.target.value) : undefined)} />
               </div>
               {form.equipment_type === 'reefer' && (
                 <div>
-                  <label className={labelCls}>Temperature (°F)</label>
+                  <label className={labelCls}>{t('Temperature (°F)')}</label>
                   <input type="number" className={inputCls} placeholder="-10"
                     value={form.temperature_f ?? ''}
                     onChange={e => set('temperature_f', e.target.value ? parseInt(e.target.value) : undefined)} />
@@ -686,15 +690,15 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
             </div>
           </FormSection>
 
-          <FormSection title="Rate">
+          <FormSection title={t('Rate')}>
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className={labelCls}>Rate ($)</label>
+                <label className={labelCls}>{t('Rate ($)')}</label>
                 <input type="number" min="0" step="0.01" className={inputCls} placeholder="2800"
                   value={form.rate ?? ''} onChange={e => set('rate', e.target.value ? parseFloat(e.target.value) : undefined)} />
               </div>
               <div>
-                <label className={labelCls}>Miles</label>
+                <label className={labelCls}>{t('Miles')}</label>
                 <input type="number" min="0" className={inputCls} placeholder="850"
                   value={form.miles ?? ''} onChange={e => set('miles', e.target.value ? parseInt(e.target.value) : undefined)} />
               </div>
@@ -702,66 +706,66 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
                 {rpm && (
                   <div className="h-10 flex items-baseline gap-2 pt-2">
                     <span className="font-display text-[24px] leading-none text-t-primary tabular-nums">{rpm.replace('/mi', '')}</span>
-                    <span className="text-[14px] text-t-subtle">per mile</span>
+                    <span className="text-[14px] text-t-subtle">{t('per mile')}</span>
                   </div>
                 )}
               </div>
             </div>
           </FormSection>
 
-          <FormSection title="Broker and references">
+          <FormSection title={t('Broker and references')}>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>Broker name</label>
+                <label className={labelCls}>{t('Broker name')}</label>
                 <input className={inputCls} placeholder="NFI Industries" value={form.broker_name ?? ''}
                   onChange={e => set('broker_name', e.target.value || undefined)} />
               </div>
               <div>
-                <label className={labelCls}>Broker email</label>
+                <label className={labelCls}>{t('Broker email')}</label>
                 <input type="email" className={inputCls} placeholder="broker@example.com" value={form.broker_email ?? ''}
                   onChange={e => set('broker_email', e.target.value || undefined)} />
               </div>
               <div>
-                <label className={labelCls}>Load number (broker reference)</label>
+                <label className={labelCls}>{t('Load number (broker reference)')}</label>
                 <input className={cn(inputCls, 'font-mono text-[14.5px]')} placeholder="NFI-10042" value={form.load_number ?? ''}
                   onChange={e => set('load_number', e.target.value || undefined)} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>Pickup number</label>
-                  <input className={cn(inputCls, 'font-mono text-[14.5px]')} placeholder="Pickup ref" value={form.pickup_number ?? ''}
+                  <label className={labelCls}>{t('Pickup number')}</label>
+                  <input className={cn(inputCls, 'font-mono text-[14.5px]')} placeholder={t('Pickup ref')} value={form.pickup_number ?? ''}
                     onChange={e => set('pickup_number', e.target.value || undefined)} />
                 </div>
                 <div>
-                  <label className={labelCls}>Delivery number</label>
-                  <input className={cn(inputCls, 'font-mono text-[14.5px]')} placeholder="Delivery ref" value={form.delivery_number ?? ''}
+                  <label className={labelCls}>{t('Delivery number')}</label>
+                  <input className={cn(inputCls, 'font-mono text-[14.5px]')} placeholder={t('Delivery ref')} value={form.delivery_number ?? ''}
                     onChange={e => set('delivery_number', e.target.value || undefined)} />
                 </div>
               </div>
             </div>
           </FormSection>
 
-          <FormSection title="Dispatch">
+          <FormSection title={t('Dispatch')}>
             <div className="space-y-3">
               <div>
-                <label className={labelCls}>Driver</label>
+                <label className={labelCls}>{t('Driver')}</label>
                 <select className={inputCls} value={form.driver_id ?? ''}
                   onChange={e => set('driver_id', e.target.value || undefined)}>
-                  <option value="">Unassigned</option>
+                  <option value="">{t('Unassigned')}</option>
                   {drivers.map(d => (
                     <option key={d.id} value={d.id}>{d.full_name}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Driver instructions</label>
-                <textarea rows={2} className={cn(inputCls, 'h-auto py-2.5 resize-none')} placeholder="Gate codes, lumper info, delivery contact"
+                <label className={labelCls}>{t('Driver instructions')}</label>
+                <textarea rows={2} className={cn(inputCls, 'h-auto py-2.5 resize-none')} placeholder={t('Gate codes, lumper info, delivery contact')}
                   value={form.driver_instructions ?? ''}
                   onChange={e => set('driver_instructions', e.target.value || undefined)} />
               </div>
               <div>
-                <label className={labelCls}>Special requirements</label>
-                <textarea rows={2} className={cn(inputCls, 'h-auto py-2.5 resize-none')} placeholder="Tarps, straps, liftgate, TWIC, hazmat"
+                <label className={labelCls}>{t('Special requirements')}</label>
+                <textarea rows={2} className={cn(inputCls, 'h-auto py-2.5 resize-none')} placeholder={t('Tarps, straps, liftgate, TWIC, hazmat')}
                   value={form.special_requirements ?? ''}
                   onChange={e => set('special_requirements', e.target.value || undefined)} />
               </div>
@@ -772,9 +776,9 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
         </div>
 
         <div className="px-6 py-4 border-t border-border shrink-0 flex items-center justify-end gap-2">
-          <button type="button" onClick={onClose} className={btn.secondary}>Cancel</button>
+          <button type="button" onClick={onClose} className={btn.secondary}>{t('Cancel')}</button>
           <button type="submit" disabled={saving} className={btn.primary}>
-            {saving ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : 'Create load'}
+            {saving ? <><Loader2 size={14} className="animate-spin" /> {t('Saving…')}</> : t('Create load')}
           </button>
         </div>
       </form>
@@ -812,7 +816,9 @@ export default function LoadsPage() {
     if (!silent) setLoading(true)
     api.loads().then(d => {
       setLoads(d)
-      setSelected(prev => (prev ? (d.find(x => x.id === prev.id) ?? prev) : null))
+      // Search (⌘K) links here as /loads?open=<id> to open that load.
+      const want = takeParam('open')
+      setSelected(prev => (prev ? (d.find(x => x.id === prev.id) ?? prev) : (want ? d.find(x => x.id === want) ?? null : null)))
       setLoading(false)
     }).catch(() => setLoading(false))
   }
@@ -849,37 +855,39 @@ export default function LoadsPage() {
   }
 
   const subtitle = loading && loads.length === 0
-    ? 'Every load on the board, from offer to delivery.'
-    : `${loads.length} ${loads.length === 1 ? 'load' : 'loads'} on the board, ${activeLoads} on the road and ${counts['delivered'] ?? 0} delivered.`
+    ? t('Every load on the board, from offer to delivery.')
+    : loads.length === 1
+      ? t('1 load on the board, {active} on the road and {delivered} delivered.', { active: activeLoads, delivered: counts['delivered'] ?? 0 })
+      : t('{n} loads on the board, {active} on the road and {delivered} delivered.', { n: loads.length, active: activeLoads, delivered: counts['delivered'] ?? 0 })
 
   return (
     <>
       <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
         <PageHeader
-          eyebrow="Dispatch"
-          title="Loads"
+          eyebrow={t('Dispatch')}
+          title={t('Loads')}
           subtitle={subtitle}
           right={<>
-            <button onClick={() => load(false)} disabled={loading} className={btn.secondary} aria-label="Refresh loads">
-              <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> Refresh
+            <button onClick={() => load(false)} disabled={loading} className={btn.secondary} aria-label={t('Refresh loads')}>
+              <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
             </button>
             <button onClick={() => setShowAddLoad(true)} className={btn.primary}>
-              <Plus size={15} /> Create a load
+              <Plus size={15} /> {t('Create a load')}
             </button>
           </>}
         />
 
         <StatRow items={[
-          { value: loads.length, label: 'loads in total' },
-          { value: activeLoads, label: 'on the road' },
-          { value: counts['offered'] ?? 0, label: 'offered' },
-          { value: counts['delivered'] ?? 0, label: 'delivered' },
-          { value: fmtRate(totalRevenue) ?? '$0', label: 'total revenue' },
+          { value: loads.length, label: t('loads in total') },
+          { value: activeLoads, label: t('on the road') },
+          { value: counts['offered'] ?? 0, label: t('offered') },
+          { value: counts['delivered'] ?? 0, label: t('delivered') },
+          { value: fmtRate(totalRevenue) ?? '$0', label: t('total revenue') },
         ]} />
 
         {/* Filters + search */}
         <div className="flex flex-wrap items-center justify-between gap-3 mt-7 mb-3">
-          <div className="flex items-center gap-1 max-w-full overflow-x-auto rounded-lg border border-border bg-card/60 p-1" role="tablist" aria-label="Filter by status">
+          <div className="flex items-center gap-1 max-w-full overflow-x-auto rounded-lg border border-border bg-card/60 p-1" role="tablist" aria-label={t('Filter by status')}>
             {FILTER_KEYS.map(f => (
               <button
                 key={f}
@@ -891,7 +899,7 @@ export default function LoadsPage() {
                   filter === f ? 'bg-raised text-accent font-medium' : 'text-t-muted hover:text-t-primary',
                 )}
               >
-                {FILTER_LABELS[f]}
+                {t(FILTER_LABELS[f]) /* i18n-ok */}
                 <span className={cn('ml-1.5 tabular-nums text-[13.5px]', filter === f ? 'text-accent/80' : 'text-t-subtle')}>
                   {counts[f] ?? 0}
                 </span>
@@ -903,12 +911,12 @@ export default function LoadsPage() {
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Search loads, brokers, drivers"
-              aria-label="Search loads"
+              placeholder={t('Search loads, brokers, drivers')}
+              aria-label={t('Search loads')}
               className="bg-transparent text-[15px] text-t-primary placeholder:text-subtle outline-none w-full"
             />
             {search && (
-              <button onClick={() => setSearch('')} aria-label="Clear search" className="text-t-subtle hover:text-t-primary">
+              <button onClick={() => setSearch('')} aria-label={t('Clear search')} className="text-t-subtle hover:text-t-primary">
                 <X size={13} />
               </button>
             )}
@@ -935,9 +943,9 @@ export default function LoadsPage() {
                     <div className="flex items-center justify-between gap-3 mt-1">
                       <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">
                         {l.pickup_location ?? '—'} → {l.delivery_location ?? '—'}
-                        {' · '}{l.driver_name ?? 'unassigned'}{pu ? ` · ${pu}` : ''}
+                        {' · '}{l.driver_name ?? t('unassigned')}{pu ? ` · ${pu}` : ''}
                       </span>
-                      <span className="shrink-0">{l.driver_name ? <LoadStatus status={l.status} /> : <StatusDot color={tone.warning} label="Needs driver" />}</span>
+                      <span className="shrink-0">{l.driver_name ? <LoadStatus status={l.status} /> : <StatusDot color={tone.warning} label={t('Needs driver')} />}</span>
                     </div>
                   </button>
                 )
@@ -948,7 +956,7 @@ export default function LoadsPage() {
             <div className="min-w-[860px]">
               <div className={cn('grid gap-4 px-5 py-3 border-b border-border', COLS)}>
                 {['Load', 'Route', 'Driver', 'Broker', 'Rate', 'Status', ''].map((h, i) => (
-                  <p key={i} className={cn('eyebrow', h === 'Rate' && 'text-right')}>{h}</p>
+                  <p key={i} className={cn('eyebrow', h === 'Rate' && 'text-right')}>{h && t(h) /* i18n-ok */}</p>
                 ))}
               </div>
 
@@ -969,12 +977,12 @@ export default function LoadsPage() {
               ) : filtered.length === 0 ? (
                 <div className="px-6 py-14 text-center">
                   <p className="font-display text-[27px] text-t-primary">
-                    {loads.length === 0 ? 'No loads yet' : 'Nothing matches'}
+                    {loads.length === 0 ? t('No loads yet') : t('Nothing matches')}
                   </p>
                   <p className="text-[15px] text-t-subtle mt-1">
                     {loads.length === 0
-                      ? 'Loads appear here once they are booked from the inbox or created by hand.'
-                      : 'Try another status or clear the search.'}
+                      ? t('Loads appear here once they are booked from the inbox or created by hand.')
+                      : t('Try another status or clear the search.')}
                   </p>
                 </div>
               ) : (
@@ -982,7 +990,7 @@ export default function LoadsPage() {
                   {filtered.map(l => {
                     const pu = fmtDay(l.pickup_time)
                     const del = fmtDay(l.delivery_time)
-                    const dates = pu && del ? `${pu} → ${del}` : pu ? `Pickup ${pu}` : del ? `Delivery ${del}` : null
+                    const dates = pu && del ? `${pu} → ${del}` : pu ? t('Pickup {date}', { date: pu }) : del ? t('Delivery {date}', { date: del }) : null
                     return (
                       <button
                         key={l.id}
@@ -1011,7 +1019,7 @@ export default function LoadsPage() {
                               <span className="text-[15px] text-t-muted truncate">{l.driver_name}</span>
                             </>
                           ) : (
-                            <StatusDot color={tone.warning} label="Needs driver" />
+                            <StatusDot color={tone.warning} label={t('Needs driver')} />
                           )}
                         </div>
                         <span className="text-[15px] text-t-subtle truncate">{l.broker_name ?? '—'}</span>
@@ -1032,16 +1040,16 @@ export default function LoadsPage() {
           <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-[14px] text-t-subtle">
             <p>
               {filtered.length === loads.length
-                ? `${loads.length} ${loads.length === 1 ? 'load' : 'loads'}`
-                : `${filtered.length} of ${loads.length} loads`}
+                ? (loads.length === 1 ? t('1 load') : t('{n} loads', { n: loads.length }))
+                : t('{shown} of {n} loads', { shown: filtered.length, n: loads.length })}
             </p>
             {loads.length > 0 && (
               <p>
-                Revenue shown <span className="text-t-muted tabular-nums">{fmtRate(filteredRevenue) ?? '$0'}</span>
+                {t('Revenue shown')} <span className="text-t-muted tabular-nums">{fmtRate(filteredRevenue) ?? '$0'}</span>
                 <span className="mx-2">·</span>
-                Total revenue <span className="text-t-muted tabular-nums">{fmtRate(totalRevenue) ?? '$0'}</span>
+                {t('Total revenue')} <span className="text-t-muted tabular-nums">{fmtRate(totalRevenue) ?? '$0'}</span>
                 <span className="mx-2">·</span>
-                Active loads <span className="text-t-muted tabular-nums">{activeLoads}</span>
+                {t('Active loads')} <span className="text-t-muted tabular-nums">{activeLoads}</span>
               </p>
             )}
           </div>
@@ -1052,7 +1060,7 @@ export default function LoadsPage() {
       <SlideOut
         open={selected !== null}
         onClose={() => setSelected(null)}
-        title={selected?.load_number ? `Load ${selected.load_number}` : 'Load detail'}
+        title={selected?.load_number ? t('Load {ref}', { ref: selected.load_number }) : t('Load detail')}
         subtitle={selected ? `${selected.pickup_location ?? '—'} → ${selected.delivery_location ?? '—'}` : ''}
         width="w-[520px]"
       >

@@ -1,0 +1,1565 @@
+{
+ "/auth/me": {
+  "user_id": "d4ed8893-24ae-4a44-a010-b17e65a78020",
+  "email": "owner@demo-trucking.test",
+  "full_name": "Oli Tamrat",
+  "phone": "+12025550100",
+  "carrier_id": "6919a524-9d63-4255-896d-dcf7ad19b65f",
+  "carrier_name": "Get It Trucking LLC",
+  "role": "owner",
+  "last_login_at": "2026-10-09T20:51:57.574378+00:00"
+ },
+ "/billing/plans": {
+  "plans": [
+   {
+    "id": "starter",
+    "name": "Starter",
+    "monthly_price": 99,
+    "yearly_price": 990,
+    "truck_range": "1–5 trucks",
+    "blurb": "Everything a small fleet needs to run AI dispatch.",
+    "features": [
+     "AI email triage + auto-replies",
+     "Load offer drafts with rate analysis",
+     "Driver PWA + SMS tracking",
+     "Approval queue & audit log",
+     "Up to 5 trucks"
+    ]
+   },
+   {
+    "id": "growth",
+    "name": "Growth",
+    "monthly_price": 249,
+    "yearly_price": 2490,
+    "truck_range": "6–20 trucks",
+    "blurb": "Scale dispatch across a growing fleet.",
+    "features": [
+     "Everything in Starter",
+     "AI Load Finder (load board search)",
+     "Lane history & counter-offer intelligence",
+     "Driver settlements & payroll",
+     "Up to 20 trucks"
+    ]
+   },
+   {
+    "id": "enterprise",
+    "name": "Enterprise",
+    "monthly_price": 599,
+    "yearly_price": 5990,
+    "truck_range": "21+ trucks",
+    "blurb": "Full platform for established carriers.",
+    "features": [
+     "Everything in Growth",
+     "ELD integrations (Motive, Samsara)",
+     "Priority support & onboarding",
+     "Custom integrations",
+     "Unlimited trucks"
+    ]
+   }
+  ],
+  "billing_enabled": false
+ },
+ "/operator/approvals": [
+  {
+   "id": "bcf13a38-d469-453c-b31b-ba449670f498",
+   "thread_id": "05afe074-84dc-4f16-b025-92b6039cfbbf",
+   "broker_email": "loads@summittransport.com",
+   "subject": "Jacksonville to Columbia — dry van, tomorrow",
+   "intent": "load_offer",
+   "draft_reply": "Hi Dana,\n\nThanks for sending this over. We can cover Jacksonville, FL to Columbia, SC with a dry van for tomorrow's 6 AM pickup.\n\nPlease send the rate confirmation for review.\n\nBest,\nGet It Trucking Dispatch",
+   "action_summary": "Dry van offer, Jacksonville → Columbia, $1,350 (~$4.58/mi), below lane avg $1,480. Consider a counter.",
+   "context": null,
+   "created_at": "2026-10-08T17:42:26+00:00"
+  },
+  {
+   "id": "01e237fd-5506-4fae-902d-1ccaa255b640",
+   "thread_id": "05c69042-2c8a-46cc-934b-d1ee8a13a7d7",
+   "broker_email": "dispatch@fastfreightlogistics.com",
+   "subject": "Load available: Richmond, VA → Philadelphia, PA — flatbed, Thu pickup",
+   "intent": "load_offer",
+   "draft_reply": "Hi Marcus,\n\nThanks for the flatbed offer, Richmond, VA to Philadelphia, PA. We have a truck available for a Thursday 8:00 AM pickup with tarps on board.\n\nPlease send the rate confirmation for review.\n\nThanks,\nGet It Trucking Dispatch",
+   "action_summary": "Flatbed offer, Richmond → Philadelphia, $1,500 (~$5.88/mi). Lane avg $1,620. Truck 104 is empty in Richmond.",
+   "context": null,
+   "created_at": "2026-10-08T18:05:26+00:00"
+  }
+ ],
+ "/operator/carrier": {
+  "id": "6919a524-9d63-4255-896d-dcf7ad19b65f",
+  "name": "Get It Trucking LLC",
+  "mc_number": "MC-987654",
+  "dot_number": "4567890",
+  "contact_email": "dispatch@getittrucking.com",
+  "contact_phone": "+13015550100",
+  "email_address": "dispatch@getittrucking.com",
+  "address": "8120 Fenton St, Silver Spring, MD 20910",
+  "email_provider": "gmail",
+  "gmail_connected": false,
+  "subscription_tier": "trial"
+ },
+ "/operator/drivers": [
+  {
+   "id": "ba256810-ae1c-4f7c-b2a6-383753109f4f",
+   "full_name": "Abebe Girma",
+   "phone": "+12025550201",
+   "email": "abebe.girma@getittrucking.com",
+   "status": "on_load",
+   "eld_provider": "motive",
+   "eld_driver_id": "DRV-GIT-001",
+   "preferred_language": "en",
+   "cdl_number": "MD-CDL-224401",
+   "cdl_state": "MD",
+   "cdl_expiry": "2027-08-15",
+   "commission_rate": null,
+   "tax_id_type": null,
+   "tax_id_last4": null,
+   "lat": 34.8526,
+   "lng": -82.394,
+   "load_status": "loaded",
+   "last_ping": "2026-10-08T18:11:46+00:00",
+   "gps_source": "pwa"
+  },
+  {
+   "id": "34e17d3b-5c4c-4c7c-a585-b7c4e02380ef",
+   "full_name": "Kebede Haile",
+   "phone": "+12025550202",
+   "email": "kebede.haile@getittrucking.com",
+   "status": "on_load",
+   "eld_provider": "motive",
+   "eld_driver_id": "DRV-GIT-002",
+   "preferred_language": "en",
+   "cdl_number": "VA-CDL-889902",
+   "cdl_state": "VA",
+   "cdl_expiry": "2026-12-01",
+   "commission_rate": null,
+   "tax_id_type": null,
+   "tax_id_last4": null,
+   "lat": 35.2271,
+   "lng": -80.8431,
+   "load_status": "loaded",
+   "last_ping": "2026-10-08T18:10:46+00:00",
+   "gps_source": "pwa"
+  },
+  {
+   "id": "2a84e562-b5d8-4e3b-a78b-1286da3e530a",
+   "full_name": "Meron Alemu",
+   "phone": "+12025550205",
+   "email": "meron.alemu@getittrucking.com",
+   "status": "on_load",
+   "eld_provider": "samsara",
+   "eld_driver_id": "DRV-GIT-005",
+   "preferred_language": "es",
+   "cdl_number": "MD-CDL-778805",
+   "cdl_state": "MD",
+   "cdl_expiry": "2026-09-30",
+   "commission_rate": null,
+   "tax_id_type": null,
+   "tax_id_last4": null,
+   "lat": 33.749,
+   "lng": -84.388,
+   "load_status": "at_pickup",
+   "last_ping": "2026-10-08T18:09:46+00:00",
+   "gps_source": "pwa"
+  },
+  {
+   "id": "6a55637f-a799-4f5c-b7b5-aa02d91e0417",
+   "full_name": "Tigist Bekele",
+   "phone": "+12025550203",
+   "email": "tigist.bekele@getittrucking.com",
+   "status": "available",
+   "eld_provider": "samsara",
+   "eld_driver_id": "DRV-GIT-003",
+   "preferred_language": "es",
+   "cdl_number": "MD-CDL-331103",
+   "cdl_state": "MD",
+   "cdl_expiry": "2028-03-20",
+   "commission_rate": null,
+   "tax_id_type": null,
+   "tax_id_last4": null,
+   "lat": 36.0726,
+   "lng": -79.792,
+   "load_status": "empty",
+   "last_ping": "2026-10-08T18:08:46+00:00",
+   "gps_source": "pwa"
+  },
+  {
+   "id": "bc317604-44db-4d55-9ef9-0565fc4f84dd",
+   "full_name": "Yonas Tesfaye",
+   "phone": "+12025550204",
+   "email": "yonas.tesfaye@getittrucking.com",
+   "status": "available",
+   "eld_provider": "motive",
+   "eld_driver_id": "DRV-GIT-004",
+   "preferred_language": "en",
+   "cdl_number": "PA-CDL-556604",
+   "cdl_state": "PA",
+   "cdl_expiry": "2027-06-10",
+   "commission_rate": null,
+   "tax_id_type": null,
+   "tax_id_last4": null,
+   "lat": 37.5407,
+   "lng": -77.436,
+   "load_status": "empty",
+   "last_ping": "2026-10-08T18:07:46+00:00",
+   "gps_source": "pwa"
+  }
+ ],
+ "/operator/inbox": [
+  {
+   "id": "05c69042-2c8a-46cc-934b-d1ee8a13a7d7",
+   "broker_email": "dispatch@fastfreightlogistics.com",
+   "subject": "Load available: Richmond, VA → Philadelphia, PA — flatbed, Thu pickup",
+   "status": "awaiting_approval",
+   "intent": "load_offer",
+   "confidence": 0.96,
+   "created_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "05afe074-84dc-4f16-b025-92b6039cfbbf",
+   "broker_email": "loads@summittransport.com",
+   "subject": "Jacksonville to Columbia — dry van, tomorrow",
+   "status": "awaiting_approval",
+   "intent": "load_offer",
+   "confidence": 0.94,
+   "created_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "2b5329dc-ab89-4ace-98a2-9a6e78843db6",
+   "broker_email": "carriers@crosscountrybrokerage.com",
+   "subject": "Check call — load GIT-24187",
+   "status": "auto_replied",
+   "intent": "check_call",
+   "confidence": 0.9199999999999999,
+   "created_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "e0cbf349-5fac-4acf-83f1-63472912dbad",
+   "broker_email": "freight@primeroutes.com",
+   "subject": "Need W-9 and certificate of insurance",
+   "status": "auto_replied",
+   "intent": "document_request",
+   "confidence": 0.8999999999999999,
+   "created_at": "2026-10-08T18:12:46.534169+00:00"
+  }
+ ],
+ "/operator/loads": [
+  {
+   "id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+   "load_number": "GIT-24187",
+   "status": "in_transit",
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": null,
+   "pickup_location": "Atlanta, GA",
+   "pickup_time": "2026-10-08T12:12:46+00:00",
+   "delivery_location": "Charlotte, NC",
+   "delivery_time": "2026-10-08T22:12:46+00:00",
+   "rate": 1850.0,
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "equipment_type": "Dry Van",
+   "miles": 245,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Abebe Girma",
+   "driver_id": "ba256810-ae1c-4f7c-b2a6-383753109f4f",
+   "driver_instructions": null,
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "740cec45-bf22-45a8-b3d2-b4888db33419",
+   "load_number": "GIT-24188",
+   "status": "in_transit",
+   "broker_name": "Summit Transport",
+   "broker_email": null,
+   "pickup_location": "Savannah, GA",
+   "pickup_time": "2026-10-08T17:12:46+00:00",
+   "delivery_location": "Raleigh, NC",
+   "delivery_time": "2026-10-09T05:12:46+00:00",
+   "rate": 2400.0,
+   "commodity": "Dry van — retail freight",
+   "weight_lbs": 41200,
+   "equipment_type": "Dry Van",
+   "miles": 330,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Kebede Haile",
+   "driver_id": "34e17d3b-5c4c-4c7c-a585-b7c4e02380ef",
+   "driver_instructions": null,
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "b9c733d6-7a90-4dd6-a8d7-3ade8eb5ae15",
+   "load_number": "GIT-24191",
+   "status": "at_pickup",
+   "broker_name": "Velocity Freight",
+   "broker_email": null,
+   "pickup_location": "Atlanta, GA",
+   "pickup_time": "2026-10-08T22:12:46+00:00",
+   "delivery_location": "Nashville, TN",
+   "delivery_time": "2026-10-09T12:12:46+00:00",
+   "rate": 1600.0,
+   "commodity": "Reefer — produce",
+   "weight_lbs": 36800,
+   "equipment_type": "Reefer",
+   "miles": 250,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Meron Alemu",
+   "driver_id": "2a84e562-b5d8-4e3b-a78b-1286da3e530a",
+   "driver_instructions": null,
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "9b9f490e-5342-45b0-aa8e-aec671b8837e",
+   "load_number": "GIT-24195",
+   "status": "dispatched",
+   "broker_name": "Prime Routes",
+   "broker_email": null,
+   "pickup_location": "Greensboro, NC",
+   "pickup_time": "2026-10-09T03:12:46+00:00",
+   "delivery_location": "Baltimore, MD",
+   "delivery_time": "2026-10-09T19:12:46+00:00",
+   "rate": 2150.0,
+   "commodity": "Dry van — auto parts",
+   "weight_lbs": 40100,
+   "equipment_type": "Dry Van",
+   "miles": 330,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Tigist Bekele",
+   "driver_id": "6a55637f-a799-4f5c-b7b5-aa02d91e0417",
+   "driver_instructions": null,
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "283ecb00-2299-46e2-ac04-ece19a3e1a63",
+   "load_number": "GIT-24199",
+   "status": "offered",
+   "broker_name": "Fast Freight Logistics",
+   "broker_email": null,
+   "pickup_location": "Richmond, VA",
+   "pickup_time": "2026-10-09T08:12:46+00:00",
+   "delivery_location": "Philadelphia, PA",
+   "delivery_time": "2026-10-10T02:12:46+00:00",
+   "rate": 1500.0,
+   "commodity": "Flatbed — steel coils",
+   "weight_lbs": 44000,
+   "equipment_type": "Flatbed",
+   "miles": 255,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": null,
+   "driver_id": null,
+   "driver_instructions": null,
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "ae4a6182-952e-43aa-93ac-e3686ec29dee",
+   "load_number": "GIT-24202",
+   "status": "offered",
+   "broker_name": "Summit Transport",
+   "broker_email": null,
+   "pickup_location": "Jacksonville, FL",
+   "pickup_time": "2026-10-09T13:12:46+00:00",
+   "delivery_location": "Columbia, SC",
+   "delivery_time": "2026-10-10T09:12:46+00:00",
+   "rate": 1350.0,
+   "commodity": "Dry van — beverages",
+   "weight_lbs": 42500,
+   "equipment_type": "Dry Van",
+   "miles": 295,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": null,
+   "driver_id": null,
+   "driver_instructions": null,
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "d5b8338d-f0e8-4163-9773-c095b32acd77",
+   "load_number": "GIT-2605-007",
+   "status": "delivered",
+   "broker_name": "FastFreight Logistics LLC",
+   "broker_email": "dispatch@fastfreightlogistics.com",
+   "pickup_location": "Newark, NJ",
+   "pickup_time": "2026-05-20T05:00:00+00:00",
+   "delivery_location": "Boston, MA",
+   "delivery_time": "2026-05-20T12:00:00+00:00",
+   "rate": 1150.0,
+   "commodity": "Dairy Products",
+   "weight_lbs": 36000,
+   "equipment_type": null,
+   "miles": null,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Kebede Haile",
+   "driver_id": "34e17d3b-5c4c-4c7c-a585-b7c4e02380ef",
+   "driver_instructions": "Appointment 08:00. Do not arrive early — no yard space.",
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:45.575650+00:00"
+  },
+  {
+   "id": "b5668bbb-3176-4cc5-826d-db74b0116a1f",
+   "load_number": "GIT-2605-008",
+   "status": "delivered",
+   "broker_name": "CrossCountry Brokerage Inc",
+   "broker_email": "carriers@crosscountrybrokerage.com",
+   "pickup_location": "Boston, MA",
+   "pickup_time": "2026-05-21T06:00:00+00:00",
+   "delivery_location": "Providence, RI",
+   "delivery_time": "2026-05-21T09:00:00+00:00",
+   "rate": 650.0,
+   "commodity": "Medical Supplies",
+   "weight_lbs": 18000,
+   "equipment_type": null,
+   "miles": null,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Kebede Haile",
+   "driver_id": "34e17d3b-5c4c-4c7c-a585-b7c4e02380ef",
+   "driver_instructions": "Short haul. Receiver open 7am-5pm. Photo BOL required.",
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:45.575650+00:00"
+  },
+  {
+   "id": "aff082fe-bf67-4ae3-877e-59a0cd72510c",
+   "load_number": "GIT-2605-001",
+   "status": "delivered",
+   "broker_name": "FastFreight Logistics LLC",
+   "broker_email": "dispatch@fastfreightlogistics.com",
+   "pickup_location": "Sterling, VA",
+   "pickup_time": "2026-05-19T07:00:00+00:00",
+   "delivery_location": "Harrisburg, PA",
+   "delivery_time": "2026-05-19T14:00:00+00:00",
+   "rate": 925.0,
+   "commodity": "General Freight",
+   "weight_lbs": 42000,
+   "equipment_type": null,
+   "miles": null,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Abebe Girma",
+   "driver_id": "ba256810-ae1c-4f7c-b2a6-383753109f4f",
+   "driver_instructions": "Dock door 7. Call receiver 30 min out.",
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:45.575650+00:00"
+  },
+  {
+   "id": "063d16b5-b774-4464-a605-34d5e5f35e0f",
+   "load_number": "GIT-2605-010",
+   "status": "delivered",
+   "broker_name": "Prime Routes LLC",
+   "broker_email": "freight@primeroutes.com",
+   "pickup_location": "New York, NY",
+   "pickup_time": "2026-05-22T06:00:00+00:00",
+   "delivery_location": "Pittsburgh, PA",
+   "delivery_time": "2026-05-23T08:00:00+00:00",
+   "rate": 2175.0,
+   "commodity": "Steel Coils",
+   "weight_lbs": 44000,
+   "equipment_type": null,
+   "miles": null,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Kebede Haile",
+   "driver_id": "34e17d3b-5c4c-4c7c-a585-b7c4e02380ef",
+   "driver_instructions": "Coil kit required. Tarping mandatory. Scale before delivery.",
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:45.575650+00:00"
+  },
+  {
+   "id": "0da131f3-b0f4-4445-b549-faaf19fa79fe",
+   "load_number": "GIT-2605-009",
+   "status": "delivered",
+   "broker_name": "Velocity Freight Services",
+   "broker_email": "ops@velocityfreight.com",
+   "pickup_location": "Providence, RI",
+   "pickup_time": "2026-05-21T12:00:00+00:00",
+   "delivery_location": "New York, NY",
+   "delivery_time": "2026-05-21T17:00:00+00:00",
+   "rate": 1100.0,
+   "commodity": "Retail Merchandise",
+   "weight_lbs": 32000,
+   "equipment_type": null,
+   "miles": null,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Kebede Haile",
+   "driver_id": "34e17d3b-5c4c-4c7c-a585-b7c4e02380ef",
+   "driver_instructions": "Delivery in Brooklyn. Tight dock — call ahead.",
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:45.575650+00:00"
+  },
+  {
+   "id": "8cb216e6-81d4-4de2-adce-a923ee47311e",
+   "load_number": "GIT-2605-002",
+   "status": "delivered",
+   "broker_name": "Summit Transport Brokers",
+   "broker_email": "loads@summittransport.com",
+   "pickup_location": "Harrisburg, PA",
+   "pickup_time": "2026-05-20T06:00:00+00:00",
+   "delivery_location": "Baltimore, MD",
+   "delivery_time": "2026-05-20T11:00:00+00:00",
+   "rate": 725.0,
+   "commodity": "Packaged Foods",
+   "weight_lbs": 38000,
+   "equipment_type": null,
+   "miles": null,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Abebe Girma",
+   "driver_id": "ba256810-ae1c-4f7c-b2a6-383753109f4f",
+   "driver_instructions": "Temperature log required. FSMA compliant trailer only.",
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:45.575650+00:00"
+  },
+  {
+   "id": "316c5671-23c8-4469-9e10-2525133c5bf6",
+   "load_number": "GIT-2605-003",
+   "status": "delivered",
+   "broker_name": "FastFreight Logistics LLC",
+   "broker_email": "dispatch@fastfreightlogistics.com",
+   "pickup_location": "Baltimore, MD",
+   "pickup_time": "2026-05-20T14:00:00+00:00",
+   "delivery_location": "Richmond, VA",
+   "delivery_time": "2026-05-20T19:00:00+00:00",
+   "rate": 875.0,
+   "commodity": "Auto Parts",
+   "weight_lbs": 35000,
+   "equipment_type": null,
+   "miles": null,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Abebe Girma",
+   "driver_id": "ba256810-ae1c-4f7c-b2a6-383753109f4f",
+   "driver_instructions": "Check-in at gate B. Load is floor loaded.",
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:45.575650+00:00"
+  },
+  {
+   "id": "1e4baac7-724d-4465-8546-3e58a2f5f17b",
+   "load_number": "GIT-2605-004",
+   "status": "delivered",
+   "broker_name": "CrossCountry Brokerage Inc",
+   "broker_email": "carriers@crosscountrybrokerage.com",
+   "pickup_location": "Richmond, VA",
+   "pickup_time": "2026-05-21T06:00:00+00:00",
+   "delivery_location": "Charlotte, NC",
+   "delivery_time": "2026-05-22T10:00:00+00:00",
+   "rate": 1850.0,
+   "commodity": "Home Goods",
+   "weight_lbs": 44000,
+   "equipment_type": null,
+   "miles": null,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Abebe Girma",
+   "driver_id": "ba256810-ae1c-4f7c-b2a6-383753109f4f",
+   "driver_instructions": "Liftgate required at delivery. White glove handling.",
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:45.575650+00:00"
+  },
+  {
+   "id": "81f99a44-a60e-40e9-86b4-9ba12fe02a45",
+   "load_number": "GIT-2605-005",
+   "status": "delivered",
+   "broker_name": "Prime Routes LLC",
+   "broker_email": "freight@primeroutes.com",
+   "pickup_location": "Charlotte, NC",
+   "pickup_time": "2026-05-22T13:00:00+00:00",
+   "delivery_location": "Washington, DC",
+   "delivery_time": "2026-05-23T09:00:00+00:00",
+   "rate": 1975.0,
+   "commodity": "Electronics",
+   "weight_lbs": 28000,
+   "equipment_type": null,
+   "miles": null,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Abebe Girma",
+   "driver_id": "ba256810-ae1c-4f7c-b2a6-383753109f4f",
+   "driver_instructions": "High-value cargo. GPS tracking required. No drop & hook.",
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:45.575650+00:00"
+  },
+  {
+   "id": "afdf9418-c671-40e2-b2f7-50615a3429f7",
+   "load_number": "GIT-2605-006",
+   "status": "delivered",
+   "broker_name": "Summit Transport Brokers",
+   "broker_email": "loads@summittransport.com",
+   "pickup_location": "Washington, DC",
+   "pickup_time": "2026-05-19T05:00:00+00:00",
+   "delivery_location": "Newark, NJ",
+   "delivery_time": "2026-05-19T13:00:00+00:00",
+   "rate": 1250.0,
+   "commodity": "Fresh Produce",
+   "weight_lbs": 40000,
+   "equipment_type": null,
+   "miles": null,
+   "pickup_number": null,
+   "delivery_number": null,
+   "temperature_f": null,
+   "driver_name": "Kebede Haile",
+   "driver_id": "34e17d3b-5c4c-4c7c-a585-b7c4e02380ef",
+   "driver_instructions": "Reefer set at 34°F. Temp log required at delivery.",
+   "special_requirements": null,
+   "created_at": "2026-10-08T18:12:45.575650+00:00"
+  }
+ ],
+ "/operator/stats": {
+  "threads": {
+   "total": 4,
+   "auto_replied": 2,
+   "pending": 2
+  },
+  "approvals": {
+   "pending": 2
+  },
+  "drivers": {
+   "total": 5,
+   "available": 2,
+   "on_load": 3,
+   "with_gps": 5
+  },
+  "trucks": {
+   "total": 5
+  },
+  "loads": {
+   "active": 4,
+   "delivered": 10,
+   "revenue": 12675
+  }
+ },
+ "/operator/subscription": {
+  "tier": "trial",
+  "status": "active",
+  "interval": "monthly",
+  "current_period_end": null,
+  "days_remaining": null,
+  "enforced": false,
+  "needs_renewal": false,
+  "plan": null,
+  "billing_enabled": false
+ },
+ "/operator/settlements": [
+  {
+   "id": "5f96f7a2-a9f4-470b-b32f-ffd2f3639ad7",
+   "carrier_id": "6919a524-9d63-4255-896d-dcf7ad19b65f",
+   "driver_id": "ba256810-ae1c-4f7c-b2a6-383753109f4f",
+   "driver_name": "Abebe Girma",
+   "driver_tax_id_masked": null,
+   "driver_phone": "+12025550201",
+   "truck_unit": "GIT-101",
+   "carrier_name": "Get It Trucking LLC",
+   "period_start": "2026-09-28",
+   "period_end": "2026-10-04",
+   "loads": [
+    {
+     "id": "l0",
+     "route": "Atlanta, GA → Charlotte, NC",
+     "amount": 1850,
+     "delDate": "2026-09-29",
+     "pickDate": "2026-09-28"
+    },
+    {
+     "id": "l1",
+     "route": "Charlotte, NC → Richmond, VA",
+     "amount": 1650,
+     "delDate": "2026-10-01",
+     "pickDate": "2026-09-30"
+    },
+    {
+     "id": "l2",
+     "route": "Richmond, VA → Atlanta, GA",
+     "amount": 2100,
+     "delDate": "2026-10-03",
+     "pickDate": "2026-10-02"
+    }
+   ],
+   "deductions": [
+    {
+     "id": "d1",
+     "label": "Dispatch fee (9%)",
+     "amount": 504.0
+    },
+    {
+     "id": "d2",
+     "label": "Fuel card",
+     "amount": 540.25
+    },
+    {
+     "id": "d3",
+     "label": "Trailer rental",
+     "amount": 150
+    }
+   ],
+   "gross_pay": 5600.0,
+   "net_pay": 4405.75,
+   "status": "finalized",
+   "notes": null,
+   "created_at": "2026-10-08T18:12:46.534169+00:00",
+   "updated_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "8878b5a9-ac6e-4e0f-9741-03a8c4b2f9ac",
+   "carrier_id": "6919a524-9d63-4255-896d-dcf7ad19b65f",
+   "driver_id": "34e17d3b-5c4c-4c7c-a585-b7c4e02380ef",
+   "driver_name": "Kebede Haile",
+   "driver_tax_id_masked": null,
+   "driver_phone": "+12025550202",
+   "truck_unit": "GIT-102",
+   "carrier_name": "Get It Trucking LLC",
+   "period_start": "2026-09-28",
+   "period_end": "2026-10-04",
+   "loads": [
+    {
+     "id": "l0",
+     "route": "Atlanta, GA → Charlotte, NC",
+     "amount": 1890,
+     "delDate": "2026-09-29",
+     "pickDate": "2026-09-28"
+    },
+    {
+     "id": "l1",
+     "route": "Charlotte, NC → Richmond, VA",
+     "amount": 1620,
+     "delDate": "2026-10-01",
+     "pickDate": "2026-09-30"
+    },
+    {
+     "id": "l2",
+     "route": "Richmond, VA → Atlanta, GA",
+     "amount": 2125,
+     "delDate": "2026-10-03",
+     "pickDate": "2026-10-02"
+    }
+   ],
+   "deductions": [
+    {
+     "id": "d1",
+     "label": "Dispatch fee (9%)",
+     "amount": 507.15
+    },
+    {
+     "id": "d2",
+     "label": "Fuel card",
+     "amount": 577.25
+    },
+    {
+     "id": "d3",
+     "label": "Trailer rental",
+     "amount": 150
+    }
+   ],
+   "gross_pay": 5635.0,
+   "net_pay": 4400.6,
+   "status": "finalized",
+   "notes": null,
+   "created_at": "2026-10-08T18:12:46.534169+00:00",
+   "updated_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "6c4ad524-0093-4c17-a832-fe07da9c1f5c",
+   "carrier_id": "6919a524-9d63-4255-896d-dcf7ad19b65f",
+   "driver_id": "2a84e562-b5d8-4e3b-a78b-1286da3e530a",
+   "driver_name": "Meron Alemu",
+   "driver_tax_id_masked": null,
+   "driver_phone": "+12025550205",
+   "truck_unit": "GIT-103",
+   "carrier_name": "Get It Trucking LLC",
+   "period_start": "2026-09-28",
+   "period_end": "2026-10-04",
+   "loads": [
+    {
+     "id": "l0",
+     "route": "Atlanta, GA → Charlotte, NC",
+     "amount": 1930,
+     "delDate": "2026-09-29",
+     "pickDate": "2026-09-28"
+    },
+    {
+     "id": "l1",
+     "route": "Charlotte, NC → Richmond, VA",
+     "amount": 1590,
+     "delDate": "2026-10-01",
+     "pickDate": "2026-09-30"
+    },
+    {
+     "id": "l2",
+     "route": "Richmond, VA → Atlanta, GA",
+     "amount": 2150,
+     "delDate": "2026-10-03",
+     "pickDate": "2026-10-02"
+    }
+   ],
+   "deductions": [
+    {
+     "id": "d1",
+     "label": "Dispatch fee (9%)",
+     "amount": 510.3
+    },
+    {
+     "id": "d2",
+     "label": "Fuel card",
+     "amount": 614.25
+    },
+    {
+     "id": "d3",
+     "label": "Trailer rental",
+     "amount": 150
+    }
+   ],
+   "gross_pay": 5670.0,
+   "net_pay": 4395.45,
+   "status": "finalized",
+   "notes": null,
+   "created_at": "2026-10-08T18:12:46.534169+00:00",
+   "updated_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "079f109a-3fc1-43b5-ae5d-3a9317015812",
+   "carrier_id": "6919a524-9d63-4255-896d-dcf7ad19b65f",
+   "driver_id": "6a55637f-a799-4f5c-b7b5-aa02d91e0417",
+   "driver_name": "Tigist Bekele",
+   "driver_tax_id_masked": null,
+   "driver_phone": "+12025550203",
+   "truck_unit": "GIT-104",
+   "carrier_name": "Get It Trucking LLC",
+   "period_start": "2026-09-28",
+   "period_end": "2026-10-04",
+   "loads": [
+    {
+     "id": "l0",
+     "route": "Atlanta, GA → Charlotte, NC",
+     "amount": 1970,
+     "delDate": "2026-09-29",
+     "pickDate": "2026-09-28"
+    },
+    {
+     "id": "l1",
+     "route": "Charlotte, NC → Richmond, VA",
+     "amount": 1560,
+     "delDate": "2026-10-01",
+     "pickDate": "2026-09-30"
+    },
+    {
+     "id": "l2",
+     "route": "Richmond, VA → Atlanta, GA",
+     "amount": 2175,
+     "delDate": "2026-10-03",
+     "pickDate": "2026-10-02"
+    }
+   ],
+   "deductions": [
+    {
+     "id": "d1",
+     "label": "Dispatch fee (9%)",
+     "amount": 513.45
+    },
+    {
+     "id": "d2",
+     "label": "Fuel card",
+     "amount": 651.25
+    },
+    {
+     "id": "d3",
+     "label": "Trailer rental",
+     "amount": 150
+    }
+   ],
+   "gross_pay": 5705.0,
+   "net_pay": 4390.3,
+   "status": "finalized",
+   "notes": null,
+   "created_at": "2026-10-08T18:12:46.534169+00:00",
+   "updated_at": "2026-10-08T18:12:46.534169+00:00"
+  },
+  {
+   "id": "7d4aa5ab-fba5-4f0f-acdb-51e3f978c6b6",
+   "carrier_id": "6919a524-9d63-4255-896d-dcf7ad19b65f",
+   "driver_id": null,
+   "driver_name": "Long Statement Test",
+   "driver_tax_id_masked": null,
+   "driver_phone": null,
+   "truck_unit": null,
+   "carrier_name": "Test",
+   "period_start": "2026-09-28",
+   "period_end": "2026-10-04",
+   "loads": [
+    {
+     "id": "L0",
+     "date": "2026-10-01",
+     "route": "Dallas, TX → City 0, OK",
+     "amount": 850
+    },
+    {
+     "id": "L1",
+     "date": "2026-10-02",
+     "route": "Dallas, TX → City 1, OK",
+     "amount": 875
+    },
+    {
+     "id": "L2",
+     "date": "2026-10-03",
+     "route": "Dallas, TX → City 2, OK",
+     "amount": 900
+    },
+    {
+     "id": "L3",
+     "date": "2026-10-04",
+     "route": "Dallas, TX → City 3, OK",
+     "amount": 925
+    },
+    {
+     "id": "L4",
+     "date": "2026-10-05",
+     "route": "Dallas, TX → City 4, OK",
+     "amount": 950
+    },
+    {
+     "id": "L5",
+     "date": "2026-10-06",
+     "route": "Dallas, TX → City 5, OK",
+     "amount": 975
+    },
+    {
+     "id": "L6",
+     "date": "2026-10-07",
+     "route": "Dallas, TX → City 6, OK",
+     "amount": 1000
+    },
+    {
+     "id": "L7",
+     "date": "2026-10-01",
+     "route": "Dallas, TX → City 7, OK",
+     "amount": 1025
+    },
+    {
+     "id": "L8",
+     "date": "2026-10-02",
+     "route": "Dallas, TX → City 8, OK",
+     "amount": 1050
+    },
+    {
+     "id": "L9",
+     "date": "2026-10-03",
+     "route": "Dallas, TX → City 9, OK",
+     "amount": 1075
+    },
+    {
+     "id": "L10",
+     "date": "2026-10-04",
+     "route": "Dallas, TX → City 10, OK",
+     "amount": 1100
+    },
+    {
+     "id": "L11",
+     "date": "2026-10-05",
+     "route": "Dallas, TX → City 11, OK",
+     "amount": 1125
+    }
+   ],
+   "deductions": [
+    {
+     "id": "d1",
+     "label": "Fuel",
+     "amount": 420
+    },
+    {
+     "id": "d2",
+     "label": "Insurance",
+     "amount": 180
+    },
+    {
+     "id": "d3",
+     "label": "Dispatch fee",
+     "amount": 300
+    }
+   ],
+   "gross_pay": 11850.0,
+   "net_pay": 10950.0,
+   "status": "finalized",
+   "notes": null,
+   "created_at": "2026-10-09T00:22:45.213262+00:00",
+   "updated_at": "2026-10-09T00:22:45.213262+00:00"
+  }
+ ],
+ "/operator/trucks": [
+  {
+   "id": "667bc3ff-4531-4b98-ace7-e9d0fc19fd4f",
+   "unit_number": "GIT-101",
+   "year": 2021,
+   "make": "Freightliner",
+   "model": "Cascadia",
+   "vin": "1HTMMAAM4AH123401",
+   "plate": "MD-GIT101",
+   "plate_state": "MD",
+   "trailer_tag": "TRL-501",
+   "trailer_type": "dry_van",
+   "gross_weight_lbs": 80000,
+   "eld_provider": "motive",
+   "current_driver_name": "Abebe Girma",
+   "current_driver_id": "ba256810-ae1c-4f7c-b2a6-383753109f4f"
+  },
+  {
+   "id": "474d6005-5a08-488c-a2b7-1df4df497521",
+   "unit_number": "GIT-102",
+   "year": 2022,
+   "make": "Kenworth",
+   "model": "T680",
+   "vin": "1HTMMAAM4AH123402",
+   "plate": "MD-GIT102",
+   "plate_state": "MD",
+   "trailer_tag": "TRL-502",
+   "trailer_type": "reefer",
+   "gross_weight_lbs": 80000,
+   "eld_provider": "motive",
+   "current_driver_name": "Kebede Haile",
+   "current_driver_id": "34e17d3b-5c4c-4c7c-a585-b7c4e02380ef"
+  },
+  {
+   "id": "a8cf53a1-d2b7-4d71-894a-8d45dd560f7d",
+   "unit_number": "GIT-103",
+   "year": 2020,
+   "make": "Peterbilt",
+   "model": "579",
+   "vin": "1HTMMAAM4AH123403",
+   "plate": "VA-GIT103",
+   "plate_state": "VA",
+   "trailer_tag": "TRL-503",
+   "trailer_type": "flatbed",
+   "gross_weight_lbs": 80000,
+   "eld_provider": "samsara",
+   "current_driver_name": "Meron Alemu",
+   "current_driver_id": "2a84e562-b5d8-4e3b-a78b-1286da3e530a"
+  },
+  {
+   "id": "f7162b88-2f3f-4973-8877-fb67821d4d8c",
+   "unit_number": "GIT-104",
+   "year": 2023,
+   "make": "Volvo",
+   "model": "VNL 860",
+   "vin": "1HTMMAAM4AH123404",
+   "plate": "MD-GIT104",
+   "plate_state": "MD",
+   "trailer_tag": "TRL-504",
+   "trailer_type": "dry_van",
+   "gross_weight_lbs": 80000,
+   "eld_provider": "samsara",
+   "current_driver_name": "Tigist Bekele",
+   "current_driver_id": "6a55637f-a799-4f5c-b7b5-aa02d91e0417"
+  },
+  {
+   "id": "1720ff7c-6f13-4ff6-86b4-1d352f042c74",
+   "unit_number": "GIT-105",
+   "year": 2019,
+   "make": "International",
+   "model": "LT625",
+   "vin": "1HTMMAAM4AH123405",
+   "plate": "PA-GIT105",
+   "plate_state": "PA",
+   "trailer_tag": "TRL-505",
+   "trailer_type": "step_deck",
+   "gross_weight_lbs": 80000,
+   "eld_provider": "motive",
+   "current_driver_name": "Yonas Tesfaye",
+   "current_driver_id": "bc317604-44db-4d55-9ef9-0565fc4f84dd"
+  }
+ ],
+ "/operator/team": {
+  "my_role": "owner",
+  "members": [
+   {
+    "user_id": "d4ed8893-24ae-4a44-a010-b17e65a78020",
+    "full_name": "Oli Tamrat",
+    "email": "owner@demo-trucking.test",
+    "phone": "+12025550100",
+    "role": "owner",
+    "is_active": true,
+    "last_login_at": "2026-10-09T20:51:57.574378+00:00",
+    "is_you": true
+   }
+  ],
+  "invites": []
+ },
+ "/operator/activity": [
+  {
+   "id": 35,
+   "action": "subscription_reminder_sent",
+   "kind": "event",
+   "label": "Subscription reminder sent",
+   "detail": null,
+   "actor": "system",
+   "entity_type": "carrier",
+   "entity_id": "6919a524-9d63-4255-896d-dcf7ad19b65f",
+   "created_at": "2026-10-09T20:54:33.270017+00:00"
+  },
+  {
+   "id": 34,
+   "action": "subscription_past_due",
+   "kind": "event",
+   "label": "Subscription past due",
+   "detail": null,
+   "actor": "system",
+   "entity_type": "carrier",
+   "entity_id": "6919a524-9d63-4255-896d-dcf7ad19b65f",
+   "created_at": "2026-10-09T20:52:42.978335+00:00"
+  },
+  {
+   "id": 4,
+   "action": "password_changed",
+   "kind": "event",
+   "label": "Password changed",
+   "detail": null,
+   "actor": "user:d4ed8893-24ae-4a44-a010-b17e65a78020",
+   "entity_type": "user",
+   "entity_id": "d4ed8893-24ae-4a44-a010-b17e65a78020",
+   "created_at": "2026-10-08T18:42:53.632402+00:00"
+  },
+  {
+   "id": 3,
+   "action": "password_changed",
+   "kind": "event",
+   "label": "Password changed",
+   "detail": null,
+   "actor": "user:d4ed8893-24ae-4a44-a010-b17e65a78020",
+   "entity_type": "user",
+   "entity_id": "d4ed8893-24ae-4a44-a010-b17e65a78020",
+   "created_at": "2026-10-08T18:42:51.818656+00:00"
+  },
+  {
+   "id": 2,
+   "action": "profile_updated",
+   "kind": "event",
+   "label": "Profile updated",
+   "detail": null,
+   "actor": "user:d4ed8893-24ae-4a44-a010-b17e65a78020",
+   "entity_type": "user",
+   "entity_id": "d4ed8893-24ae-4a44-a010-b17e65a78020",
+   "created_at": "2026-10-08T18:42:49.256481+00:00"
+  },
+  {
+   "id": 1,
+   "action": "profile_updated",
+   "kind": "event",
+   "label": "Profile updated",
+   "detail": null,
+   "actor": "user:d4ed8893-24ae-4a44-a010-b17e65a78020",
+   "entity_type": "user",
+   "entity_id": "d4ed8893-24ae-4a44-a010-b17e65a78020",
+   "created_at": "2026-10-08T18:42:47.780806+00:00"
+  }
+ ],
+ "/operator/recurring-deductions": [],
+ "/operator/staff-pay/profiles": [
+  {
+   "user_id": "d4ed8893-24ae-4a44-a010-b17e65a78020",
+   "full_name": "Oli Tamrat",
+   "email": "owner@demo-trucking.test",
+   "role": "owner",
+   "profile": null,
+   "ytd_paid": 0.0
+  }
+ ],
+ "/operator/staff-pay/stubs": [],
+ "/operator/staff-pay/me": {
+  "stubs": [],
+  "ytd_paid": 0.0
+ },
+ "/operator/agent-actions": {
+  "items": [],
+  "pagination": {
+   "page": 1,
+   "per_page": 25,
+   "total": 0,
+   "total_pages": 1,
+   "has_next": false,
+   "has_prev": false
+  }
+ },
+ "/operator/failed-emails": {
+  "items": [],
+  "pagination": {
+   "page": 1,
+   "per_page": 20,
+   "total": 0,
+   "total_pages": 1,
+   "has_next": false,
+   "has_prev": false
+  }
+ },
+ "/operator/eld/status": {
+  "connected": false,
+  "provider": null,
+  "provider_name": null,
+  "features": []
+ },
+ "/operator/eld/providers": [
+  {
+   "id": "samsara",
+   "name": "Samsara",
+   "auth_type": "bearer_token",
+   "setup_url": "https://cloud.samsara.com/o/*/settings/api-tokens",
+   "features": [
+    "gps",
+    "hos",
+    "fuel",
+    "dvir",
+    "diagnostics",
+    "webhooks"
+   ]
+  },
+  {
+   "id": "motive",
+   "name": "Motive (KeepTruckin)",
+   "auth_type": "bearer_token",
+   "setup_url": "https://developer.gomotive.com/",
+   "features": [
+    "gps",
+    "hos",
+    "ifta",
+    "fuel",
+    "dvir",
+    "webhooks"
+   ]
+  },
+  {
+   "id": "ezlogz",
+   "name": "Ezlogz",
+   "auth_type": "dual_key",
+   "setup_url": "https://developer.ezlogz.com/",
+   "features": [
+    "gps",
+    "hos",
+    "vehicles"
+   ]
+  }
+ ],
+ "/operator/ifta/mileage": [],
+ "/operator/ifta/tax-rates": [
+  {
+   "quarter": "2026-Q2",
+   "state": "AL",
+   "diesel_rate": 0.29,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "AR",
+   "diesel_rate": 0.285,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "AZ",
+   "diesel_rate": 0.26,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "CA",
+   "diesel_rate": 0.681,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "CO",
+   "diesel_rate": 0.205,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "CT",
+   "diesel_rate": 0.453,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "DE",
+   "diesel_rate": 0.22,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "FL",
+   "diesel_rate": 0.356,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "GA",
+   "diesel_rate": 0.327,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "IA",
+   "diesel_rate": 0.325,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "ID",
+   "diesel_rate": 0.32,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "IL",
+   "diesel_rate": 0.617,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "IN",
+   "diesel_rate": 0.54,
+   "surcharge": 0.11
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "KS",
+   "diesel_rate": 0.26,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "KY",
+   "diesel_rate": 0.246,
+   "surcharge": 0.02
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "LA",
+   "diesel_rate": 0.2,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "MA",
+   "diesel_rate": 0.24,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "MD",
+   "diesel_rate": 0.3615,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "MI",
+   "diesel_rate": 0.417,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "MN",
+   "diesel_rate": 0.285,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "MO",
+   "diesel_rate": 0.195,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "MS",
+   "diesel_rate": 0.18,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "NC",
+   "diesel_rate": 0.382,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "NE",
+   "diesel_rate": 0.284,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "NJ",
+   "diesel_rate": 0.485,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "NM",
+   "diesel_rate": 0.21,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "NV",
+   "diesel_rate": 0.27,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "NY",
+   "diesel_rate": 0.3969,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "OH",
+   "diesel_rate": 0.47,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "OK",
+   "diesel_rate": 0.19,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "OR",
+   "diesel_rate": 0.38,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "PA",
+   "diesel_rate": 0.741,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "SC",
+   "diesel_rate": 0.28,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "TN",
+   "diesel_rate": 0.27,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "TX",
+   "diesel_rate": 0.2,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "UT",
+   "diesel_rate": 0.32,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "VA",
+   "diesel_rate": 0.299,
+   "surcharge": 0.062
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "WA",
+   "diesel_rate": 0.494,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "WI",
+   "diesel_rate": 0.329,
+   "surcharge": 0.0
+  },
+  {
+   "quarter": "2026-Q2",
+   "state": "WV",
+   "diesel_rate": 0.357,
+   "surcharge": 0.0
+  }
+ ],
+ "/operator/loads/search/profiles": [],
+ "/operator/loads/search/results": [],
+ "/operator/metrics/summary": {
+  "period": {
+   "start": "2026-09-09",
+   "end": "2026-10-09"
+  },
+  "emails": {
+   "total_processed": 0,
+   "auto_replied": 0,
+   "drafted": 0,
+   "escalated": 0,
+   "suppressed": 0,
+   "auto_reply_rate": 0.0
+  },
+  "performance": {
+   "median_reply_latency_ms": 0,
+   "avg_reply_latency_ms": 0,
+   "p95_reply_latency_ms": 0
+  },
+  "approvals": {
+   "total_drafts": 0,
+   "approved": 0,
+   "edited": 0,
+   "rejected": 0,
+   "approval_rate": 0.0
+  },
+  "loads": {
+   "booked_from_ai": 0,
+   "total_revenue": 16925.0
+  },
+  "cost": {
+   "total_llm_cost_usd": 0,
+   "total_sms_cost_usd": 0,
+   "total_cogs_usd": 0,
+   "cost_per_email_usd": 0.0,
+   "daily": []
+  },
+  "roi": {
+   "hours_saved": 0.0,
+   "manual_baseline_hours_per_week": 25.0,
+   "automated_hours_per_week": 25.0
+  }
+ },
+ "/operator/ifta/calculate": {
+  "quarter": "2026-Q4",
+  "deadline": "2027-01-31",
+  "total_miles": 0.0,
+  "total_gallons": 0.0,
+  "fleet_mpg": 0.0,
+  "net_tax_due": 0.0,
+  "states": [],
+  "readiness": {
+   "complete": false,
+   "has_mileage": false,
+   "has_fuel": false,
+   "states_missing_rates": [],
+   "blockers": [
+    "No state mileage recorded for 2026-Q4. Miles per state drive the whole calculation — without them every line reads zero.",
+    "No fuel purchases with a state recorded for 2026-Q4."
+   ]
+  }
+ }
+}

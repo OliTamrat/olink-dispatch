@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '@/lib/i18n'
 import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -76,7 +77,7 @@ export default function SlideOut({
           </div>
           <button
             onClick={onClose}
-            aria-label="Close panel"
+            aria-label={t('Close panel')}
             className="p-1.5 rounded-lg border border-border hover:bg-raised text-t-subtle hover:text-t-primary transition-colors -mt-0.5 -mr-0.5"
           >
             <X size={15} />

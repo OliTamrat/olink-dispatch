@@ -1,5 +1,6 @@
 'use client'
 
+import { t } from '@/lib/i18n'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -78,7 +79,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
         {!collapsed && (
           <div className="min-w-0">
             <p className="font-display text-[18px] leading-none text-t-primary">Olink Dispatch</p>
-            <p className="eyebrow mt-1.5 truncate">{carrierName || 'Carrier ops'}</p>
+            <p className="eyebrow mt-1.5 truncate">{carrierName || t('Carrier ops')}</p>
           </div>
         )}
       </div>
@@ -87,7 +88,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
       <nav className="flex-1 min-h-0 px-2 pb-3 overflow-y-auto">
         {SECTIONS.map((section) => (
           <div key={section.title} className="mt-2.5">
-            {!collapsed && <p className="eyebrow px-2.5 pb-1.5">{section.title}</p>}
+            {!collapsed && <p className="eyebrow px-2.5 pb-1.5">{t(section.title) /* i18n-ok */}</p>}
             <div className="space-y-0.5">
               {section.items.map(({ href, icon: Icon, label, badge }) => {
                 const active = path === href || path.startsWith(href + '/')
@@ -108,7 +109,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
                     <Icon size={16} strokeWidth={1.8} className={cn('shrink-0', active ? 'text-accent' : 'text-t-subtle group-hover:text-t-primary')} />
                     {!collapsed && (
                       <>
-                        <span className="flex-1 truncate">{label}</span>
+                        <span className="flex-1 truncate">{t(label) /* i18n-ok: nav labels are in common.json */}</span>
                         {count !== undefined && count > 0 && (
                           <span className="text-[12px] font-semibold bg-accent text-accent-ink min-w-[18px] h-[18px] px-1.5 rounded-full leading-[18px] text-center tabular-nums">
                             {count}
@@ -129,9 +130,9 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
 
       {/* AI status */}
       {!collapsed && (
-        <div className="mx-3 mb-3 px-3 py-2 rounded-lg border border-border bg-raised/60 flex items-center gap-2" title="Reads broker email and drafts replies for approval.">
+        <div className="mx-3 mb-3 px-3 py-2 rounded-lg border border-border bg-raised/60 flex items-center gap-2" title={t('Reads broker email and drafts replies for approval.')}>
           <span className="w-1.5 h-1.5 rounded-full bg-success ai-dot" />
-          <span className="text-[14px] text-t-muted">AI replies running</span>
+          <span className="text-[14px] text-t-muted">{t('AI replies running')}</span>
         </div>
       )}
 
@@ -145,7 +146,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
             className="flex items-center gap-3 px-2.5 py-2 rounded-md text-[15px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
           >
             <Icon size={15} className="shrink-0" />
-            {!collapsed && <span>{label}</span>}
+            {!collapsed && <span>{t(label) /* i18n-ok */}</span>}
           </Link>
         ))}
 
@@ -155,7 +156,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
           className="w-full flex items-center gap-3 px-2.5 py-2 rounded-md text-[15px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
         >
           <ChevronLeft size={15} className={cn('shrink-0 transition-transform duration-250', collapsed && 'rotate-180')} />
-          {!collapsed && <span>Collapse</span>}
+          {!collapsed && <span>{t('Collapse')}</span>}
         </button>
       </div>
     </aside>
