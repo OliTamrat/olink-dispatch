@@ -72,7 +72,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (!authed) return null
 
   return (
-    <div className="min-h-screen bg-bg font-sans">
+    <div className="min-h-screen font-sans">
       <RenewalWall />
       <Sidebar
         collapsed={collapsed}
@@ -101,7 +101,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         isMobile={isMobile}
       />
       <main
-        className="transition-all duration-250 pt-12"
+        className="transition-all duration-250 pt-14"
         style={{ marginLeft: sidebarW }}
       >
         {children}

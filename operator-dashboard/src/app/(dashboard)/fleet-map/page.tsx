@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Truck, Signal, Clock } from 'lucide-react'
+import { Clock } from 'lucide-react'
 import SlideOut from '@/components/SlideOut'
 import { DriverDetailPanel, STATUS_META, apiToMapDriver, type MapDriver, type LoadStatus } from '@/components/DriverDetailPanel'
 import { cn } from '@/lib/utils'
+import { tone } from '@/lib/palette'
+import { Panel, Row, StatusDot, Avatar, PageHeader } from '@/components/ui'
 import { api, type ApiDriver } from '@/lib/api'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -85,13 +87,25 @@ function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: Ma
     markersRef.current.forEach(m => m.remove())
     markersRef.current = []
 
+    // Pulse ring keyframe (Tailwind animate-ping does not reach divIcon HTML).
+    if (!document.getElementById('olink-ping-style')) {
+      const st = document.createElement('style')
+      st.id = 'olink-ping-style'
+      st.textContent = '@keyframes olinkPing{75%,100%{transform:scale(2.2);opacity:0}}'
+      document.head.appendChild(st)
+    }
+
     drivers.forEach(d => {
       if (d.lat == null || d.lng == null) return
+      const recent = d.lastPing && (Date.now() - new Date(d.lastPing).getTime()) < 15 * 60 * 1000
+      const pulseRing = recent
+        ? `<span style="position:absolute;inset:0;border-radius:50%;background:${d.color};opacity:0.35;animation:olinkPing 1.5s cubic-bezier(0,0,0.2,1) infinite;"></span>`
+        : ''
       const icon = Lf.divIcon({
         className: '',
-        html: `<div style="background:${d.color};width:30px;height:30px;border-radius:50%;border:2px solid white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;box-shadow:0 2px 6px rgba(0,0,0,0.4);">${d.init}</div>`,
-        iconSize: [30, 30],
-        iconAnchor: [15, 15],
+        html: `<div style="position:relative;width:38px;height:38px;display:flex;align-items:center;justify-content:center;">${pulseRing}<div style="position:relative;background:${d.color};width:34px;height:34px;border-radius:50%;border:2.5px solid white;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;box-shadow:0 3px 12px rgba(0,0,0,0.45);">${d.init}</div></div>`,
+        iconSize: [38, 38],
+        iconAnchor: [19, 19],
       })
       const marker = Lf.marker([d.lat, d.lng], { icon })
         .addTo(mapRef.current)
@@ -107,19 +121,37 @@ function LiveMap({ drivers, onSelect }: { drivers: MapDriver[]; onSelect: (d: Ma
   return (
     <div className="relative w-full h-full">
       <div ref={ref} className="w-full h-full" />
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-surface/90 border border-border rounded-lg px-4 py-2 flex items-center gap-2 text-[11px] text-t-subtle z-[500] pointer-events-none">
-        <Signal size={11} className={located > 0 ? 'text-green-400' : 'text-idle'} />
-        {located > 0 ? `${located} driver${located > 1 ? 's' : ''} tracked via SMS` : 'Live GPS tracking — driver PWA coming soon'}
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[500] pointer-events-none flex items-center gap-2 px-3 py-1.5 rounded-full bg-bg/90 backdrop-blur border border-border">
+        <span className="w-[7px] h-[7px] rounded-full" style={{ background: located > 0 ? tone.success : tone.warning }} />
+        <span className="text-[13.5px] text-t-muted">
+          {located > 0
+            ? `${located} of ${drivers.length} driver${drivers.length === 1 ? '' : 's'} with a position`
+            : 'No driver has shared a position yet'}
+        </span>
       </div>
     </div>
   )
 }
+
+/** "GPS 5m ago", or the reason there is no fix. */
+function gpsAgo(iso: string | null): string {
+  if (!iso) return 'No position on file'
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
+  if (Number.isNaN(m)) return 'No position on file'
+  if (m < 1) return 'GPS just now'
+  if (m < 60) return `GPS ${m}m ago`
+  const h = Math.floor(m / 60)
+  return h < 24 ? `GPS ${h}h ago` : `GPS ${Math.floor(h / 24)}d ago`
+}
+
+const ON_LOAD: LoadStatus[] = ['loaded', 'at_pickup', 'at_delivery']
 
 export default function FleetMapPage() {
   const [selected,     setSelected]     = useState<MapDriver | null>(null)
   const [drivers,      setDrivers]      = useState<MapDriver[]>([])
   const [lastUpdated,  setLastUpdated]  = useState<Date | null>(null)
   const [pulse,        setPulse]        = useState(false)
+  const [loaded,       setLoaded]       = useState(false)
 
   useEffect(() => {
     function fetchDrivers() {
@@ -149,6 +181,7 @@ export default function FleetMapPage() {
             .catch(() => {}) // truck failure never breaks the map
         })
         .catch(() => {})
+        .finally(() => setLoaded(true))
     }
 
     fetchDrivers()
@@ -156,82 +189,82 @@ export default function FleetMapPage() {
     return () => clearInterval(interval)
   }, [])
 
+  const onLoad = drivers.filter(d => ON_LOAD.includes(d.loadStatus)).length
+  const available = drivers.filter(d => d.loadStatus === 'empty').length
+  const located = drivers.filter(d => d.lat != null).length
+
   return (
     <>
-      <div className="flex flex-col md:flex-row h-[calc(100dvh-48px)]">
-        {/* Map — isolation:isolate keeps Leaflet z-indexes contained */}
-        <div className="flex-1 flex flex-col min-w-0 min-h-0" style={{ isolation: 'isolate' }}>
-          {/* Legend bar */}
-          <div className="flex flex-wrap items-center gap-3 md:gap-6 px-4 md:px-6 py-2 md:py-2.5 border-b border-border bg-surface shrink-0">
-            <div className="flex items-center gap-1.5">
-              <Truck size={11} className="text-t-subtle" />
-              <span className="text-[11px] font-semibold text-t-subtle uppercase tracking-wider">Live Fleet</span>
-            </div>
-            {(['empty', 'at_pickup', 'loaded', 'at_delivery'] as LoadStatus[]).map(s => (
-              <div key={s} className="hidden sm:flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full" style={{ background: STATUS_META[s].color }} />
-                <span className="text-[11px] text-t-subtle">{STATUS_META[s].label}</span>
-              </div>
-            ))}
-            <div className="ml-auto flex items-center gap-2 text-[11px] text-t-subtle">
+      <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+        <PageHeader
+          eyebrow="Fleet"
+          title="Fleet map"
+          subtitle={`${onLoad} on a load, ${available} available, ${located} with a position on the map.`}
+          right={
+            <span className="inline-flex items-center gap-2 text-[14px] text-t-subtle">
               <span
-                className={cn('w-1.5 h-1.5 rounded-full transition-colors duration-500', pulse ? 'bg-available' : 'bg-t-subtle/40')}
+                className={cn('w-[7px] h-[7px] rounded-full transition-colors duration-500', pulse ? 'bg-success' : 'bg-t-subtle/40')}
               />
               {lastUpdated
-                ? `Updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
-                : 'Updating every 15s'
-              }
+                ? <>Updated <span className="tabular-nums">{lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></>
+                : 'Updating every 15s'}
+            </span>
+          }
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4">
+          {/* Map — isolation:isolate contains Leaflet's internal z-indexes (400-1000) */}
+          <div
+            className="relative h-[45vh] lg:h-[calc(100dvh-210px)] min-h-[360px] rounded-xl border border-border overflow-hidden"
+            style={{ isolation: 'isolate' }}
+          >
+            <LiveMap drivers={drivers} onSelect={setSelected} />
+            {/* Legend */}
+            <div className="absolute top-3 left-3 z-[1001] hidden sm:flex items-center gap-4 px-3.5 py-2 rounded-full bg-bg/90 backdrop-blur border border-border">
+              {(['empty', 'at_pickup', 'loaded', 'at_delivery'] as LoadStatus[]).map(s => (
+                <StatusDot key={s} color={STATUS_META[s].color} label={STATUS_META[s].label} />
+              ))}
             </div>
           </div>
-          {/* isolation:isolate contains Leaflet's internal z-indexes (400-1000) */}
-          <div className="h-[45vh] md:h-auto md:flex-1 relative" style={{ isolation: 'isolate' }}>
-            <LiveMap drivers={drivers} onSelect={setSelected} />
-          </div>
-        </div>
 
-        {/* Right panel — driver list */}
-        <div className="w-full md:w-64 border-t md:border-t-0 md:border-l border-border bg-surface flex flex-col shrink-0 max-h-[45vh] md:max-h-none">
-          <div className="px-4 py-3 border-b border-border">
-            <p className="text-[13px] font-semibold text-t-primary flex items-center gap-2">
-              <Truck size={13} className="text-cyan" /> Drivers
-            </p>
-            <p className="text-[11px] text-t-subtle mt-0.5">
-              {drivers.filter(d => d.loadStatus === 'loaded' || d.loadStatus === 'at_pickup' || d.loadStatus === 'at_delivery').length} on load ·{' '}
-              {drivers.filter(d => d.loadStatus === 'empty').length} available
-            </p>
-          </div>
-          <div className="flex-1 overflow-y-auto divide-y divide-border/50">
-            {drivers.length === 0 && (
-              <div className="px-4 py-8 text-center text-[12px] text-t-subtle">Loading drivers…</div>
-            )}
-            {drivers.map(d => (
-              <button
-                key={d.id}
-                onClick={() => setSelected(d)}
-                className={cn(
-                  'w-full text-left px-4 py-3 hover:bg-raised transition-colors group',
-                  selected?.id === d.id && 'bg-raised border-l-2 border-l-cyan'
-                )}
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[9px] font-bold shrink-0"
-                    style={{ borderColor: d.color, color: d.color, background: '#09090b' }}>
-                    {d.init}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[12px] font-medium text-t-primary truncate">{d.name}</p>
-                    <p className="text-[10px] truncate" style={{ color: d.color }}>
-                      {STATUS_META[d.loadStatus].label}
-                    </p>
+          {/* Driver list */}
+          <div className="min-w-0 flex flex-col lg:h-[calc(100dvh-210px)] min-h-0">
+            <div className="flex items-center justify-between px-1 mb-2">
+              <p className="eyebrow">Drivers</p>
+              <span className="text-[14px] text-t-subtle tabular-nums">{drivers.length}</span>
+            </div>
+            <Panel className="min-h-0 overflow-y-auto max-h-[45vh] lg:max-h-full">
+              {!loaded && drivers.length === 0 && Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+                  <div className="w-8 h-8 rounded-full skeleton" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 w-32 rounded skeleton" />
+                    <div className="h-2.5 w-20 rounded skeleton" />
                   </div>
                 </div>
-                {(d.loadStatus === 'loaded' || d.loadStatus === 'at_delivery') && d.eta && (
-                  <p className="text-[10px] text-cyan mt-1.5 pl-9 flex items-center gap-1">
-                    <Clock size={9} /> ETA {d.eta}
-                  </p>
-                )}
-              </button>
-            ))}
+              ))}
+              {loaded && drivers.length === 0 && (
+                <div className="px-5 py-10 text-center">
+                  <p className="font-display text-[24px] text-t-primary">No drivers yet</p>
+                  <p className="text-[14.5px] text-t-subtle mt-1">Drivers appear here once they are added to your carrier.</p>
+                </div>
+              )}
+              {drivers.map(d => (
+                <div key={d.id} className={cn(selected?.id === d.id && 'bg-raised')}>
+                  <Row
+                    onClick={() => setSelected(d)}
+                    leading={<Avatar initials={d.init} ring={d.loadStatus === 'idle' ? undefined : d.color} />}
+                    title={d.name}
+                    subtitle={
+                      (d.loadStatus === 'loaded' || d.loadStatus === 'at_delivery') && d.eta
+                        ? <span className="inline-flex items-center gap-1"><Clock size={11} /> ETA {d.eta}</span>
+                        : [gpsAgo(d.lastPing), d.truck?.unit_number ? `Unit ${d.truck.unit_number}` : null].filter(Boolean).join(' · ')
+                    }
+                    trailingSub={<StatusDot color={d.color} label={STATUS_META[d.loadStatus].label} />}
+                  />
+                </div>
+              ))}
+            </Panel>
           </div>
         </div>
       </div>

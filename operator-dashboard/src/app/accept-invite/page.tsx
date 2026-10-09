@@ -3,8 +3,12 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { AlertCircle, ArrowUpRight, Eye, EyeOff, Truck } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { api, type InvitePreview, type StaffRole } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import {
+  AuthShell, BrandHeadline, MobileWordmark, Field, ErrorNote, Spinner, fieldCls, primaryWide,
+} from '@/components/auth/AuthShell'
 
 type Lang = 'en' | 'es'
 
@@ -12,6 +16,10 @@ type Lang = 'en' | 'es'
 const STRINGS = {
   en: {
     loading: 'Checking your invitation…',
+    eyebrow: 'Invitation',
+    headLead: 'Calm control',
+    headRest: 'for the people who keep trucks moving.',
+    asideBody: 'Your team runs dispatch on Olink: broker email, loads, drivers and pay in one place.',
     invalidTitle: 'Invite not valid',
     title: (c: string) => `Join ${c}`,
     subtitle: (r: string) => `You've been invited to Olink Dispatch as ${r}.`,
@@ -36,6 +44,10 @@ const STRINGS = {
   },
   es: {
     loading: 'Verificando tu invitación…',
+    eyebrow: 'Invitación',
+    headLead: 'Control sereno',
+    headRest: 'para quienes mantienen los camiones en marcha.',
+    asideBody: 'Tu equipo despacha con Olink: correos de brokers, cargas, conductores y pagos en un solo lugar.',
     invalidTitle: 'Invitación no válida',
     title: (c: string) => `Únete a ${c}`,
     subtitle: (r: string) => `Te invitaron a Olink Dispatch como ${r}.`,
@@ -59,10 +71,6 @@ const STRINGS = {
     } as Record<StaffRole, string>,
   },
 }
-
-const inputStyle = { background: '#f9fafb', border: '1.5px solid #e5e7eb' }
-const inputCls = 'w-full rounded-xl px-4 py-3 text-[13px] text-gray-900 placeholder:text-gray-300 outline-none transition-all'
-const labelCls = 'block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1.5'
 
 function AcceptInvite() {
   const router = useRouter()
@@ -119,109 +127,98 @@ function AcceptInvite() {
     : ''
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 py-12"
-      style={{ background: '#0a0908', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
-      <div className="w-full max-w-sm rounded-2xl p-8"
-        style={{ background: 'rgba(255,255,255,0.97)', boxShadow: '0 32px 80px rgba(0,0,0,0.15)' }}>
-
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#0a0908' }}>
-              <Truck size={15} color="white" />
-            </div>
-            <p className="text-[14px] font-bold text-gray-900">Olink Dispatch</p>
-          </div>
-          <div className="flex rounded-full p-0.5 text-[11px] font-semibold" style={{ background: '#f3f4f6' }}>
-            {(['en', 'es'] as const).map(l => (
-              <button key={l} type="button" onClick={() => setLang(l)}
-                className="px-2.5 py-1 rounded-full transition-colors"
-                style={lang === l ? { background: '#0a0908', color: '#fff' } : { color: '#6b7280' }}>
-                {l.toUpperCase()}
-              </button>
-            ))}
-          </div>
+    <AuthShell
+      aside={
+        <>
+          <BrandHeadline lead={t.headLead} rest={t.headRest} />
+          <p className="text-[16.5px] text-t-muted mt-5 max-w-[46ch] leading-relaxed">{t.asideBody}</p>
+          <p className="eyebrow mt-8">© 2026 Olink Technologies · olinkgo.us</p>
+        </>
+      }
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0"><MobileWordmark /></div>
+        <div className="ml-auto inline-flex p-[3px] rounded-[10px] border border-border bg-surface" role="group" aria-label="Language">
+          {(['en', 'es'] as const).map(l => (
+            <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
+              className={cn(
+                'px-2.5 py-1 rounded-[7px] font-mono text-[12.5px] tracking-[0.1em] transition-colors',
+                lang === l ? 'bg-raised text-t-primary' : 'text-t-subtle hover:text-t-primary',
+              )}>
+              {l.toUpperCase()}
+            </button>
+          ))}
         </div>
-
-        {loadErr ? (
-          <>
-            <h1 className="text-[22px] font-extrabold text-gray-900 mb-3">{t.invalidTitle}</h1>
-            <div className="flex items-start gap-2 px-4 py-3 rounded-xl text-[13px]"
-              style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626' }}>
-              <AlertCircle size={14} className="flex-shrink-0 mt-0.5" /> {loadErr}
-            </div>
-          </>
-        ) : !invite ? (
-          <p className="text-[13px] text-gray-400">{t.loading}</p>
-        ) : (
-          <>
-            <h1 className="text-[24px] font-extrabold text-gray-900 mb-1" style={{ letterSpacing: '-0.03em' }}>
-              {t.title(invite.carrier_name)}
-            </h1>
-            <p className="text-[13px] text-gray-500 mb-6">{t.subtitle(t.roles[invite.role])}</p>
-
-            <form onSubmit={submit} className="space-y-4">
-              <div>
-                <label className={labelCls}>{t.email}</label>
-                <input className={inputCls} style={{ ...inputStyle, color: '#6b7280' }} value={invite.email} disabled />
-              </div>
-
-              {!invite.has_account && (
-                <div>
-                  <label className={labelCls}>{t.name}</label>
-                  <input className={inputCls} style={inputStyle} value={name} onChange={e => setName(e.target.value)} required autoComplete="name" />
-                </div>
-              )}
-
-              <div>
-                <label className={labelCls}>{invite.has_account ? t.existingPassword : t.newPassword}</label>
-                <div className="relative">
-                  <input className={`${inputCls} pr-11`} style={inputStyle}
-                    type={showPw ? 'text' : 'password'} value={pw} onChange={e => setPw(e.target.value)} required
-                    autoComplete={invite.has_account ? 'current-password' : 'new-password'}
-                    placeholder={invite.has_account ? '••••••••' : t.newPasswordHint} />
-                  <button type="button" onClick={() => setShowPw(v => !v)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-600 transition-colors">
-                    {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </div>
-                {invite.has_account && <p className="text-[11px] text-gray-400 mt-1.5">{t.existingHint}</p>}
-              </div>
-
-              {!invite.has_account && (
-                <div>
-                  <label className={labelCls}>{t.confirm}</label>
-                  <input className={inputCls} style={inputStyle} type={showPw ? 'text' : 'password'}
-                    value={pw2} onChange={e => setPw2(e.target.value)} required autoComplete="new-password" />
-                </div>
-              )}
-
-              {error && (
-                <div className="flex items-center gap-2 px-4 py-3 rounded-xl text-[13px]"
-                  style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626' }}>
-                  <AlertCircle size={14} className="flex-shrink-0" /> {error}
-                </div>
-              )}
-
-              <button type="submit" disabled={busy || !pw}
-                className="w-full inline-flex items-center justify-between rounded-full font-semibold text-[14px] transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed mt-2"
-                style={{ background: '#0a0908', color: '#fff', padding: '11px 11px 11px 22px' }}>
-                <span>{busy ? t.submitting : t.submit}</span>
-                <span className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,255,255,0.15)' }}>
-                  <ArrowUpRight size={16} />
-                </span>
-              </button>
-            </form>
-
-            <p className="text-[11px] text-gray-400 mt-5 text-center">{t.expires(expires)}</p>
-          </>
-        )}
-
-        <p className="text-center text-[13px] text-gray-400 mt-6">
-          {t.haveAccount}{' '}
-          <Link href="/login" className="font-semibold text-gray-900 hover:underline">{t.signIn}</Link>
-        </p>
       </div>
-    </div>
+
+      {loadErr ? (
+        <>
+          <h1 className="font-display text-[40px] leading-[1.05] text-t-primary mt-6 mb-5">{t.invalidTitle}</h1>
+          <ErrorNote>{loadErr}</ErrorNote>
+        </>
+      ) : !invite ? (
+        <div className="mt-6 space-y-3" aria-label={t.loading}>
+          <div className="skeleton h-9 w-3/4 rounded-lg" />
+          <div className="skeleton h-4 w-2/3" />
+          <p className="text-[15px] text-t-subtle pt-2">{t.loading}</p>
+        </div>
+      ) : (
+        <>
+          <p className="eyebrow mt-6 mb-3">{t.eyebrow}</p>
+          <h1 className="font-display text-[40px] leading-[1.05] text-t-primary">{t.title(invite.carrier_name)}</h1>
+          <p className="text-[15.5px] text-t-subtle mt-2 mb-8">{t.subtitle(t.roles[invite.role])}</p>
+
+          <form onSubmit={submit} className="space-y-4">
+            <Field label={t.email}>
+              <input className={fieldCls} value={invite.email} disabled />
+            </Field>
+
+            {!invite.has_account && (
+              <Field label={t.name}>
+                <input className={fieldCls} value={name} onChange={e => setName(e.target.value)} required autoComplete="name" />
+              </Field>
+            )}
+
+            <Field
+              label={invite.has_account ? t.existingPassword : t.newPassword}
+              hint={invite.has_account ? t.existingHint : undefined}
+            >
+              <div className="relative">
+                <input className={`${fieldCls} pr-11`}
+                  type={showPw ? 'text' : 'password'} value={pw} onChange={e => setPw(e.target.value)} required
+                  autoComplete={invite.has_account ? 'current-password' : 'new-password'}
+                  placeholder={invite.has_account ? '••••••••' : t.newPasswordHint} />
+                <button type="button" onClick={() => setShowPw(v => !v)}
+                  aria-label={showPw ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-t-subtle hover:text-t-primary transition-colors">
+                  {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+            </Field>
+
+            {!invite.has_account && (
+              <Field label={t.confirm}>
+                <input className={fieldCls} type={showPw ? 'text' : 'password'}
+                  value={pw2} onChange={e => setPw2(e.target.value)} required autoComplete="new-password" />
+              </Field>
+            )}
+
+            {error && <ErrorNote>{error}</ErrorNote>}
+
+            <button type="submit" disabled={busy || !pw} className={`${primaryWide} mt-2`}>
+              {busy ? <><Spinner /> {t.submitting}</> : t.submit}
+            </button>
+          </form>
+
+          <p className="text-[14px] text-t-subtle mt-5 text-center">{t.expires(expires)}</p>
+        </>
+      )}
+
+      <p className="text-center text-[15px] text-t-subtle mt-6">
+        {t.haveAccount}{' '}
+        <Link href="/login" className="text-accent hover:underline">{t.signIn}</Link>
+      </p>
+    </AuthShell>
   )
 }
 

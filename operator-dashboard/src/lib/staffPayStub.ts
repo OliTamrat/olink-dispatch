@@ -141,11 +141,12 @@ export function printStaffStub(s: StaffPayStub, company: StubCompany): void {
 }
 
 function openPrintWindow(title: string, html: string): void {
-  const printBar = `<div id="pbar" style="background:#111;color:#fff;padding:10px 20px;display:flex;gap:10px;align-items:center;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;border-bottom:1px solid #333;"><span style="flex:1;font-weight:700;font-size:13px;">${title}</span><button onclick="window.print()" style="padding:7px 16px;background:#06b6d4;color:#000;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">Print / Save as PDF</button><button onclick="window.close()" style="padding:7px 14px;background:#333;color:#aaa;border:none;border-radius:6px;cursor:pointer;font-size:12px;">Close</button></div>`
+  const printBar = `<div id="pbar" style="background:#111;color:#fff;padding:10px 20px;display:flex;gap:10px;align-items:center;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;border-bottom:1px solid #333;"><span style="flex:1;font-weight:700;font-size:13px;">${title}</span><button onclick="window.print()" style="padding:7px 16px;background:#06b6d4;color:#000;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">Print, save as PDF or share</button><button onclick="window.close()" style="padding:7px 14px;background:#333;color:#aaa;border:none;border-radius:6px;cursor:pointer;font-size:12px;">Close</button></div>`
   const fullHtml = html.replace('<style>', '<style>@media print { #pbar { display:none!important; } }\n  ')
   const w = window.open('', '_blank', 'width=900,height=750')
   if (!w) return
-  w.document.write(printBar + fullHtml)
+  // The bar goes inside <body>: written before <!DOCTYPE> it put the page in quirks mode.
+  w.document.write(fullHtml.replace('<body>', `<body>${printBar}`))
   w.document.close()
 }
 

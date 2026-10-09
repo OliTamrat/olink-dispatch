@@ -7,6 +7,15 @@ function token() {
   return localStorage.getItem('olink_token') ?? ''
 }
 
+/** A sentence a person can act on, from FastAPI's `detail` (string or validation list). */
+function errorText(err: unknown, status: number): string {
+  const d = (err as { detail?: unknown }).detail
+  if (typeof d === 'string' && d) return d
+  if (Array.isArray(d) && d[0] && typeof d[0].msg === 'string') return d[0].msg
+  if (status >= 500) return `Something went wrong on our side (error ${status}). Please try again in a minute.`
+  return `Request failed (error ${status}).`
+}
+
 async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
   const isFormData = opts.body instanceof FormData
   const res = await fetch(`${BASE}${path}`, {
@@ -25,8 +34,9 @@ async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
   }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error((err as { detail?: string }).detail ?? `HTTP ${res.status}`)
+    throw new Error(errorText(err, res.status))
   }
+  if (res.status === 204) return undefined as T
   return res.json()
 }
 
@@ -38,7 +48,7 @@ async function publicReq<T>(path: string, opts: RequestInit = {}): Promise<T> {
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
-    throw new Error((err as { detail?: string }).detail ?? `HTTP ${res.status}`)
+    throw new Error(errorText(err, res.status))
   }
   return res.json()
 }
@@ -62,7 +72,11 @@ export const api = {
   // Public pricing catalog (no auth) — powers the register plan picker.
   plans: () => req<{ plans: Plan[]; billing_enabled: boolean }>('/billing/plans'),
 
-  me: () => req<{ user_id: string; email: string; full_name: string; carrier_name: string; role: StaffRole | null }>('/auth/me'),
+  me: () => req<{ user_id: string; email: string; full_name: string; phone: string | null; carrier_name: string; role: StaffRole | null }>('/auth/me'),
+  updateMe: (body: { full_name?: string; phone?: string }) =>
+    req<{ full_name: string; phone: string | null; changed: string[] }>('/auth/me', { method: 'PATCH', body: JSON.stringify(body) }),
+  changePassword: (current_password: string, new_password: string) =>
+    req<void>('/auth/me/password', { method: 'POST', body: JSON.stringify({ current_password, new_password }) }),
 
   // Office staff (owner manages; everyone can view)
   team: {
@@ -113,7 +127,7 @@ export const api = {
   searchResults: (status?: string) =>
     req<LoadSearchResult[]>(`/operator/loads/search/results${status ? `?status=${status}` : ''}`),
   searchBid: (cache_id: string, bid_rate?: number, send_immediately?: boolean) =>
-    req<{ bid_id: string; draft: string; sent: boolean; broker_email: string }>(
+    req<{ bid_id: string; email_draft: string; email_sent: boolean; broker_email: string }>(
       '/operator/loads/search/bid',
       { method: 'POST', body: JSON.stringify({ cache_id, bid_rate, send_immediately }) }
     ),
@@ -219,12 +233,12 @@ export const api = {
     if (params?.end_date) p.set('end_date', params.end_date)
     if (params?.page) p.set('page', String(params.page))
     if (params?.per_page) p.set('per_page', String(params.per_page))
-    return req<{ items: AgentAction[]; total: number; page: number; per_page: number; total_pages: number }>(`/operator/agent-actions?${p}`)
+    return req<{ items: AgentAction[]; pagination: Pagination }>(`/operator/agent-actions?${p}`)
   },
 
   // Failed Emails
   failedEmails: {
-    list: (resolved?: boolean) => req<{ items: FailedEmail[]; total: number }>(`/operator/failed-emails${resolved !== undefined ? `?resolved=${resolved}` : ''}`),
+    list: (resolved?: boolean) => req<{ items: FailedEmail[]; pagination: Pagination }>(`/operator/failed-emails${resolved !== undefined ? `?resolved=${resolved}` : ''}`),
     resolve: (id: number) => req(`/operator/failed-emails/${id}/resolve`, { method: 'POST', body: '{}' }),
   },
 
@@ -669,6 +683,16 @@ export interface SettlementIn {
   net_pay: number
   status?: string
   notes?: string
+}
+
+/** Paged list envelope used by /operator/agent-actions and /operator/failed-emails. */
+export interface Pagination {
+  page: number
+  per_page: number
+  total: number
+  total_pages: number
+  has_next: boolean
+  has_prev: boolean
 }
 
 // ── ELD ──

@@ -1,10 +1,12 @@
 'use client'
 
+import { tone } from '@/lib/palette'
 import { useEffect, useState } from 'react'
 import Modal from '@/components/Modal'
-import { Phone, MapPin, Signal, Clock, Truck, ShieldCheck, Radio, Check, Copy, X, Package } from 'lucide-react'
+import { Phone, MessageSquare, Check, Copy, Package } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { api, type ApiDriver, type ApiTruck, type ApiLoad } from '@/lib/api'
+import { Panel, StatusDot, Avatar, btn } from '@/components/ui'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,11 +25,11 @@ export interface MapDriver {
 }
 
 export const STATUS_META: Record<LoadStatus, { label: string; color: string }> = {
-  empty:       { label: 'Available',   color: '#10B981' },
-  loaded:      { label: 'In Transit',  color: '#3B82F6' },
-  at_pickup:   { label: 'At Pickup',   color: '#F59E0B' },
-  at_delivery: { label: 'At Delivery', color: '#06B6D4' },
-  idle:        { label: 'Idle',        color: '#71717a' },
+  empty:       { label: 'Available',   color: tone.success },
+  loaded:      { label: 'In transit',  color: tone.info },
+  at_pickup:   { label: 'At pickup',   color: tone.warning },
+  at_delivery: { label: 'At delivery', color: tone.warning },
+  idle:        { label: 'Idle',        color: tone.muted },
 }
 
 /** Strip non-letters, take first letter of each word, max 2 */
@@ -87,52 +89,47 @@ function fmtPhone(raw: string): string {
 
 function fmtLoadStatus(s: string | null) {
   const map: Record<string, string> = {
-    empty: 'Empty (no freight)', loaded: 'Loaded (in transit)',
-    at_pickup: 'At Pickup', at_delivery: 'At Delivery',
+    empty: 'Empty, no freight', loaded: 'Loaded, in transit',
+    at_pickup: 'At pickup', at_delivery: 'At delivery',
   }
   return s ? (map[s] ?? s) : '—'
 }
 
 function fmtTrailerType(t: string | null) {
   const map: Record<string, string> = {
-    dry_van: 'Dry Van', reefer: 'Reefer', flatbed: 'Flatbed',
-    step_deck: 'Step Deck', other: 'Other',
+    dry_van: 'Dry van', reefer: 'Reefer', flatbed: 'Flatbed',
+    step_deck: 'Step deck', other: 'Other',
   }
   return t ? (map[t] ?? t) : null
 }
 
-function fmtCdlExpiry(iso: string | null): { text: string; warn: boolean } {
-  if (!iso) return { text: '—', warn: false }
+function fmtCdlExpiry(iso: string | null): { text: string; warn: boolean; daysLeft: number | null } {
+  if (!iso) return { text: '—', warn: false, daysLeft: null }
   const exp = new Date(iso)
   const daysLeft = Math.floor((exp.getTime() - Date.now()) / 86400000)
   const text = exp.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-  return { text: daysLeft < 90 ? `${text} (${daysLeft}d left)` : text, warn: daysLeft < 90 }
+  return { text, warn: daysLeft < 90, daysLeft }
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-function SectionLabel({ icon: Icon, label }: { icon: React.ElementType; label: string }) {
-  return (
-    <div className="flex items-center gap-2 mb-2">
-      <Icon size={11} className="text-t-subtle" />
-      <span className="text-[10px] font-bold uppercase tracking-widest text-t-subtle">{label}</span>
-    </div>
-  )
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return <p className="eyebrow mb-2 px-1">{children}</p>
 }
 
-function InfoRow({ label, value, mono = false, warn = false }: {
-  label: string; value: string | null | undefined; mono?: boolean; warn?: boolean
+function InfoRow({ label, value, mono = false, children }: {
+  label: string; value?: string | null; mono?: boolean; children?: React.ReactNode
 }) {
+  const content = children ?? value
   return (
-    <div className="flex items-center justify-between py-2 border-b border-border/40 last:border-0">
-      <span className="text-[11px] text-t-subtle shrink-0 w-28">{label}</span>
+    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
+      <span className="text-[14.5px] text-t-subtle shrink-0">{label}</span>
       <span className={cn(
-        'text-[12px] text-right truncate max-w-[180px]',
-        mono ? 'font-mono' : '',
-        warn ? 'text-amber-400' : 'text-t-primary',
-        !value && 'text-t-subtle italic'
+        'text-[15px] text-right min-w-0 truncate',
+        content ? 'text-t-primary' : 'text-t-subtle',
+        mono && content ? 'font-mono text-[14px]' : '',
       )}>
-        {value || '—'}
+        {content || '—'}
       </span>
     </div>
   )
@@ -147,10 +144,10 @@ function CopyButton({ text }: { text: string }) {
     })
   }
   return (
-    <button onClick={copy}
-      className="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-all border border-border text-t-muted hover:text-t-primary hover:bg-raised">
-      {copied ? <Check size={11} className="text-available" /> : <Copy size={11} />}
-      {copied ? 'Copied!' : 'Copy'}
+    <button type="button" onClick={copy} aria-label="Copy phone number"
+      className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[13.5px] font-medium border border-border text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
+      {copied ? <Check size={12} className="text-success" /> : <Copy size={12} />}
+      {copied ? 'Copied' : 'Copy'}
     </button>
   )
 }
@@ -188,52 +185,59 @@ function AssignLoadModal({ driverId, driverName, onClose, onAssigned }: {
   }
 
   return (
-    <Modal open onClose={onClose} title="Assign Load" subtitle={`to ${driverName}`} width="w-[420px] max-w-[420px]">
+    <Modal open onClose={onClose} title="Assign a load" subtitle={`to ${driverName}`} width="w-[440px] max-w-[440px]">
       <>
         {error && (
-          <div className="mx-4 mt-3 px-3 py-2 bg-red-500/10 border border-red-500/30 rounded-lg text-[12px] text-red-400">
+          <div className="mx-5 mt-4 px-3 py-2 bg-danger/10 border border-danger/30 rounded-lg text-[14.5px] text-danger">
             {error}
           </div>
         )}
-        <div className="flex-1 overflow-y-auto p-4 space-y-2">
+        <div className="p-4">
           {loads === null && (
-            <div className="space-y-2 py-2">
-              {[1,2,3].map(i => <div key={i} className="h-16 skeleton rounded-lg" />)}
+            <div className="rounded-xl border border-border overflow-hidden divide-y divide-border">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="px-4 py-3.5 space-y-2">
+                  <div className="h-3 w-24 rounded skeleton" />
+                  <div className="h-2.5 w-48 rounded skeleton" />
+                </div>
+              ))}
             </div>
           )}
           {loads?.length === 0 && (
-            <div className="text-center py-8 text-t-subtle">
-              <Package size={24} className="mx-auto mb-2 opacity-30" />
-              <p className="text-[13px]">No available loads to assign</p>
+            <div className="text-center py-8">
+              <Package size={22} className="mx-auto mb-3 text-t-subtle opacity-50" />
+              <p className="font-display text-[22px] text-t-primary">No loads to assign</p>
+              <p className="text-[14.5px] text-t-subtle mt-1">Offered, booked and dispatched loads without a driver show up here.</p>
             </div>
           )}
-          {loads?.map(l => (
-            <button key={l.id} onClick={() => assign(l.id)} disabled={!!assigning || !!done}
-              className={cn(
-                'w-full text-left border rounded-lg px-4 py-3 transition-all',
-                done === l.id
-                  ? 'border-available/40 bg-available/5'
-                  : 'border-border hover:border-cyan/40 hover:bg-raised'
-              )}>
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[12px] font-semibold font-mono text-cyan">{l.load_number ?? l.id.slice(0,8)}</p>
-                  <p className="text-[11px] text-t-muted truncate mt-0.5">
-                    {l.pickup_location ?? '?'} → {l.delivery_location ?? '?'}
-                  </p>
-                  {l.rate && <p className="text-[11px] text-available mt-0.5">${l.rate.toLocaleString()}</p>}
-                </div>
-                <div className="shrink-0">
-                  {done === l.id
-                    ? <span className="flex items-center gap-1 text-[11px] text-available font-semibold"><Check size={12} /> Assigned</span>
-                    : assigning === l.id
-                    ? <span className="text-[11px] text-t-subtle">Saving…</span>
-                    : <span className="text-[11px] text-t-subtle capitalize">{l.status}</span>
-                  }
-                </div>
-              </div>
-            </button>
-          ))}
+          {loads && loads.length > 0 && (
+            <Panel>
+              {loads.map(l => (
+                <button key={l.id} type="button" onClick={() => assign(l.id)} disabled={!!assigning || !!done}
+                  className={cn(
+                    'w-full text-left px-4 py-3 transition-colors disabled:cursor-default',
+                    done === l.id ? 'bg-success/[0.07]' : 'hover:bg-raised/70',
+                  )}>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-mono text-[14.5px] font-medium text-t-primary">{l.load_number ?? l.id.slice(0, 8)}</p>
+                    {l.rate ? <p className="text-[15.5px] font-medium tabular-nums text-t-primary">${l.rate.toLocaleString()}</p> : null}
+                  </div>
+                  <div className="flex items-center justify-between gap-3 mt-0.5">
+                    <p className="text-[14px] text-t-subtle truncate">
+                      {l.pickup_location ?? '?'} → {l.delivery_location ?? '?'}
+                    </p>
+                    <span className="shrink-0">
+                      {done === l.id
+                        ? <StatusDot color={tone.success} label="Assigned" />
+                        : assigning === l.id
+                          ? <span className="text-[14px] text-t-subtle">Saving…</span>
+                          : <StatusDot status={l.status} />}
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </Panel>
+          )}
         </div>
       </>
     </Modal>
@@ -254,129 +258,127 @@ export function DriverDetailPanel({ driver, onRefresh }: { driver: MapDriver; on
     : false
 
   return (
-    <div>
-      {/* ── Hero header ── */}
-      <div className="px-6 py-5 border-b border-border"
-        style={{ background: `linear-gradient(135deg, ${driver.color}08 0%, transparent 60%)` }}>
+    <div className="flex flex-col min-h-full">
+      <div className="px-6 pt-6 pb-4 space-y-6 flex-1">
+        {/* ── Avatar header ── */}
         <div className="flex items-center gap-4">
-          {/* Avatar with GPS ring */}
           <div className="relative shrink-0">
             {gpsActive && (
-              <span className="absolute inset-0 rounded-full animate-ping opacity-20"
-                style={{ background: driver.color }} />
+              <span className="absolute inset-0 rounded-full animate-ping opacity-20" style={{ background: m.color }} />
             )}
-            <div className="w-14 h-14 rounded-full flex items-center justify-center text-[18px] font-extrabold border-2 relative z-10"
-              style={{ borderColor: driver.color, color: driver.color, background: '#09090b' }}>
-              {driver.init}
-            </div>
-            <span className={cn(
-              'absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-bg z-10',
-              gpsActive && 'animate-pulse'
-            )} style={{ background: gpsActive ? '#10B981' : '#52525b' }} />
+            <span className="relative block">
+              <Avatar initials={driver.init} ring={driver.loadStatus === 'idle' ? undefined : m.color} size={52} />
+            </span>
+            <span
+              className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-bg"
+              style={{ background: gpsActive ? tone.success : tone.faint }}
+              title={gpsActive ? 'GPS active' : 'No recent GPS'}
+            />
           </div>
           <div className="min-w-0">
-            <p className="text-[16px] font-bold text-t-primary leading-tight">{driver.name}</p>
-            <span className="inline-flex items-center gap-1.5 mt-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border"
-              style={{ color: m.color, borderColor: `${m.color}40`, background: `${m.color}12` }}>
-              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: m.color }} />
-              {m.label}
-            </span>
-          </div>
-        </div>
-
-        {/* Phone row — prominent, copyable */}
-        <div className="mt-4 flex items-center justify-between bg-raised border border-border rounded-lg px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <Phone size={12} className="text-t-subtle shrink-0" />
-            <span className="text-[13px] font-mono font-semibold text-t-primary">{fmtPhone(driver.phone)}</span>
-          </div>
-          <CopyButton text={driver.phone} />
-        </div>
-
-        {/* Quick actions */}
-        <div className="flex gap-2 mt-2">
-          <a href={`sms:${driver.phone}`}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-cyan text-black font-bold rounded text-[12px] hover:opacity-90 transition-opacity">
-            <Phone size={12} /> SMS Driver
-          </a>
-          <button onClick={() => setShowAssign(true)}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 border border-border text-t-muted hover:text-cyan hover:border-cyan/40 hover:bg-raised rounded text-[12px] transition-colors font-medium">
-            <Package size={12} /> Assign Load
-          </button>
-        </div>
-      </div>
-
-      <div className="px-6 py-5 space-y-5">
-
-        {/* ── Location & Status ── */}
-        <div>
-          <SectionLabel icon={MapPin} label="Location & Status" />
-          <div className="bg-raised border border-border rounded-lg px-4">
-            {hasLocation ? (
-              <InfoRow label="Coordinates" value={`${driver.lat!.toFixed(5)}, ${driver.lng!.toFixed(5)}`} mono />
-            ) : (
-              <div className="py-3 text-[12px] text-t-subtle italic">No location yet</div>
-            )}
-            <InfoRow label="Load Status" value={fmtLoadStatus(driver.rawLoadStatus)} />
-            <div className="flex items-center justify-between py-2 border-b border-border/40 last:border-0">
-              <span className="text-[11px] text-t-subtle shrink-0 w-28">Last Ping</span>
-              <span className={cn('text-[12px] font-mono', gpsActive ? 'text-available' : 'text-t-primary')}>
-                {fmtPing(driver.lastPing)}
-              </span>
-            </div>
-          </div>
-          <div className="mt-2 flex items-start gap-2 bg-surface/60 border border-border/50 rounded px-3 py-2">
-            <Signal size={11} className="text-t-subtle shrink-0 mt-0.5" />
-            <p className="text-[10px] text-t-subtle leading-relaxed">
-              Driver texts location to <span className="font-mono text-t-muted">+1 (878) 867-8086</span> — updates map in real time.
+            <StatusDot color={m.color} label={m.label} />
+            <p className={cn('text-[14.5px] mt-1', gpsActive ? 'text-t-muted' : 'text-t-subtle')}>
+              {driver.lastPing ? `GPS ${fmtPing(driver.lastPing).toLowerCase()}` : 'No position on file'}
             </p>
           </div>
         </div>
 
-        {/* ── Truck & Trailer ── */}
+        {/* ── Phone, copyable ── */}
+        <Panel>
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-[13.5px] text-t-subtle">Phone</p>
+              <p className="text-[16.5px] font-mono text-t-primary mt-0.5 truncate">{fmtPhone(driver.phone)}</p>
+            </div>
+            <CopyButton text={driver.phone} />
+          </div>
+        </Panel>
+
+        {/* ── Location & status ── */}
         <div>
-          <SectionLabel icon={Truck} label="Truck & Trailer" />
+          <Eyebrow>Location and status</Eyebrow>
+          <Panel>
+            {hasLocation
+              ? <InfoRow label="Coordinates" value={`${driver.lat!.toFixed(5)}, ${driver.lng!.toFixed(5)}`} mono />
+              : <InfoRow label="Coordinates"><span className="text-t-subtle">No location yet</span></InfoRow>}
+            <InfoRow label="Load status" value={fmtLoadStatus(driver.rawLoadStatus)} />
+            <InfoRow label="Last ping">
+              <span className={gpsActive ? 'text-success' : 'text-t-primary'}>{fmtPing(driver.lastPing)}</span>
+            </InfoRow>
+          </Panel>
+          <p className="text-[13.5px] text-t-subtle leading-relaxed mt-2 px-1">
+            Drivers can text their location to <span className="font-mono text-t-muted">+1 (878) 867-8086</span> and the map updates.
+          </p>
+        </div>
+
+        {/* ── Truck & trailer ── */}
+        <div>
+          <Eyebrow>Truck and trailer</Eyebrow>
           {t ? (
-            <div className="bg-raised border border-border rounded-lg px-4">
-              <InfoRow label="Unit #"       value={t.unit_number} mono />
-              <InfoRow label="Vehicle"      value={[t.year, t.make, t.model].filter(Boolean).join(' ') || null} />
-              <InfoRow label="License Plate" value={t.plate ? `${t.plate}${t.plate_state ? ` · ${t.plate_state}` : ''}` : null} mono />
-              <InfoRow label="VIN"          value={t.vin} mono />
-              <InfoRow label="Trailer Type" value={fmtTrailerType(t.trailer_type)} />
-              <InfoRow label="Trailer Tag"  value={t.trailer_tag} mono />
-              <InfoRow label="GVWR"         value={t.gross_weight_lbs ? `${t.gross_weight_lbs.toLocaleString()} lbs` : null} />
-              <InfoRow label="ELD"          value={t.eld_provider?.toUpperCase() ?? null} />
-            </div>
+            <Panel>
+              <InfoRow label="Unit"          value={t.unit_number} mono />
+              <InfoRow label="Vehicle"       value={[t.year, t.make, t.model].filter(Boolean).join(' ') || null} />
+              <InfoRow label="License plate" value={t.plate ? `${t.plate}${t.plate_state ? ` · ${t.plate_state}` : ''}` : null} mono />
+              <InfoRow label="VIN"           value={t.vin} mono />
+              <InfoRow label="Trailer type"  value={fmtTrailerType(t.trailer_type)} />
+              <InfoRow label="Trailer tag"   value={t.trailer_tag} mono />
+              <InfoRow label="GVWR"          value={t.gross_weight_lbs ? `${t.gross_weight_lbs.toLocaleString()} lbs` : null} />
+              <InfoRow label="ELD"           value={t.eld_provider?.toUpperCase() ?? null} />
+            </Panel>
           ) : (
-            <div className="bg-raised border border-border rounded-lg px-4 py-3 text-[12px] text-t-subtle italic">
-              No truck assigned
-            </div>
+            <Panel>
+              <p className="px-4 py-3 text-[14.5px] text-t-subtle">No truck assigned</p>
+            </Panel>
           )}
         </div>
 
         {/* ── Credentials ── */}
         <div>
-          <SectionLabel icon={ShieldCheck} label="Credentials" />
-          <div className="bg-raised border border-border rounded-lg px-4">
-            <InfoRow label="CDL #"
+          <Eyebrow>Credentials</Eyebrow>
+          <Panel>
+            <InfoRow label="CDL"
               value={driver.cdlNumber ? `${driver.cdlNumber}${driver.cdlState ? ` · ${driver.cdlState}` : ''}` : null}
               mono />
-            <InfoRow label="CDL Expiry"   value={cdlExp.text} warn={cdlExp.warn} />
-            <InfoRow label="ELD Provider" value={driver.eldProvider?.toUpperCase() ?? null} />
+            <InfoRow label="CDL expiry">
+              {driver.cdlExpiry ? (
+                <span className="inline-flex items-center gap-2">
+                  {cdlExp.text}
+                  {cdlExp.warn && cdlExp.daysLeft !== null && (
+                    <StatusDot
+                      color={cdlExp.daysLeft < 0 ? tone.error : tone.warning}
+                      label={cdlExp.daysLeft < 0 ? 'Expired' : `${cdlExp.daysLeft}d left`}
+                    />
+                  )}
+                </span>
+              ) : null}
+            </InfoRow>
+            <InfoRow label="ELD provider" value={driver.eldProvider?.toUpperCase() ?? null} />
             <InfoRow label="Language"
               value={driver.preferredLanguage === 'es' ? 'Spanish' : driver.preferredLanguage === 'en' ? 'English' : null} />
-          </div>
+          </Panel>
         </div>
 
         {/* ── Contact ── */}
         <div>
-          <SectionLabel icon={Radio} label="Contact" />
-          <div className="bg-raised border border-border rounded-lg px-4">
+          <Eyebrow>Contact</Eyebrow>
+          <Panel>
             <InfoRow label="Phone" value={fmtPhone(driver.phone)} mono />
             <InfoRow label="Email" value={driver.email || null} />
-          </div>
+          </Panel>
         </div>
+      </div>
 
+      {/* ── Footer actions ── */}
+      <div className="sticky bottom-0 border-t border-border bg-bg/95 backdrop-blur px-6 py-4 flex gap-2">
+        <a href={`sms:${driver.phone}`} className={cn(btn.primary, 'flex-1')}>
+          <MessageSquare size={15} /> Text driver
+        </a>
+        <a href={`tel:${driver.phone}`} className={btn.secondary} aria-label={`Call ${driver.name}`}>
+          <Phone size={15} /> Call
+        </a>
+        <button type="button" onClick={() => setShowAssign(true)} className={cn(btn.secondary, 'flex-1')}>
+          <Package size={15} /> Assign load
+        </button>
       </div>
 
       {showAssign && (
@@ -387,9 +389,6 @@ export function DriverDetailPanel({ driver, onRefresh }: { driver: MapDriver; on
           onAssigned={() => { onRefresh?.(); setShowAssign(false) }}
         />
       )}
-
-      {/* Fix: add Clock import usage for lastPing row */}
-      <div className="hidden"><Clock size={0} /></div>
     </div>
   )
 }

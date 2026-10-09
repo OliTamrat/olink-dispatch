@@ -1,18 +1,25 @@
 'use client'
 
+import { tone } from '@/lib/palette'
 import { useEffect, useState } from 'react'
-import { Wifi, Activity, Clock, Truck, RefreshCw, ChevronDown, Shield, AlertTriangle } from 'lucide-react'
+import { RefreshCw, ChevronDown } from 'lucide-react'
 import { api, type EldStatus, type EldProvider, type HosClock } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { PageHeader, SectionLabel, Panel, StatusDot, btn } from '@/components/ui'
 
 const DUTY_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
-  driving:    { label: 'Driving',    color: '#10B981' },
-  on_duty:    { label: 'On Duty',    color: '#3B82F6' },
-  sleeper:    { label: 'Sleeper',    color: '#8B5CF6' },
-  off_duty:   { label: 'Off Duty',   color: '#71717A' },
-  yard_move:  { label: 'Yard Move',  color: '#F59E0B' },
-  personal:   { label: 'Personal',   color: '#06B6D4' },
+  driving:    { label: 'Driving',    color: tone.success },
+  on_duty:    { label: 'On duty',    color: tone.info },
+  sleeper:    { label: 'Sleeper',    color: tone.muted },
+  off_duty:   { label: 'Off duty',   color: tone.muted },
+  yard_move:  { label: 'Yard move',  color: tone.warning },
+  personal:   { label: 'Personal',   color: tone.muted },
 }
+
+// Federal property-carrier limits, used only to draw the quiet meters.
+const DRIVE_LIMIT_S = 11 * 3600
+const SHIFT_LIMIT_S = 14 * 3600
+const CYCLE_LIMIT_S = 70 * 3600
 
 function fmtSeconds(s: number): string {
   const h = Math.floor(s / 3600)
@@ -31,6 +38,33 @@ function relTime(iso: string | null): string {
   if (h < 24) return `${h}h ago`
   return `${Math.floor(h / 24)}d ago`
 }
+
+function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-4 min-h-[52px] py-3">
+      <span className="text-[15px] text-t-subtle">{label}</span>
+      <span className="text-[15.5px] text-t-primary text-right min-w-0">{children}</span>
+    </div>
+  )
+}
+
+/** Remaining time as a plain number over a hairline meter. */
+function Remaining({ seconds, limit, warnColor }: { seconds: number; limit: number; warnColor?: string }) {
+  const pct = Math.max(0, Math.min(100, (seconds / limit) * 100))
+  const c = warnColor ?? tone.info
+  return (
+    <div className="w-[120px]">
+      <span className="text-[15.5px] tabular-nums" style={warnColor ? { color: warnColor } : undefined}>
+        <span className={cn(!warnColor && 'text-t-primary')}>{fmtSeconds(seconds)}</span>
+      </span>
+      <div className="mt-1.5 h-[3px] rounded-full bg-raised overflow-hidden">
+        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: c, opacity: warnColor ? 1 : 0.55 }} />
+      </div>
+    </div>
+  )
+}
+
+const fieldCls = 'w-full h-10 bg-bg border border-border rounded-lg px-3 text-[15.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
 
 export default function EldPage() {
   const [status, setStatus]       = useState<EldStatus | null>(null)
@@ -90,244 +124,191 @@ export default function EldPage() {
     setConnecting(false)
   }
 
-  const healthColor = status?.health === 'healthy' ? '#10B981'
-    : status?.health === 'degraded' ? '#F59E0B'
-    : status?.health === 'disconnected' ? '#EF4444'
-    : '#71717A'
+  const healthColor = status?.health === 'healthy' ? tone.success
+    : status?.health === 'degraded' ? tone.warning
+    : status?.health === 'disconnected' ? tone.error
+    : tone.muted
+
+  const providerName = (id: string | null) => providers.find(p => p.id === id)?.name ?? id ?? '—'
+  const lowDrive = hos.filter(h => h.drive_remaining_seconds < 3600).length
 
   return (
-    <div className="h-[calc(100vh-48px)] overflow-y-auto">
-      <div className="p-6 space-y-5 max-w-screen-xl">
-
-        {/* Page header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-t-primary">ELD Integration</h1>
-            <p className="text-[13px] text-t-subtle mt-0.5">Electronic Logging Device connection and HOS monitoring</p>
-          </div>
-          <button
-            onClick={handleSync}
-            disabled={syncing || !status?.connected}
-            className={cn(
-              'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors',
-              status?.connected
-                ? 'bg-cyan/10 text-cyan hover:bg-cyan/20'
-                : 'bg-raised text-t-subtle cursor-not-allowed'
-            )}
-          >
+    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+      <PageHeader
+        eyebrow="Integrations"
+        title="ELD"
+        subtitle="Your electronic logging device connection and each driver's hours of service."
+        right={
+          <button onClick={handleSync} disabled={syncing || !status?.connected} className={btn.secondary}>
             <RefreshCw size={14} className={cn(syncing && 'animate-spin')} />
-            {syncing ? 'Syncing...' : 'Sync Now'}
+            {syncing ? 'Syncing…' : 'Sync now'}
           </button>
-        </div>
+        }
+      />
 
-        {/* Connection Status + Connect Form */}
-        <div className="grid grid-cols-2 gap-4">
-
-          {/* Connection Status Card */}
-          <div className="bg-card border border-border rounded-lg p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <Wifi size={15} className="text-t-subtle" />
-              <h2 className="text-[13px] font-semibold text-t-primary">Connection Status</h2>
-            </div>
-
-            {loading ? (
-              <div className="space-y-3">
-                {[1,2,3].map(i => (
-                  <div key={i} className="h-4 bg-raised rounded animate-pulse" />
-                ))}
-              </div>
-            ) : status?.connected ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[12px] text-t-subtle">Provider</span>
-                  <span className="text-[13px] font-semibold text-t-primary">{status.provider ?? '—'}</span>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6">
+        {/* Connection */}
+        <div className="min-w-0">
+          <SectionLabel className="mt-0">Connection</SectionLabel>
+          {loading ? (
+            <Panel>
+              {[0, 1, 2].map(i => (
+                <div key={i} className="flex items-center justify-between px-4 min-h-[52px]">
+                  <div className="h-3 w-20 rounded bg-raised animate-pulse" />
+                  <div className="h-3 w-28 rounded bg-raised animate-pulse" />
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[12px] text-t-subtle">Health</span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full" style={{ background: healthColor }} />
-                    <span className="text-[13px] font-semibold capitalize" style={{ color: healthColor }}>
-                      {status.health ?? 'Unknown'}
-                    </span>
+              ))}
+            </Panel>
+          ) : status?.connected ? (
+            <Panel>
+              <InfoRow label="Provider">
+                <span className="inline-flex items-center gap-3">
+                  <span className="font-medium">{providerName(status.provider)}</span>
+                  <StatusDot color={tone.success} label="Connected" />
+                </span>
+              </InfoRow>
+              <InfoRow label="Health"><StatusDot color={healthColor} label={status.health ?? 'Unknown'} /></InfoRow>
+              <InfoRow label="Last sync"><span className="text-t-muted">{relTime(status.last_sync)}</span></InfoRow>
+              {status.features.length > 0 && (
+                <InfoRow label="Provides">
+                  <span className="text-t-muted">
+                    {status.features.map(f => f.replace(/_/g, ' ')).join(', ')}
                   </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[12px] text-t-subtle">Last Sync</span>
-                  <span className="text-[13px] font-mono text-t-muted">{relTime(status.last_sync)}</span>
-                </div>
-                {status.features.length > 0 && (
-                  <div>
-                    <span className="text-[12px] text-t-subtle block mb-1.5">Features</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {status.features.map(f => (
-                        <span key={f} className="text-[10px] font-medium bg-cyan/10 text-cyan px-2 py-0.5 rounded-full">
-                          {f}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-3 py-6">
-                <div className="w-12 h-12 rounded-full bg-raised flex items-center justify-center">
-                  <AlertTriangle size={20} className="text-t-subtle" />
-                </div>
-                <p className="text-[13px] text-t-subtle text-center">No ELD provider connected</p>
-                <p className="text-[11px] text-t-muted text-center max-w-[240px]">
-                  Connect your ELD to monitor HOS compliance and track driver hours in real time.
+                </InfoRow>
+              )}
+            </Panel>
+          ) : (
+            <Panel>
+              <InfoRow label="Provider"><StatusDot color={tone.muted} label="Not connected" /></InfoRow>
+              <div className="px-5 py-7">
+                <p className="font-display text-[24px] text-t-primary">No ELD connected</p>
+                <p className="text-[15px] text-t-subtle mt-1 leading-relaxed max-w-sm">
+                  Connect your ELD to see each driver&apos;s remaining hours here. Until then, driver
+                  locations come from the driver app.
                 </p>
               </div>
-            )}
-          </div>
+            </Panel>
+          )}
+        </div>
 
-          {/* Connect ELD Form */}
-          <div className="bg-card border border-border rounded-lg p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <Shield size={15} className="text-t-subtle" />
-              <h2 className="text-[13px] font-semibold text-t-primary">Connect ELD</h2>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="text-[11px] font-bold uppercase tracking-widest text-t-subtle block mb-1.5">
-                  Provider
-                </label>
-                <div className="relative">
+        {/* Connect form */}
+        <div className="min-w-0">
+          <SectionLabel className="mt-7 lg:mt-0">{status?.connected ? 'Change provider' : 'Connect a provider'}</SectionLabel>
+          <Panel>
+            <div className="px-4 py-4 space-y-4">
+              <label className="block">
+                <span className="text-[14.5px] text-t-subtle">Provider</span>
+                <div className="relative mt-1.5">
                   <select
                     value={selProvider}
                     onChange={e => setSelProvider(e.target.value)}
-                    className="w-full bg-raised border border-border rounded-lg px-3 py-2 text-[13px] text-t-primary appearance-none cursor-pointer focus:outline-none focus:border-cyan/50"
+                    className={cn(fieldCls, 'appearance-none cursor-pointer pr-9')}
                   >
-                    <option value="">Select provider...</option>
+                    <option value="">Select a provider</option>
                     {providers.map(p => (
                       <option key={p.id} value={p.id}>{p.name}</option>
                     ))}
                   </select>
                   <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-t-subtle pointer-events-none" />
                 </div>
-              </div>
+                {selProvider && providers.find(p => p.id === selProvider)?.description && (
+                  <span className="block text-[14px] text-t-subtle mt-1.5">
+                    {providers.find(p => p.id === selProvider)?.description}
+                  </span>
+                )}
+              </label>
 
-              <div>
-                <label className="text-[11px] font-bold uppercase tracking-widest text-t-subtle block mb-1.5">
-                  API Key
-                </label>
+              <label className="block">
+                <span className="text-[14.5px] text-t-subtle">API key</span>
                 <input
                   type="password"
                   value={apiKey}
                   onChange={e => setApiKey(e.target.value)}
-                  placeholder="Enter your ELD API key"
-                  className="w-full bg-raised border border-border rounded-lg px-3 py-2 text-[13px] text-t-primary placeholder:text-t-subtle/50 focus:outline-none focus:border-cyan/50"
+                  placeholder="Paste the key from your ELD account"
+                  className={cn(fieldCls, 'mt-1.5')}
                 />
+              </label>
+
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <div className="min-w-0 text-[14.5px]">
+                  {connectErr && <StatusDot color={tone.error} label={connectErr} />}
+                  {connectOk && <StatusDot color={tone.success} label="Connected" />}
+                </div>
+                <button
+                  onClick={handleConnect}
+                  disabled={connecting || !selProvider || !apiKey}
+                  className={btn.primary}
+                >
+                  {connecting ? 'Connecting…' : 'Connect'}
+                </button>
               </div>
-
-              {connectErr && (
-                <p className="text-[11px] text-critical">{connectErr}</p>
-              )}
-              {connectOk && (
-                <p className="text-[11px] text-available">Connected successfully</p>
-              )}
-
-              <button
-                onClick={handleConnect}
-                disabled={connecting || !selProvider || !apiKey}
-                className={cn(
-                  'w-full py-2 rounded-lg text-sm font-medium transition-colors',
-                  selProvider && apiKey
-                    ? 'bg-cyan text-black hover:bg-cyan/90'
-                    : 'bg-raised text-t-subtle cursor-not-allowed'
-                )}
-              >
-                {connecting ? 'Connecting...' : 'Connect'}
-              </button>
             </div>
-          </div>
+          </Panel>
         </div>
-
-        {/* HOS Clocks Table */}
-        <div className="bg-card border border-border rounded-lg">
-          <div className="flex items-center gap-2 px-5 py-4 border-b border-border">
-            <Clock size={15} className="text-t-subtle" />
-            <h2 className="text-[13px] font-semibold text-t-primary">Hours of Service</h2>
-            <span className="ml-auto text-[11px] text-t-subtle font-mono">{hos.length} driver{hos.length !== 1 ? 's' : ''}</span>
-          </div>
-
-          {loading ? (
-            <div className="p-5 space-y-3">
-              {[1,2,3].map(i => (
-                <div key={i} className="h-10 bg-raised rounded animate-pulse" />
-              ))}
-            </div>
-          ) : hos.length === 0 ? (
-            <div className="p-8 text-center">
-              <Truck size={24} className="mx-auto text-t-subtle mb-2" />
-              <p className="text-[13px] text-t-subtle">No HOS data available</p>
-              <p className="text-[11px] text-t-muted mt-1">Connect an ELD provider to see driver hours</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left text-[10px] font-bold uppercase tracking-widest text-t-subtle px-5 py-3">Driver</th>
-                    <th className="text-left text-[10px] font-bold uppercase tracking-widest text-t-subtle px-5 py-3">Duty Status</th>
-                    <th className="text-left text-[10px] font-bold uppercase tracking-widest text-t-subtle px-5 py-3">Drive Remaining</th>
-                    <th className="text-left text-[10px] font-bold uppercase tracking-widest text-t-subtle px-5 py-3">Shift Remaining</th>
-                    <th className="text-left text-[10px] font-bold uppercase tracking-widest text-t-subtle px-5 py-3">Cycle Remaining</th>
-                    <th className="text-left text-[10px] font-bold uppercase tracking-widest text-t-subtle px-5 py-3">Updated</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {hos.map(h => {
-                    const cfg = DUTY_STATUS_CONFIG[h.duty_status] ?? { label: h.duty_status, color: '#71717A' }
-                    const driveWarning = h.drive_remaining_seconds < 3600
-                    const shiftWarning = h.shift_remaining_seconds < 3600
-                    return (
-                      <tr key={h.driver_id} className="border-b border-border/40 hover:bg-raised/50 transition-colors">
-                        <td className="px-5 py-3">
-                          <span className="text-[13px] font-medium text-t-primary">{h.driver_name}</span>
-                        </td>
-                        <td className="px-5 py-3">
-                          <span className="flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: cfg.color }} />
-                            <span className="text-[12px] font-semibold" style={{ color: cfg.color }}>{cfg.label}</span>
-                          </span>
-                        </td>
-                        <td className="px-5 py-3">
-                          <span className={cn(
-                            'text-[13px] font-mono',
-                            driveWarning ? 'text-critical font-bold' : 'text-t-muted'
-                          )}>
-                            {fmtSeconds(h.drive_remaining_seconds)}
-                          </span>
-                          {driveWarning && <Activity size={10} className="inline ml-1 text-critical" />}
-                        </td>
-                        <td className="px-5 py-3">
-                          <span className={cn(
-                            'text-[13px] font-mono',
-                            shiftWarning ? 'text-amber-400 font-bold' : 'text-t-muted'
-                          )}>
-                            {fmtSeconds(h.shift_remaining_seconds)}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3">
-                          <span className="text-[13px] font-mono text-t-muted">
-                            {fmtSeconds(h.cycle_remaining_seconds)}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3">
-                          <span className="text-[12px] text-t-subtle">{relTime(h.last_updated)}</span>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-
       </div>
+
+      {/* Hours of service */}
+      <SectionLabel>
+        Hours of service · {hos.length} driver{hos.length !== 1 ? 's' : ''}
+        {lowDrive > 0 && ` · ${lowDrive} under an hour of driving`}
+      </SectionLabel>
+      {loading ? (
+        <Panel>
+          {[0, 1, 2].map(i => (
+            <div key={i} className="flex items-center gap-6 px-5 min-h-[52px]">
+              <div className="h-3.5 w-32 rounded bg-raised animate-pulse" />
+              <div className="h-3 w-20 rounded bg-raised/70 animate-pulse" />
+              <div className="h-3 w-24 rounded bg-raised/70 animate-pulse" />
+            </div>
+          ))}
+        </Panel>
+      ) : hos.length === 0 ? (
+        <Panel>
+          <div className="px-6 py-10 text-center">
+            <p className="font-display text-[27px] text-t-primary">No hours to show</p>
+            <p className="text-[15px] text-t-subtle mt-1">Driver hours appear here once an ELD provider is connected and synced.</p>
+          </div>
+        </Panel>
+      ) : (
+        <div className="rounded-xl border border-border bg-card/70 overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border">
+                {['Driver', 'Duty status', 'Drive left', 'Shift left', 'Cycle left', 'Updated'].map(h => (
+                  <th key={h} className="text-left eyebrow font-normal px-5 py-3">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {hos.map(h => {
+                const cfg = DUTY_STATUS_CONFIG[h.duty_status] ?? { label: h.duty_status.replace(/_/g, ' '), color: tone.muted }
+                const driveWarning = h.drive_remaining_seconds < 3600
+                const shiftWarning = h.shift_remaining_seconds < 3600
+                return (
+                  <tr key={h.driver_id} className="hover:bg-raised/50 transition-colors">
+                    <td className="px-5 h-[60px]">
+                      <span className="text-[15.5px] font-medium text-t-primary">{h.driver_name}</span>
+                    </td>
+                    <td className="px-5"><StatusDot color={cfg.color} label={cfg.label} /></td>
+                    <td className="px-5">
+                      <Remaining seconds={h.drive_remaining_seconds} limit={DRIVE_LIMIT_S} warnColor={driveWarning ? tone.error : undefined} />
+                    </td>
+                    <td className="px-5">
+                      <Remaining seconds={h.shift_remaining_seconds} limit={SHIFT_LIMIT_S} warnColor={shiftWarning ? tone.warning : undefined} />
+                    </td>
+                    <td className="px-5">
+                      <Remaining seconds={h.cycle_remaining_seconds} limit={CYCLE_LIMIT_S} />
+                    </td>
+                    <td className="px-5">
+                      <span className="text-[14.5px] text-t-subtle">{relTime(h.last_updated)}</span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }

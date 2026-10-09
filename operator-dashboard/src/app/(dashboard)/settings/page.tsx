@@ -1,29 +1,35 @@
 'use client'
 
-import { Bell, Lock, Users, Zap, Globe, Check, User, Shield, Plus, Mail, Eye, EyeOff, X, Link2, Link2Off, Loader2, CreditCard, RefreshCw, Receipt, Trash2, AlertTriangle } from 'lucide-react'
+import { Plus, Eye, EyeOff, X, Loader2, Trash2, Mail, Radio } from 'lucide-react'
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { cn } from '@/lib/utils'
-import { api, type Subscription, type RecurringDeduction, type ApiDriver } from '@/lib/api'
+import { tone } from '@/lib/palette'
+import { api, type Subscription, type RecurringDeduction, type ApiDriver, type EldStatus, type StaffRole } from '@/lib/api'
+import { PageHeader, SectionLabel, Panel, Row, StatusDot, Avatar, btn } from '@/components/ui'
 import TeamSettings from '@/components/TeamSettings'
 
-type Tab = 'account' | 'team' | 'notifications' | 'ai' | 'carrier' | 'billing' | 'deductions'
+type Tab = 'account' | 'team' | 'notifications' | 'ai' | 'carrier' | 'connections' | 'billing' | 'deductions'
 
-const TABS: { key: Tab; label: string; icon: React.ElementType }[] = [
-  { key: 'account',       label: 'Account',       icon: User       },
-  { key: 'team',          label: 'Team',          icon: Users      },
-  { key: 'billing',       label: 'Billing',        icon: CreditCard },
-  { key: 'deductions',    label: 'Deductions',     icon: Receipt    },
-  { key: 'notifications', label: 'Notifications',  icon: Bell       },
-  { key: 'ai',            label: 'AI Pipeline',    icon: Zap        },
-  { key: 'carrier',       label: 'Carrier',        icon: Globe      },
+const TABS: { key: Tab; label: string; blurb: string }[] = [
+  { key: 'account',       label: 'Account',       blurb: 'Your name, contact details and password.' },
+  { key: 'team',          label: 'Team',          blurb: 'Office staff, their roles and pending invites.' },
+  { key: 'billing',       label: 'Billing',       blurb: 'Your plan, billing period and renewal.' },
+  { key: 'deductions',    label: 'Deductions',    blurb: 'Fixed weekly charges recovered from every settlement.' },
+  { key: 'notifications', label: 'Notifications', blurb: 'Choose which alerts reach you.' },
+  { key: 'ai',            label: 'AI pipeline',   blurb: 'What the AI handles on its own.' },
+  { key: 'carrier',       label: 'Carrier',       blurb: 'DOT, MC, dispatch email and business details.' },
+  { key: 'connections',   label: 'Connections',   blurb: 'The Gmail inbox and ELD the dispatcher reads from.' },
 ]
 
-const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
-  active:   { label: 'Active',   cls: 'bg-available/10 text-available border-available/30' },
-  past_due: { label: 'Past due', cls: 'bg-critical/10 text-critical border-critical/30' },
-  canceled: { label: 'Canceled', cls: 'bg-raised text-t-subtle border-border' },
-  trial:    { label: 'Trial',    cls: 'bg-cyan/10 text-cyan border-cyan/30' },
+const SUB_STATUS: Record<string, { label: string; color: string }> = {
+  active:   { label: 'Active',   color: tone.success },
+  past_due: { label: 'Past due', color: tone.error },
+  canceled: { label: 'Canceled', color: tone.muted },
+  trial:    { label: 'Trial',    color: tone.info },
 }
+
+const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six']
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—'
@@ -31,87 +37,143 @@ function fmtDate(iso: string | null): string {
   catch { return '—' }
 }
 
-function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+function fmtMoney(n: number): string {
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+// ── Local primitives ────────────────────────────────────────────────────────
+
+function Toggle({ on, onToggle, label, disabled }: { on: boolean; onToggle: () => void; label?: string; disabled?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={onToggle}
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle} disabled={disabled}
       className={cn(
-        'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none',
-        on ? 'bg-cyan' : 'bg-border'
+        'relative inline-flex h-[26px] w-[44px] shrink-0 cursor-pointer rounded-full p-[3px] transition-colors duration-200',
+        'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-50',
+        on ? 'bg-accent' : 'bg-border'
       )}>
       <span className={cn(
-        'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200',
-        on ? 'translate-x-5' : 'translate-x-0'
+        'pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200',
+        on ? 'translate-x-[18px]' : 'translate-x-0'
       )} />
     </button>
   )
 }
 
-function Card({ title, subtitle, children, action }: {
-  title: string; subtitle?: string; children: React.ReactNode; action?: React.ReactNode
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-card shadow-sm">
-      <div className="border-b border-border px-6 py-4 flex items-center justify-between">
-        <div>
-          <h2 className="text-[15px] font-semibold text-t-primary">{title}</h2>
-          {subtitle && <p className="text-xs text-t-subtle mt-0.5">{subtitle}</p>}
-        </div>
-        {action}
-      </div>
-      <div>{children}</div>
-    </div>
-  )
-}
-
-function Field({ label, value, onChange, type = 'text', placeholder, disabled, note }: {
+/** A label/value row; the value is an inline field that looks like text until focused. */
+function FieldRow({ label, value, onChange, type = 'text', placeholder, readOnly, hint, id }: {
   label: string; value: string; onChange?: (v: string) => void
-  type?: string; placeholder?: string; disabled?: boolean; note?: string
+  type?: string; placeholder?: string; readOnly?: boolean; hint?: string; id?: string
 }) {
   const [showPwd, setShowPwd] = useState(false)
   const inputType = type === 'password' ? (showPwd ? 'text' : 'password') : type
+  const fid = id ?? `f-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
   return (
-    <div>
-      <label className="block text-xs font-medium text-t-muted mb-1.5">{label}</label>
-      <div className="relative">
+    <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 px-4 py-3">
+      <div className="sm:w-48 shrink-0 sm:pt-[7px]">
+        <label htmlFor={fid} className="text-[15px] text-t-muted">{label}</label>
+        {hint && <p className="text-[13.5px] text-t-muted mt-0.5 leading-snug">{hint}</p>}
+      </div>
+      <div className="relative flex-1 min-w-0">
         <input
+          id={fid}
           type={inputType}
           value={value}
           onChange={e => onChange?.(e.target.value)}
           placeholder={placeholder}
-          disabled={disabled}
+          readOnly={readOnly}
+          disabled={readOnly}
           className={cn(
-            'w-full rounded-md border border-border bg-surface px-3 py-2 text-[13px] text-t-primary placeholder-t-subtle',
-            'focus:border-cyan focus:outline-none transition-colors',
-            disabled && 'opacity-50 cursor-not-allowed bg-raised',
+            'w-full h-9 rounded-lg border border-transparent bg-transparent px-2.5 -mx-2.5 sm:mx-0 text-[15.5px] text-t-primary placeholder:text-subtle',
+            'transition-colors focus:outline-none',
+            readOnly ? 'cursor-default text-t-muted' : 'hover:bg-raised/60 focus:bg-raised focus:border-accent/50',
             type === 'password' && 'pr-10'
           )}
         />
         {type === 'password' && (
-          <button type="button" onClick={() => setShowPwd(v => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-t-subtle hover:text-t-primary transition-colors">
+          <button type="button" onClick={() => setShowPwd(v => !v)} aria-label={showPwd ? 'Hide password' : 'Show password'}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-t-subtle hover:text-t-primary transition-colors">
             {showPwd ? <EyeOff size={14} /> : <Eye size={14} />}
           </button>
         )}
       </div>
-      {note && <p className="text-xs text-t-subtle mt-1">{note}</p>}
     </div>
   )
 }
 
+/** Label/value row with read-only content on the right. */
+function InfoRow({ label, children, hint }: { label: string; children: React.ReactNode; hint?: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-4 py-3 min-h-[52px]">
+      <div className="min-w-0">
+        <p className="text-[15px] text-t-muted">{label}</p>
+        {hint && <p className="text-[13.5px] text-t-muted mt-0.5">{hint}</p>}
+      </div>
+      <div className="shrink-0 text-right text-[15.5px] text-t-primary">{children}</div>
+    </div>
+  )
+}
+
+/** Footer strip for a panel's actions. */
+function PanelFooter({ children, note }: { children: React.ReactNode; note?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-raised/30">
+      <div className="text-[14px] text-t-muted flex-1 min-w-[220px] leading-snug">{note}</div>
+      <div className="flex items-center gap-2 ml-auto">{children}</div>
+    </div>
+  )
+}
+
+/** A one-line note with a coloured dot, used for banners. */
+function Note({ color, children, onClose }: { color: string; children: React.ReactNode; onClose?: () => void }) {
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-border bg-card/70 px-4 py-3 mb-3">
+      <span className="w-[7px] h-[7px] rounded-full mt-[7px] shrink-0" style={{ background: color }} />
+      <p className="flex-1 text-[15px] text-t-muted leading-relaxed">{children}</p>
+      {onClose && (
+        <button type="button" onClick={onClose} aria-label="Dismiss" className="text-t-subtle hover:text-t-primary mt-0.5">
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+function SkeletonRows({ n = 3 }: { n?: number }) {
+  return (
+    <Panel>
+      {Array.from({ length: n }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4 px-4 py-4">
+          <div className="h-3 w-32 rounded bg-raised animate-pulse" />
+          <div className="h-3 flex-1 rounded bg-raised/70 animate-pulse" />
+        </div>
+      ))}
+    </Panel>
+  )
+}
+
+const inputBox = 'w-full h-10 rounded-lg border border-border bg-bg/40 px-3 text-[15.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
+
+// ── Page ────────────────────────────────────────────────────────────────────
+
 export default function SettingsPage() {
   const [tab, setTab]         = useState<Tab>('account')
+
+  // Role (owner-only areas: billing, carrier profile, connections)
+  const [myRole, setMyRole] = useState<StaffRole | null>(null)
+  const [roleKnown, setRoleKnown] = useState(false)
+  // Accounts created before roles existed report no role; they are owners.
+  const isOwner = !roleKnown || myRole === null || myRole === 'owner'
 
   // ── Recurring deductions ──
   const [deds, setDeds]             = useState<RecurringDeduction[]>([])
   const [dedDrivers, setDedDrivers] = useState<ApiDriver[]>([])
   const [dedLoading, setDedLoading] = useState(false)
+  const [dedLoaded, setDedLoaded]   = useState(false)
   const [dedError, setDedError]     = useState<string | null>(null)
   const [dedBusy, setDedBusy]       = useState<string | null>(null)
   const [newLabel, setNewLabel]     = useState('')
   const [newAmount, setNewAmount]   = useState('')
   const [newScope, setNewScope]     = useState<string>('')   // '' = all drivers
-  const [notifs, setNotifs]   = useState({ email: true, approvals: true, idleAlert: false, dailyDigest: true })
-  const [autoReply, setAutoReply] = useState(true)
 
   // Account form
   const [name,  setName]  = useState('')
@@ -121,6 +183,10 @@ export default function SettingsPage() {
   const [curPwd, setCurPwd] = useState('')
   const [newPwd, setNewPwd] = useState('')
   const [cfmPwd, setCfmPwd] = useState('')
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileMsg, setProfileMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [pwdSaving, setPwdSaving] = useState(false)
+  const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   // Carrier form — loaded from API
   const [carrierName,    setCarrierName]    = useState('')
@@ -135,6 +201,10 @@ export default function SettingsPage() {
   const [carrierLoading, setCarrierLoading] = useState(true)
   const [carrierSaving,  setCarrierSaving]  = useState(false)
   const [carrierSaved,   setCarrierSaved]   = useState(false)
+
+  // ELD (read-only summary; connecting happens on the ELD page)
+  const [eld, setEld]               = useState<EldStatus | null>(null)
+  const [eldLoading, setEldLoading] = useState(true)
 
   // Billing
   const [sub, setSub]               = useState<Subscription | null>(null)
@@ -187,9 +257,46 @@ export default function SettingsPage() {
 
     api.me().then(u => {
       setName(u.full_name ?? '')
+      setPhone(u.phone ?? '')
       setUserEmail(u.email ?? '')
+      setMyRole(u.role ?? null)
+      setRoleKnown(true)
     }).catch(() => {})
+
+    api.eld.status().then(setEld).catch(() => setEld(null)).finally(() => setEldLoading(false))
   }, [])
+
+  async function saveProfile() {
+    setProfileSaving(true)
+    setProfileMsg(null)
+    try {
+      const r = await api.updateMe({ full_name: name, phone })
+      setName(r.full_name)
+      setPhone(r.phone ?? '')
+      setProfileMsg({ ok: true, text: r.changed.length ? 'Saved' : 'Nothing to change' })
+    } catch (e) {
+      setProfileMsg({ ok: false, text: e instanceof Error ? e.message : 'Could not save' })
+    } finally {
+      setProfileSaving(false)
+    }
+  }
+
+  async function changePassword() {
+    setPwdMsg(null)
+    if (newPwd.length < 8) { setPwdMsg({ ok: false, text: 'Use at least 8 characters' }); return }
+    if (newPwd !== cfmPwd) { setPwdMsg({ ok: false, text: 'The new passwords do not match' }); return }
+    setPwdSaving(true)
+    try {
+      await api.changePassword(curPwd, newPwd)
+      setShowPwdForm(false)
+      setCurPwd(''); setNewPwd(''); setCfmPwd('')
+      setPwdMsg({ ok: true, text: 'Password updated' })
+    } catch (e) {
+      setPwdMsg({ ok: false, text: e instanceof Error ? e.message : 'Could not update the password' })
+    } finally {
+      setPwdSaving(false)
+    }
+  }
 
   async function saveCarrier() {
     setCarrierSaving(true)
@@ -206,13 +313,13 @@ export default function SettingsPage() {
   }
 
   useEffect(() => {
-    if (tab !== 'deductions' || deds.length > 0 || dedLoading) return
+    if (tab !== 'deductions' || dedLoaded || dedLoading) return
     setDedLoading(true)
     Promise.all([api.recurringDeductions.list(), api.drivers()])
       .then(([d, drv]) => { setDeds(d); setDedDrivers(drv); setDedError(null) })
       .catch(e => setDedError((e as Error).message))
-      .finally(() => setDedLoading(false))
-  }, [tab, deds.length, dedLoading])
+      .finally(() => { setDedLoading(false); setDedLoaded(true) })
+  }, [tab, dedLoaded, dedLoading])
 
   async function addDeduction() {
     const label = newLabel.trim()
@@ -250,35 +357,33 @@ export default function SettingsPage() {
     finally { setDedBusy(null) }
   }
 
-  return (
-    <div className="h-[calc(100vh-48px)] overflow-y-auto bg-bg">
-      {/* Page header */}
-      <div className="border-b border-border bg-surface px-6 py-4">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-cyan/10 flex items-center justify-center shrink-0">
-            <Shield size={16} className="text-cyan" />
-          </div>
-          <div>
-            <h1 className="text-[16px] font-semibold text-t-primary">Settings</h1>
-            <p className="text-xs text-t-subtle mt-0.5">Manage your account, notifications, and AI preferences</p>
-          </div>
-        </div>
-      </div>
+  const current = TABS.find(t => t.key === tab) ?? TABS[0]
+  const ownerNote = 'Only an owner can change this.'
+  const initials = name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'
 
-      <div className="max-w-5xl mx-auto px-6 py-6">
-        <div className="flex gap-6">
-          {/* Left tab nav */}
-          <nav className="w-44 shrink-0">
-            <div className="flex flex-col gap-0.5">
+  return (
+    <div className="h-[calc(100vh-56px)] overflow-y-auto">
+      <div className="px-4 sm:px-8 py-7 max-w-[1400px]">
+        <PageHeader
+          eyebrow={carrierName || 'Settings'}
+          title="Settings"
+          subtitle="Your account, your team, billing and how the AI works for you."
+        />
+
+        <div className="grid grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)] gap-x-10">
+          {/* Section nav: quiet text list on wide screens, segmented chips on narrow */}
+          <nav aria-label="Settings sections" className="min-w-0">
+            <p className="eyebrow px-1 mb-2 mt-7 hidden lg:block">Sections</p>
+            <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible -mx-1 px-1 pb-2 lg:pb-0 mt-2 lg:mt-0">
               {TABS.map(t => {
-                const Icon = t.icon
+                const active = tab === t.key
                 return (
                   <button key={t.key} type="button" onClick={() => setTab(t.key)}
+                    aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-2.5 px-3 py-2 rounded-md text-[13px] font-medium transition-colors text-left',
-                      tab === t.key ? 'bg-cyan/10 text-cyan' : 'text-t-muted hover:bg-raised hover:text-t-primary'
+                      'shrink-0 text-left rounded-lg px-3 py-2 text-[15.5px] transition-colors whitespace-nowrap',
+                      active ? 'bg-raised text-accent font-medium' : 'text-t-muted hover:text-t-primary hover:bg-raised/50'
                     )}>
-                    <Icon size={14} />
                     {t.label}
                   </button>
                 )
@@ -286,71 +391,58 @@ export default function SettingsPage() {
             </div>
           </nav>
 
-          {/* Content */}
-          <div className="flex-1 min-w-0 space-y-4">
+          <div className="min-w-0 max-w-[780px]">
+            <div className="mt-7 mb-1 px-1">
+              <h2 className="font-display text-[27px] leading-tight text-t-primary">{current.label}</h2>
+              <p className="text-[15px] text-t-muted mt-1">{current.blurb}</p>
+            </div>
 
             {/* ── Account ── */}
             {tab === 'account' && (<>
-              {/* Profile card */}
-              <Card title="Profile" subtitle="Update your name and contact details">
-                <div className="px-6 py-5 space-y-4">
-                  <div className="flex items-center gap-4 pb-2">
-                    <div className="w-12 h-12 rounded-full bg-cyan/20 border-2 border-cyan/30 flex items-center justify-center text-[15px] font-bold text-cyan shrink-0">
-                      {name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'}
-                    </div>
-                    <div>
-                      <p className="text-[14px] font-semibold text-t-primary">{name || '—'}</p>
-                      <p className="text-xs text-t-subtle">{userEmail}</p>
-                    </div>
-                  </div>
-                  <Field label="Full name"    value={name}  onChange={setName}  placeholder="Your name" />
-                  <Field label="Email"        value={userEmail} disabled note="Contact support to change your login email" />
-                  <Field label="Phone number" value={phone} onChange={setPhone} placeholder="+1 (555) ..." />
-                  <div className="pt-1">
-                    <button className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
-                      Save changes
-                    </button>
-                  </div>
-                </div>
-              </Card>
+              <SectionLabel>Profile</SectionLabel>
+              <Panel>
+                <Row
+                  leading={<Avatar initials={initials} ring={tone.accent} size={44} />}
+                  title={<span className="text-[16.5px]">{name || '—'}</span>}
+                  subtitle={userEmail}
+                />
+                <FieldRow label="Full name" value={name} onChange={setName} placeholder="Your name" />
+                <FieldRow label="Email" value={userEmail} readOnly hint="Contact support to change your login email" />
+                <FieldRow label="Phone number" value={phone} onChange={setPhone} placeholder="+1 (555) ..." />
+                <PanelFooter note={profileMsg ? <StatusDot color={profileMsg.ok ? tone.success : tone.error} label={profileMsg.text} /> : undefined}>
+                  <button type="button" onClick={saveProfile} disabled={profileSaving || !name.trim()} className={btn.primary}>
+                    {profileSaving ? 'Saving…' : 'Save changes'}
+                  </button>
+                </PanelFooter>
+              </Panel>
 
-              {/* Password card */}
-              <Card title="Password" subtitle="Change your login password">
-                <div className="px-6 py-5">
-                  {!showPwdForm ? (
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-raised border border-border flex items-center justify-center">
-                          <Lock size={14} className="text-t-subtle" />
-                        </div>
-                        <div>
-                          <p className="text-[13px] font-medium text-t-primary">Password</p>
-                          <p className="text-xs text-t-subtle mt-0.5">Last changed 30 days ago</p>
-                        </div>
-                      </div>
-                      <button onClick={() => setShowPwdForm(true)}
-                        className="text-xs font-medium text-cyan border border-cyan/30 hover:bg-cyan/10 rounded-md px-3 py-1.5 transition-colors">
-                        Change
+              <SectionLabel>Security</SectionLabel>
+              <Panel>
+                {!showPwdForm ? (
+                  <Row
+                    title="Password"
+                    subtitle={pwdMsg?.ok ? <StatusDot color={tone.success} label={pwdMsg.text} /> : 'Change your login password'}
+                    trailing={
+                      <button type="button" onClick={() => { setShowPwdForm(true); setPwdMsg(null) }} className="text-[15px] text-accent hover:underline">
+                        Change ›
                       </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      <Field label="Current password"     value={curPwd} onChange={setCurPwd} type="password" />
-                      <Field label="New password"         value={newPwd} onChange={setNewPwd} type="password" placeholder="At least 8 characters" />
-                      <Field label="Confirm new password" value={cfmPwd} onChange={setCfmPwd} type="password" />
-                      <div className="flex gap-2 pt-1">
-                        <button className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity">
-                          Update password
-                        </button>
-                        <button onClick={() => { setShowPwdForm(false); setCurPwd(''); setNewPwd(''); setCfmPwd('') }}
-                          className="px-4 py-2 border border-border text-t-muted text-[13px] rounded-md hover:bg-raised transition-colors">
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </Card>
+                    }
+                  />
+                ) : (<>
+                  <FieldRow label="Current password" value={curPwd} onChange={setCurPwd} type="password" />
+                  <FieldRow label="New password" value={newPwd} onChange={setNewPwd} type="password" placeholder="At least 8 characters" />
+                  <FieldRow label="Confirm new password" value={cfmPwd} onChange={setCfmPwd} type="password" />
+                  <PanelFooter note={pwdMsg && !pwdMsg.ok ? <StatusDot color={tone.error} label={pwdMsg.text} /> : undefined}>
+                    <button type="button" onClick={() => { setShowPwdForm(false); setPwdMsg(null); setCurPwd(''); setNewPwd(''); setCfmPwd('') }}
+                      className={btn.secondary}>
+                      Cancel
+                    </button>
+                    <button type="button" onClick={changePassword} disabled={pwdSaving || !curPwd || !newPwd || !cfmPwd} className={btn.primary}>
+                      {pwdSaving ? 'Updating…' : 'Update password'}
+                    </button>
+                  </PanelFooter>
+                </>)}
+              </Panel>
             </>)}
 
             {/* ── Team ── */}
@@ -358,290 +450,258 @@ export default function SettingsPage() {
 
             {/* ── Billing ── */}
             {tab === 'billing' && (<>
+              <div className="mt-5" />
               {billingBanner && (
-                <div className={cn(
-                  'flex items-center gap-2.5 px-4 py-3 rounded-lg border text-[13px]',
-                  billingBanner === 'success'
-                    ? 'bg-available/10 border-available/30 text-available'
-                    : 'bg-raised border-border text-t-muted'
-                )}>
+                <Note color={billingBanner === 'success' ? tone.success : tone.muted} onClose={() => setBillingBanner(null)}>
                   {billingBanner === 'success'
-                    ? <><Check size={15} /> Payment received — your subscription is active.</>
-                    : <><X size={15} /> Checkout was cancelled. No charge was made.</>}
-                </div>
+                    ? 'Payment received. Your subscription is active.'
+                    : 'Checkout was cancelled. No charge was made.'}
+                </Note>
               )}
 
-              <Card title="Subscription" subtitle="Your current plan and billing period">
-                {subLoading ? (
-                  <div className="flex items-center justify-center py-10">
-                    <Loader2 size={20} className="animate-spin text-t-subtle" />
+              {subLoading ? <SkeletonRows n={4} /> : !sub ? (
+                <Panel>
+                  <div className="px-5 py-8 text-center">
+                    <p className="font-display text-[24px] text-t-primary">Billing is unavailable</p>
+                    <p className="text-[15px] text-t-muted mt-1">We could not load your subscription. Try again in a moment.</p>
                   </div>
-                ) : !sub ? (
-                  <div className="px-6 py-5 text-[13px] text-t-subtle">Unable to load subscription.</div>
-                ) : (
-                  <div className="px-6 py-5 space-y-5">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <div className="flex items-center gap-2.5">
-                          <p className="text-[16px] font-bold text-t-primary">{sub.plan?.name ?? sub.tier}</p>
-                          {(() => {
-                            const badge = STATUS_BADGE[sub.tier === 'trial' ? 'trial' : sub.status] ?? STATUS_BADGE.active
-                            return (
-                              <span className={cn('text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border', badge.cls)}>
-                                {badge.label}
-                              </span>
-                            )
-                          })()}
-                        </div>
-                        {sub.plan && <p className="text-xs text-t-subtle mt-1">{sub.plan.truck_range} · {sub.plan.blurb}</p>}
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-xs text-t-subtle">
-                          {sub.status === 'past_due' ? 'Expired' : 'Renews'}
-                        </p>
-                        <p className="text-[13px] font-semibold text-t-primary">{fmtDate(sub.current_period_end)}</p>
-                        {sub.days_remaining != null && sub.status === 'active' && (
-                          <p className="text-[11px] text-t-subtle mt-0.5">{sub.days_remaining} days left</p>
-                        )}
-                      </div>
-                    </div>
-
-                    {sub.needs_renewal && (
-                      <div className="flex items-center gap-2.5 px-4 py-3 rounded-lg bg-critical/10 border border-critical/30 text-[13px] text-critical">
-                        <RefreshCw size={15} /> Your subscription is past due. Renew below to restore full access.
-                      </div>
-                    )}
-
-                    {/* Interval toggle + price */}
-                    {sub.plan && (
-                      <div>
-                        <div className="inline-flex rounded-lg border border-border p-1 bg-raised">
-                          {(['monthly', 'yearly'] as const).map((opt) => (
-                            <button key={opt} onClick={() => setBillingInterval(opt)}
-                              className={cn(
-                                'px-4 py-1.5 rounded-md text-[13px] font-semibold capitalize transition-colors',
-                                billingInterval === opt ? 'bg-cyan text-black' : 'text-t-subtle hover:text-t-primary'
-                              )}>
-                              {opt}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="mt-3 text-[13px] text-t-primary">
-                          {billingInterval === 'monthly' ? (
-                            <span className="font-bold text-lg">${sub.plan.monthly_price}<span className="text-t-subtle text-sm font-normal">/mo</span></span>
-                          ) : (
-                            <span className="font-bold text-lg">
-                              ${Math.round(sub.plan.yearly_price / 12)}<span className="text-t-subtle text-sm font-normal">/mo</span>
-                              <span className="text-t-subtle text-xs font-normal"> · billed ${sub.plan.yearly_price}/yr</span>
-                            </span>
-                          )}
-                          {billingInterval === 'yearly' && (() => {
-                            const free = Math.round((sub.plan.monthly_price * 12 - sub.plan.yearly_price) / sub.plan.monthly_price)
-                            return free > 0 ? <span className="ml-2 text-xs text-cyan font-semibold">Save ~{free} months</span> : null
-                          })()}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-3 pt-1">
-                      <button
-                        onClick={() => startCheckout()}
-                        disabled={checkoutBusy || !sub.billing_enabled}
-                        className="flex items-center gap-2 px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-50"
-                      >
-                        <CreditCard size={14} />
-                        {checkoutBusy ? 'Starting checkout…'
-                          : sub.needs_renewal ? 'Renew subscription'
-                          : sub.tier === 'trial' ? 'Choose a plan'
-                          : `Manage billing · ${billingInterval === 'yearly' ? 'Annual' : 'Monthly'}`}
-                      </button>
-                      {!sub.billing_enabled && (
-                        <p className="text-xs text-t-subtle">Online billing is being finalized — contact support to activate a plan.</p>
-                      )}
-                    </div>
-                  </div>
+                </Panel>
+              ) : (<>
+                {sub.needs_renewal && (
+                  <Note color={tone.error}>Your subscription is past due. Renew below to restore full access.</Note>
                 )}
-              </Card>
 
-              {/* Change plan */}
-              {sub && plans.length > 0 && (
-                <Card title="Plans" subtitle="Upgrade or switch your plan at any time">
-                  <div className="divide-y divide-border/50">
+                <SectionLabel className="!mt-0">Current plan</SectionLabel>
+                <Panel>
+                  <div className="px-5 py-5">
+                    <p className="font-display text-[40px] leading-none text-t-primary">{sub.plan?.name ?? (sub.tier.charAt(0).toUpperCase() + sub.tier.slice(1))}</p>
+                    {sub.plan && <p className="text-[15px] text-t-muted mt-2">{sub.plan.truck_range} · {sub.plan.blurb}</p>}
+                  </div>
+                  <InfoRow label="Status">
+                    {(() => {
+                      const s = SUB_STATUS[sub.tier === 'trial' ? 'trial' : sub.status] ?? SUB_STATUS.active
+                      return <StatusDot color={s.color} label={s.label} />
+                    })()}
+                  </InfoRow>
+                  <InfoRow
+                    label={sub.status === 'past_due' ? 'Expired' : 'Renews'}
+                    hint={sub.days_remaining != null && sub.status === 'active' ? `${sub.days_remaining} days left` : undefined}
+                  >
+                    {fmtDate(sub.current_period_end)}
+                  </InfoRow>
+                  <InfoRow
+                    label="Billing"
+                    hint={(() => {
+                      const free = sub.plan
+                        ? Math.round((sub.plan.monthly_price * 12 - sub.plan.yearly_price) / sub.plan.monthly_price)
+                        : 2
+                      const saving = free > 0 ? `save about ${NUM_WORDS[free] ?? free} ${free === 1 ? 'month' : 'months'}` : null
+                      if (!saving) return undefined
+                      return billingInterval === 'yearly'
+                        ? <span className="text-accent">Yearly billing, you {saving}</span>
+                        : `Pay yearly and ${saving}`
+                    })()}
+                  >
+                    <div className="inline-flex gap-1 p-1 rounded-full border border-border bg-bg/40" role="group" aria-label="Billing period">
+                      {(['monthly', 'yearly'] as const).map((opt) => (
+                        <button key={opt} type="button" onClick={() => setBillingInterval(opt)} aria-pressed={billingInterval === opt}
+                          className={cn(
+                            'px-3.5 py-1.5 rounded-full text-[14.5px] transition-colors',
+                            billingInterval === opt ? 'bg-raised text-t-primary font-medium' : 'text-t-muted hover:text-t-primary'
+                          )}>
+                          {opt === 'monthly' ? 'Monthly' : 'Yearly'}
+                        </button>
+                      ))}
+                    </div>
+                  </InfoRow>
+                  {sub.plan && (
+                    <InfoRow label="Price" hint={billingInterval === 'yearly' ? `Billed $${sub.plan.yearly_price.toLocaleString('en-US')} a year` : 'Billed monthly'}>
+                      <span className="font-display text-[27px] leading-none tabular-nums">
+                        ${billingInterval === 'monthly' ? sub.plan.monthly_price : Math.round(sub.plan.yearly_price / 12)}
+                      </span>
+                      <span className="text-[14.5px] text-t-muted"> /mo</span>
+                    </InfoRow>
+                  )}
+                  <PanelFooter note={
+                    !sub.billing_enabled ? 'Online billing is being finalized. Contact support to activate a plan.'
+                    : !isOwner ? ownerNote : undefined
+                  }>
+                    <button
+                      type="button"
+                      onClick={() => startCheckout()}
+                      disabled={checkoutBusy || !sub.billing_enabled || !isOwner}
+                      className={btn.primary}
+                    >
+                      {checkoutBusy && <Loader2 size={14} className="animate-spin" />}
+                      {checkoutBusy ? 'Starting checkout…'
+                        : sub.needs_renewal ? 'Renew subscription'
+                        : sub.tier === 'trial' ? 'Choose a plan'
+                        : `Manage billing · ${billingInterval === 'yearly' ? 'Annual' : 'Monthly'}`}
+                    </button>
+                  </PanelFooter>
+                </Panel>
+
+                {plans.length > 0 && (<>
+                  <SectionLabel>Change plan</SectionLabel>
+                  <Panel>
                     {plans.map((p) => {
-                      const current = p.id === sub.tier
+                      const isCurrent = p.id === sub.tier
                       const price = billingInterval === 'yearly' ? Math.round(p.yearly_price / 12) : p.monthly_price
                       return (
-                        <div key={p.id} className="flex items-start justify-between gap-4 px-6 py-4">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <p className="text-[14px] font-semibold text-t-primary">{p.name}</p>
-                              {current && <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-cyan/10 text-cyan border border-cyan/30">Current</span>}
-                            </div>
-                            <p className="text-xs text-t-subtle mt-0.5">{p.truck_range} · {p.blurb}</p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <p className="text-[14px] font-bold text-t-primary">${price}<span className="text-t-subtle text-xs font-normal">/mo</span></p>
-                            <button
-                              onClick={() => startCheckout(p.id)}
-                              disabled={checkoutBusy || !sub.billing_enabled || current}
-                              className="mt-1.5 text-xs font-semibold text-cyan border border-cyan/30 hover:bg-cyan/10 rounded-md px-3 py-1 transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
-                            >
-                              {current ? 'Selected' : 'Select'}
-                            </button>
-                          </div>
-                        </div>
+                        <Row
+                          key={p.id}
+                          className="min-h-[60px]"
+                          title={p.name}
+                          subtitle={`${p.truck_range} · ${p.blurb}`}
+                          trailing={<span><span className="font-display text-[19.5px]">${price}</span><span className="text-[13.5px] text-t-muted font-normal"> /mo</span></span>}
+                          trailingSub={isCurrent
+                            ? <StatusDot color={tone.success} label="Current plan" />
+                            : (
+                              <button
+                                type="button"
+                                onClick={() => startCheckout(p.id)}
+                                disabled={checkoutBusy || !sub.billing_enabled || !isOwner}
+                                className="text-[14.5px] text-accent hover:underline disabled:opacity-40 disabled:no-underline"
+                              >
+                                Select ›
+                              </button>
+                            )}
+                        />
                       )
                     })}
-                  </div>
-                </Card>
-              )}
+                  </Panel>
+                </>)}
+              </>)}
             </>)}
 
-            {/* ── Notifications ── */}
             {/* ── Recurring deductions ── */}
             {tab === 'deductions' && (<>
-              <Card
-                title="Recurring deductions"
-                subtitle="Fixed weekly charges recovered from every settlement"
-              >
-                <div className="px-6 py-5 space-y-4">
-                  <p className="text-[13px] text-t-muted leading-relaxed">
-                    These are the real amounts your settlements use. The dispatch fee comes
-                    off gross first at each driver&apos;s own rate, then actual fleet-card fuel,
-                    then the charges below. Nothing on a settlement is estimated &mdash; if a
-                    charge is not listed here, it is not deducted.
-                  </p>
+              <p className="text-[15px] text-t-muted leading-relaxed px-1 mt-4">
+                These are the real amounts your settlements use. The dispatch fee comes
+                off gross first at each driver&apos;s own rate, then actual fleet-card fuel,
+                then the charges below. Nothing on a settlement is estimated &mdash; if a
+                charge is not listed here, it is not deducted.
+              </p>
 
-                  {dedError && (
-                    <div className="flex items-start gap-2 rounded-md border border-critical/30 bg-critical/10 px-3 py-2.5">
-                      <AlertTriangle size={14} className="text-critical mt-0.5 shrink-0" />
-                      <p className="text-[13px] text-critical">{dedError}</p>
-                    </div>
-                  )}
+              {dedError && <div className="mt-4"><Note color={tone.error}>{dedError}</Note></div>}
 
-                  {dedLoading ? (
-                    <div className="flex items-center gap-2 py-6 text-t-muted text-[13px]">
-                      <Loader2 size={14} className="animate-spin" /> Loading deductions&hellip;
-                    </div>
-                  ) : deds.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-border px-4 py-8 text-center">
-                      <Receipt size={20} className="mx-auto text-t-subtle mb-2" />
-                      <p className="text-[13px] text-t-muted">No recurring deductions yet.</p>
-                      <p className="text-xs text-t-subtle mt-1">
-                        Settlements will apply only the dispatch fee and fuel until you add some.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="rounded-md border border-border overflow-hidden">
-                      <table className="w-full text-[13px]">
-                        <thead>
-                          <tr className="bg-raised text-t-subtle text-xs">
-                            <th className="text-left font-medium px-3 py-2">Charge</th>
-                            <th className="text-left font-medium px-3 py-2 w-32">Applies to</th>
-                            <th className="text-right font-medium px-3 py-2 w-28">Amount</th>
-                            <th className="text-center font-medium px-3 py-2 w-20">Active</th>
-                            <th className="w-10" />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {deds.map(d => {
-                            const drv = dedDrivers.find(x => x.id === d.driver_id)
-                            const busy = dedBusy === d.id
-                            return (
-                              <tr key={d.id} className="border-t border-border">
-                                <td className="px-3 py-2">
-                                  <input
-                                    defaultValue={d.label}
-                                    onBlur={e => {
-                                      const v = e.target.value.trim()
-                                      if (v && v !== d.label) saveDeduction(d.id, { label: v })
-                                    }}
-                                    aria-label={`Charge name for ${d.label}`}
-                                    className="w-full bg-transparent text-t-primary outline-none focus:bg-raised rounded px-1.5 py-1"
-                                  />
-                                </td>
-                                <td className="px-3 py-2">
-                                  <span className={cn(
-                                    'inline-block px-2 py-0.5 rounded text-xs border',
-                                    d.scope === 'driver'
-                                      ? 'bg-cyan/10 text-cyan border-cyan/30'
-                                      : 'bg-raised text-t-muted border-border'
-                                  )}>
-                                    {d.scope === 'driver' ? (drv?.full_name ?? 'One driver') : 'All drivers'}
-                                  </span>
-                                </td>
-                                <td className="px-3 py-2 text-right">
-                                  <span className="text-t-subtle">$</span>
-                                  <input
-                                    type="number" min="0" step="0.01"
-                                    defaultValue={d.amount}
-                                    onBlur={e => {
-                                      const v = Number(e.target.value)
-                                      if (Number.isFinite(v) && v >= 0 && v !== d.amount) {
-                                        saveDeduction(d.id, { amount: v })
-                                      }
-                                    }}
-                                    aria-label={`Amount for ${d.label}`}
-                                    className="w-20 bg-transparent text-t-primary text-right outline-none focus:bg-raised rounded px-1.5 py-1"
-                                  />
-                                </td>
-                                <td className="px-3 py-2 text-center">
-                                  <Toggle on={d.active} onToggle={() => saveDeduction(d.id, { active: !d.active })} />
-                                </td>
-                                <td className="px-3 py-2 text-right">
-                                  <button
-                                    type="button"
-                                    onClick={() => removeDeduction(d.id)}
-                                    disabled={busy}
-                                    aria-label={`Remove ${d.label}`}
-                                    className="text-t-subtle hover:text-critical transition-colors disabled:opacity-40"
-                                  >
-                                    {busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                                  </button>
-                                </td>
-                              </tr>
-                            )
-                          })}
-                          <tr className="border-t border-border bg-raised/50">
-                            <td className="px-3 py-2 text-t-muted font-medium">Total per settlement</td>
-                            <td />
-                            <td className="px-3 py-2 text-right text-t-primary font-semibold">
-                              ${deds.filter(d => d.active).reduce((t, d) => t + d.amount, 0).toFixed(2)}
+              <SectionLabel>Charges</SectionLabel>
+              {dedLoading ? <SkeletonRows n={3} /> : deds.length === 0 ? (
+                <Panel>
+                  <div className="px-5 py-8 text-center">
+                    <p className="font-display text-[24px] text-t-primary">No recurring deductions yet</p>
+                    <p className="text-[15px] text-t-muted mt-1">
+                      Settlements will apply only the dispatch fee and fuel until you add some.
+                    </p>
+                  </div>
+                </Panel>
+              ) : (
+                <div className="rounded-xl border border-border bg-card/70 overflow-hidden">
+                  <table className="w-full text-[15.5px]">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="text-left px-4 py-2.5"><span className="eyebrow">Charge</span></th>
+                        <th className="text-left px-3 py-2.5 w-40"><span className="eyebrow">Applies to</span></th>
+                        <th className="text-right px-3 py-2.5 w-32"><span className="eyebrow">Amount</span></th>
+                        <th className="text-center px-3 py-2.5 w-20"><span className="eyebrow">Active</span></th>
+                        <th className="w-12" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {deds.map(d => {
+                        const drv = dedDrivers.find(x => x.id === d.driver_id)
+                        const busy = dedBusy === d.id
+                        return (
+                          <tr key={d.id} className="border-t border-border first:border-t-0 h-[52px]">
+                            <td className="px-4 py-1.5">
+                              <input
+                                defaultValue={d.label}
+                                onBlur={e => {
+                                  const v = e.target.value.trim()
+                                  if (v && v !== d.label) saveDeduction(d.id, { label: v })
+                                }}
+                                aria-label={`Charge name for ${d.label}`}
+                                className="w-full h-9 bg-transparent text-t-primary outline-none rounded-lg px-2 -ml-2 border border-transparent hover:bg-raised/60 focus:bg-raised focus:border-accent/50"
+                              />
                             </td>
-                            <td colSpan={2} />
+                            <td className="px-3 py-1.5 text-[15px]">
+                              {d.scope === 'driver'
+                                ? <span className="text-t-primary">{drv?.full_name ?? 'One driver'}</span>
+                                : <span className="text-t-muted">All drivers</span>}
+                            </td>
+                            <td className="px-3 py-1.5 text-right whitespace-nowrap">
+                              <span className="text-t-subtle">$</span>
+                              <input
+                                type="number" min="0" step="0.01"
+                                defaultValue={d.amount}
+                                onBlur={e => {
+                                  const v = Number(e.target.value)
+                                  if (Number.isFinite(v) && v >= 0 && v !== d.amount) {
+                                    saveDeduction(d.id, { amount: v })
+                                  }
+                                }}
+                                aria-label={`Amount for ${d.label}`}
+                                className="w-24 h-9 bg-transparent text-t-primary text-right tabular-nums outline-none rounded-lg px-2 border border-transparent hover:bg-raised/60 focus:bg-raised focus:border-accent/50"
+                              />
+                            </td>
+                            <td className="px-3 py-1.5">
+                              <div className="flex justify-center">
+                                <Toggle on={d.active} label={`${d.label} active`} onToggle={() => saveDeduction(d.id, { active: !d.active })} />
+                              </div>
+                            </td>
+                            <td className="px-3 py-1.5 text-right">
+                              <button
+                                type="button"
+                                onClick={() => removeDeduction(d.id)}
+                                disabled={busy}
+                                aria-label={`Remove ${d.label}`}
+                                className="p-1.5 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors disabled:opacity-40"
+                              >
+                                {busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                              </button>
+                            </td>
                           </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                        )
+                      })}
+                      <tr className="border-t border-border h-[56px]">
+                        <td className="px-4 text-t-muted">Total per settlement</td>
+                        <td />
+                        <td className="px-3 text-right">
+                          <span className="font-display text-[22px] text-t-primary tabular-nums">
+                            ${fmtMoney(deds.filter(d => d.active).reduce((t, d) => t + d.amount, 0))}
+                          </span>
+                        </td>
+                        <td colSpan={2} />
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-              </Card>
+              )}
 
-              <Card title="Add a charge" subtitle="Applies from the next settlement onward">
-                <div className="px-6 py-5">
-                  <div className="flex flex-wrap items-end gap-3">
-                    <div className="flex-1 min-w-[180px]">
-                      <label htmlFor="ded-label" className="block text-xs text-t-muted mb-1.5">Charge name</label>
+              <SectionLabel>Add a charge</SectionLabel>
+              <Panel>
+                <div className="px-4 py-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_128px_192px] gap-3">
+                    <div>
+                      <label htmlFor="ded-label" className="block text-[14px] text-t-muted mb-1.5">Charge name</label>
                       <input
                         id="ded-label" value={newLabel} onChange={e => setNewLabel(e.target.value)}
-                        placeholder="Trailer rental"
-                        className="w-full bg-raised border border-border rounded-md px-3 py-2 text-[13px] text-t-primary outline-none focus:border-cyan"
+                        placeholder="Trailer rental" className={inputBox}
                       />
                     </div>
-                    <div className="w-32">
-                      <label htmlFor="ded-amount" className="block text-xs text-t-muted mb-1.5">Amount ($)</label>
+                    <div>
+                      <label htmlFor="ded-amount" className="block text-[14px] text-t-muted mb-1.5">Amount ($)</label>
                       <input
                         id="ded-amount" type="number" min="0" step="0.01"
                         value={newAmount} onChange={e => setNewAmount(e.target.value)}
-                        placeholder="0.00"
-                        className="w-full bg-raised border border-border rounded-md px-3 py-2 text-[13px] text-t-primary outline-none focus:border-cyan"
+                        placeholder="0.00" className={cn(inputBox, 'tabular-nums')}
                       />
                     </div>
-                    <div className="w-48">
-                      <label htmlFor="ded-scope" className="block text-xs text-t-muted mb-1.5">Applies to</label>
+                    <div>
+                      <label htmlFor="ded-scope" className="block text-[14px] text-t-muted mb-1.5">Applies to</label>
                       <select
                         id="ded-scope" value={newScope} onChange={e => setNewScope(e.target.value)}
-                        className="w-full bg-raised border border-border rounded-md px-3 py-2 text-[13px] text-t-primary outline-none focus:border-cyan"
+                        className={inputBox}
                       >
                         <option value="">All drivers</option>
                         {dedDrivers.map(d => (
@@ -649,194 +709,154 @@ export default function SettingsPage() {
                         ))}
                       </select>
                     </div>
-                    <button
-                      type="button" onClick={addDeduction}
-                      disabled={!newLabel.trim() || newAmount === '' || dedBusy === 'new'}
-                      className="flex items-center gap-1.5 bg-cyan text-black rounded-md px-4 py-2 text-[13px] font-medium disabled:opacity-40 hover:bg-cyan/90 transition-colors"
-                    >
-                      {dedBusy === 'new' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                      Add
-                    </button>
                   </div>
-                  <p className="text-xs text-t-subtle mt-3">
-                    A charge set for one driver replaces the all-drivers charge with the same
-                    name, so you can put a single driver on different terms.
-                  </p>
                 </div>
-              </Card>
+                <PanelFooter note="Applies from the next settlement onward. A charge set for one driver replaces the all-drivers charge with the same name.">
+                  <button
+                    type="button" onClick={addDeduction}
+                    disabled={!newLabel.trim() || newAmount === '' || dedBusy === 'new'}
+                    className={btn.primary}
+                  >
+                    {dedBusy === 'new' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+                    Add charge
+                  </button>
+                </PanelFooter>
+              </Panel>
             </>)}
 
-            {tab === 'notifications' && (
-              <Card title="Notifications" subtitle="Choose what alerts you receive">
-                <div className="divide-y divide-border/50">
-                  {([
-                    { key: 'approvals',   label: 'Approval queue alerts',  sub: 'Notify when an AI draft needs your review before sending' },
-                    { key: 'email',       label: 'New email notifications', sub: 'Alert when new broker threads arrive in the inbox' },
-                    { key: 'idleAlert',   label: 'Driver idle alerts',      sub: 'Warn when a driver has not sent a GPS ping in over 1 hour' },
-                    { key: 'dailyDigest', label: 'Daily digest',            sub: 'Morning summary email at 7 AM with loads, drivers, and stats' },
-                  ] as { key: keyof typeof notifs; label: string; sub: string }[]).map(n => (
-                    <div key={n.key} className="flex items-start justify-between gap-4 px-6 py-4">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-medium text-t-primary">{n.label}</p>
-                        <p className="text-xs text-t-subtle mt-0.5 leading-relaxed">{n.sub}</p>
-                      </div>
-                      <Toggle on={notifs[n.key]} onToggle={() => setNotifs(v => ({ ...v, [n.key]: !v[n.key] }))} />
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            )}
+            {/* ── Notifications ── */}
+            {tab === 'notifications' && (<>
+              <SectionLabel>Alerts</SectionLabel>
+              <Panel>
+                <Row
+                  title="Approval alerts"
+                  subtitle={`Emailed to ${bizEmail || 'your carrier contact address'} whenever a draft is waiting for your review`}
+                  trailingSub={<StatusDot color={tone.success} label="On" />}
+                />
+                <Row
+                  title="Live updates"
+                  subtitle="Approvals, inbox and the fleet map refresh on their own while the dashboard is open"
+                  trailingSub={<StatusDot color={tone.success} label="On" />}
+                />
+              </Panel>
+              <p className="text-[14.5px] text-t-muted mt-3 px-1">
+                Alerts go to the contact email on the Carrier tab. Change that address to change where they arrive.
+              </p>
+            </>)}
 
             {/* ── AI Pipeline ── */}
-            {tab === 'ai' && (
-              <Card title="AI Pipeline" subtitle="Control what the AI handles automatically">
-                <div className="divide-y divide-border/50">
-                  <div className="flex items-start justify-between gap-4 px-6 py-4">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-cyan/10 border border-cyan/20 flex items-center justify-center shrink-0">
-                        <Zap size={14} className="text-cyan" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-t-primary">Auto-reply for info requests</p>
-                        <p className="text-xs text-t-subtle mt-0.5">AI sends replies without approval for check-calls, info requests, and doc requests</p>
-                      </div>
-                    </div>
-                    <Toggle on={autoReply} onToggle={() => setAutoReply(v => !v)} />
-                  </div>
+            {tab === 'ai' && (<>
+              <SectionLabel>Automatic replies</SectionLabel>
+              <Panel>
+                <Row
+                  title="Routine broker emails are answered for you"
+                  subtitle="The three kinds marked Auto-send below are answered right away. The AI never agrees to a rate."
+                  trailingSub={<StatusDot color={tone.success} label="On" />}
+                />
+              </Panel>
 
-                  <div className="px-6 py-4">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-8 h-8 rounded-lg bg-raised border border-border flex items-center justify-center shrink-0">
-                        <Check size={14} className="text-t-subtle" />
-                      </div>
-                      <div>
-                        <p className="text-[13px] font-medium text-t-primary">Auto-reply allowlist</p>
-                        <p className="text-xs text-t-subtle mt-0.5">Intents that can be auto-sent without manual review</p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2 pl-11">
-                      {[
-                        { label: 'Info Request', on: true },
-                        { label: 'Check Call',   on: true },
-                        { label: 'Doc Request',  on: true },
-                        { label: 'Load Offer',   on: false },
-                        { label: 'Rate Confirm', on: false },
-                      ].map(i => (
-                        <span key={i.label} className={cn(
-                          'text-xs px-2.5 py-1 rounded-full border font-medium',
-                          i.on ? 'bg-available/10 border-available/30 text-available' : 'bg-raised border-border text-t-subtle'
-                        )}>
-                          {i.on ? '✓ ' : ''}{i.label}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+              <SectionLabel>Auto-reply allowlist</SectionLabel>
+              <Panel>
+                {[
+                  { label: 'Info request', on: true },
+                  { label: 'Check call',   on: true },
+                  { label: 'Doc request',  on: true },
+                  { label: 'Load offer',   on: false },
+                  { label: 'Rate confirm', on: false },
+                ].map(i => (
+                  <Row key={i.label}
+                    title={i.label}
+                    subtitle={i.on ? 'Sent without manual review' : 'Always goes to the approval queue'}
+                    trailingSub={<StatusDot color={i.on ? tone.success : tone.muted} label={i.on ? 'Auto-send' : 'Needs approval'} />}
+                  />
+                ))}
+              </Panel>
 
-                  <div className="flex items-center gap-3 px-6 py-4">
-                    <div className="w-8 h-8 rounded-lg bg-ai/10 border border-ai/20 flex items-center justify-center shrink-0">
-                      <Globe size={14} className="text-ai" />
-                    </div>
-                    <div>
-                      <p className="text-[13px] font-medium text-t-primary">AI model</p>
-                      <p className="text-xs text-t-subtle mt-0.5">Gemini 2.5 Flash · Classifier + ReplyAgent</p>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            )}
+              <SectionLabel>Model</SectionLabel>
+              <Panel>
+                <InfoRow label="AI model" hint="Classifier and reply agent">Gemini 2.5 Flash</InfoRow>
+              </Panel>
+            </>)}
 
             {/* ── Carrier ── */}
             {tab === 'carrier' && (<>
-              <Card title="Carrier details" subtitle="Your DOT, MC, dispatch email and business information">
-                {carrierLoading ? (
-                  <div className="flex items-center justify-center py-10">
-                    <Loader2 size={20} className="animate-spin text-t-subtle" />
-                  </div>
-                ) : (
-                  <div className="px-6 py-5 space-y-4">
-                    <Field label="Carrier / Company name" value={carrierName} onChange={setCarrierName} />
-                    <div className="grid grid-cols-2 gap-4">
-                      <Field label="DOT number" value={dotNumber} onChange={setDotNumber} />
-                      <Field label="MC number"  value={mcNumber}  onChange={setMcNumber}  />
-                    </div>
-                    <Field label="Dispatch email" value={dispatchEmail} onChange={setDispatchEmail}
-                      note="The Gmail inbox where broker emails arrive. Must match your Gmail OAuth connection." />
-                    <div className="pt-2 border-t border-border">
-                      <p className="text-[12px] font-semibold text-t-primary mb-1">Business information</p>
-                      <p className="text-xs text-t-subtle mb-3">Printed on pay stubs and settlement statements.</p>
-                      <div className="space-y-4">
-                        <Field label="Business address" value={bizAddress} onChange={setBizAddress}
-                          placeholder="123 Main St, Suite 4, Columbus, OH 43215" />
-                        <div className="grid grid-cols-2 gap-4">
-                          <Field label="Business phone" value={bizPhone} onChange={setBizPhone} placeholder="+1 (555) 555-0100" />
-                          <Field label="Business email" value={bizEmail} onChange={setBizEmail} placeholder="office@yourcompany.com" />
-                        </div>
-                      </div>
-                    </div>
-                    <div className="pt-1">
-                      <button onClick={saveCarrier} disabled={carrierSaving}
-                        className="px-4 py-2 bg-cyan text-black text-[13px] font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-50">
-                        {carrierSaving ? 'Saving…' : carrierSaved ? 'Saved!' : 'Save changes'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </Card>
+              {carrierLoading ? (<><div className="mt-7" /><SkeletonRows n={5} /></>) : (<>
+                <SectionLabel>Company</SectionLabel>
+                <Panel>
+                  <FieldRow label="Company name" value={carrierName} onChange={setCarrierName} readOnly={!isOwner} />
+                  <FieldRow label="DOT number" value={dotNumber} onChange={setDotNumber} readOnly={!isOwner} />
+                  <FieldRow label="MC number" value={mcNumber} onChange={setMcNumber} readOnly={!isOwner} />
+                  <FieldRow label="Dispatch email" value={dispatchEmail} onChange={setDispatchEmail} readOnly={!isOwner}
+                    hint="The Gmail inbox where broker emails arrive. Must match your Gmail connection." />
+                </Panel>
 
-              <Card title="Gmail connection" subtitle="Connect your dispatch inbox so the AI can read and reply to broker emails">
-                <div className="px-6 py-5 space-y-4">
-                  <div className="flex items-center gap-4 p-4 rounded-lg bg-raised border border-border">
-                    <div className={cn(
-                      'w-10 h-10 rounded-full flex items-center justify-center shrink-0',
-                      gmailConnected ? 'bg-available/10 border border-available/30' : 'bg-critical/10 border border-critical/30'
-                    )}>
-                      {gmailConnected
-                        ? <Link2 size={16} className="text-available" />
-                        : <Link2Off size={16} className="text-critical" />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-semibold text-t-primary">
-                        {gmailConnected ? 'Gmail connected' : 'Gmail not connected'}
-                      </p>
-                      <p className="text-xs text-t-subtle mt-0.5">
-                        {gmailConnected
-                          ? `Watching ${dispatchEmail || 'your dispatch inbox'} for broker emails`
-                          : 'Connect Gmail so the AI agent can process broker emails automatically'}
-                      </p>
-                    </div>
-                    {gmailConnected && (
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-available/10 text-available border border-available/20 shrink-0">
-                        Active
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <a
-                      href={carrierId ? `/api/proxy/gmail/auth?carrier_id=${carrierId}&email=${encodeURIComponent(dispatchEmail)}` : '#'}
-                      className={cn(
-                        'flex items-center gap-2 px-4 py-2 rounded-md text-[13px] font-semibold transition-colors',
-                        gmailConnected
-                          ? 'border border-border text-t-muted hover:bg-raised hover:text-t-primary'
-                          : 'bg-cyan text-black hover:opacity-90'
-                      )}
-                    >
-                      <Mail size={14} />
-                      {gmailConnected ? 'Reconnect Gmail' : 'Connect Gmail'}
-                    </a>
-                    {gmailConnected && (
-                      <p className="text-xs text-t-subtle">Reconnect only if you changed your Google password or revoked access.</p>
-                    )}
-                  </div>
-
-                  <div className="text-xs text-t-subtle bg-raised rounded-md px-4 py-3 border border-border">
-                    <strong className="text-t-muted">Required permissions:</strong> Read, send, and modify Gmail messages.
-                    Olink Dispatch only reads broker-related emails — it does not access personal messages.
-                  </div>
-                </div>
-              </Card>
+                <SectionLabel>Business information</SectionLabel>
+                <Panel>
+                  <div className="px-4 py-2.5 text-[14px] text-t-muted">Printed on pay stubs and settlement statements.</div>
+                  <FieldRow label="Business address" value={bizAddress} onChange={setBizAddress} readOnly={!isOwner}
+                    placeholder="123 Main St, Suite 4, Columbus, OH 43215" />
+                  <FieldRow label="Business phone" value={bizPhone} onChange={setBizPhone} readOnly={!isOwner} placeholder="+1 (555) 555-0100" />
+                  <FieldRow label="Business email" value={bizEmail} onChange={setBizEmail} readOnly={!isOwner} placeholder="office@yourcompany.com" />
+                  <PanelFooter note={!isOwner ? ownerNote : carrierSaved ? <StatusDot color={tone.success} label="Saved" /> : undefined}>
+                    <button type="button" onClick={saveCarrier} disabled={carrierSaving || !isOwner} className={btn.primary}>
+                      {carrierSaving && <Loader2 size={14} className="animate-spin" />}
+                      {carrierSaving ? 'Saving…' : carrierSaved ? 'Saved' : 'Save changes'}
+                    </button>
+                  </PanelFooter>
+                </Panel>
+              </>)}
             </>)}
 
+            {/* ── Connections ── */}
+            {tab === 'connections' && (<>
+              <SectionLabel>Email</SectionLabel>
+              <Panel>
+                <Row
+                  className="min-h-[64px]"
+                  leading={<span className="w-9 h-9 rounded-lg bg-raised flex items-center justify-center shrink-0"><Mail size={16} className="text-t-muted" /></span>}
+                  title="Gmail"
+                  subtitle={carrierLoading ? 'Checking…' : gmailConnected
+                    ? `Watching ${dispatchEmail || 'your dispatch inbox'} for broker emails`
+                    : 'Connect Gmail so the AI agent can process broker emails automatically'}
+                  trailingSub={carrierLoading ? undefined : (
+                    <StatusDot color={gmailConnected ? tone.success : tone.error} label={gmailConnected ? 'Connected' : 'Not connected'} />
+                  )}
+                />
+                <PanelFooter note={!isOwner ? ownerNote : gmailConnected ? 'Reconnect only if you changed your Google password or revoked access.' : undefined}>
+                  {isOwner && (
+                    <a
+                      href={carrierId ? `/api/proxy/gmail/auth?carrier_id=${carrierId}&email=${encodeURIComponent(dispatchEmail)}` : '#'}
+                      className={gmailConnected ? btn.secondary : btn.primary}
+                    >
+                      {gmailConnected ? 'Reconnect Gmail' : 'Connect Gmail'}
+                    </a>
+                  )}
+                </PanelFooter>
+              </Panel>
+              <p className="text-[14px] text-t-muted px-1 mt-2 leading-relaxed">
+                Required permissions: read, send, and modify Gmail messages.
+                Olink Dispatch only reads broker-related emails — it does not access personal messages.
+              </p>
+
+              <SectionLabel action="Open ELD" href="/eld">ELD</SectionLabel>
+              <Panel>
+                <Row
+                  className="min-h-[64px]"
+                  href="/eld"
+                  leading={<span className="w-9 h-9 rounded-lg bg-raised flex items-center justify-center shrink-0"><Radio size={16} className="text-t-muted" /></span>}
+                  title={eld?.provider ? `ELD · ${eld.provider}` : 'ELD'}
+                  subtitle={eldLoading ? 'Checking…'
+                    : eld?.connected
+                      ? (eld.last_sync ? `Last synced ${fmtDate(eld.last_sync)}` : 'Connected, not synced yet')
+                      : 'Driver location comes from the driver app until an ELD is connected'}
+                  trailingSub={eldLoading ? undefined : (
+                    <StatusDot color={eld?.connected ? tone.success : tone.muted} label={eld?.connected ? 'Connected' : 'Not connected'} />
+                  )}
+                />
+              </Panel>
+            </>)}
+
+            <div className="h-10" />
           </div>
         </div>
       </div>

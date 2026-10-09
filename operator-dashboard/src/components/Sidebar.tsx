@@ -4,25 +4,42 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Inbox, CheckSquare, Truck, Users,
-  Map, BarChart3, Settings, HelpCircle, Zap, ChevronLeft, Receipt, Search,
+  Map, BarChart3, Settings, HelpCircle, ChevronLeft, Receipt, Search,
   Wifi, ClipboardList, AlertCircle, Fuel,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-const NAV = [
-  { href: '/dashboard',  icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/find-loads', icon: Search,           label: 'Find Loads' },
-  { href: '/inbox',      icon: Inbox,            label: 'Inbox',    badge: true },
-  { href: '/approvals',  icon: CheckSquare,      label: 'Approvals', badge: true },
-  { href: '/loads',      icon: Truck,            label: 'Loads' },
-  { href: '/drivers',    icon: Users,            label: 'Drivers' },
-  { href: '/fleet-map',  icon: Map,              label: 'Fleet Map' },
-  { href: '/analytics',      icon: BarChart3,     label: 'Analytics' },
-  { href: '/eld',            icon: Wifi,          label: 'ELD' },
-  { href: '/audit',          icon: ClipboardList, label: 'Audit Log' },
-  { href: '/failed-emails',  icon: AlertCircle,   label: 'Failed Emails' },
-  { href: '/payroll',        icon: Receipt,       label: 'Payroll' },
-  { href: '/ifta',           icon: Fuel,          label: 'IFTA' },
+// Same order as the mobile apps (ADR-0017): the work first, the tools after.
+type NavItem = { href: string; icon: typeof LayoutDashboard; label: string; badge?: boolean }
+const SECTIONS: { title: string; items: NavItem[] }[] = [
+  {
+    title: 'Dispatch',
+    items: [
+      { href: '/dashboard',  icon: LayoutDashboard, label: 'Home' },
+      { href: '/approvals',  icon: CheckSquare,     label: 'Approvals', badge: true },
+      { href: '/inbox',      icon: Inbox,           label: 'Inbox',     badge: true },
+      { href: '/loads',      icon: Truck,           label: 'Loads' },
+      { href: '/find-loads', icon: Search,          label: 'Find loads' },
+    ],
+  },
+  {
+    title: 'Fleet',
+    items: [
+      { href: '/drivers',   icon: Users,   label: 'Drivers' },
+      { href: '/fleet-map', icon: Map,     label: 'Fleet map' },
+      { href: '/payroll',   icon: Receipt, label: 'Payroll' },
+    ],
+  },
+  {
+    title: 'Tools',
+    items: [
+      { href: '/analytics',     icon: BarChart3,     label: 'Analytics' },
+      { href: '/eld',           icon: Wifi,          label: 'ELD' },
+      { href: '/ifta',          icon: Fuel,          label: 'IFTA' },
+      { href: '/audit',         icon: ClipboardList, label: 'Audit log' },
+      { href: '/failed-emails', icon: AlertCircle,   label: 'Failed emails' },
+    ],
+  },
 ]
 
 const BOTTOM = [
@@ -46,77 +63,75 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
   return (
     <aside
       className={cn(
-        'fixed left-0 top-0 h-[100dvh] flex flex-col border-r border-border bg-surface z-[9996]',
+        'fixed left-0 top-0 h-[100dvh] flex flex-col border-r border-border bg-bg/95 backdrop-blur z-[9996]',
         'transition-all duration-250 ease-in-out',
         isMobile
           ? cn('w-[220px]', mobileOpen ? 'translate-x-0' : '-translate-x-full')
           : (collapsed ? 'w-[60px]' : 'w-[220px]')
       )}
     >
-      {/* Logo */}
-      <div className="flex items-center gap-3 px-4 h-12 border-b border-border shrink-0">
-        <div className="w-7 h-7 rounded-md bg-cyan flex items-center justify-center shrink-0">
-          <Zap size={14} className="text-black" fill="black" />
+      {/* Wordmark */}
+      <div className="flex items-center gap-3 px-4 h-14 shrink-0">
+        <div className="w-8 h-8 rounded-[9px] bg-accent flex items-center justify-center shrink-0">
+          <span className="font-display text-[22px] leading-none text-accent-ink -mt-0.5">O</span>
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-t-primary leading-none">Olink Dispatch</p>
-            <p className="text-[10px] text-t-subtle leading-none mt-0.5 truncate">
-              {carrierName || 'Carrier Ops'}
-            </p>
+            <p className="font-display text-[18px] leading-none text-t-primary">Olink Dispatch</p>
+            <p className="eyebrow mt-1.5 truncate">{carrierName || 'Carrier ops'}</p>
           </div>
         )}
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-        {NAV.map(({ href, icon: Icon, label, badge }) => {
-          const active = path === href || path.startsWith(href + '/')
-          const count  = badge ? (href === '/inbox' ? counts.inbox : counts.approvals) : undefined
-          return (
-            <Link
-              key={href}
-              href={href}
-              onClick={isMobile ? onMobileClose : undefined}
-              className={cn(
-                'flex items-center gap-3 px-2.5 py-2 rounded text-sm transition-all duration-150 group relative',
-                active
-                  ? 'bg-raised text-t-primary font-medium'
-                  : 'text-t-muted hover:bg-raised hover:text-t-primary'
-              )}
-            >
-              {active && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-cyan rounded-r" />
-              )}
-              <Icon size={15} className={cn('shrink-0', active ? 'text-cyan' : 'text-t-subtle group-hover:text-t-muted')} />
-              {!collapsed && (
-                <>
-                  <span className="flex-1 truncate">{label}</span>
-                  {count !== undefined && count > 0 && (
-                    <span className="text-[10px] font-bold bg-cyan/15 text-cyan px-1.5 py-0.5 rounded-full leading-none">
-                      {count}
-                    </span>
-                  )}
-                </>
-              )}
-              {collapsed && count !== undefined && count > 0 && (
-                <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-cyan rounded-full" />
-              )}
-            </Link>
-          )
-        })}
+      <nav className="flex-1 min-h-0 px-2 pb-3 overflow-y-auto">
+        {SECTIONS.map((section) => (
+          <div key={section.title} className="mt-2.5">
+            {!collapsed && <p className="eyebrow px-2.5 pb-1.5">{section.title}</p>}
+            <div className="space-y-0.5">
+              {section.items.map(({ href, icon: Icon, label, badge }) => {
+                const active = path === href || path.startsWith(href + '/')
+                const count  = badge ? (href === '/inbox' ? counts.inbox : counts.approvals) : undefined
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={isMobile ? onMobileClose : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex items-center gap-3 px-2.5 py-[7px] rounded-md text-[15px] font-medium transition-colors duration-150 group relative',
+                      active
+                        ? 'bg-accent/10 text-accent'
+                        : 'text-t-subtle hover:bg-raised hover:text-t-primary'
+                    )}
+                  >
+                    <Icon size={16} strokeWidth={1.8} className={cn('shrink-0', active ? 'text-accent' : 'text-t-subtle group-hover:text-t-primary')} />
+                    {!collapsed && (
+                      <>
+                        <span className="flex-1 truncate">{label}</span>
+                        {count !== undefined && count > 0 && (
+                          <span className="text-[12px] font-semibold bg-accent text-accent-ink min-w-[18px] h-[18px] px-1.5 rounded-full leading-[18px] text-center tabular-nums">
+                            {count}
+                          </span>
+                        )}
+                      </>
+                    )}
+                    {collapsed && count !== undefined && count > 0 && (
+                      <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-accent rounded-full" />
+                    )}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      {/* AI Status */}
+      {/* AI status */}
       {!collapsed && (
-        <div className="mx-2 mb-3 px-3 py-2.5 rounded border border-ai/20 bg-ai/5">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-ai ai-dot" />
-            <span className="text-[11px] font-semibold text-ai">AI Pipeline Active</span>
-          </div>
-          <p className="text-[10px] text-t-subtle leading-relaxed">
-            Classifier + ReplyAgent running
-          </p>
+        <div className="mx-3 mb-3 px-3 py-2 rounded-lg border border-border bg-raised/60 flex items-center gap-2" title="Reads broker email and drafts replies for approval.">
+          <span className="w-1.5 h-1.5 rounded-full bg-success ai-dot" />
+          <span className="text-[14px] text-t-muted">AI replies running</span>
         </div>
       )}
 
@@ -127,7 +142,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
             key={href}
             href={href}
             onClick={isMobile ? onMobileClose : undefined}
-            className="flex items-center gap-3 px-2.5 py-2 rounded text-sm text-t-subtle hover:bg-raised hover:text-t-primary transition-all"
+            className="flex items-center gap-3 px-2.5 py-2 rounded-md text-[15px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
           >
             <Icon size={15} className="shrink-0" />
             {!collapsed && <span>{label}</span>}
@@ -137,7 +152,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
         {/* Collapse toggle */}
         <button
           onClick={onToggle}
-          className="w-full flex items-center gap-3 px-2.5 py-2 rounded text-sm text-t-subtle hover:bg-raised hover:text-t-primary transition-all"
+          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-md text-[15px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
         >
           <ChevronLeft size={15} className={cn('shrink-0 transition-transform duration-250', collapsed && 'rotate-180')} />
           {!collapsed && <span>Collapse</span>}

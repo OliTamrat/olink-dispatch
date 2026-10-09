@@ -1,66 +1,45 @@
 'use client'
 
+import { tone } from '@/lib/palette'
 import { useEffect, useState } from 'react'
-import { Bot, RefreshCw, CheckSquare, Archive, CornerUpRight, Inbox, ArrowLeft, Mail } from 'lucide-react'
+import Link from 'next/link'
+import { RefreshCw, CheckSquare, Archive, CornerUpRight } from 'lucide-react'
 import { api, type Thread, type ThreadDetail } from '@/lib/api'
 import SlideOut from '@/components/SlideOut'
-import { cn, fmtTime, brokerInitials, brokerName } from '@/lib/utils'
+import { PageHeader, SectionLabel, Panel, StatusDot, IntentTile, intentStyle, btn } from '@/components/ui'
+import { cn, fmtTime, brokerName } from '@/lib/utils'
 
-const INTENT_META: Record<string, { label: string; color: string }> = {
-  load_offer:        { label: 'Load Offer',    color: '#3B82F6' },
-  info_request:      { label: 'Info Request',  color: '#8B5CF6' },
-  check_call:        { label: 'Check Call',    color: '#06B6D4' },
-  document_request:  { label: 'Doc Request',   color: '#F59E0B' },
-  rate_confirmation: { label: 'Rate Confirm',  color: '#10B981' },
-  other:             { label: 'Other',         color: '#71717a' },
+const INTENT_LABEL: Record<string, string> = {
+  load_offer:        'Load offer',
+  info_request:      'Info request',
+  check_call:        'Check call',
+  document_request:  'Document request',
+  rate_confirmation: 'Rate confirmation',
+  other:             'Other',
 }
 
 const STATUS_META: Record<string, { label: string; color: string }> = {
-  auto_replied:      { label: 'Auto-Replied',     color: '#8B5CF6' },
-  awaiting_approval: { label: 'Needs Review',     color: '#EF4444' },
-  classifying:       { label: 'Classifying…',     color: '#F59E0B' },
-  escalated:         { label: 'Escalated',        color: '#F59E0B' },
-  rejected:          { label: 'Rejected',         color: '#52525b' },
+  auto_replied:      { label: 'Auto-replied',  color: tone.success },
+  awaiting_approval: { label: 'Needs review',  color: tone.warning },
+  classifying:       { label: 'Classifying',   color: tone.info },
+  escalated:         { label: 'Escalated',     color: tone.error },
+  rejected:          { label: 'Rejected',      color: tone.muted },
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const m = STATUS_META[status] ?? { label: status, color: '#52525b' }
-  const isAI = status === 'auto_replied'
-  return (
-    <span
-      className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border"
-      style={{ color: m.color, borderColor: `${m.color}40`, background: `${m.color}10` }}
-    >
-      {isAI && <Bot size={9} />}
-      {m.label}
-    </span>
-  )
+function ThreadStatus({ status }: { status: string }) {
+  const m = STATUS_META[status] ?? { label: status.replace(/_/g, ' '), color: tone.muted }
+  return <StatusDot color={m.color} label={m.label} />
 }
 
-function IntentChip({ intent }: { intent: string | null }) {
-  const m = INTENT_META[intent ?? ''] ?? INTENT_META.other
-  return (
-    <span
-      className="inline-flex text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded shrink-0"
-      style={{ color: m.color, background: `${m.color}18` }}
-    >
-      {m.label}
-    </span>
-  )
+function intentLabel(intent: string | null): string {
+  return INTENT_LABEL[intent ?? ''] ?? INTENT_LABEL.other
 }
 
-function ConfidenceBar({ value }: { value: number | null }) {
+function confidenceText(value: number | null): { text: string; color: string } | null {
   if (value === null) return null
   const pct = Math.round(value * 100)
-  const color = pct >= 80 ? '#10B981' : pct >= 60 ? '#F59E0B' : '#EF4444'
-  return (
-    <div className="flex items-center gap-1.5 shrink-0">
-      <div className="w-12 h-1 bg-raised rounded-full overflow-hidden">
-        <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: color }} />
-      </div>
-      <span className="text-[10px] font-mono" style={{ color }}>{pct}%</span>
-    </div>
-  )
+  const color = pct >= 80 ? tone.muted : pct >= 60 ? tone.warning : tone.error
+  return { text: `${pct}% sure`, color }
 }
 
 type Filter = 'all' | 'awaiting_approval' | 'auto_replied' | 'load_offer'
@@ -76,52 +55,83 @@ function ThreadSlideOut({ thread, onClose }: { thread: Thread; onClose: () => vo
       .catch(() => setLoading(false))
   }, [thread.id])
 
-  const inbound = detail?.messages.filter(m => m.direction === 'inbound') ?? []
-  const outbound = detail?.messages.filter(m => m.direction === 'outbound') ?? []
+  const count = detail?.messages.length ?? 0
 
   return (
-    <SlideOut open onClose={onClose} title={thread.subject || '(no subject)'} subtitle={thread.broker_email ?? ''}>
-      <div className="p-5 space-y-5">
+    <SlideOut open onClose={onClose} title={thread.subject || '(no subject)'} subtitle={thread.broker_email ?? ''} width="w-[560px]">
+      <div className="px-6 pb-8">
+        {/* Summary rows */}
+        <SectionLabel className="mt-5">Thread</SectionLabel>
+        <Panel>
+          <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
+            <span className="text-[14.5px] text-t-subtle">Type</span>
+            <span className="inline-flex items-center gap-2 text-[15px] font-medium text-t-primary"><IntentTile intent={thread.intent} size={24} />{intentLabel(thread.intent)}</span>
+          </div>
+          <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
+            <span className="text-[14.5px] text-t-subtle">Status</span>
+            <ThreadStatus status={thread.status} />
+          </div>
+          {thread.confidence !== null && (
+            <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
+              <span className="text-[14.5px] text-t-subtle">Classifier confidence</span>
+              <span className="text-[15px] font-medium text-t-primary tabular-nums">{Math.round(thread.confidence * 100)}%</span>
+            </div>
+          )}
+          <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
+            <span className="text-[14.5px] text-t-subtle">Received</span>
+            <span className="text-[15px] font-medium text-t-primary">{fmtTime(thread.created_at)}</span>
+          </div>
+        </Panel>
+
         {loading ? (
-          <div className="space-y-3">{Array.from({length:4}).map((_,i)=><div key={i} className="h-10 skeleton rounded"/>)}</div>
+          <div className="space-y-3 mt-7">
+            {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-20 skeleton rounded-xl" />)}
+          </div>
         ) : (
           <>
-            {/* Messages */}
-            <div className="space-y-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-t-subtle flex items-center gap-1.5">
-                <Mail size={10}/> Conversation ({detail?.messages.length ?? 0} messages)
-              </p>
-              {detail?.messages.length === 0 && (
-                <p className="text-[12px] text-t-subtle italic px-2">No messages stored yet</p>
-              )}
-              {detail?.messages.map(msg => (
-                <div key={msg.id} className={cn(
-                  'rounded-lg p-3.5 border text-[12px] leading-relaxed',
-                  msg.direction === 'inbound'
-                    ? 'bg-raised border-border text-t-primary'
-                    : 'bg-ai/5 border-ai/20 text-t-muted'
-                )}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wide" style={{color: msg.direction==='inbound'?'#06B6D4':'#8B5CF6'}}>
-                      {msg.direction === 'inbound' ? `From: ${msg.from_addr ?? 'Broker'}` : 'AI Reply'}
-                    </span>
-                    <span className="text-[10px] font-mono text-t-subtle">{fmtTime(msg.sent_at)}</span>
-                  </div>
-                  <p className="whitespace-pre-wrap">{msg.body_text || '(empty)'}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Draft reply if pending approval */}
+            {/* Pending draft first: it is the thing that needs a decision */}
             {detail?.draft_reply && (
-              <div className="bg-idle/5 border border-idle/30 rounded-lg p-4 space-y-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-idle">Pending Draft Reply</p>
-                {detail.action_summary && <p className="text-[11px] text-t-subtle">{detail.action_summary}</p>}
-                <p className="text-[12px] text-t-muted whitespace-pre-wrap border-t border-idle/20 pt-2 mt-2">{detail.draft_reply}</p>
-                <a href="/approvals" className="inline-flex items-center gap-1.5 mt-2 text-[11px] font-semibold text-idle hover:opacity-80">
-                  Review in Approvals →
-                </a>
-              </div>
+              <>
+                <SectionLabel action="Review in approvals" href="/approvals">Pending draft</SectionLabel>
+                <div className="rounded-xl border border-accent/30 bg-accent/[0.06] p-4">
+                  {detail.action_summary && <p className="text-[15.5px] text-t-muted leading-relaxed">{detail.action_summary}</p>}
+                  <div className={cn('border-l-2 border-accent pl-4', detail.action_summary && 'mt-3')}>
+                    <p className="text-[15.5px] text-t-primary leading-relaxed whitespace-pre-wrap">{detail.draft_reply}</p>
+                  </div>
+                  <div className="mt-4">
+                    <Link href="/approvals" className={btn.primary}>Review and send</Link>
+                  </div>
+                </div>
+              </>
+            )}
+
+            <SectionLabel>{`Conversation · ${count} ${count === 1 ? 'message' : 'messages'}`}</SectionLabel>
+            {count === 0 ? (
+              <Panel>
+                <p className="px-4 py-4 text-[15px] text-t-subtle">No messages stored yet.</p>
+              </Panel>
+            ) : (
+              <Panel>
+                {detail?.messages.map(msg => {
+                  const inbound = msg.direction === 'inbound'
+                  return (
+                    <div key={msg.id} className="px-4 py-4">
+                      <div className="flex items-center justify-between gap-3 mb-2">
+                        <span className="text-[14.5px] font-medium text-t-primary truncate">
+                          {inbound ? (msg.from_addr ?? 'Broker') : 'Reply from Olink'}
+                        </span>
+                        <span className="text-[13.5px] text-t-subtle shrink-0">{fmtTime(msg.sent_at)}</span>
+                      </div>
+                      <p className={cn(
+                        'text-[15.5px] leading-relaxed whitespace-pre-wrap',
+                        inbound ? 'text-t-muted' : 'text-t-muted border-l-2 border-accent/50 pl-3',
+                      )}>
+                        {msg.body_text || <span className="text-t-subtle">(empty)</span>}
+                      </p>
+                    </div>
+                  )
+                })}
+              </Panel>
             )}
           </>
         )}
@@ -160,147 +170,156 @@ export default function InboxPage() {
 
   const FILTERS: { key: Filter; label: string }[] = [
     { key: 'all',               label: 'All' },
-    { key: 'awaiting_approval', label: 'Needs Review' },
-    { key: 'auto_replied',      label: 'AI Handled' },
-    { key: 'load_offer',        label: 'Load Offers' },
+    { key: 'awaiting_approval', label: 'Needs review' },
+    { key: 'auto_replied',      label: 'Handled by AI' },
+    { key: 'load_offer',        label: 'Load offers' },
   ]
 
   function toggleSelect(id: string) {
-    setSelected(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
+    setSelected(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-48px)]">
-      {/* Toolbar */}
-      <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-surface shrink-0">
-        <div className="flex items-center gap-1">
-          {FILTERS.map(f => (
-            <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
-              className={cn(
-                'px-3 py-1.5 rounded text-[12px] font-medium transition-all',
-                filter === f.key
-                  ? 'bg-raised text-t-primary'
-                  : 'text-t-muted hover:text-t-primary hover:bg-raised'
-              )}
-            >
-              {f.label}
-              <span className={cn('ml-1.5 text-[10px] font-mono', filter === f.key ? 'text-cyan' : 'text-t-subtle')}>
-                {counts[f.key]}
-              </span>
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={load}
-          disabled={loading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] text-t-muted hover:text-t-primary hover:bg-raised transition-all"
-        >
-          <RefreshCw size={12} className={cn(loading && 'animate-spin')} />
-          Refresh
-        </button>
-      </div>
+    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+      <PageHeader
+        eyebrow={loading ? 'Inbox' : `Inbox · ${counts.awaiting_approval} need review`}
+        title="Inbox"
+        subtitle="Every broker email the assistant has read, and what it did with each one."
+        right={
+          <button onClick={load} disabled={loading} className={btn.secondary}>
+            <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
+            Refresh
+          </button>
+        }
+      />
 
-      {/* Table header */}
-      <div className="grid grid-cols-[40px_1fr_2fr_130px_100px_80px] gap-3 px-6 py-2 border-b border-border bg-surface shrink-0">
-        {['', 'Sender', 'Subject / Intent', 'Status', 'AI Confidence', 'Time'].map(h => (
-          <div key={h} className="text-[10px] font-bold uppercase tracking-wider text-t-subtle">{h}</div>
-        ))}
-      </div>
-
-      {/* Rows */}
-      <div className="flex-1 overflow-y-auto">
-        {loading ? (
-          <div className="p-6 space-y-2">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-10 skeleton rounded" />
-            ))}
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-64 gap-3 text-t-subtle">
-            <Inbox size={32} className="opacity-30" />
-            <p className="text-sm">No threads in this view</p>
-          </div>
-        ) : visible.map(t => {
-          const isSelected = selected.has(t.id)
-          const needsReview = t.status === 'awaiting_approval'
-          return (
-            <div
-              key={t.id}
-              className={cn(
-                'data-row grid grid-cols-[40px_1fr_2fr_130px_100px_80px] gap-3 px-6 h-11 items-center border-b border-border/50 cursor-pointer transition-colors relative',
-                isSelected && 'bg-raised',
-                needsReview && !isSelected && 'bg-critical/[0.03]'
-              )}
-              onClick={() => setOpenThread(t)}
-            >
-              {/* Checkbox */}
-              <div className="flex items-center justify-center" onClick={e => e.stopPropagation()}>
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={() => toggleSelect(t.id)}
-                  className="rounded border-border bg-transparent accent-cyan w-3.5 h-3.5"
-                />
-              </div>
-
-              {/* Sender */}
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="w-6 h-6 rounded bg-cyan/10 border border-cyan/20 flex items-center justify-center text-[9px] font-bold text-cyan shrink-0">
-                  {brokerInitials(t.broker_email)}
-                </div>
-                <span className={cn('text-[13px] truncate', needsReview ? 'font-semibold text-t-primary' : 'text-t-muted')}>
-                  {brokerName(t.broker_email)}
-                </span>
-              </div>
-
-              {/* Subject + intent */}
-              <div className="flex items-center gap-2 overflow-hidden">
-                <IntentChip intent={t.intent} />
-                <span className={cn('text-[13px] truncate', needsReview ? 'text-t-primary' : 'text-t-muted')}>
-                  {t.subject || '(no subject)'}
-                </span>
-              </div>
-
-              {/* Status */}
-              <div><StatusBadge status={t.status} /></div>
-
-              {/* Confidence */}
-              <ConfidenceBar value={t.confidence} />
-
-              {/* Time */}
-              <div className="text-[11px] font-mono text-t-subtle text-right">{fmtTime(t.created_at)}</div>
-
-              {/* Hover actions */}
-              <div className="row-actions absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-0.5 bg-card border border-border rounded-md px-1 shadow-lg">
-                {needsReview && (
-                  <a href="/approvals" onClick={e => e.stopPropagation()}
-                    className="p-1.5 rounded text-available hover:bg-raised transition-colors" title="Review">
-                    <CheckSquare size={13} />
-                  </a>
+      {/* Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-card/70 p-1" role="tablist" aria-label="Filter threads">
+          {FILTERS.map(f => {
+            const active = filter === f.key
+            return (
+              <button
+                key={f.key}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilter(f.key)}
+                className={cn(
+                  'h-8 px-3 rounded-md text-[14.5px] font-medium transition-colors',
+                  active ? 'bg-raised text-accent' : 'text-t-subtle hover:text-t-primary',
                 )}
-                <button className="p-1.5 rounded text-t-subtle hover:text-t-primary hover:bg-raised transition-colors" title="Reply">
-                  <CornerUpRight size={13} />
-                </button>
-                <button className="p-1.5 rounded text-t-subtle hover:text-t-primary hover:bg-raised transition-colors" title="Archive">
-                  <Archive size={13} />
-                </button>
+              >
+                {f.label}
+                <span className={cn('ml-1.5 tabular-nums', active ? 'text-accent/80' : 'text-t-subtle')}>{counts[f.key]}</span>
+              </button>
+            )
+          })}
+        </div>
+        {selected.size > 0 && (
+          <div className="flex items-center gap-3 text-[14.5px] text-t-subtle">
+            <span>{selected.size} selected</span>
+            <button onClick={() => setSelected(new Set())} className="text-accent hover:underline">Clear</button>
+          </div>
+        )}
+      </div>
+
+      {/* List */}
+      {loading ? (
+        <Panel>
+          {Array.from({ length: 7 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+              <div className="w-8 h-8 rounded-full skeleton" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3.5 w-1/2 skeleton rounded" />
+                <div className="h-3 w-1/3 skeleton rounded" />
               </div>
             </div>
-          )
-        })}
-      </div>
+          ))}
+        </Panel>
+      ) : visible.length === 0 ? (
+        <div className="rounded-xl border border-border bg-card/70 px-6 py-14 text-center">
+          <p className="font-display text-[27px] text-t-primary">Nothing here</p>
+          <p className="text-[15.5px] text-t-subtle mt-2">No threads match this view. Try another filter or refresh.</p>
+        </div>
+      ) : (
+        <Panel>
+          {visible.map(t => {
+            const isSelected = selected.has(t.id)
+            const needsReview = t.status === 'awaiting_approval'
+            const conf = confidenceText(t.confidence)
+            return (
+              <div
+                key={t.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setOpenThread(t)}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenThread(t) } }}
+                className={cn(
+                  'group relative flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-raised/70 focus:outline-none focus-visible:bg-raised',
+                  isSelected && 'bg-raised',
+                )}
+              >
+                {/* Checkbox */}
+                <div className="flex items-center" onClick={e => e.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelect(t.id)}
+                    aria-label={`Select ${t.subject || 'thread'}`}
+                    className="appearance-none w-4 h-4 rounded-[4px] border border-border bg-transparent cursor-pointer transition-colors checked:bg-accent checked:border-accent hover:border-t-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  />
+                </div>
+
+                <IntentTile intent={t.intent} />
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className={cn('min-w-0 flex-1 truncate text-[15.5px]', needsReview ? 'font-semibold text-t-primary' : 'font-medium text-t-primary')}>
+                      {t.subject || '(no subject)'}
+                    </span>
+                    <span className="shrink-0 text-[13.5px] text-t-subtle tabular-nums">{fmtTime(t.created_at)}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 mt-0.5">
+                    <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">
+                      <span className="capitalize">{brokerName(t.broker_email)}</span>
+                      <span className="mx-1.5 opacity-60">·</span>
+                      <span className="font-medium" style={{ color: intentStyle(t.intent).color }}>{intentLabel(t.intent)}</span>
+                      {conf && (
+                        <>
+                          <span className="mx-1.5 opacity-60">·</span>
+                          <span style={{ color: conf.color }}>{conf.text}</span>
+                        </>
+                      )}
+                    </span>
+                    <span className="shrink-0"><ThreadStatus status={t.status} /></span>
+                  </div>
+                </div>
+
+                {/* Hover actions */}
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 hidden group-hover:flex group-focus-within:flex items-center gap-0.5 bg-card border border-border rounded-lg px-1 py-0.5 shadow-lg">
+                  {needsReview && (
+                    <Link href="/approvals" onClick={e => e.stopPropagation()}
+                      className="p-1.5 rounded-md text-accent hover:bg-raised transition-colors" title="Review">
+                      <CheckSquare size={14} />
+                    </Link>
+                  )}
+                  <button className="p-1.5 rounded-md text-t-subtle hover:text-t-primary hover:bg-raised transition-colors" title="Reply">
+                    <CornerUpRight size={14} />
+                  </button>
+                  <button className="p-1.5 rounded-md text-t-subtle hover:text-t-primary hover:bg-raised transition-colors" title="Archive">
+                    <Archive size={14} />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </Panel>
+      )}
 
       {/* Footer */}
-      <div className="px-6 py-2 border-t border-border bg-surface flex items-center justify-between shrink-0">
-        <p className="text-[11px] text-t-subtle">
-          {visible.length} threads
-        </p>
-        <div className="flex items-center gap-1.5 text-[11px] text-t-subtle">
-          <Bot size={11} className="text-ai" />
-          AI classified {threads.length} emails · {counts.auto_replied} auto-replied
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 mt-3 text-[14px] text-t-subtle">
+        <span>{visible.length} {visible.length === 1 ? 'thread' : 'threads'}</span>
+        <span>The assistant classified {threads.length} emails and auto-replied to {counts.auto_replied}.</span>
       </div>
 
       {/* Thread detail slide-out */}

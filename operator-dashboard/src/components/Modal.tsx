@@ -61,14 +61,14 @@ export default function Modal({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'relative bg-surface border border-border rounded-xl shadow-2xl w-full flex flex-col max-h-[85vh] outline-none',
+          'relative bg-bg border border-border rounded-2xl shadow-2xl w-full flex flex-col max-h-[85vh] outline-none',
           width,
         )}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
+        <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-border shrink-0">
           <div>
-            <p className="text-[13px] font-bold text-t-primary">{title}</p>
-            {subtitle && <p className="text-[10px] text-t-subtle mt-0.5">{subtitle}</p>}
+            <p className="font-display text-[24px] leading-tight text-t-primary">{title}</p>
+            {subtitle && <p className="text-[14.5px] text-t-subtle mt-1">{subtitle}</p>}
           </div>
           <button
             type="button"
@@ -83,7 +83,7 @@ export default function Modal({
         <div className="flex-1 overflow-y-auto">{children}</div>
 
         {footer && (
-          <div className="px-5 py-3.5 border-t border-border shrink-0 flex items-center justify-end gap-2">
+          <div className="px-6 py-4 border-t border-border shrink-0 flex items-center justify-end gap-2">
             {footer}
           </div>
         )}

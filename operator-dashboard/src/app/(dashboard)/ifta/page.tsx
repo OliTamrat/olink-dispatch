@@ -1,9 +1,11 @@
 'use client'
 
+import { tone } from '@/lib/palette'
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, Fuel, Loader2, Plus, CheckCircle2 } from 'lucide-react'
+import { AlertTriangle, Plus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api, type IftaCalculation, type ApiDriver } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, btn } from '@/components/ui'
 
 /**
  * Quarterly IFTA fuel tax.
@@ -95,196 +97,220 @@ export default function IftaPage() {
 
   const ready = calc?.readiness
 
+  function stepQuarter(delta: number) {
+    const m = quarter.match(/^(\d{4})-Q([1-4])$/)
+    if (!m) return
+    let y = Number(m[1]); let q = Number(m[2]) + delta
+    if (q < 1) { q = 4; y -= 1 }
+    if (q > 4) { q = 1; y += 1 }
+    setQuarter(`${y}-Q${q}`)
+  }
+
+  const fieldCls = 'h-10 bg-bg border border-border rounded-lg px-3 text-[15.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
+
   return (
-    <div className="min-h-screen">
-      <div className="border-b border-border px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <Fuel size={18} className="text-cyan" />
-          <div>
-            <h1 className="text-[16px] font-semibold text-t-primary">IFTA</h1>
-            <p className="text-xs text-t-subtle mt-0.5">
-              Quarterly fuel tax {calc ? `· due ${calc.deadline}` : ''}
-            </p>
+    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+      <PageHeader
+        eyebrow={`Fuel tax · ${quarter}`}
+        title="IFTA"
+        subtitle={calc ? `Quarterly fuel tax return for ${calc.quarter}, due ${calc.deadline}.` : 'Quarterly fuel tax return.'}
+        right={
+          <div className="flex items-center gap-1 rounded-xl border border-border bg-card/70 p-1">
+            <button type="button" aria-label="Previous quarter" onClick={() => stepQuarter(-1)}
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-t-muted hover:bg-raised hover:text-t-primary transition-colors">
+              <ChevronLeft size={15} />
+            </button>
+            <input
+              aria-label="Quarter"
+              value={quarter}
+              onChange={e => setQuarter(e.target.value)}
+              placeholder="2026-Q3"
+              className="bg-transparent h-8 w-[84px] text-center text-[15.5px] text-t-primary tabular-nums outline-none"
+            />
+            <button type="button" aria-label="Next quarter" onClick={() => stepQuarter(1)}
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-t-muted hover:bg-raised hover:text-t-primary transition-colors">
+              <ChevronRight size={15} />
+            </button>
           </div>
+        }
+      />
+
+      {error && (
+        <div className="mb-5 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3">
+          <AlertTriangle size={14} className="text-danger mt-0.5 shrink-0" />
+          <p className="text-[15px] text-danger">{error}</p>
         </div>
-        <input
-          aria-label="Quarter"
-          value={quarter}
-          onChange={e => setQuarter(e.target.value)}
-          placeholder="2026-Q3"
-          className="bg-raised border border-border rounded-md px-3 py-1.5 text-[13px] text-t-primary w-32 outline-none focus:border-cyan"
-        />
-      </div>
+      )}
 
-      <div className="max-w-5xl mx-auto px-6 py-6 space-y-5">
-        {error && (
-          <div className="flex items-start gap-2 rounded-md border border-critical/30 bg-critical/10 px-3 py-2.5">
-            <AlertTriangle size={14} className="text-critical mt-0.5 shrink-0" />
-            <p className="text-[13px] text-critical">{error}</p>
-          </div>
-        )}
-
-        {loading ? (
-          <div className="flex items-center gap-2 py-16 justify-center text-t-muted text-[13px]">
-            <Loader2 size={15} className="animate-spin" /> Loading {quarter}…
-          </div>
-        ) : !calc ? null : (
-          <>
-            {/* Readiness leads. The total means nothing until this is clear. */}
-            {ready && !ready.complete ? (
-              <div className="rounded-xl border p-5"
-                style={{ background: 'rgba(217,119,6,0.06)', borderColor: 'rgba(217,119,6,0.3)' }}>
-                <div className="flex items-center gap-2 mb-2">
-                  <AlertTriangle size={15} style={{ color: '#B45309' }} />
-                  <p className="text-[14px] font-bold" style={{ color: '#B45309' }}>
-                    This return is not ready to file
-                  </p>
-                </div>
-                <ul className="space-y-1.5 mt-2">
-                  {ready.blockers.map((b, i) => (
-                    <li key={i} className="text-[13px] leading-relaxed" style={{ color: '#B45309' }}>
-                      • {b}
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-[12px] mt-3" style={{ color: '#92400E' }}>
-                  The totals below are computed from whatever data exists. With inputs
-                  missing they are not a filing figure.
-                </p>
+      {loading ? (
+        <>
+          <div className="grid grid-cols-4 gap-px rounded-xl border border-border bg-border overflow-hidden">
+            {[0, 1, 2, 3].map(i => (
+              <div key={i} className="bg-card/90 px-5 py-4 space-y-3">
+                <div className="h-7 w-24 rounded bg-raised animate-pulse" />
+                <div className="h-3 w-20 rounded bg-raised/70 animate-pulse" />
               </div>
-            ) : (
-              <div className="rounded-xl border border-available/30 bg-available/10 px-4 py-3 flex items-center gap-2">
-                <CheckCircle2 size={15} className="text-available" />
-                <p className="text-[13px] text-available font-medium">
-                  All inputs present for {calc.quarter}.
-                </p>
-              </div>
-            )}
-
-            {/* Totals */}
-            <div className="grid grid-cols-4 gap-3">
-              {[
-                { label: 'Total miles', value: calc.total_miles.toLocaleString(), dim: !ready?.has_mileage },
-                { label: 'Gallons purchased', value: calc.total_gallons.toLocaleString(), dim: !ready?.has_fuel },
-                { label: 'Fleet MPG', value: calc.fleet_mpg || '—', dim: !calc.fleet_mpg },
-                { label: 'Net tax due', value: money(calc.net_tax_due), dim: !ready?.complete },
-              ].map(k => (
-                <div key={k.label} className="bg-raised border border-border rounded-xl p-4">
-                  <p className="text-[11px] uppercase tracking-wider text-t-subtle mb-1.5">{k.label}</p>
-                  <p className={cn('text-[20px] font-bold', k.dim ? 'text-t-subtle' : 'text-t-primary')}>
-                    {k.value}
-                  </p>
-                </div>
-              ))}
+            ))}
+          </div>
+          <p className="text-[14.5px] text-t-subtle mt-4 px-1">Loading {quarter}…</p>
+        </>
+      ) : !calc ? null : (
+        <>
+          {/* Readiness leads. The total means nothing until this is clear. */}
+          {ready && !ready.complete ? (
+            <div className="rounded-xl border border-warning/30 bg-warning/[0.06] px-5 py-4">
+              <StatusDot color={tone.warning} label="Not ready to file" />
+              <p className="text-[16.5px] font-medium text-t-primary mt-2">This return is missing inputs</p>
+              <ul className="mt-2 space-y-1">
+                {ready.blockers.map((b, i) => (
+                  <li key={i} className="text-[15px] text-t-muted leading-relaxed flex gap-2">
+                    <span className="text-t-subtle">–</span><span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[14px] text-t-subtle mt-3">
+                The totals below are computed from whatever data exists. With inputs
+                missing they are not a filing figure.
+              </p>
             </div>
+          ) : (
+            <div className="rounded-xl border border-border bg-card/70 px-5 py-3.5 flex items-center gap-3">
+              <StatusDot color={tone.success} label="Ready to file" />
+              <span className="text-[15px] text-t-subtle">All inputs present for {calc.quarter}.</span>
+            </div>
+          )}
 
-            {/* Per-state */}
-            <div className="rounded-xl border border-border overflow-hidden">
-              <div className="px-4 py-3 border-b border-border">
-                <p className="text-[13px] font-semibold text-t-primary">Per-state breakdown</p>
+          {/* Totals */}
+          <div className="mt-5">
+            <StatRow items={[
+              { label: 'total miles', value: calc.total_miles.toLocaleString(), color: !ready?.has_mileage ? tone.muted : undefined },
+              { label: 'gallons purchased', value: calc.total_gallons.toLocaleString(), color: !ready?.has_fuel ? tone.muted : undefined },
+              { label: 'fleet MPG', value: calc.fleet_mpg || '—', color: !calc.fleet_mpg ? tone.muted : undefined },
+              { label: ready?.complete ? 'net tax due' : 'net tax due, not final', value: money(calc.net_tax_due), color: !ready?.complete ? tone.muted : undefined },
+            ]} />
+          </div>
+
+          {/* Per-state */}
+          <SectionLabel>By state · {calc.quarter}</SectionLabel>
+          {calc.states.length === 0 ? (
+            <Panel>
+              <div className="px-6 py-10 text-center">
+                <p className="font-display text-[27px] text-t-primary">Nothing recorded yet</p>
+                <p className="text-[15px] text-t-subtle mt-1">No mileage or fuel is recorded for {calc.quarter}. Add state miles below to start.</p>
               </div>
-              {calc.states.length === 0 ? (
-                <p className="px-4 py-8 text-center text-[13px] text-t-muted">
-                  Nothing to show — no mileage or fuel recorded for {calc.quarter}.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-[13px]">
-                    <thead>
-                      <tr className="bg-raised text-t-subtle text-xs">
-                        <th className="text-left font-medium px-4 py-2">State</th>
-                        <th className="text-right font-medium px-4 py-2">Miles</th>
-                        <th className="text-right font-medium px-4 py-2">Gal used</th>
-                        <th className="text-right font-medium px-4 py-2">Gal bought</th>
-                        <th className="text-right font-medium px-4 py-2">Net taxable</th>
-                        <th className="text-right font-medium px-4 py-2">Rate</th>
-                        <th className="text-right font-medium px-4 py-2">Tax due</th>
+            </Panel>
+          ) : (
+            <div className="rounded-xl border border-border bg-card/70 overflow-x-auto">
+              <table className="w-full text-[15.5px]">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left eyebrow font-normal px-5 py-3">State</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">Miles</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">Gal used</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">Gal bought</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">Net taxable</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">Rate</th>
+                    <th className="text-right eyebrow font-normal px-5 py-3">Tax due</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {calc.states.map(st => {
+                    const noRate = ready?.states_missing_rates.includes(st.state)
+                    return (
+                      <tr key={st.state} className="hover:bg-raised/50 transition-colors">
+                        <td className="px-5 h-[52px] font-medium text-t-primary">{st.state}</td>
+                        <td className="px-5 text-right text-t-muted tabular-nums">{st.miles.toLocaleString()}</td>
+                        <td className="px-5 text-right text-t-muted tabular-nums">{st.gallons_consumed.toLocaleString()}</td>
+                        <td className="px-5 text-right text-t-muted tabular-nums">{st.gallons_purchased.toLocaleString()}</td>
+                        <td className="px-5 text-right text-t-muted tabular-nums">{st.net_taxable_gallons.toLocaleString()}</td>
+                        <td className="px-5 text-right">
+                          {noRate
+                            ? <StatusDot color={tone.warning} label="No rate" />
+                            : <span className="text-t-muted tabular-nums">{st.tax_rate.toFixed(4)}</span>}
+                        </td>
+                        <td className="px-5 text-right font-medium text-t-primary tabular-nums">{money(st.tax_due)}</td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {calc.states.map(st => {
-                        const noRate = ready?.states_missing_rates.includes(st.state)
-                        return (
-                          <tr key={st.state} className="border-t border-border">
-                            <td className="px-4 py-2 font-medium text-t-primary">{st.state}</td>
-                            <td className="px-4 py-2 text-right text-t-muted">{st.miles.toLocaleString()}</td>
-                            <td className="px-4 py-2 text-right text-t-muted">{st.gallons_consumed.toLocaleString()}</td>
-                            <td className="px-4 py-2 text-right text-t-muted">{st.gallons_purchased.toLocaleString()}</td>
-                            <td className="px-4 py-2 text-right text-t-muted">{st.net_taxable_gallons.toLocaleString()}</td>
-                            <td className="px-4 py-2 text-right">
-                              {noRate
-                                ? <span className="text-[11px] px-1.5 py-0.5 rounded" style={{ background: 'rgba(217,119,6,0.15)', color: '#B45309' }}>no rate</span>
-                                : <span className="text-t-muted">{st.tax_rate.toFixed(4)}</span>}
-                            </td>
-                            <td className="px-4 py-2 text-right font-semibold text-t-primary">{money(st.tax_due)}</td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
+                    )
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-border">
+                    <td className="px-5 h-[52px] text-t-subtle">Total</td>
+                    <td className="px-5 text-right text-t-primary tabular-nums">{calc.total_miles.toLocaleString()}</td>
+                    <td colSpan={4} />
+                    <td className="px-5 text-right text-t-primary font-medium tabular-nums">{money(calc.net_tax_due)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+
+          {/* Inputs */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6">
+            <div className="min-w-0">
+              <SectionLabel>Record state mileage</SectionLabel>
+              <Panel>
+                <div className="px-4 py-4">
+                  <p className="text-[14.5px] text-t-subtle mb-4 leading-relaxed">
+                    Nothing writes this automatically. IFTA mileage is an auditable record,
+                    so it is entered from trip logs rather than estimated from GPS.
+                  </p>
+                  <div className="space-y-2">
+                    <select aria-label="Driver" value={mDriver} onChange={e => setMDriver(e.target.value)}
+                      className={cn(fieldCls, 'w-full')}>
+                      <option value="">Select a driver</option>
+                      {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}
+                    </select>
+                    <div className="flex gap-2">
+                      <select aria-label="State" value={mState} onChange={e => setMState(e.target.value)}
+                        className={cn(fieldCls, 'w-24')}>
+                        <option value="">State</option>
+                        {STATES.map(st => <option key={st} value={st}>{st}</option>)}
+                      </select>
+                      <input aria-label="Miles" type="number" min="0" step="0.1" value={mMiles}
+                        onChange={e => setMMiles(e.target.value)} placeholder="Miles"
+                        className={cn(fieldCls, 'flex-1 min-w-0 tabular-nums')} />
+                      <button type="button" onClick={saveMileage} disabled={saving || !mDriver || !mState || mMiles === ''}
+                        className={btn.secondary}>
+                        <Plus size={14} /> Add
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              )}
+              </Panel>
             </div>
 
-            {/* Inputs */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-xl border border-border p-4">
-                <p className="text-[13px] font-semibold text-t-primary mb-1">Record state mileage</p>
-                <p className="text-[12px] text-t-subtle mb-3 leading-relaxed">
-                  Nothing writes this automatically. IFTA mileage is an auditable record,
-                  so it is entered from trip logs rather than estimated from GPS.
-                </p>
-                <div className="space-y-2">
-                  <select aria-label="Driver" value={mDriver} onChange={e => setMDriver(e.target.value)}
-                    className="w-full bg-raised border border-border rounded-md px-2.5 py-2 text-[13px] text-t-primary outline-none focus:border-cyan">
-                    <option value="">Select driver…</option>
-                    {drivers.map(d => <option key={d.id} value={d.id}>{d.full_name}</option>)}
-                  </select>
+            <div className="min-w-0">
+              <SectionLabel>Enter published tax rate</SectionLabel>
+              <Panel>
+                <div className="px-4 py-4">
+                  <p className="text-[14.5px] text-t-subtle mb-4 leading-relaxed">
+                    Rates are set by each jurisdiction and published quarterly at
+                    iftach.org. They are wrong if guessed, so nothing defaults them.
+                  </p>
                   <div className="flex gap-2">
-                    <select aria-label="State" value={mState} onChange={e => setMState(e.target.value)}
-                      className="w-24 bg-raised border border-border rounded-md px-2.5 py-2 text-[13px] text-t-primary outline-none focus:border-cyan">
+                    <select aria-label="Rate state" value={rState} onChange={e => setRState(e.target.value)}
+                      className={cn(fieldCls, 'w-24')}>
                       <option value="">State</option>
                       {STATES.map(st => <option key={st} value={st}>{st}</option>)}
                     </select>
-                    <input aria-label="Miles" type="number" min="0" step="0.1" value={mMiles}
-                      onChange={e => setMMiles(e.target.value)} placeholder="Miles"
-                      className="flex-1 bg-raised border border-border rounded-md px-2.5 py-2 text-[13px] text-t-primary outline-none focus:border-cyan" />
-                    <button type="button" onClick={saveMileage} disabled={saving || !mDriver || !mState || mMiles === ''}
-                      className="flex items-center gap-1 bg-cyan text-black rounded-md px-3 text-[13px] font-medium disabled:opacity-40">
-                      <Plus size={13} /> Add
+                    <input aria-label="Diesel rate" type="number" min="0" step="0.0001" value={rRate}
+                      onChange={e => setRRate(e.target.value)} placeholder="Rate"
+                      className={cn(fieldCls, 'flex-1 min-w-0 tabular-nums')} />
+                    <input aria-label="Surcharge" type="number" min="0" step="0.0001" value={rSurcharge}
+                      onChange={e => setRSurcharge(e.target.value)} placeholder="Surcharge"
+                      className={cn(fieldCls, 'w-28 tabular-nums')} />
+                    <button type="button" onClick={saveRate} disabled={saving || !rState || rRate === ''}
+                      className={btn.secondary}>
+                      <Plus size={14} /> Add
                     </button>
                   </div>
                 </div>
-              </div>
-
-              <div className="rounded-xl border border-border p-4">
-                <p className="text-[13px] font-semibold text-t-primary mb-1">Enter published tax rate</p>
-                <p className="text-[12px] text-t-subtle mb-3 leading-relaxed">
-                  Rates are set by each jurisdiction and published quarterly at
-                  iftach.org. They are wrong if guessed, so nothing defaults them.
-                </p>
-                <div className="flex gap-2">
-                  <select aria-label="Rate state" value={rState} onChange={e => setRState(e.target.value)}
-                    className="w-24 bg-raised border border-border rounded-md px-2.5 py-2 text-[13px] text-t-primary outline-none focus:border-cyan">
-                    <option value="">State</option>
-                    {STATES.map(st => <option key={st} value={st}>{st}</option>)}
-                  </select>
-                  <input aria-label="Diesel rate" type="number" min="0" step="0.0001" value={rRate}
-                    onChange={e => setRRate(e.target.value)} placeholder="Rate"
-                    className="flex-1 bg-raised border border-border rounded-md px-2.5 py-2 text-[13px] text-t-primary outline-none focus:border-cyan" />
-                  <input aria-label="Surcharge" type="number" min="0" step="0.0001" value={rSurcharge}
-                    onChange={e => setRSurcharge(e.target.value)} placeholder="Surch."
-                    className="w-20 bg-raised border border-border rounded-md px-2.5 py-2 text-[13px] text-t-primary outline-none focus:border-cyan" />
-                  <button type="button" onClick={saveRate} disabled={saving || !rState || rRate === ''}
-                    className="flex items-center gap-1 bg-cyan text-black rounded-md px-3 text-[13px] font-medium disabled:opacity-40">
-                    <Plus size={13} /> Add
-                  </button>
-                </div>
-              </div>
+              </Panel>
             </div>
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

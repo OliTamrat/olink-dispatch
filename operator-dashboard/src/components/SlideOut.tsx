@@ -49,7 +49,7 @@ export default function SlideOut({
       {/* Backdrop */}
       <div
         className={cn(
-          'fixed inset-0 bg-black/60 z-[9998] transition-opacity duration-300',
+          'fixed inset-0 bg-black/50 backdrop-blur-[2px] z-[9998] transition-opacity duration-300',
           open ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         )}
         onClick={onClose}
@@ -62,22 +62,22 @@ export default function SlideOut({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'fixed top-0 right-0 h-full bg-surface border-l border-border z-[9999] flex flex-col shadow-2xl',
+          'fixed top-0 right-0 h-full max-w-full bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl',
           'transition-transform duration-300 ease-[cubic-bezier(.32,.72,0,1)]',
           width,
           open ? 'translate-x-0' : 'translate-x-full'
         )}
       >
         {/* Header */}
-        <div className="flex items-start justify-between px-6 py-5 border-b border-border shrink-0">
-          <div>
-            <h2 className="text-[15px] font-semibold text-t-primary">{title}</h2>
-            {subtitle && <p className="text-[12px] text-t-subtle mt-0.5">{subtitle}</p>}
+        <div className="flex items-start justify-between px-6 pt-6 pb-4 border-b border-border shrink-0">
+          <div className="min-w-0">
+            <h2 className="font-display text-[27px] leading-tight text-t-primary truncate">{title}</h2>
+            {subtitle && <p className="text-[14.5px] text-t-subtle mt-1 first-letter:uppercase">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
             aria-label="Close panel"
-            className="p-1.5 rounded hover:bg-raised text-t-subtle hover:text-t-primary transition-colors -mt-0.5 -mr-0.5"
+            className="p-1.5 rounded-lg border border-border hover:bg-raised text-t-subtle hover:text-t-primary transition-colors -mt-0.5 -mr-0.5"
           >
             <X size={15} />
           </button>

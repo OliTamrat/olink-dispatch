@@ -9,7 +9,12 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 
-const API_URL = process.env.API_URL || 'http://localhost:8000'
+// Production sets API_URL. Vercel preview builds often do not, and falling back
+// to localhost there made every request (sign-in included) fail with a bare
+// HTTP 500. On Vercel, fall back to the live API — the same default sse.ts uses.
+const API_URL =
+  process.env.API_URL ||
+  (process.env.VERCEL ? 'https://olink-dispatch-api-77787515848.us-east1.run.app' : 'http://localhost:8000')
 
 export async function GET(
   request: NextRequest,
@@ -70,11 +75,15 @@ async function proxy(
     }
   }
 
-  const upstream_res = await fetch(`${upstream}${search}`, {
-    method,
-    headers,
-    body,
-  })
+  let upstream_res: Response
+  try {
+    upstream_res = await fetch(`${upstream}${search}`, { method, headers, body })
+  } catch {
+    return NextResponse.json(
+      { detail: 'Could not reach the Olink server. Check your connection and try again.' },
+      { status: 502 },
+    )
+  }
 
   const data = await upstream_res.text()
   return new NextResponse(data, {

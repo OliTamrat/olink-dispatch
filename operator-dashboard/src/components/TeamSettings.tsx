@@ -1,9 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Copy, Loader2, Mail, Plus, RefreshCw, Trash2, Users, X } from 'lucide-react'
+import { Check, Copy, Loader2, Mail, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { tone } from '@/lib/palette'
 import { api, type InviteCreated, type StaffInvite, type StaffRole, type TeamMember } from '@/lib/api'
+import { SectionLabel, Panel, Row, StatusDot, Avatar, btn } from '@/components/ui'
 
 export const ROLE_INFO: Record<StaffRole, { label: string; desc: string }> = {
   owner:          { label: 'Owner',          desc: 'Everything, including team, billing and company settings' },
@@ -14,12 +16,12 @@ export const ROLE_INFO: Record<StaffRole, { label: string; desc: string }> = {
 }
 const ROLES = Object.keys(ROLE_INFO) as StaffRole[]
 
-const ROLE_BADGE: Record<StaffRole, string> = {
-  owner:          'bg-cyan/10 text-cyan border-cyan/30',
-  dispatcher:     'bg-available/10 text-available border-available/30',
-  driver_manager: 'bg-raised text-t-primary border-border',
-  accountant:     'bg-raised text-t-primary border-border',
-  read_only:      'bg-raised text-t-subtle border-border',
+const ROLE_TONE: Record<StaffRole, string> = {
+  owner:          tone.info,
+  dispatcher:     tone.muted,
+  driver_manager: tone.muted,
+  accountant:     tone.muted,
+  read_only:      tone.muted,
 }
 
 function fmtDate(iso: string | null): string {
@@ -32,32 +34,11 @@ function initials(name: string): string {
   return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?'
 }
 
-function RoleBadge({ role }: { role: StaffRole }) {
-  return (
-    <span className={cn('text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded border whitespace-nowrap', ROLE_BADGE[role])}>
-      {ROLE_INFO[role].label}
-    </span>
-  )
+function RoleDot({ role }: { role: StaffRole }) {
+  return <StatusDot color={ROLE_TONE[role]} label={ROLE_INFO[role].label} />
 }
 
-function Panel({ title, subtitle, action, children }: {
-  title: string; subtitle?: string; action?: React.ReactNode; children: React.ReactNode
-}) {
-  return (
-    <div className="rounded-lg border border-border bg-card shadow-sm">
-      <div className="border-b border-border px-6 py-4 flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-[15px] font-semibold text-t-primary">{title}</h2>
-          {subtitle && <p className="text-xs text-t-subtle mt-0.5">{subtitle}</p>}
-        </div>
-        {action}
-      </div>
-      <div>{children}</div>
-    </div>
-  )
-}
-
-const inputCls = 'w-full rounded-md border border-border bg-surface px-3 py-2 text-[13px] text-t-primary placeholder-t-subtle focus:border-cyan focus:outline-none transition-colors'
+const inputCls = 'w-full h-10 rounded-lg border border-border bg-bg/40 px-3 text-[15.5px] text-t-primary placeholder:text-subtle focus:border-accent/60 focus:outline-none transition-colors'
 
 export default function TeamSettings() {
   const [members, setMembers] = useState<TeamMember[]>([])
@@ -139,181 +120,181 @@ export default function TeamSettings() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-16 text-t-subtle">
-        <Loader2 size={18} className="animate-spin" />
+      <div className="mt-7">
+        <Panel>
+          {[0, 1, 2].map(i => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+              <div className="w-9 h-9 rounded-full bg-raised animate-pulse" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3 w-40 rounded bg-raised animate-pulse" />
+                <div className="h-2.5 w-56 rounded bg-raised/70 animate-pulse" />
+              </div>
+            </div>
+          ))}
+        </Panel>
       </div>
     )
   }
 
   return (
-    <div className="space-y-4">
+    <div>
       {error && (
-        <div className="flex items-start gap-2 rounded-md border border-critical/30 bg-critical/10 px-4 py-3 text-[13px] text-critical">
-          <span className="flex-1">{error}</span>
-          <button onClick={() => setError(null)} aria-label="Dismiss"><X size={14} /></button>
+        <div className="flex items-start gap-3 rounded-xl border border-border bg-card/70 px-4 py-3 mt-5">
+          <span className="w-[7px] h-[7px] rounded-full mt-[7px] shrink-0" style={{ background: tone.error }} />
+          <span className="flex-1 text-[15px] text-t-muted">{error}</span>
+          <button onClick={() => setError(null)} aria-label="Dismiss" className="text-t-subtle hover:text-t-primary mt-0.5"><X size={14} /></button>
         </div>
       )}
 
       {lastInvite && (
-        <div className="rounded-lg border border-available/30 bg-available/10 px-4 py-3 space-y-2">
-          <div className="flex items-start gap-2">
-            <Mail size={14} className="text-available mt-0.5 shrink-0" />
-            <p className="flex-1 text-[13px] text-t-primary">
+        <div className="rounded-xl border border-border bg-card/70 px-4 py-3.5 mt-5 space-y-3">
+          <div className="flex items-start gap-3">
+            <span className="w-[7px] h-[7px] rounded-full mt-[7px] shrink-0" style={{ background: lastInvite.email_sent ? tone.success : tone.warning }} />
+            <p className="flex-1 text-[15px] text-t-muted leading-relaxed">
               {lastInvite.email_sent
-                ? <>Invite emailed to <strong>{lastInvite.email}</strong>. The link works once and expires on {fmtDate(lastInvite.expires_at)}.</>
-                : <>The invite for <strong>{lastInvite.email}</strong> was created, but the email could not be sent. Copy the link below and send it to them yourself.</>}
+                ? <>Invite emailed to <span className="text-t-primary font-medium">{lastInvite.email}</span>. The link works once and expires on {fmtDate(lastInvite.expires_at)}.</>
+                : <>The invite for <span className="text-t-primary font-medium">{lastInvite.email}</span> was created, but the email could not be sent. Copy the link below and send it to them yourself.</>}
             </p>
-            <button onClick={() => setLastInvite(null)} className="text-t-subtle hover:text-t-primary" aria-label="Dismiss"><X size={14} /></button>
+            <button onClick={() => setLastInvite(null)} className="text-t-subtle hover:text-t-primary mt-0.5" aria-label="Dismiss"><X size={14} /></button>
           </div>
-          <div className="flex items-center gap-2">
-            <input readOnly value={lastInvite.invite_url} className={cn(inputCls, 'font-mono text-[11px]')} onFocus={e => e.currentTarget.select()} />
-            <button onClick={copyLink}
-              className="flex items-center gap-1.5 shrink-0 text-xs font-medium text-cyan border border-cyan/30 hover:bg-cyan/10 rounded-md px-3 py-2 transition-colors">
-              {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? 'Copied' : 'Copy link'}
+          <div className="flex items-center gap-2 pl-[19px]">
+            <input readOnly value={lastInvite.invite_url} className={cn(inputCls, 'font-mono text-[13px]')} onFocus={e => e.currentTarget.select()} />
+            <button onClick={copyLink} className={cn(btn.secondary, 'shrink-0')}>
+              {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy link'}
             </button>
           </div>
         </div>
       )}
 
-      <Panel
-        title="Office team"
-        subtitle={`${members.length} ${members.length === 1 ? 'member' : 'members'}${invites.length ? ` · ${invites.length} pending` : ''} · Drivers are managed on the Drivers page`}
-        action={isOwner ? (
-          <button onClick={() => setShowForm(v => !v)}
-            className="flex items-center gap-1.5 text-xs font-semibold text-black bg-cyan hover:opacity-90 transition-opacity rounded-md px-3 py-1.5 shrink-0">
-            <Plus size={12} /> Invite employee
-          </button>
-        ) : undefined}
+      <SectionLabel
+        action={isOwner && !showForm ? 'Invite employee' : undefined}
+        onAction={() => setShowForm(true)}
       >
-        {isOwner && showForm && (
-          <div className="px-6 py-4 bg-raised border-b border-border space-y-3">
-            <p className="text-[12px] font-semibold text-t-primary">Invite an office employee</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-t-muted mb-1.5">Full name</label>
-                <input className={inputCls} value={invName} onChange={e => setInvName(e.target.value)} placeholder="Maria Lopez" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-t-muted mb-1.5">Work email</label>
-                <input className={inputCls} type="email" value={invEmail} onChange={e => setInvEmail(e.target.value)} placeholder="maria@carrier.com" />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-t-muted mb-1.5">Role</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {ROLES.map(r => (
-                  <button key={r} type="button" onClick={() => setInvRole(r)}
-                    className={cn(
-                      'text-left rounded-md border px-3 py-2 transition-colors',
-                      invRole === r ? 'bg-cyan/10 border-cyan/40' : 'border-border hover:bg-surface'
-                    )}>
-                    <p className={cn('text-[12px] font-semibold', invRole === r ? 'text-cyan' : 'text-t-primary')}>{ROLE_INFO[r].label}</p>
-                    <p className="text-[11px] text-t-subtle mt-0.5">{ROLE_INFO[r].desc}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <p className="text-[11px] text-t-subtle">
+        Office team
+      </SectionLabel>
+
+      {isOwner && showForm && (
+        <Panel className="mb-3 border-accent/40">
+          <div className="px-4 pt-4 pb-1">
+            <p className="text-[16.5px] font-medium text-t-primary">Invite an office employee</p>
+            <p className="text-[14px] text-t-muted mt-0.5">
               They get an email with a link to set their password. The link works once and expires in 7 days.
             </p>
-            <div className="flex gap-2">
-              <button onClick={sendInvite} disabled={busy === 'invite' || !invName.trim() || !invEmail.trim()}
-                className="flex items-center gap-1.5 px-4 py-1.5 bg-cyan text-black text-xs font-semibold rounded-md hover:opacity-90 transition-opacity disabled:opacity-40">
-                {busy === 'invite' && <Loader2 size={12} className="animate-spin" />} Send invite
-              </button>
-              <button onClick={() => setShowForm(false)}
-                className="px-4 py-1.5 border border-border text-t-muted text-xs rounded-md hover:bg-surface transition-colors">
-                Cancel
-              </button>
+          </div>
+          <div className="px-4 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3" style={{ borderTopWidth: 0 }}>
+            <div>
+              <label htmlFor="inv-name" className="block text-[14px] text-t-muted mb-1.5">Full name</label>
+              <input id="inv-name" className={inputCls} value={invName} onChange={e => setInvName(e.target.value)} placeholder="Maria Lopez" />
+            </div>
+            <div>
+              <label htmlFor="inv-email" className="block text-[14px] text-t-muted mb-1.5">Work email</label>
+              <input id="inv-email" className={inputCls} type="email" value={invEmail} onChange={e => setInvEmail(e.target.value)} placeholder="maria@carrier.com" />
             </div>
           </div>
-        )}
-
-        <div className="divide-y divide-border/50">
-          {members.map(m => (
-            <div key={m.user_id} className="flex items-center gap-3 px-6 py-3">
-              <div className="w-8 h-8 rounded-full bg-cyan/15 border border-cyan/30 flex items-center justify-center text-[11px] font-bold text-cyan shrink-0">
-                {initials(m.full_name)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-medium text-t-primary truncate">
-                  {m.full_name}
-                  {m.is_you && <span className="ml-2 text-[10px] font-semibold text-t-subtle uppercase">You</span>}
-                </p>
-                <p className="text-[11px] text-t-subtle truncate">
-                  {m.email} · {m.last_login_at ? `Last active ${fmtDate(m.last_login_at)}` : 'Never logged in'}
-                </p>
-              </div>
-              {isOwner && !m.is_you ? (
-                <>
-                  <select value={m.role} disabled={busy === m.user_id}
-                    onChange={e => changeRole(m, e.target.value as StaffRole)}
-                    className="rounded-md border border-border bg-surface px-2 py-1 text-[12px] text-t-primary focus:border-cyan focus:outline-none">
-                    {ROLES.map(r => <option key={r} value={r}>{ROLE_INFO[r].label}</option>)}
-                  </select>
-                  <button onClick={() => remove(m)} disabled={busy === m.user_id} title="Remove from team"
-                    className="text-t-subtle hover:text-critical transition-colors p-1 shrink-0">
-                    {busy === m.user_id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                  </button>
-                </>
-              ) : (
-                <RoleBadge role={m.role} />
-              )}
-            </div>
-          ))}
-        </div>
-      </Panel>
-
-      {invites.length > 0 && (
-        <Panel title="Pending invites" subtitle="Waiting for the employee to accept">
-          <div className="divide-y divide-border/50">
-            {invites.map(inv => (
-              <div key={inv.id} className="flex items-center gap-3 px-6 py-3">
-                <div className="w-8 h-8 rounded-full bg-raised border border-border flex items-center justify-center shrink-0">
-                  <Mail size={13} className="text-t-subtle" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-medium text-t-primary truncate">{inv.full_name}</p>
-                  <p className="text-[11px] text-t-subtle truncate">
-                    {inv.email} · {inv.expired
-                      ? <span className="text-critical">Expired {fmtDate(inv.expires_at)}</span>
-                      : `Expires ${fmtDate(inv.expires_at)}`}
-                  </p>
-                </div>
-                <RoleBadge role={inv.role} />
-                {isOwner && (
-                  <>
-                    <button onClick={() => resend(inv.id)} disabled={busy === inv.id} title="Send a new link"
-                      className="flex items-center gap-1 text-xs font-medium text-cyan border border-cyan/30 hover:bg-cyan/10 rounded-md px-2.5 py-1 transition-colors">
-                      {busy === inv.id ? <Loader2 size={11} className="animate-spin" /> : <RefreshCw size={11} />} Resend
-                    </button>
-                    <button onClick={() => revoke(inv)} disabled={busy === inv.id} title="Cancel invite"
-                      className="text-t-subtle hover:text-critical transition-colors p-1 shrink-0">
-                      <X size={14} />
-                    </button>
-                  </>
-                )}
-              </div>
-            ))}
+          <div role="radiogroup" aria-label="Role" className="divide-y divide-border">
+            {ROLES.map(r => {
+              const sel = invRole === r
+              return (
+                <button key={r} type="button" role="radio" aria-checked={sel} onClick={() => setInvRole(r)}
+                  className={cn('w-full text-left flex items-center gap-3 px-4 py-3 transition-colors', sel ? 'bg-accent/[0.07]' : 'hover:bg-raised/60')}>
+                  <span className={cn('w-[18px] h-[18px] rounded-full border flex items-center justify-center shrink-0', sel ? 'border-accent' : 'border-border')}>
+                    {sel && <span className="w-[9px] h-[9px] rounded-full bg-accent" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className={cn('block text-[15.5px] font-medium', sel ? 'text-accent' : 'text-t-primary')}>{ROLE_INFO[r].label}</span>
+                    <span className="block text-[14px] text-t-muted mt-0.5">{ROLE_INFO[r].desc}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="flex items-center justify-end gap-2 px-4 py-3 bg-raised/30">
+            <button onClick={() => setShowForm(false)} className={btn.secondary}>Cancel</button>
+            <button onClick={sendInvite} disabled={busy === 'invite' || !invName.trim() || !invEmail.trim()} className={btn.primary}>
+              {busy === 'invite' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Send invite
+            </button>
           </div>
         </Panel>
       )}
 
-      <Panel title="What each role can do">
-        <div className="divide-y divide-border/50">
-          {ROLES.map(r => (
-            <div key={r} className="flex items-center gap-3 px-6 py-2.5">
-              <div className="w-28 shrink-0"><RoleBadge role={r} /></div>
-              <p className="text-[12px] text-t-muted">{ROLE_INFO[r].desc}</p>
+      <Panel>
+        {members.map(m => (
+          <div key={m.user_id} className="flex items-center gap-3 px-4 py-3 min-h-[60px]">
+            <Avatar initials={initials(m.full_name)} size={36} ring={m.role === 'owner' ? tone.accent : undefined} />
+            <div className="flex-1 min-w-0">
+              <p className="text-[15.5px] font-medium text-t-primary truncate">
+                {m.full_name}
+                {m.is_you && <span className="ml-2 text-[14px] font-normal text-t-muted">You</span>}
+              </p>
+              <p className="text-[14px] text-t-muted truncate mt-0.5">
+                {m.email} · {m.last_login_at ? `Last active ${fmtDate(m.last_login_at)}` : 'Never logged in'}
+              </p>
+            </div>
+            {isOwner && !m.is_you ? (
+              <div className="flex items-center gap-1 shrink-0">
+                <select value={m.role} disabled={busy === m.user_id} aria-label={`Role for ${m.full_name}`}
+                  onChange={e => changeRole(m, e.target.value as StaffRole)}
+                  className="h-9 rounded-lg border border-transparent bg-transparent px-2 text-[15px] text-t-muted hover:bg-raised/60 focus:bg-raised focus:border-accent/50 focus:outline-none cursor-pointer">
+                  {ROLES.map(r => <option key={r} value={r}>{ROLE_INFO[r].label}</option>)}
+                </select>
+                <button onClick={() => remove(m)} disabled={busy === m.user_id} title="Remove from team" aria-label={`Remove ${m.full_name}`}
+                  className="p-1.5 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors">
+                  {busy === m.user_id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                </button>
+              </div>
+            ) : (
+              <div className="shrink-0"><RoleDot role={m.role} /></div>
+            )}
+          </div>
+        ))}
+      </Panel>
+      <p className="text-[14px] text-t-muted px-1 mt-2">
+        {members.length} {members.length === 1 ? 'member' : 'members'}{invites.length ? ` · ${invites.length} pending` : ''} · Drivers are managed on the Drivers page.
+      </p>
+
+      {invites.length > 0 && (<>
+        <SectionLabel>Pending invites</SectionLabel>
+        <Panel>
+          {invites.map(inv => (
+            <div key={inv.id} className="flex items-center gap-3 px-4 py-3 min-h-[60px]">
+              <span className="w-9 h-9 rounded-full bg-raised flex items-center justify-center shrink-0">
+                <Mail size={14} className="text-t-subtle" />
+              </span>
+              <div className="flex-1 min-w-0">
+                <p className="text-[15.5px] font-medium text-t-primary truncate">{inv.full_name}</p>
+                <p className="text-[14px] text-t-muted truncate mt-0.5">
+                  {inv.email} · {inv.expired
+                    ? <span className="text-danger">Expired {fmtDate(inv.expires_at)}</span>
+                    : `Expires ${fmtDate(inv.expires_at)}`}
+                </p>
+              </div>
+              <div className="shrink-0"><RoleDot role={inv.role} /></div>
+              {isOwner && (
+                <div className="flex items-center gap-1 shrink-0 ml-2">
+                  <button onClick={() => resend(inv.id)} disabled={busy === inv.id} title="Send a new link"
+                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[14.5px] text-accent hover:bg-raised transition-colors disabled:opacity-50">
+                    {busy === inv.id ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Resend
+                  </button>
+                  <button onClick={() => revoke(inv)} disabled={busy === inv.id} title="Cancel invite" aria-label={`Cancel invite for ${inv.email}`}
+                    className="p-1.5 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors">
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
             </div>
           ))}
-        </div>
-        {!isOwner && (
-          <div className="flex items-center gap-2 px-6 py-3 border-t border-border text-[12px] text-t-subtle">
-            <Users size={13} /> Only an owner can invite people or change roles.
-          </div>
-        )}
+        </Panel>
+      </>)}
+
+      <SectionLabel>What each role can do</SectionLabel>
+      <Panel>
+        {ROLES.map(r => (
+          <Row key={r} title={<RoleDot role={r} />} subtitle={ROLE_INFO[r].desc} />
+        ))}
       </Panel>
+      {!isOwner && (
+        <p className="text-[14px] text-t-muted px-1 mt-2">Only an owner can invite people or change roles.</p>
+      )}
     </div>
   )
 }
