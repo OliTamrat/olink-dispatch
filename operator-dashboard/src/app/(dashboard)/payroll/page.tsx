@@ -107,11 +107,12 @@ function printSettlement(s: Settlement, company: StatementCompany) {
     tax_id_masked: s.taxIdMasked,
   }, { ...company, name: company.name || s.carrierName })
 
-  const printBar = `<div id="pbar" style="background:#111;color:#fff;padding:10px 20px;display:flex;gap:10px;align-items:center;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;border-bottom:1px solid #333;"><span style="flex:1;font-weight:700;font-size:13px;">Settlement Preview</span><button onclick="window.print()" style="padding:7px 16px;background:#06b6d4;color:#000;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">Print / Save as PDF</button><button onclick="window.close()" style="padding:7px 14px;background:#333;color:#aaa;border:none;border-radius:6px;cursor:pointer;font-size:12px;">Close</button></div>`
+  const printBar = `<div id="pbar" style="background:#111;color:#fff;padding:10px 20px;display:flex;gap:10px;align-items:center;font-family:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;border-bottom:1px solid #333;"><span style="flex:1;font-weight:700;font-size:13px;">Settlement Preview</span><button onclick="window.print()" style="padding:7px 16px;background:#06b6d4;color:#000;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px;">Print, save as PDF or share</button><button onclick="window.close()" style="padding:7px 14px;background:#333;color:#aaa;border:none;border-radius:6px;cursor:pointer;font-size:12px;">Close</button></div>`
   const fullHtml = html.replace('<style>', '<style>@media print { #pbar { display:none!important; } }\n  ')
   const w = window.open('', '_blank', 'width=900,height=750')
   if (!w) return
-  w.document.write(printBar + fullHtml)
+  // The bar goes inside <body>: written before <!DOCTYPE> it put the page in quirks mode.
+  w.document.write(fullHtml.replace('<body>', `<body>${printBar}`))
   w.document.close()
 }
 
@@ -169,12 +170,14 @@ function TotalRow({ label, value, tone: color, big }: { label: string; value: st
 // ── Settlement form ───────────────────────────────────────────────────────────
 
 function SettlementForm({
-  initial, drivers, onSave, onCancel, saving,
+  initial, drivers, onSave, onCancel, onView, saving,
 }: {
   initial: Omit<Settlement, 'id' | 'createdAt'>
   drivers: ApiDriver[]
   onSave: (s: Omit<Settlement, 'id' | 'createdAt'>) => void
   onCancel: () => void
+  /** Opens the saved statement to print, save as PDF or share. Only for saved ones. */
+  onView?: () => void
   saving?: boolean
 }) {
   const [form, setForm] = useState(initial)
@@ -287,6 +290,12 @@ function SettlementForm({
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto px-6 pt-5 pb-8">
+
+        {onView && (
+          <button type="button" onClick={onView} className={cn(btn.secondary, 'w-full mb-5')}>
+            <Printer size={15} /> View, print or share statement
+          </button>
+        )}
 
         {/* Statement header — who this is for, at a glance */}
         <div className="flex items-center gap-3">
@@ -503,9 +512,9 @@ function SettlementForm({
 
       {/* Footer actions — one filled button */}
       <div className="shrink-0 border-t border-border px-6 py-4 flex items-center gap-2 bg-surface">
-        <button type="button" onClick={onCancel} className={btn.secondary}>Cancel</button>
+        <button type="button" onClick={onCancel} className={cn(btn.secondary, 'hidden sm:inline-flex')}>Cancel</button>
         <span className="flex-1" />
-        <button type="button" onClick={() => onSave({ ...form, status: 'draft' })} disabled={saving} className={btn.secondary}>
+        <button type="button" onClick={() => onSave({ ...form, status: 'draft' })} disabled={saving} className={cn(btn.secondary, 'whitespace-nowrap')}>
           {saving ? 'Saving…' : 'Save draft'}
         </button>
         <button type="button" onClick={() => onSave({ ...form, status: 'finalized' })} disabled={saving} className={btn.primary}>
@@ -647,7 +656,7 @@ export default function PayrollPage() {
   const manages = myRole === 'owner' || myRole === 'accountant'
 
   return (
-    <div className="h-[calc(100vh-56px)] overflow-y-auto">
+    <div>
       <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
 
         <PageHeader
@@ -705,7 +714,9 @@ export default function PayrollPage() {
           {/* A three-across card grid meant one settlement per driver per week
               filled the page and then some. A fleet of 100 produces 100 a week;
               this has to be scannable and sortable by who has not been paid. */}
-          <div className="flex flex-col rounded-xl border border-border bg-card/70 overflow-hidden" style={{ maxHeight: 'max(420px, calc(100vh - 360px))' }}>
+          {/* Its own scroll box only on a laptop: on a phone a box that scrolls
+              inside a page that scrolls traps the finger mid-swipe. */}
+          <div className="flex flex-col rounded-xl border border-border bg-card/70 overflow-hidden lg:max-h-[max(420px,calc(100vh-360px))]">
             <DataTable
               rows={shown}
               loading={!loaded}
@@ -807,6 +818,8 @@ export default function PayrollPage() {
                     : <StatusDot color={s.status === 'finalized' ? tone.success : tone.muted} label={s.status === 'finalized' ? 'Finalized' : 'Draft'} />,
                 },
                 {
+                  // Below lg the row is too narrow for this column; opening the
+                  // row gives the same print / save / share via "View statement".
                   key: 'actions',
                   secondary: true,
                   header: '',
@@ -854,6 +867,7 @@ export default function PayrollPage() {
           drivers={drivers}
           onSave={save}
           onCancel={closeForm}
+          onView={editing ? () => printSettlement(editing, { ...company, name: company.name || carrierName }) : undefined}
           saving={saving}
         />
       </FormPanel>
