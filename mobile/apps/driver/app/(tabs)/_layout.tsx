@@ -1,5 +1,6 @@
 import { colors } from '../../lib/theme';
 import { Tabs } from 'expo-router'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Navigation, Container, Fuel, Wallet, User } from 'lucide-react-native'
 
 // The app is dark-only (every screen is styled on the dark palette), so the
@@ -9,21 +10,24 @@ import { Navigation, Container, Fuel, Wallet, User } from 'lucide-react-native'
 const ICON = 24
 
 export default function TabLayout() {
+  const tabInset = Math.max(useSafeAreaInsets().bottom, 10)
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.brandLight,
+        tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textTertiary,
         headerShown: false,
         tabBarStyle: {
           backgroundColor: colors.bg,
           borderTopColor: colors.border,
           borderTopWidth: 0.5,
-          height: 85,
+          // Room for the icon and a full label line above the home indicator:
+          // a fixed 86/30 left 48pt and cut the bottom off "Home" and "Approvals".
+          height: 64 + tabInset,
           paddingTop: 8,
-          paddingBottom: 28,
+          paddingBottom: tabInset,
         },
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '600', marginTop: 2 },
+        tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: '500', marginTop: 2 },
       }}
     >
       {/* One family (Lucide), one style (outline), one size token. Selection is

@@ -4,7 +4,9 @@
     "findLoads": "Buscar Cargas",
     "loads": "Cargas",
     "fleet": "Flota",
-    "more": "Más"
+    "more": "Más",
+    "home": "Inicio",
+    "approvals": "Aprobaciones"
   },
   "common": {
     "cancel": "Cancelar",

@@ -1,397 +1,257 @@
-import { toast } from '../../src/components/Toast';
-import { colors } from '../../src/constants/theme';
-import React, { useState, useCallback, useRef } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Dimensions, Linking, Alert } from 'react-native';
-import Text from '../../src/components/AppText';
+import React, { useState, useCallback, useRef, useMemo } from 'react';
+import { View, StyleSheet, ScrollView, Pressable, Alert, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import MapView, { Marker } from 'react-native-maps';
-import { Package, Users, DollarSign, Mail, Bell, Zap, ChevronRight, TruckIcon, FileText, Plus, Navigation, Phone, X, ChevronUp, ChevronDown, Check } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
-import KPICard from '../../src/components/KPICard';
+import { Plus, Search, Wallet, MailCheck, Navigation, Inbox } from 'lucide-react-native';
+import Text from '../../src/components/AppText';
+import { colors, fonts } from '../../src/constants/theme';
+import {
+  Screen, PageHeader, SectionLabel, Panel, ListRow, StatRow, IconButton, IconTile, Avatar, Notice, EmptyState, GUTTER,
+} from '../../src/components/ui';
 import ApprovalCard from '../../src/components/ApprovalCard';
-import { KPISkeletonRow, ListSkeleton, MapSkeleton } from '../../src/components/LoadingSkeleton';
+import StatusBadge from '../../src/components/StatusBadge';
+import { KPISkeletonRow, ListSkeleton } from '../../src/components/LoadingSkeleton';
 import ErrorRetry from '../../src/components/ErrorRetry';
-import { getStats, getApprovals, getInbox, getDrivers, approveItem, rejectItem, getActivity } from '../../src/services/operator';
-import { SwipeableRow } from '../../src/components/SwipeableRow';
+import { toast } from '../../src/components/Toast';
 import useLivePoll from '../../src/hooks/useLivePoll';
+import { getStats, getApprovals, getInbox, getDrivers, getCarrier, approveItem, rejectItem, counterOffer } from '../../src/services/operator';
 import { getMe } from '../../src/services/auth';
+import { compactMoney, timeAgo } from '../../src/lib/format';
 import type { Stats, ApprovalItem, InboxThread, Driver } from '../../src/types';
 
-const { height: SCREEN_H } = Dimensions.get('window');
-const STATUS_COLOR: Record<string, string> = { available: colors.success, on_load: colors.info, off_duty: colors.textMuted };
+const PIN: Record<string, string> = { available: colors.success, on_load: colors.accent, off_duty: colors.textMuted };
 
-export default function CommandScreen() {
+const detail = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || fallback;
+
+/**
+ * Home (ADR-0017): who you are and what day it is, three numbers, the one
+ * decision waiting on you with its actions, then the fleet on the road.
+ */
+export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [stats, setStats] = useState<Stats | null>(null);
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
   const [inbox, setInbox] = useState<InboxThread[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
-  const [userName, setUserName] = useState('');
-  const [selectedDriver, setSelectedDriver] = useState<Driver | null>(null);
-  const [mapExpanded, setMapExpanded] = useState(true);
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [firstName, setFirstName] = useState('');
+  const [company, setCompany] = useState('');
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [stale, setStale] = useState(false);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
-  // Tracked in a ref, not state: fetchData is memoised with [] so it would
-  // capture initialLoading === true forever, and every 8s poll failure then
-  // replaced the whole dashboard — map, KPIs, queue — with an error page,
-  // restoring it on the next success. On patchy LTE mission control strobed.
-  const hasLoadedOnce = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  // In a ref, not state: fetchData is memoised once, and a poll failure after a
+  // good load must keep the screen and say it may be old, not blank it.
+  const loaded = useRef(false);
 
   const fetchData = useCallback(async () => {
     try {
-      const [s, a, i, d, me] = await Promise.all([getStats(), getApprovals(), getInbox(), getDrivers(), getMe()]);
-      setStats(s); setApprovals(a); setInbox(i.slice(0, 5)); setDrivers(d); setUserName(me.full_name?.split(' ')[0] || 'Dispatcher');
-      hasLoadedOnce.current = true;
-      setError(false);
-      setStale(false);
+      const [st, a, i, d, me] = await Promise.all([getStats(), getApprovals(), getInbox(), getDrivers(), getMe()]);
+      setStats(st); setApprovals(a); setInbox(i); setDrivers(d);
+      setFirstName(me.full_name?.trim().split(/\s+/)[0] || '');
+      loaded.current = true;
+      setError(false); setStale(false);
     } catch {
-      // Only blank the screen if there has never been anything on it.
-      // Otherwise keep the last good data and say it may be out of date.
-      if (!hasLoadedOnce.current) setError(true);
-      else setStale(true);
-    } finally {
-      setInitialLoading(false);
-    }
+      if (!loaded.current) setError(true); else setStale(true);
+    } finally { setLoading(false); }
+    getCarrier().then((c) => setCompany(c.name || '')).catch(() => {});
   }, []);
-
-  // Battery-aware live polling — 8s when active, paused when backgrounded
   useLivePoll(fetchData, 8000);
 
-  const handleApprove = async (id: string) => {
-    if (actionLoading) return;
-    setActionLoading(id);
-    const item = approvals.find((a) => a.id === id);
+  const approve = (item: ApprovalItem) => {
+    Alert.alert('Send this reply?', `Goes to ${item.broker_email}. It never commits to a rate.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Send', onPress: async () => {
+          if (busyId) return;
+          setBusyId(item.id);
+          try {
+            await approveItem(item.id);
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            setApprovals((p) => p.filter((a) => a.id !== item.id));
+            toast.success(`Reply sent to ${item.broker_email}`);
+          } catch (err) { toast.error(detail(err, 'Could not send the reply. Try again.')); }
+          finally { setBusyId(null); }
+        },
+      },
+    ]);
+  };
+  const reject = async (item: ApprovalItem) => {
+    if (busyId) return;
+    setBusyId(item.id);
     try {
-      await approveItem(id);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setApprovals((p) => p.filter((a) => a.id !== id));
-      // Success was previously silent while failure toasted, which inverted the
-      // emotional weight of the one action that sends mail on the fleet's
-      // behalf. Name the recipient so the dispatcher knows what went out.
-      toast.success(item?.broker_email ? `Reply sent to ${item.broker_email}` : 'Reply sent');
-    } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to approve. Please try again.';
-      toast.error('Approve Failed: ' + msg);
-    } finally { setActionLoading(null); }
+      await rejectItem(item.id);
+      setApprovals((p) => p.filter((a) => a.id !== item.id));
+      toast.info('Draft rejected. Nothing was sent.');
+    } catch (err) { toast.error(detail(err, 'Could not reject the draft. Try again.')); }
+    finally { setBusyId(null); }
   };
-
-  /**
-   * Approving sends an email to a broker on the carrier's behalf. It is not
-   * undoable, and a swipe can happen in a pocket or a moving truck, so it asks
-   * first. The reassurance in the body is the product's actual guarantee:
-   * LoadAgent never drafts a reply that accepts a dollar figure.
-   */
-  const confirmApprove = (id: string) => {
-    const item = approvals.find((a) => a.id === id);
-    Alert.alert(
-      'Send this reply?',
-      `${item?.broker_email ? `Goes to ${item.broker_email}.` : ''} This never commits to a rate.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Send', style: 'default', onPress: () => handleApprove(id) },
-      ],
-    );
-  };
-  const handleReject = async (id: string) => {
-    if (actionLoading) return;
-    setActionLoading(id);
+  const counter = async (item: ApprovalItem, rate: number) => {
+    if (busyId) return;
+    setBusyId(item.id);
     try {
-      await rejectItem(id);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      setApprovals((p) => p.filter((a) => a.id !== id));
-    } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to reject. Please try again.';
-      toast.error('Reject Failed: ' + msg);
-    } finally { setActionLoading(null); }
+      await counterOffer(item.id, rate);
+      toast.success(`Counter drafted at $${rate.toLocaleString('en-US')}. Review it before sending.`);
+      fetchData();
+    } catch (err) { toast.error(detail(err, 'Could not draft the counter offer.')); }
+    finally { setBusyId(null); }
   };
 
-  const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const eyebrow = [now.toLocaleDateString('en-US', { weekday: 'long' }), company].filter(Boolean).join(' · ');
 
-  const driversWithGPS = drivers.filter((d) => d.lat != null && d.lng != null);
-  const centerLat = driversWithGPS.length > 0 ? driversWithGPS.reduce((sum, d) => sum + d.lat!, 0) / driversWithGPS.length : 39.084;
-  const centerLng = driversWithGPS.length > 0 ? driversWithGPS.reduce((sum, d) => sum + d.lng!, 0) / driversWithGPS.length : -77.153;
+  const onRoad = useMemo(
+    () => drivers.filter((d) => d.status === 'on_load').length,
+    [drivers],
+  );
+  // Drivers worth a glance: on a load first, then anyone reporting GPS.
+  const roadList = useMemo(() => {
+    const rank = (d: Driver) => (d.status === 'on_load' ? 0 : d.lat != null ? 1 : 2);
+    return [...drivers].sort((a, b) => rank(a) - rank(b)).slice(0, 4);
+  }, [drivers]);
+  const withGps = drivers.filter((d) => d.lat != null && d.lng != null);
+  const center = withGps.length
+    ? { latitude: withGps.reduce((s, d) => s + d.lat!, 0) / withGps.length, longitude: withGps.reduce((s, d) => s + d.lng!, 0) / withGps.length }
+    : { latitude: 35.2, longitude: -80.8 };
+  const handled = inbox.filter((t) => t.status === 'auto_replied').slice(0, 3);
+  const [first, ...rest] = approvals;
 
-  const mapHeight = mapExpanded ? SCREEN_H * 0.42 : SCREEN_H * 0.18;
+  const onRefresh = async () => { setRefreshing(true); await fetchData(); setRefreshing(false); };
 
   return (
-    <View style={s.root}>
-      {/* ═══ FULL-WIDTH MAP — Uber style ═══ */}
-      {initialLoading ? (
-        <View style={{ paddingHorizontal: 20, paddingTop: insets.top + 16 }}>
-          <MapSkeleton height={200} />
-          <View style={{ marginTop: 16 }}><KPISkeletonRow /><KPISkeletonRow /></View>
-          <ListSkeleton count={2} />
-        </View>
-      ) : error ? (
-        <View style={{ paddingTop: insets.top + 40 }}>
-          <ErrorRetry message="Could not load dashboard data." onRetry={fetchData} />
-        </View>
-      ) : (
-      <>
-      <MapView
-        style={[s.map, { height: mapHeight + insets.top }]}
-        initialRegion={{ latitude: centerLat, longitude: centerLng, latitudeDelta: 2.5, longitudeDelta: 2.5 }}
-        userInterfaceStyle="dark"
-        showsUserLocation
-        showsMyLocationButton={false}
+    <Screen>
+      <ScrollView
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 120 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
+        showsVerticalScrollIndicator={false}
       >
-        {driversWithGPS.map((d) => (
-          <Marker key={d.id}
-            coordinate={{ latitude: d.lat!, longitude: d.lng! }}
-            title={d.full_name}
-            description={(d.status || 'off duty').replace(/_/g, ' ')}
-            pinColor={STATUS_COLOR[d.status || 'off_duty'] || colors.textMuted}
-            onPress={() => { setSelectedDriver(d); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
-          />
-        ))}
-      </MapView>
+        <PageHeader
+          eyebrow={eyebrow}
+          title={firstName ? `${greeting}, ${firstName}` : greeting}
+          right={<IconButton icon={Plus} label="Create a load" onPress={() => router.push('/(tabs)/loads?create=1')} />}
+        />
 
-      {/* Map overlay badges */}
-      <View style={[s.mapOverlay, { top: insets.top + 8 }]}>
-        <View style={s.mapBadge}>
-          <Navigation size={11} color={driversWithGPS.length > 0 ? colors.success : colors.warning} />
-          <Text style={s.mapBadgeText}>{driversWithGPS.length} driver{driversWithGPS.length !== 1 ? 's' : ''} live</Text>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Notifications and inbox" style={s.bellBtn} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/(tabs)/activity'); }}>
-          <Bell size={18} color={colors.textPrimary} />
-          {(stats?.approvals.pending ?? 0) > 0 && <View style={s.bellDot}><Text style={s.bellDotText}>{stats!.approvals.pending}</Text></View>}
-        </Pressable>
-      </View>
+        {loading ? (
+          <><KPISkeletonRow /><ListSkeleton count={3} /></>
+        ) : error ? (
+          <ErrorRetry message="Could not load your dashboard." onRetry={fetchData} />
+        ) : (
+          <>
+            {stale ? <Notice>Can&apos;t reach the server. Showing the last known data.</Notice> : null}
 
-      {/* No GPS overlay */}
-      {driversWithGPS.length === 0 && mapExpanded && (
-        <View style={[s.noGpsOverlay, { top: insets.top + 60 }]}>
-          <Navigation size={20} color={colors.textTertiary} />
-          <Text style={s.noGpsText}>No live GPS — drivers report from the driver app</Text>
-        </View>
-      )}
+            <StatRow items={[
+              { value: onRoad, label: 'on the road', onPress: () => router.push('/(tabs)/fleet') },
+              { value: approvals.length, label: 'to approve', color: approvals.length ? colors.warning : undefined, onPress: () => router.push('/(tabs)/approvals') },
+              { value: compactMoney(stats?.loads.revenue), label: `${stats?.loads.delivered ?? 0} delivered`, onPress: () => router.push('/(tabs)/loads') },
+            ]} />
 
-      {/* ═══ BOTTOM SHEET ═══ */}
-      <View style={s.sheet}>
-        {/* Handle + expand/collapse */}
-        <Pressable accessibilityRole="button" accessibilityLabel={mapExpanded ? 'Collapse map' : 'Expand map'} accessibilityState={{ expanded: mapExpanded }} style={s.sheetHandle} onPress={() => { setMapExpanded(!mapExpanded); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
-          <View style={s.handleBar} />
-          {mapExpanded ? <ChevronUp size={16} color={colors.textTertiary} /> : <ChevronDown size={16} color={colors.textTertiary} />}
-        </Pressable>
-
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.sheetScroll}>
-          {/* Greeting */}
-          <View style={s.greetingRow}>
-            <View>
-              <Text style={s.greeting}>{greeting()},</Text>
-              <Text style={s.name}>{userName}</Text>
-            </View>
-          </View>
-
-          {/* Selected driver popup */}
-          {selectedDriver && (
-            <View style={s.driverPopup}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close driver details" style={s.popupClose} onPress={() => setSelectedDriver(null)} hitSlop={8}><X size={14} color={colors.textSecondary} /></Pressable>
-              <View style={s.popupRow}>
-                <View style={[s.popupAvatar, { borderColor: STATUS_COLOR[selectedDriver.status || 'off_duty'] }]}>
-                  <Text style={s.popupInitials}>{selectedDriver.full_name.split(' ').map(w => w[0]).join('').slice(0, 2)}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.popupName}>{selectedDriver.full_name}</Text>
-                  <Text style={[s.popupStatus, { color: STATUS_COLOR[selectedDriver.status || 'off_duty'] }]}>
-                    {(selectedDriver.status || 'off duty').replace(/_/g, ' ')}
-                    {selectedDriver.load_status ? ` · ${selectedDriver.load_status.replace(/_/g, ' ')}` : ''}
-                  </Text>
-                </View>
-              </View>
-              <View style={s.popupActions}>
-                {selectedDriver.phone && (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Call ${selectedDriver.full_name}`} style={({ pressed }) => [s.popupBtn, pressed && { opacity: 0.7 }]} onPress={() => Linking.openURL(`tel:${selectedDriver.phone}`)}>
-                    <Phone size={14} color={colors.success} /><Text style={s.popupBtnLabel}>Call</Text>
-                  </Pressable>
-                )}
-                <Pressable accessibilityRole="button" accessibilityLabel={`View ${selectedDriver.full_name}'s profile`} style={({ pressed }) => [s.popupBtn, { flex: 2, backgroundColor: colors.brand }, pressed && { opacity: 0.85 }]}
-                  onPress={() => { setSelectedDriver(null); router.push(`/driver/${selectedDriver.id}`); }}>
-                  <Text style={[s.popupBtnLabel, { color: colors.white }]}>View Profile</Text><ChevronRight size={14} color={colors.white} />
-                </Pressable>
-              </View>
-            </View>
-          )}
-
-          {/* Last poll failed but there is data on screen — say it may be old
-              rather than replacing the dashboard. */}
-          {stale && (
-            <View style={s.staleBar}>
-              <Text style={s.staleText}>Can&apos;t reach server — showing last known data</Text>
-            </View>
-          )}
-
-          {/* KPIs */}
-          {stats && (
-            <>
-              <View style={s.kpiRow}>
-                <KPICard label="Active Loads" value={stats.loads.active} icon={<Package size={18} color={colors.info} />} accentColor={colors.info} onPress={() => router.push('/(tabs)/loads')} />
-                <KPICard label="Drivers" value={stats.drivers.total} sub={`${stats.drivers.available} avail`} icon={<Users size={18} color={colors.success} />} accentColor={colors.success} onPress={() => router.push('/(tabs)/fleet')} />
-              </View>
-              <View style={s.kpiRow}>
-                <KPICard label="Revenue" value={stats.loads.revenue > 0 ? `$${(stats.loads.revenue / 1000).toFixed(1)}k` : '$0'} sub={`${stats.loads.delivered} delivered`} icon={<DollarSign size={18} color={colors.brandLight} />} accentColor={colors.brand} onPress={() => router.push('/(tabs)/activity')} />
-                <KPICard label="Inbox" value={stats.threads.total} sub={`${stats.threads.pending} pending`} icon={<Mail size={18} color={colors.warning} />} accentColor={colors.warning} onPress={() => router.push('/(tabs)/activity')} />
-              </View>
-            </>
-          )}
-
-          {/* Approval Queue */}
-          <View style={s.section}>
-            <View style={s.sectionHeader}>
-              <Zap size={16} color={colors.warning} /><Text style={s.sectionTitle}>Needs Attention</Text>
-              {approvals.length > 0 && <View style={s.countBadge}><Text style={s.countText}>{approvals.length}</Text></View>}
-            </View>
-            {approvals.length === 0 ? (
-              <View style={s.emptyCard}><Zap size={24} color={colors.border} /><Text style={s.emptyTitle}>All clear</Text><Text style={s.emptyText}>No pending approvals</Text></View>
-            ) : approvals.slice(0, 3).map((item) => (
-              <SwipeableRow
-                key={item.id}
-                borderRadius={16}
-                backgroundColor={colors.card}
-                left={{
-                  icon: <Check size={20} color={colors.white} />,
-                  label: 'Approve',
-                  color: colors.success,
-                  onTrigger: () => confirmApprove(item.id),
-                }}
-                right={{
-                  icon: <X size={20} color={colors.white} />,
-                  label: 'Reject',
-                  color: colors.error,
-                  onTrigger: () => handleReject(item.id),
-                }}
-              >
-                <ApprovalCard item={item} onApprove={() => confirmApprove(item.id)} onReject={() => handleReject(item.id)} onPress={() => router.push(`/thread/${item.thread_id}`)} />
-              </SwipeableRow>
-            ))}
-            {/* The badge counts the whole queue; only three fit here. Without
-                this the other six were unreachable from the screen whose job
-                they are. */}
-            {approvals.length > 3 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`View all ${approvals.length} approvals`}
-                onPress={() => router.push('/(tabs)/activity?tab=approvals')}
-                style={({ pressed }) => [s.viewAllRow, pressed && { opacity: 0.7 }]}
-              >
-                <Text style={s.viewAllText}>View all {approvals.length}</Text>
-                <ChevronRight size={15} color={colors.brandLight} />
-              </Pressable>
+            <SectionLabel
+              action={rest.length ? `${rest.length} more` : undefined}
+              onAction={() => router.push('/(tabs)/approvals')}
+            >
+              Needs you
+            </SectionLabel>
+            {first ? (
+              <ApprovalCard
+                item={first}
+                highlight
+                busy={busyId === first.id}
+                onApprove={() => approve(first)}
+                onReject={() => reject(first)}
+                onCounter={(r) => counter(first, r)}
+                onPress={() => router.push(`/thread/${first.thread_id}`)}
+              />
+            ) : (
+              <Panel>
+                <EmptyState icon={MailCheck} title="All clear" body="Nothing is waiting on you. New broker emails that need a decision land here." />
+              </Panel>
             )}
-          </View>
 
-          {/* AI Activity */}
-          {inbox.length > 0 && (
-            <View style={s.section}>
-              <View style={s.sectionHeader}><Zap size={16} color={colors.brandLight} /><Text style={s.sectionTitle}>AI Activity</Text></View>
-              {inbox.slice(0, 3).map((thread) => (
-                <Pressable key={thread.id} accessibilityRole="button" accessibilityLabel={`Open thread with ${thread.broker_email}`} style={({ pressed }) => [s.activityRow, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/thread/${thread.id}`)}>
-                  <View style={[s.activityDot, { backgroundColor: thread.status === 'auto_replied' ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)' }]}>
-                    <Mail size={12} color={thread.status === 'auto_replied' ? colors.success : colors.warning} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.activityText} numberOfLines={1}>{thread.status === 'auto_replied' ? 'Auto-replied to ' : 'Pending: '}{thread.broker_email}</Text>
-                    <Text style={s.activitySub} numberOfLines={1}>{thread.subject}</Text>
-                  </View>
-                  <ChevronRight size={14} color={colors.textTertiary} />
-                </Pressable>
-              ))}
+            <SectionLabel action="Fleet" onAction={() => router.push('/(tabs)/fleet')}>On the road</SectionLabel>
+            <View style={s.mapWrap}>
+              <MapView
+                style={StyleSheet.absoluteFill}
+                initialRegion={{ ...center, latitudeDelta: 4, longitudeDelta: 4 }}
+                userInterfaceStyle="dark"
+                pitchEnabled={false}
+                rotateEnabled={false}
+              >
+                {withGps.map((d) => (
+                  <Marker
+                    key={d.id}
+                    coordinate={{ latitude: d.lat!, longitude: d.lng! }}
+                    title={d.full_name}
+                    description={(d.load_status || d.status || 'off duty').replace(/_/g, ' ')}
+                    pinColor={PIN[d.status || 'off_duty'] ?? colors.textMuted}
+                    onCalloutPress={() => router.push(`/driver/${d.id}`)}
+                  />
+                ))}
+              </MapView>
+              <View style={s.mapBadge}>
+                <Navigation size={11} color={withGps.length ? colors.success : colors.warning} />
+                <Text style={s.mapBadgeText}>{withGps.length} reporting GPS</Text>
+              </View>
             </View>
-          )}
+            {roadList.length ? (
+              <Panel style={{ marginTop: 10 }}>
+                {roadList.map((d) => (
+                  <ListRow
+                    key={d.id}
+                    leading={<Avatar name={d.full_name} />}
+                    title={d.full_name}
+                    subtitle={[
+                      d.load_status ? d.load_status.replace(/_/g, ' ') : null,
+                      d.last_ping ? `GPS ${timeAgo(d.last_ping)} ago` : 'No GPS yet',
+                    ].filter(Boolean).join(' · ')}
+                    trailing={<StatusBadge status={d.status || 'off_duty'} />}
+                    onPress={() => router.push(`/driver/${d.id}`)}
+                  />
+                ))}
+              </Panel>
+            ) : null}
 
-          {/* Quick Actions */}
-          <View style={s.section}>
-            <Text style={s.sectionTitle}>Quick Actions</Text>
-            <View style={s.quickGrid}>
-              {[
-                { label: 'Create Load', icon: Plus, color: colors.brandLight, route: '/(tabs)/loads' },
-                { label: 'Fleet', icon: TruckIcon, color: colors.info, route: '/(tabs)/fleet' },
-                { label: 'Payroll', icon: DollarSign, color: colors.success, route: '/(tabs)/activity?tab=settlements' },
-                { label: 'Find Loads', icon: FileText, color: colors.warning, route: '/(tabs)/find-loads' },
-              ].map((a) => (
-                <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} style={({ pressed }) => [s.quickItem, pressed && { opacity: 0.8 }]}
-                  onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push(a.route as never); }}>
-                  <View style={[s.quickIcon, { backgroundColor: `${a.color}15` }]}><a.icon size={20} color={a.color} /></View>
-                  <Text style={s.quickLabel}>{a.label}</Text>
-                  <ChevronRight size={14} color={colors.border} />
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        </ScrollView>
-      </View>
-      </>
-      )}
-    </View>
+            {handled.length ? (
+              <>
+                <SectionLabel action="Inbox" onAction={() => router.push('/(tabs)/activity?tab=inbox')}>Handled for you</SectionLabel>
+                <Panel>
+                  {handled.map((t) => (
+                    <ListRow
+                      key={t.id}
+                      leading={<IconTile icon={Inbox} tone={colors.success} />}
+                      title={t.subject}
+                      subtitle={`Auto-replied to ${t.broker_email}`}
+                      trailing={<Text style={s.time}>{timeAgo(t.created_at)}</Text>}
+                      onPress={() => router.push(`/thread/${t.id}`)}
+                    />
+                  ))}
+                </Panel>
+              </>
+            ) : null}
+
+            <SectionLabel>Shortcuts</SectionLabel>
+            <Panel>
+              <ListRow leading={<IconTile icon={Search} />} title="Find loads" subtitle="Search the load board with AI" chevron onPress={() => router.push('/(tabs)/find-loads')} />
+              <ListRow leading={<IconTile icon={Wallet} />} title="Payroll" subtitle="Driver settlements and office pay" chevron onPress={() => router.push('/(tabs)/activity?tab=settlements')} />
+              <ListRow leading={<IconTile icon={Plus} />} title="Create a load" subtitle="Add a load you booked by phone" chevron onPress={() => router.push('/(tabs)/loads?create=1')} />
+            </Panel>
+            <Text style={s.foot}>Updated live · {stats?.loads.active ?? 0} active loads</Text>
+          </>
+        )}
+      </ScrollView>
+    </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-
-  // Map — full width, Uber style
-  map: { width: '100%' },
-  mapOverlay: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 10 },
-  mapBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.8)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20 },
-  mapBadgeText: { fontSize: 12, color: colors.textBody, fontWeight: '600' },
-  bellBtn: { position: 'relative', backgroundColor: 'rgba(0,0,0,0.8)', width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  bellDot: { position: 'absolute', top: 0, right: 0, backgroundColor: colors.errorStrong, borderRadius: 10, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 2, borderColor: 'rgba(0,0,0,0.8)' },
-  bellDotText: { color: colors.white, fontSize: 9, fontWeight: '800' },
-  noGpsOverlay: { position: 'absolute', left: 40, right: 40, alignItems: 'center', gap: 6, zIndex: 5 },
-  noGpsText: { fontSize: 13, color: colors.textMuted, textAlign: 'center' },
-
-  // Bottom sheet
-  sheet: { flex: 1, backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24 },
-  sheetHandle: { alignItems: 'center', paddingVertical: 10, gap: 6 },
-  handleBar: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border },
-  sheetScroll: { paddingHorizontal: 20, paddingBottom: 120 },
-
-  greetingRow: { marginBottom: 16 },
-  greeting: { fontSize: 14, color: colors.textSecondary, fontWeight: '500' },
-  name: { fontSize: 24, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
-
-  // Driver popup
-  driverPopup: { backgroundColor: colors.card, borderRadius: 16, padding: 14, marginBottom: 14, borderWidth: 0.5, borderColor: colors.border, position: 'relative' },
-  popupClose: { position: 'absolute', top: 8, right: 8, zIndex: 1, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  popupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
-  popupAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center', borderWidth: 2.5 },
-  popupInitials: { fontSize: 16, fontWeight: '800', color: colors.brandLight },
-  popupName: { fontSize: 16, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
-  popupStatus: { fontSize: 13, fontWeight: '600', textTransform: 'capitalize', marginTop: 2 },
-  popupActions: { flexDirection: 'row', gap: 8 },
-  popupBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 42, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.border },
-  popupBtnLabel: { fontSize: 14, fontWeight: '700', color: colors.textSecondary },
-
-  kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
-  viewAllRow: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4,
-    paddingVertical: 12, marginTop: 4,
-  },
-  viewAllText: { fontSize: 13, fontWeight: '700', color: colors.brandLight },
-  staleBar: {
-    backgroundColor: 'rgba(245,158,11,0.10)',
-    borderWidth: 1, borderColor: 'rgba(245,158,11,0.30)',
-    borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 12,
-  },
-  staleText: { fontSize: 12, fontWeight: '600', color: colors.warning },
-  section: { marginTop: 20 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3, flex: 1 },
-  countBadge: { backgroundColor: colors.errorStrong, borderRadius: 10, minWidth: 24, height: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  countText: { color: colors.white, fontSize: 12, fontWeight: '800' },
-  emptyCard: { backgroundColor: colors.card, borderRadius: 16, padding: 28, alignItems: 'center', borderWidth: 0.5, borderColor: colors.border, gap: 6 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
-  emptyText: { fontSize: 13, color: colors.textTertiary },
-  activityRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: colors.border },
-  activityDot: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  activityText: { fontSize: 14, fontWeight: '600', color: colors.textBody },
-  activitySub: { fontSize: 12, color: colors.textTertiary, marginTop: 2 },
-  quickGrid: { gap: 8, marginTop: 4 },
-  quickItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 14, padding: 14, borderWidth: 0.5, borderColor: colors.border },
-  quickIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, flex: 1 },
+  mapWrap: { height: 190, borderRadius: 16, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.surface },
+  mapBadge: { position: 'absolute', left: 10, top: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(10,11,14,0.82)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  mapBadgeText: { fontSize: 13, color: colors.textBody },
+  time: { fontSize: 13, color: colors.textTertiary, fontFamily: fonts.monoRegular },
+  foot: { fontSize: 13, color: colors.textTertiary, textAlign: 'center', marginTop: 24 },
 });

@@ -155,8 +155,7 @@ export interface AISearchResponse {
   results: LoadSearchResult[];
 }
 
-// Note: load_search_api.py has prefix="/operator/loads/search" AND main.py adds prefix="/operator"
-// So actual path is /operator/operator/loads/search
+// load_search_api's router has no prefix of its own; main.py mounts it at /operator.
 export const aiSearchLoads = (body: {
   query?: string;
   origin_city?: string;
@@ -172,13 +171,13 @@ export const aiSearchLoads = (body: {
   min_rpm?: number;
   max_deadhead_miles?: number;
   max_results?: number;
-}) => api.post<AISearchResponse>('/operator/operator/loads/search', body).then((r) => r.data);
+}) => api.post<AISearchResponse>('/operator/loads/search', body).then((r) => r.data);
 
 export const getCachedResults = (status?: string) =>
-  api.get<LoadSearchResult[]>('/operator/operator/loads/search/results', { params: status ? { status } : undefined }).then((r) => r.data);
+  api.get<LoadSearchResult[]>('/operator/loads/search/results', { params: status ? { status } : undefined }).then((r) => r.data);
 
 export const bidOnLoad = (cacheId: string, bidRate?: number, sendImmediately?: boolean) =>
-  api.post('/operator/operator/loads/search/bid', {
+  api.post('/operator/loads/search/bid', {
     cache_id: cacheId,
     bid_rate: bidRate || null,
     send_immediately: sendImmediately || false,

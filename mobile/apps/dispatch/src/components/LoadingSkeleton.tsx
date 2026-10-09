@@ -21,30 +21,32 @@ function Shimmer({ width, height, radius = 12, style }: { width: number | string
   );
 }
 
+/** Placeholder for a StatRow: three serif numbers and their labels. */
 export function KPISkeletonRow() {
   return (
     <View style={s.kpiRow}>
-      <View style={s.kpiCard}><Shimmer width={38} height={38} /><Shimmer width={60} height={28} style={{ marginTop: 10 }} /><Shimmer width={80} height={14} style={{ marginTop: 6 }} /></View>
-      <View style={s.kpiCard}><Shimmer width={38} height={38} /><Shimmer width={60} height={28} style={{ marginTop: 10 }} /><Shimmer width={80} height={14} style={{ marginTop: 6 }} /></View>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={{ flex: 1, gap: 8 }}><Shimmer width={56} height={28} radius={8} /><Shimmer width={72} height={12} radius={6} /></View>
+      ))}
     </View>
   );
 }
 
-export function CardSkeleton() {
+function RowSkeleton() {
   return (
-    <View style={s.card}>
-      <Shimmer width="60%" height={16} />
-      <Shimmer width="90%" height={14} style={{ marginTop: 10 }} />
-      <Shimmer width="40%" height={14} style={{ marginTop: 6 }} />
+    <View style={s.row}>
+      <Shimmer width="55%" height={14} radius={6} />
+      <Shimmer width="80%" height={12} radius={6} style={{ marginTop: 9 }} />
     </View>
   );
 }
 
+/** Placeholder for a Panel of rows. */
 export function ListSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <View style={s.list}>
+    <View style={s.panel}>
       {Array.from({ length: count }).map((_, i) => (
-        <CardSkeleton key={i} />
+        <View key={i} style={i > 0 ? s.divider : undefined}><RowSkeleton /></View>
       ))}
     </View>
   );
@@ -55,8 +57,8 @@ export function MapSkeleton({ height = 220 }: { height?: number }) {
 }
 
 const s = StyleSheet.create({
-  kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 10 },
-  kpiCard: { flex: 1, backgroundColor: colors.card, borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: colors.border },
-  card: { backgroundColor: colors.card, borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: colors.border, marginBottom: 12 },
-  list: { gap: 0 },
+  kpiRow: { flexDirection: 'row', gap: 8, marginBottom: 22 },
+  panel: { backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, overflow: 'hidden' },
+  row: { paddingHorizontal: 16, paddingVertical: 15 },
+  divider: { borderTopWidth: 0.5, borderTopColor: colors.border },
 });

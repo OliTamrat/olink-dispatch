@@ -1,137 +1,77 @@
-import { colors } from '../constants/theme';
+import { colors, fonts } from '../constants/theme';
+import { money } from '../lib/format';
 import React from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import Text from './AppText';
-import { MapPin, ArrowRight, DollarSign, User, ChevronRight } from 'lucide-react-native';
 import StatusBadge from './StatusBadge';
 import type { Load } from '../types';
 
 interface LoadCardProps {
   load: Load;
   onPress?: () => void;
+  /** Position in the list, so the rows read as one panel with rounded ends. */
+  first?: boolean;
+  last?: boolean;
 }
 
-function LoadCardInner({ load, onPress }: LoadCardProps) {
-  const formatDate = (iso: string | null) => {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  };
-
+/**
+ * One load as a compact row (Blue Hour, ADR-0017): number and rate, then the
+ * route and status, then who has it. About three loads fit where one card did.
+ */
+function LoadCardInner({ load, onPress, first = true, last = true }: LoadCardProps) {
+  const route = [load.pickup_location, load.delivery_location].filter(Boolean).join('  →  ');
   return (
     <Pressable
-      style={({ pressed }) => [s.card, pressed && onPress && { opacity: 0.9 }]}
+      accessibilityRole={onPress ? 'button' : undefined}
+      style={({ pressed }) => [
+        s.row,
+        first && s.first,
+        last && s.last,
+        !first && s.divider,
+        pressed && onPress ? s.pressed : null,
+      ]}
       onPress={onPress}
     >
-      <View style={s.header}>
-        <View style={s.headerLeft}>
-          <Text style={s.loadNumber}>{load.load_number || 'Manual Load'}</Text>
-          {load.broker_name ? <Text style={s.broker}>{load.broker_name}</Text> : null}
-        </View>
-        <View style={s.headerRight}>
-          {load.rate ? (
-            <Text style={s.rate}>${load.rate.toLocaleString()}</Text>
-          ) : null}
-          <StatusBadge status={load.status} />
-        </View>
+      <View style={s.line}>
+        <Text style={s.number} numberOfLines={1}>{load.load_number || 'Manual load'}</Text>
+        {load.rate ? <Text style={s.rate}>{money(load.rate)}</Text> : null}
       </View>
-
-      {/* Route */}
-      <View style={s.routeCard}>
-        <View style={s.routeRow}>
-          <View style={[s.dot, { backgroundColor: 'rgba(16,185,129,0.12)' }]}>
-            <MapPin size={13} color={colors.success} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.routeLabel}>PICKUP</Text>
-            <Text style={s.routeText} numberOfLines={1}>{load.pickup_location}</Text>
-          </View>
-          {load.pickup_time ? <Text style={s.dateText}>{formatDate(load.pickup_time)}</Text> : null}
-        </View>
-
-        <View style={s.connector}>
-          <View style={s.connLine} />
-          <ArrowRight size={10} color={colors.textTertiary} />
-        </View>
-
-        <View style={s.routeRow}>
-          <View style={[s.dot, { backgroundColor: 'rgba(239,68,68,0.12)' }]}>
-            <MapPin size={13} color={colors.error} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.routeLabel}>DELIVERY</Text>
-            <Text style={s.routeText} numberOfLines={1}>{load.delivery_location}</Text>
-          </View>
-          {load.delivery_time ? <Text style={s.dateText}>{formatDate(load.delivery_time)}</Text> : null}
-        </View>
+      <View style={s.line}>
+        <Text style={s.route} numberOfLines={1}>{route}</Text>
+        <StatusBadge status={load.status} />
       </View>
-
-      {/* Footer */}
-      <View style={s.footer}>
-        {load.driver_name ? (
-          <View style={s.driverChip}>
-            <User size={11} color={colors.brandLight} />
-            <Text style={s.driverName}>{load.driver_name}</Text>
-          </View>
-        ) : (
-          <View style={s.unassigned}>
-            <Text style={s.unassignedText}>Unassigned</Text>
-          </View>
-        )}
-        {load.commodity ? <Text style={s.commodity}>{load.commodity}</Text> : null}
-        {onPress ? <ChevronRight size={16} color={colors.textTertiary} /> : null}
-      </View>
+      <Text style={s.meta} numberOfLines={1}>
+        {load.driver_name
+          ? <Text style={s.driver}>{load.driver_name}</Text>
+          : <Text style={s.unassigned}>Unassigned</Text>}
+        {load.broker_name ? `  ·  ${load.broker_name}` : ''}
+        {load.commodity ? `  ·  ${load.commodity}` : ''}
+      </Text>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 0.5,
+  row: {
+    backgroundColor: colors.panel,
+    borderLeftWidth: 0.5,
+    borderRightWidth: 0.5,
     borderColor: colors.border,
-    marginBottom: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    gap: 4,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 12,
-  },
-  headerLeft: { flex: 1 },
-  headerRight: { alignItems: 'flex-end', gap: 6 },
-  loadNumber: { fontSize: 18, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
-  broker: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  rate: { fontSize: 22, fontWeight: '800', color: colors.success, letterSpacing: -0.5 },
-  routeCard: { backgroundColor: colors.bg, borderRadius: 12, padding: 12, marginBottom: 12 },
-  routeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dot: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  routeLabel: { fontSize: 9, fontWeight: '700', color: colors.textMuted, letterSpacing: 1 },
-  routeText: { fontSize: 14, fontWeight: '600', color: colors.textBody, marginTop: 1 },
-  dateText: { fontSize: 12, color: colors.textTertiary, fontWeight: '600' },
-  connector: { flexDirection: 'row', alignItems: 'center', marginLeft: 14, paddingVertical: 3, gap: 6 },
-  connLine: { width: 2, height: 14, backgroundColor: colors.border, borderRadius: 1 },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  driverChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(124,58,237,0.1)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  driverName: { fontSize: 12, fontWeight: '600', color: colors.brandLight },
-  unassigned: {
-    backgroundColor: 'rgba(239,68,68,0.1)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  unassignedText: { fontSize: 12, fontWeight: '600', color: colors.error },
-  commodity: { fontSize: 12, color: colors.textTertiary, flex: 1 },
+  first: { borderTopWidth: 0.5, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+  last: { borderBottomWidth: 0.5, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, marginBottom: 12 },
+  divider: { borderTopWidth: 0.5, borderTopColor: colors.border },
+  pressed: { backgroundColor: colors.panelPressed },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  number: { flex: 1, fontFamily: fonts.mono, fontSize: 15.5, color: colors.textPrimary, letterSpacing: 0.3 },
+  rate: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  route: { flex: 1, fontSize: 14.5, color: colors.textSecondary },
+  meta: { fontSize: 13.5, color: colors.textTertiary },
+  driver: { color: colors.textBody, fontWeight: '500' },
+  unassigned: { color: colors.warning, fontWeight: '500' },
 });
 
 export default React.memo(LoadCardInner);

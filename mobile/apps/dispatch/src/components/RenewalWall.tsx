@@ -1,8 +1,9 @@
-import { colors } from '../constants/theme';
+import { colors, fonts } from '../constants/theme';
+import { Glow, Eyebrow, Segmented, Button } from './ui';
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, Pressable, Modal, ActivityIndicator, Linking } from 'react-native';
+import { View, StyleSheet, Modal, Linking } from 'react-native';
 import Text from './AppText';
-import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react-native';
+import { RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { getSubscription, startCheckout } from '../services/operator';
 import type { Subscription } from '../types';
 
@@ -65,80 +66,43 @@ export default function RenewalWall() {
     <Modal visible animationType="fade" transparent>
       <View style={s.backdrop}>
         <View style={s.card}>
-          <View style={s.iconWrap}>
-            <AlertTriangle size={26} color={colors.warning} />
-          </View>
-          <Text style={s.title}>Your subscription has expired</Text>
+          <Glow height={320} />
+          <Eyebrow style={{ marginBottom: 10 }}>Subscription</Eyebrow>
+          <Text style={s.title}>Your plan has expired</Text>
           <Text style={s.subtitle}>
-            Your {plan?.name ?? sub.tier} plan is past due. Renew to restore AI
-            dispatch, approvals, and fleet tools.
+            The {plan?.name ?? sub.tier} plan is past due. Renew to bring back AI replies, approvals and fleet tools.
+            Drivers can still use their app.
           </Text>
 
-          {monthly != null && (
-            <>
-              <View style={s.toggle}>
-                {(['monthly', 'yearly'] as const).map((opt) => {
-                  const active = interval === opt;
-                  return (
-                    <Pressable
-                      key={opt}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      onPress={() => setBillingInterval(opt)}
-                      style={[s.toggleBtn, active && s.toggleBtnActive]}
-                    >
-                      <Text style={[s.toggleTxt, active && s.toggleTxtActive]}>
-                        {opt === 'monthly' ? 'Monthly' : 'Yearly'}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              <View style={s.priceRow}>
-                {interval === 'monthly' ? (
-                  <Text style={s.price}>
-                    ${monthly}
-                    <Text style={s.priceUnit}>/mo</Text>
-                  </Text>
-                ) : (
-                  <Text style={s.price}>
-                    ${perMonthYearly}
-                    <Text style={s.priceUnit}>/mo · billed ${yearly}/yr</Text>
-                  </Text>
-                )}
-              </View>
-              {interval === 'yearly' && monthsFree != null && monthsFree > 0 && (
-                <Text style={s.save}>Save ~{monthsFree} months with annual billing</Text>
-              )}
-            </>
-          )}
+          {monthly != null ? (
+            <View style={{ gap: 12, alignSelf: 'stretch' }}>
+              <Segmented
+                value={interval}
+                onChange={setBillingInterval}
+                options={[{ key: 'monthly', label: 'Monthly' }, { key: 'yearly', label: monthsFree ? `Yearly · ${monthsFree} months free` : 'Yearly' }]}
+              />
+              <Text style={s.price}>
+                ${interval === 'monthly' ? monthly : perMonthYearly}
+                <Text style={s.priceUnit}> /month{interval === 'yearly' ? ` · billed $${yearly} a year` : ''}</Text>
+              </Text>
+            </View>
+          ) : null}
 
-          {error && <Text style={s.error}>{error}</Text>}
+          {error ? <Text style={s.error}>{error}</Text> : null}
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Renew subscription"
-            accessibilityState={{ disabled: busy || !sub.billing_enabled, busy }}
+          <Button
+            size="lg"
+            icon={RefreshCw}
+            label={busy ? 'Opening checkout…' : 'Renew subscription'}
+            loading={busy}
+            disabled={!sub.billing_enabled}
             onPress={renew}
-            disabled={busy || !sub.billing_enabled}
-            style={[s.cta, (busy || !sub.billing_enabled) && s.ctaDisabled]}
-          >
-            {busy ? (
-              <ActivityIndicator color={colors.white} size="small" />
-            ) : (
-              <RefreshCw size={16} color={colors.white} />
-            )}
-            <Text style={s.ctaTxt}>{busy ? 'Starting checkout…' : 'Renew subscription'}</Text>
-          </Pressable>
-
-          {!sub.billing_enabled && (
-            <Text style={s.note}>
-              Online billing is being finalized — contact support to activate a plan.
-            </Text>
-          )}
+            style={{ alignSelf: 'stretch', marginTop: 20 }}
+          />
+          {!sub.billing_enabled ? <Text style={s.note}>Online billing is being finalized. Contact support to activate a plan.</Text> : null}
           <View style={s.secure}>
             <ShieldCheck size={12} color={colors.textTertiary} />
-            <Text style={s.secureTxt}>Secure payment via Stripe</Text>
+            <Text style={s.secureTxt}>Secure payment through Stripe</Text>
           </View>
         </View>
       </View>
@@ -147,131 +111,14 @@ export default function RenewalWall() {
 }
 
 const s = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.85)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 20,
-    padding: 28,
-    alignItems: 'center',
-  },
-  iconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: `${colors.warning}22`,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 19,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 19,
-    marginBottom: 20,
-  },
-  toggle: {
-    flexDirection: 'row',
-    backgroundColor: colors.bg,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 12,
-  },
-  toggleBtn: {
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  toggleBtnActive: {
-    backgroundColor: colors.brand,
-  },
-  toggleTxt: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  toggleTxtActive: {
-    color: colors.white,
-  },
-  priceRow: {
-    marginBottom: 4,
-  },
-  price: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  priceUnit: {
-    fontSize: 13,
-    fontWeight: '400',
-    color: colors.textSecondary,
-  },
-  save: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.brandLight,
-    marginBottom: 6,
-  },
-  error: {
-    fontSize: 13,
-    color: colors.error,
-    textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: colors.brand,
-    borderRadius: 12,
-    paddingVertical: 14,
-    width: '100%',
-    marginTop: 16,
-  },
-  ctaDisabled: {
-    opacity: 0.6,
-  },
-  ctaTxt: {
-    color: colors.white,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  note: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 12,
-    lineHeight: 16,
-  },
-  secure: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: 14,
-  },
-  secureTxt: {
-    fontSize: 11,
-    color: colors.textTertiary,
-  },
+  backdrop: { flex: 1, backgroundColor: 'rgba(4,5,8,0.88)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  card: { width: '100%', maxWidth: 420, backgroundColor: colors.bg, borderColor: colors.border, borderWidth: 0.5, borderRadius: 24, padding: 26, overflow: 'hidden' },
+  title: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, color: colors.textPrimary, marginBottom: 10 },
+  subtitle: { fontSize: 15, color: colors.textMuted, lineHeight: 20, marginBottom: 20 },
+  price: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary },
+  priceUnit: { fontSize: 14, color: colors.textMuted },
+  error: { fontSize: 14, color: colors.error, marginTop: 12 },
+  note: { fontSize: 13, color: colors.textMuted, marginTop: 10, textAlign: 'center' },
+  secure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 14 },
+  secureTxt: { fontSize: 13, color: colors.textTertiary },
 });

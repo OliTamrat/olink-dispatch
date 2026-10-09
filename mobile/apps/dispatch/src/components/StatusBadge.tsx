@@ -3,52 +3,59 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import Text from './AppText';
 
-const STATUS_SCHEME: Record<string, { bg: string; text: string }> = {
-  available: { bg: 'rgba(16,185,129,0.12)', text: colors.success },
-  on_load: { bg: 'rgba(59,130,246,0.12)', text: colors.info },
-  off_duty: { bg: 'rgba(113,113,122,0.12)', text: colors.textMuted },
-  dispatched: { bg: 'rgba(59,130,246,0.12)', text: colors.info },
-  at_pickup: { bg: 'rgba(245,158,11,0.12)', text: colors.warning },
-  picked_up: { bg: 'rgba(245,158,11,0.12)', text: colors.warning },
-  in_transit: { bg: 'rgba(59,130,246,0.12)', text: colors.info },
-  at_delivery: { bg: 'rgba(245,158,11,0.12)', text: colors.warning },
-  delivered: { bg: 'rgba(16,185,129,0.12)', text: colors.success },
-  booked: { bg: 'rgba(124,58,237,0.12)', text: colors.brandLight },
-  offered: { bg: 'rgba(113,113,122,0.12)', text: colors.textMuted },
-  awaiting_approval: { bg: 'rgba(245,158,11,0.12)', text: colors.warning },
-  auto_replied: { bg: 'rgba(16,185,129,0.12)', text: colors.success },
-  escalated: { bg: 'rgba(239,68,68,0.12)', text: colors.error },
-  draft: { bg: 'rgba(113,113,122,0.12)', text: colors.textMuted },
-  finalized: { bg: 'rgba(16,185,129,0.12)', text: colors.success },
+/**
+ * Status as a soft tinted chip: a dot and a plain word on a tint of the same
+ * colour (ADR-0017 addendum). Colour carries meaning, never decoration:
+ * green = done/paid, amber = waiting on you, coral = late/failed,
+ * blue = moving, grey = planned/idle/off. Lilac is kept for "do this next".
+ */
+const STATUS_COLOR: Record<string, string> = {
+  available: colors.success,
+  delivered: colors.success,
+  auto_replied: colors.success,
+  finalized: colors.success,
+  paid: colors.success,
+  on_load: colors.info,
+  picked_up: colors.info,
+  in_transit: colors.info,
+  loaded: colors.info,
+  at_pickup: colors.warning,
+  at_delivery: colors.warning,
+  awaiting_approval: colors.warning,
+  draft: colors.warning,
+  escalated: colors.error,
+  failed: colors.error,
+  late: colors.error,
+  dispatched: colors.textMuted,
+  booked: colors.textMuted,
+  offered: colors.textMuted,
+  off_duty: colors.textMuted,
 };
 
-export default function StatusBadge({ status }: { status: string }) {
-  const scheme = STATUS_SCHEME[status] || { bg: 'rgba(113,113,122,0.12)', text: colors.textMuted };
+export function statusColor(status: string): string {
+  return STATUS_COLOR[status] ?? colors.textMuted;
+}
+
+export function statusLabel(status: string): string {
+  const words = status.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export default function StatusBadge({ status, label, color }: { status: string; label?: string; color?: string }) {
+  const c = color ?? statusColor(status);
   return (
-    <View style={[s.badge, { backgroundColor: scheme.bg }]}>
-      <View style={[s.dot, { backgroundColor: scheme.text }]} />
-      <Text style={[s.text, { color: scheme.text }]}>
-        {status.replace(/_/g, ' ')}
-      </Text>
+    <View style={[s.chip, { backgroundColor: `${c}24`, borderColor: `${c}38` }]}>
+      <View style={[s.dot, { backgroundColor: c }]} />
+      <Text style={[s.text, { color: c }]} numberOfLines={1}>{label ?? statusLabel(status)}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    alignSelf: 'flex-start',
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
+    paddingHorizontal: 8, height: 22, borderRadius: 11, borderWidth: StyleSheet.hairlineWidth,
   },
-  dot: { width: 5, height: 5, borderRadius: 2.5 },
-  text: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  text: { fontSize: 13.5, fontWeight: '600' },
 });

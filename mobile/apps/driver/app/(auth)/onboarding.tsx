@@ -1,4 +1,5 @@
-import { colors, fonts, onColor } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
+import { Screen, Eyebrow, Button } from '../../components/ui';
 import { useRef, useState } from 'react'
 import { View, StyleSheet, Pressable, Dimensions, FlatList, Animated } from 'react-native';
 import Text from '../../components/AppText';
@@ -53,18 +54,16 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <View style={[s.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-      {/* Skip */}
+    <Screen style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <View style={s.topBar}>
-        <View />
-        {currentIndex < SLIDES.length - 1 && (
-          <Pressable onPress={handleComplete}>
-            <Text style={s.skipText}>{t('onboarding.skip')}</Text>
+        <Eyebrow>Olink Driver</Eyebrow>
+        {currentIndex < SLIDES.length - 1 ? (
+          <Pressable accessibilityRole="button" onPress={handleComplete} hitSlop={10}>
+            <Text style={s.skip}>{t('onboarding.skip')}</Text>
           </Pressable>
-        )}
+        ) : <View />}
       </View>
 
-      {/* Slides */}
       <Animated.FlatList
         ref={flatListRef}
         data={SLIDES}
@@ -73,30 +72,18 @@ export default function OnboardingScreen() {
         showsHorizontalScrollIndicator={false}
         bounces={false}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: false })}
-        onMomentumScrollEnd={e => setCurrentIndex(Math.round(e.nativeEvent.contentOffset.x / SCREEN_W))}
+        onMomentumScrollEnd={(e) => setCurrentIndex(Math.round(e.nativeEvent.contentOffset.x / SCREEN_W))}
         keyExtractor={(_, i) => i.toString()}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <View style={[s.slide, { width: SCREEN_W }]}>
-            {/* Icon cluster */}
-            <View style={s.iconCluster}>
-              <View style={[s.mainIcon, { backgroundColor: `${item.color}15` }]}>
-                <item.icon size={48} color={item.color} strokeWidth={1.5} />
-              </View>
-              <View style={[s.accentBubble, { backgroundColor: `${item.color}20`, top: 10, right: 40 }]}>
-                <item.accentIcon size={20} color={item.color} />
-              </View>
-            </View>
-
-            <Text style={s.slideTitle}>{item.title}</Text>
-            <Text style={s.slideSubtitle}>{item.subtitle}</Text>
-
-            {/* Feature list */}
-            <View style={s.featureList}>
+            <View style={s.iconTile}><item.icon size={26} color={colors.accent} strokeWidth={1.6} /></View>
+            <Eyebrow style={{ marginBottom: 10 }}>{`Step ${index + 1} of ${SLIDES.length}`}</Eyebrow>
+            <Text style={s.title}>{item.title}</Text>
+            <Text style={s.subtitle}>{item.subtitle}</Text>
+            <View style={s.features}>
               {item.features.map((feat: string, i: number) => (
-                <View key={i} style={s.featureRow}>
-                  <View style={[s.featureCheck, { backgroundColor: `${item.color}15` }]}>
-                    <Zap size={12} color={item.color} />
-                  </View>
+                <View key={i} style={[s.feature, i === item.features.length - 1 && s.featureLast]}>
+                  <Text style={s.featureNum}>{i + 1}</Text>
                   <Text style={s.featureText}>{feat}</Text>
                 </View>
               ))}
@@ -105,61 +92,34 @@ export default function OnboardingScreen() {
         )}
       />
 
-      {/* Bottom controls */}
-      <View style={s.bottomBar}>
-        {/* Dots */}
+      <View style={s.bottom}>
         <View style={s.dots}>
-          {SLIDES.map((slide, i) => {
-            const inputRange = [(i - 1) * SCREEN_W, i * SCREEN_W, (i + 1) * SCREEN_W]
-            const dotWidth = scrollX.interpolate({ inputRange, outputRange: [8, 28, 8], extrapolate: 'clamp' })
-            const dotOpacity = scrollX.interpolate({ inputRange, outputRange: [0.3, 1, 0.3], extrapolate: 'clamp' })
-            return (
-              <Animated.View key={i} style={[s.dot, {
-                width: dotWidth,
-                opacity: dotOpacity,
-                backgroundColor: slide.color,
-              }]} />
-            )
+          {SLIDES.map((_, i) => {
+            const inputRange = [(i - 1) * SCREEN_W, i * SCREEN_W, (i + 1) * SCREEN_W];
+            const width = scrollX.interpolate({ inputRange, outputRange: [6, 24, 6], extrapolate: 'clamp' });
+            const opacity = scrollX.interpolate({ inputRange, outputRange: [0.35, 1, 0.35], extrapolate: 'clamp' });
+            return <Animated.View key={i} style={[s.dot, { width, opacity }]} />;
           })}
         </View>
-
-        {/* Next / Get Started button */}
-        <Pressable onPress={handleNext}
-          style={[s.nextBtn, { backgroundColor: SLIDES[currentIndex].color }]}>
-          {currentIndex < SLIDES.length - 1 ? (
-            <>
-              <Text style={[s.nextText, { color: onColor(SLIDES[currentIndex].color) }]}>{t('onboarding.next')}</Text>
-              <ChevronRight size={20} color={onColor(SLIDES[currentIndex].color)} />
-            </>
-          ) : (
-            <Text style={[s.nextText, { color: onColor(SLIDES[currentIndex].color) }]}>{t('onboarding.getStarted')}</Text>
-          )}
-        </Pressable>
+        <Button size="lg" label={currentIndex < SLIDES.length - 1 ? t('onboarding.next') : t('onboarding.getStarted')} onPress={handleNext} />
       </View>
-    </View>
-  )
+    </Screen>
+  );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12 },
-  skipText: { fontSize: 16, fontWeight: '600', color: colors.textSecondary },
-
-  slide: { flex: 1, paddingHorizontal: 32, justifyContent: 'center' },
-  iconCluster: { alignItems: 'center', marginBottom: 40, position: 'relative' },
-  mainIcon: { width: 120, height: 120, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
-  accentBubble: { position: 'absolute', width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  slideTitle: { fontSize: 36, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2, lineHeight: 42, marginBottom: 16 },
-  slideSubtitle: { fontSize: 16, color: colors.textSecondary, lineHeight: 24, marginBottom: 32 },
-
-  featureList: { gap: 14 },
-  featureRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  featureCheck: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  featureText: { fontSize: 15, fontWeight: '600', color: '#D4D4D8' },
-
-  bottomBar: { paddingHorizontal: 24, paddingBottom: 16, gap: 24 },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 14 },
+  skip: { fontSize: 16, color: colors.textSecondary },
+  slide: { flex: 1, paddingHorizontal: 28, justifyContent: 'center' },
+  iconTile: { width: 56, height: 56, borderRadius: 16, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
+  title: { fontFamily: fonts.display, fontSize: 38, lineHeight: 43, color: colors.textPrimary, letterSpacing: -0.3, marginBottom: 14 },
+  subtitle: { fontSize: 17, color: colors.textMuted, lineHeight: 23, marginBottom: 26 },
+  features: {},
+  feature: { flexDirection: 'row', alignItems: 'baseline', gap: 14, paddingVertical: 13, borderTopWidth: 0.5, borderTopColor: colors.border },
+  featureLast: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  featureNum: { fontFamily: fonts.display, fontSize: 22, color: colors.accent, width: 18 },
+  featureText: { flex: 1, fontSize: 16, color: colors.textBody, lineHeight: 21 },
+  bottom: { paddingHorizontal: 24, paddingBottom: 12, gap: 22 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  dot: { height: 8, borderRadius: 4 },
-  nextBtn: { flexDirection: 'row', height: 58, borderRadius: 16, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  nextText: { fontSize: 18, fontWeight: '800', color: colors.white },
-})
+  dot: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
+});

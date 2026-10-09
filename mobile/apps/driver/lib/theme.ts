@@ -11,8 +11,11 @@
  * dot and a word rather than a loud fill.
  *
  * Text ladder on the ink bg (all ≥ WCAG 4.5:1; on `card` in brackets):
- *   textPrimary 18.2:1 (15.8) > textBody 15.5:1 (13.4) > textSecondary 11.2:1 (9.7)
- *   > textMuted 8.8:1 (7.6) > textTertiary 7.0:1 (6.1)
+ *   textPrimary 19.7:1 (17.0) > textBody 16.4:1 (14.2) > textSecondary 12.1:1 (10.5)
+ *   > textMuted 8.9:1 (7.7) > textTertiary 6.8:1 (5.9)
+ * Two clear levels (ADR-0017): primary near-white, supporting text a visibly
+ * dimmer warm grey — still well above 4.5:1.
+ * The greys lean warm (paper, not steel) so long reading stays comfortable.
  *
  * `brand` is the fill behind white text (white on it = 5.4:1); `brandLight`
  * (lilac) is the accent for text, icons and the selected state.
@@ -36,14 +39,33 @@ export const colors = {
   surface: '#111318',
   card: '#191C23',
   border: '#242833',
-  textPrimary: '#F6F6F4',
-  textBody: '#E2E4E9',
-  textSecondary: '#BFC3CC',
-  textMuted: '#A8ADB9',
-  textTertiary: '#959AA6',
+  textPrimary: '#FFFFFF',
+  textBody: '#EEEAE3',
+  textSecondary: '#CFCAC2',
+  textMuted: '#B4AEA5',
+  textTertiary: '#9D978D',
 
   white: '#FFFFFF',
   black: '#000000',
+
+  // Accent system (brand board): the filled primary action is lilac with ink
+  // text (8.9:1); soft/line variants tint selected and interactive surfaces.
+  accent: '#B9A8FF',
+  accentInk: '#140F2C',
+  accentSoft: 'rgba(185,168,255,0.12)',
+  accentLine: 'rgba(185,168,255,0.38)',
+
+  // Panels sit on the glow, so they are a faint lift rather than a solid grey.
+  panel: 'rgba(255,255,255,0.035)',
+  panelPressed: 'rgba(255,255,255,0.07)',
+  lineSoft: '#1B1E26',
+  successSoft: 'rgba(95,207,155,0.12)',
+  warningSoft: 'rgba(232,194,106,0.12)',
+  errorSoft: 'rgba(240,140,127,0.12)',
+
+  // The "blue hour" wash behind every screen: cool sky top-left, warm lamp top-right.
+  glowCool: 'rgba(72,92,196,0.34)',
+  glowWarm: 'rgba(232,152,82,0.20)',
 };
 
 export const spacing = {
@@ -65,14 +87,17 @@ export const radius = {
 };
 
 /**
- * Type families. Body text is Geist, applied by AppText from the style's
- * weight. The display serif (Newsreader) is for screen titles and the one
+ * Type families (same trio as Kintale). Body text is Schibsted Grotesk, applied by AppText from the style's
+ * weight. The display serif (Instrument Serif) is for screen titles and the one
  * total a screen is about — never buttons or labels. Pass it as `fontFamily`;
  * AppText leaves a named family alone.
  */
 export const fonts = {
-  display: 'Newsreader_500Medium',
-  displayItalic: 'Newsreader_400Regular_Italic',
+  display: 'InstrumentSerif_400Regular',
+  displayItalic: 'InstrumentSerif_400Regular_Italic',
+  /** Load numbers, MC/DOT, section labels: things read character by character. */
+  mono: 'DMMono_500Medium',
+  monoRegular: 'DMMono_400Regular',
 };
 
 export const typography = {
@@ -80,10 +105,10 @@ export const typography = {
   title: { fontSize: 24, fontFamily: fonts.display, letterSpacing: -0.2 },
   headline: { fontSize: 17, fontWeight: '600' as const },
   body: { fontSize: 17, fontWeight: '400' as const },
-  callout: { fontSize: 16, fontWeight: '400' as const },
-  subhead: { fontSize: 15, fontWeight: '400' as const },
-  footnote: { fontSize: 13, fontWeight: '400' as const },
-  caption: { fontSize: 12, fontWeight: '400' as const },
+  callout: { fontSize: 17, fontWeight: '400' as const },
+  subhead: { fontSize: 16, fontWeight: '400' as const },
+  footnote: { fontSize: 14, fontWeight: '400' as const },
+  caption: { fontSize: 13, fontWeight: '400' as const },
 };
 
 /**

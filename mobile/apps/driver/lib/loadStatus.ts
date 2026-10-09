@@ -1,3 +1,5 @@
+import { colors } from './theme'
+
 /**
  * Load status constants — single source of truth.
  * Maps backend load statuses to UI labels, colors, and driver actions.
@@ -26,12 +28,12 @@ export const PIPELINE_LABEL: Record<LoadStatus, string> = {
 }
 
 export const STATUS_META: Record<string, { label: string; color: string; description: string }> = {
-  dispatched:  { label: 'Dispatched',   color: '#7c3aed', description: 'Load assigned — head to pickup' },
-  at_pickup:   { label: 'At Pickup',    color: '#F59E0B', description: 'You are at the pickup location' },
-  picked_up:   { label: 'Picked Up',    color: '#3B82F6', description: 'Cargo loaded — begin delivery' },
-  in_transit:  { label: 'In Transit',   color: '#3B82F6', description: 'Driving to delivery location' },
-  at_delivery: { label: 'At Delivery',  color: '#10B981', description: 'You are at the delivery location' },
-  delivered:   { label: 'Delivered',    color: '#10B981', description: 'Load delivered successfully' },
+  dispatched:  { label: 'Dispatched',   color: colors.info, description: 'Load assigned — head to pickup' },
+  at_pickup:   { label: 'At pickup',    color: colors.warning, description: 'You are at the pickup location' },
+  picked_up:   { label: 'Picked up',    color: colors.info, description: 'Cargo loaded — begin delivery' },
+  in_transit:  { label: 'In transit',   color: colors.info, description: 'Driving to delivery location' },
+  at_delivery: { label: 'At delivery',  color: colors.warning, description: 'You are at the delivery location' },
+  delivered:   { label: 'Delivered',    color: colors.success, description: 'Load delivered successfully' },
 }
 
 /**
@@ -39,11 +41,11 @@ export const STATUS_META: Record<string, { label: string; color: string; descrip
  * The API expects: "at_pickup" | "loaded" | "at_delivery" | "empty"
  */
 export const STATUS_ACTION: Record<string, { label: string; driverStatus: string; color: string }> = {
-  dispatched:  { label: 'Arrived at Pickup',   driverStatus: 'at_pickup',    color: '#7c3aed' },
-  at_pickup:   { label: 'Loaded — Start Trip', driverStatus: 'loaded',       color: '#F59E0B' },
-  picked_up:   { label: 'Arrived at Delivery', driverStatus: 'at_delivery',  color: '#3B82F6' },
-  in_transit:  { label: 'Arrived at Delivery', driverStatus: 'at_delivery',  color: '#3B82F6' },
-  at_delivery: { label: 'Complete Delivery',   driverStatus: 'empty',        color: '#10B981' },
+  dispatched:  { label: 'Arrived at pickup',   driverStatus: 'at_pickup',    color: colors.accent },
+  at_pickup:   { label: 'Loaded, start trip',  driverStatus: 'loaded',       color: colors.accent },
+  picked_up:   { label: 'Arrived at delivery', driverStatus: 'at_delivery',  color: colors.accent },
+  in_transit:  { label: 'Arrived at delivery', driverStatus: 'at_delivery',  color: colors.accent },
+  at_delivery: { label: 'Complete delivery',   driverStatus: 'empty',        color: colors.accent },
 }
 
 export function isActiveStatus(status: string): boolean {

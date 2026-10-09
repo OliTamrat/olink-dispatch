@@ -1,19 +1,20 @@
 import { toast } from '../../src/components/Toast';
-import { colors, fonts, onColor } from '../../src/constants/theme';
+import { colors, fonts } from '../../src/constants/theme';
+import {
+  Screen, BackBar, PageHeader, Segmented, Chips, Panel, ListRow, InfoRow, StatRow, SectionLabel, Button, Field, Sheet, EmptyState, GUTTER,
+} from '../../src/components/ui';
+import { money } from '../../src/lib/format';
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, TextInput, Pressable, ActivityIndicator, Linking, Modal, Animated, Dimensions, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, TextInput, Pressable, Linking, Animated, KeyboardAvoidingView, Platform } from 'react-native';
 import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import * as SecureStore from 'expo-secure-store';
 import {
-  Search, Sparkles, MapPin, TruckIcon, ChevronRight, DollarSign, X,
-  Clock, Calendar, CheckCircle, Phone, ExternalLink, Package, Filter,
-  Star, ChevronDown, ArrowUpDown, Heart, History, Zap,
+  Search, Sparkles, DollarSign, CheckCircle, Phone, ExternalLink, Package, ArrowUpDown, Heart, SlidersHorizontal,
 } from 'lucide-react-native';
 import { getMultiModeQuotes, getMultiDestQuotes, type WarpQuote } from '../../src/services/warp';
 
-const { width: SCREEN_W } = Dimensions.get('window');
 
 // State → zip + city name
 const STATE_DATA: Record<string, { zip: string; city: string }> = {
@@ -51,11 +52,11 @@ function SearchSkeleton() {
   return (
     <View style={{ gap: 10, marginTop: 12 }}>
       {[1, 2, 3].map((i) => (
-        <Animated.View key={i} style={{ backgroundColor: colors.border, borderRadius: 16, height: 140, opacity }} />
+        <Animated.View key={i} style={{ backgroundColor: colors.panel, borderWidth: 0.5, borderColor: colors.border, borderRadius: 16, height: 76, opacity }} />
       ))}
       <View style={{ alignItems: 'center', marginTop: 8 }}>
         <Animated.View style={{ opacity }}>
-          <Text style={{ fontSize: 13, color: colors.textTertiary }}>Searching across multiple destinations...</Text>
+          <Text style={{ fontSize: 14, color: colors.textTertiary }}>Searching across multiple destinations...</Text>
         </Animated.View>
       </View>
     </View>
@@ -225,568 +226,272 @@ export default function FindLoadsScreen() {
 
   const getCityName = (zip: string) => ZIP_TO_CITY[zip] || zip;
 
+  const fav = aiParsed ? `${aiParsed.origin}→${aiParsed.destination}` : '';
+  const isPicked = (id: string) => !!compareItems.find((c) => c.quote_id === id);
+
   return (
-    <View style={[s.root, { paddingTop: insets.top }]}>
+    <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={s.header}>
-          <View style={s.headerIcon}><Sparkles size={20} color={colors.brandLight} /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.title}>Find Loads</Text>
-            <Text style={s.subtitle}>AI search + live market rates</Text>
-          </View>
-          {results.length >= 2 && (
-            <Pressable style={[s.compareBadge, compareMode && { backgroundColor: colors.brand }]}
-              onPress={() => { setCompareMode(!compareMode); if (compareMode) setCompareItems([]); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
-              <ArrowUpDown size={14} color={compareMode ? colors.white : colors.brandLight} />
-            </Pressable>
-          )}
-        </View>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+          <BackBar label="Home" />
+          <PageHeader eyebrow="Load board" title="Find loads" subtitle="Ask in plain words, or check live market rates for a lane." />
+          <Segmented
+            style={{ marginBottom: 16 }}
+            value={mode}
+            onChange={setMode}
+            options={[{ key: 'ai', label: 'AI search', icon: Sparkles }, { key: 'market', label: 'Market rates', icon: DollarSign }]}
+          />
 
-        {/* Mode Toggle */}
-        <View style={s.modeToggle}>
-          <Pressable style={[s.modeBtn, mode === 'ai' && s.modeBtnActive]} onPress={() => { setMode('ai'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
-            <Sparkles size={14} color={mode === 'ai' ? colors.white : colors.textMuted} />
-            <Text style={[s.modeBtnText, mode === 'ai' && s.modeBtnTextActive]}>AI Search</Text>
-          </Pressable>
-          <Pressable style={[s.modeBtn, mode === 'market' && s.modeBtnActive]} onPress={() => { setMode('market'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}>
-            <DollarSign size={14} color={mode === 'market' ? colors.white : colors.textMuted} />
-            <Text style={[s.modeBtnText, mode === 'market' && s.modeBtnTextActive]}>Market Rates</Text>
-          </Pressable>
-        </View>
+          {mode === 'ai' ? (
+            <>
+              <View style={s.ask}>
+                <Sparkles size={16} color={colors.accent} />
+                <TextInput
+                  style={s.askInput}
+                  placeholder="Dry van from MD to OH this week"
+                  placeholderTextColor={colors.textTertiary}
+                  value={nlQuery}
+                  onChangeText={setNlQuery}
+                  onSubmitEditing={handleAISearch}
+                  returnKeyType="search"
+                  accessibilityLabel="Describe the load you want"
+                />
+              </View>
 
-        {/* ═══ AI SEARCH ═══ */}
-        {mode === 'ai' && (
-          <>
-            <View style={s.nlBar}>
-              <Sparkles size={16} color={colors.brandLight} />
-              <TextInput style={s.nlInput} placeholder='Try: "Dry van from MD to OH"' placeholderTextColor={colors.textTertiary} value={nlQuery} onChangeText={setNlQuery} />
-            </View>
-
-            {/* Recent searches */}
-            {recentSearches.length > 0 && !searched && (
-              <View style={s.recentSection}>
-                <View style={s.recentHeader}><History size={12} color={colors.textTertiary} /><Text style={s.recentTitle}>Recent</Text></View>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  {recentSearches.map((r) => (
-                    <Pressable key={r} style={s.recentChip} onPress={() => {
+              {recentSearches.length > 0 && !searched ? (
+                <>
+                  <SectionLabel>Recent</SectionLabel>
+                  <Chips
+                    value=""
+                    onChange={(r) => {
                       const parts = r.split(' → ');
                       if (parts[0] && STATE_DATA[parts[0]]) setOriginState(parts[0]);
                       if (parts[1] && STATE_DATA[parts[1]]) setDestState(parts[1]);
-                    }}>
-                      <Text style={s.recentChipText}>{r}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-              </View>
-            )}
+                    }}
+                    options={recentSearches.map((r) => ({ key: r, label: r }))}
+                  />
+                </>
+              ) : null}
 
-            {/* Filters */}
-            <Pressable style={s.filterToggle} onPress={() => setShowFilters(!showFilters)}>
-              <Filter size={14} color={colors.brandLight} />
-              <Text style={s.filterToggleText}>{showFilters ? 'Hide Filters' : 'Advanced Filters'}</Text>
-              <ChevronDown size={14} color={colors.brandLight} style={showFilters ? { transform: [{ rotate: '180deg' }] } : undefined} />
-            </Pressable>
+              <Pressable accessibilityRole="button" style={s.filterToggle} onPress={() => setShowFilters(!showFilters)}>
+                <SlidersHorizontal size={14} color={colors.accent} />
+                <Text style={s.filterToggleText}>{showFilters ? 'Hide filters' : 'Filters'}</Text>
+              </Pressable>
 
-            {showFilters && (
-              <View style={s.filtersCard}>
-                <Text style={s.filterLabel}>Origin State</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.stateScroll}>
-                  {STATES.map((st) => (
-                    <Pressable key={st} style={[s.stateChip, originState === st && s.stateChipActive]} onPress={() => setOriginState(originState === st ? '' : st)}>
-                      <Text style={[s.stateChipText, originState === st && s.stateChipTextActive]}>{st}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-
-                <Text style={[s.filterLabel, { marginTop: 12 }]}>Destination State</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.stateScroll}>
-                  <Pressable style={[s.stateChip, !destState && s.stateChipActive]} onPress={() => setDestState('')}>
-                    <Text style={[s.stateChipText, !destState && s.stateChipTextActive]}>Any</Text>
-                  </Pressable>
-                  {STATES.map((st) => (
-                    <Pressable key={st} style={[s.stateChip, destState === st && s.stateChipActive]} onPress={() => setDestState(destState === st ? '' : st)}>
-                      <Text style={[s.stateChipText, destState === st && s.stateChipTextActive]}>{st}</Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-
-                <Text style={[s.filterLabel, { marginTop: 12 }]}>Equipment</Text>
-                <View style={s.chipRow}>
-                  {EQUIPMENT_TYPES.map((eq) => (
-                    <Pressable key={eq} style={[s.eqChip, equipment === eq && s.eqChipActive]} onPress={() => setEquipment(equipment === eq ? '' : eq)}>
-                      <Text style={[s.eqChipText, equipment === eq && s.eqChipTextActive]}>{eq}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-
-                <View style={s.filterInputRow}>
-                  <View style={s.filterInputWrap}><Text style={s.filterLabel}>Min Rate $</Text>
-                    <TextInput style={s.filterInput} placeholder="1000" placeholderTextColor={colors.textTertiary} keyboardType="number-pad" value={minRate} onChangeText={setMinRate} /></View>
-                  <View style={s.filterInputWrap}><Text style={s.filterLabel}>Min $/mi</Text>
-                    <TextInput style={s.filterInput} placeholder="2.50" placeholderTextColor={colors.textTertiary} keyboardType="decimal-pad" value={minRPM} onChangeText={setMinRPM} /></View>
-                </View>
-
-                {/* Favorite lanes */}
-                {favorites.length > 0 && (
-                  <View style={{ marginTop: 12 }}>
-                    <View style={s.recentHeader}><Heart size={12} color={colors.error} /><Text style={s.recentTitle}>Favorites</Text></View>
-                    <View style={s.chipRow}>
-                      {favorites.map((f) => (
-                        <Pressable key={f} style={s.favChip} onPress={() => {
+              {showFilters ? (
+                <Panel style={{ padding: 16, paddingTop: 6 }}>
+                  <Text style={s.label}>From</Text>
+                  <Chips value={originState} onChange={(st) => setOriginState(originState === st ? '' : st)} options={STATES.map((st) => ({ key: st, label: st }))} />
+                  <Text style={s.label}>To</Text>
+                  <Chips value={destState || 'any'} onChange={(st) => setDestState(st === 'any' || destState === st ? '' : st)} options={[{ key: 'any', label: 'Anywhere' }, ...STATES.map((st) => ({ key: st, label: st }))]} />
+                  <Text style={s.label}>Equipment</Text>
+                  <Chips value={equipment} onChange={(eq) => setEquipment(equipment === eq ? '' : eq)} options={EQUIPMENT_TYPES.map((eq) => ({ key: eq, label: eq }))} />
+                  <View style={{ flexDirection: 'row', gap: 10 }}>
+                    <Field style={{ flex: 1 }} label="Minimum rate" prefix="$" placeholder="1000" keyboardType="number-pad" value={minRate} onChangeText={setMinRate} />
+                    <Field style={{ flex: 1 }} label="Minimum per mile" prefix="$" placeholder="2.50" keyboardType="decimal-pad" value={minRPM} onChangeText={setMinRPM} />
+                  </View>
+                  {favorites.length ? (
+                    <>
+                      <Text style={s.label}>Saved lanes</Text>
+                      <Chips
+                        value=""
+                        onChange={(f) => {
                           const parts = f.split('→');
                           if (parts[0]?.trim()) setOriginState(parts[0].trim());
                           if (parts[1]?.trim()) setDestState(parts[1].trim());
-                        }}>
-                          <Heart size={10} color={colors.error} /><Text style={s.favChipText}>{f}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  </View>
-                )}
-              </View>
-            )}
+                        }}
+                        options={favorites.map((f) => ({ key: f, label: f.replace('→', ' → ') }))}
+                      />
+                    </>
+                  ) : null}
+                </Panel>
+              ) : null}
 
-            <Pressable style={({ pressed }) => [s.searchBtn, (pressed || searching) && { opacity: 0.85 }]} onPress={handleAISearch} disabled={searching}>
-              {searching ? <ActivityIndicator color={colors.white} size="small" /> : <><Sparkles size={16} color={colors.white} /><Text style={s.searchBtnText}>Search with AI</Text></>}
-            </Pressable>
+              <Button size="lg" icon={Sparkles} label="Search with AI" loading={searching} onPress={handleAISearch} style={{ marginTop: 14 }} />
+              {error ? <Text style={s.error}>{error}</Text> : null}
+            </>
+          ) : (
+            <Panel style={{ padding: 16, paddingTop: 4 }}>
+              <Field label="Origin ZIP" placeholder="20866" value={originZip} onChangeText={setOriginZip} keyboardType="number-pad" maxLength={5} />
+              <Field label="Destination ZIP (optional)" placeholder="Any direction" value={destZip} onChangeText={setDestZip} keyboardType="number-pad" maxLength={5} />
+              <Field label="Pickup date" placeholder="YYYY-MM-DD" value={pickupDate} onChangeText={setPickupDate} />
+              <Button size="lg" icon={Search} label="Get live rates" loading={searching} onPress={handleWarpSearch} style={{ marginTop: 16 }} />
+            </Panel>
+          )}
 
-            {error ? <Text style={s.errorText}>{error}</Text> : null}
-          </>
-        )}
+          {searching ? <SearchSkeleton /> : null}
 
-        {/* ═══ MARKET RATES ═══ */}
-        {mode === 'market' && (
-          <>
-            <View style={s.formCard}>
-              <Text style={s.inputLabel}>Origin Zip</Text>
-              <View style={s.inputRow}><MapPin size={14} color={colors.success} /><TextInput style={s.input} placeholder="20866" placeholderTextColor={colors.textTertiary} value={originZip} onChangeText={setOriginZip} keyboardType="number-pad" maxLength={5} /></View>
-              <Text style={s.inputLabel}>Destination Zip (optional)</Text>
-              <View style={s.inputRow}><MapPin size={14} color={colors.error} /><TextInput style={s.input} placeholder="Any direction" placeholderTextColor={colors.textTertiary} value={destZip} onChangeText={setDestZip} keyboardType="number-pad" maxLength={5} /></View>
-              <Text style={s.inputLabel}>Pickup Date</Text>
-              <View style={s.inputRow}><Calendar size={14} color={colors.warning} /><TextInput style={s.input} placeholder="YYYY-MM-DD" placeholderTextColor={colors.textTertiary} value={pickupDate} onChangeText={setPickupDate} /></View>
-              <Pressable style={({ pressed }) => [s.searchBtn, { marginTop: 16 }, (pressed || searching) && { opacity: 0.85 }]} onPress={handleWarpSearch} disabled={searching}>
-                {searching ? <ActivityIndicator color={colors.white} size="small" /> : <><Search size={16} color={colors.white} /><Text style={s.searchBtnText}>Get Live Rates</Text></>}
-              </Pressable>
-            </View>
-          </>
-        )}
-
-        {/* Loading skeleton */}
-        {searching && <SearchSkeleton />}
-
-        {/* ═══ RESULTS ═══ */}
-        {searched && !searching && (
-          <>
-            {/* AI Parsed confirmation */}
-            {aiParsed && mode === 'ai' && (
-              <View style={s.parsedRow}>
-                <Zap size={12} color={colors.brandLight} />
-                <Text style={s.parsedText}>Searched: {aiParsed.origin} → {aiParsed.destination}</Text>
-                <Pressable onPress={() => saveFavorite(`${aiParsed.origin}→${aiParsed.destination}`)}>
-                  <Heart size={14} color={favorites.includes(`${aiParsed.origin}→${aiParsed.destination}`) ? colors.error : colors.textTertiary} fill={favorites.includes(`${aiParsed.origin}→${aiParsed.destination}`) ? colors.error : 'none'} />
-                </Pressable>
-              </View>
-            )}
-
-            {/* Summary bar */}
-            {results.length > 0 && (
-              <View style={s.summaryBar}>
-                <View style={s.summaryItem}><Text style={s.summaryValue}>{results.length}</Text><Text style={s.summaryLabel}>Loads</Text></View>
-                <View style={s.summaryDivider} />
-                <View style={s.summaryItem}><Text style={[s.summaryValue, { color: colors.success }]}>${bestRate.toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text><Text style={s.summaryLabel}>Best</Text></View>
-                <View style={s.summaryDivider} />
-                <View style={s.summaryItem}><Text style={s.summaryValue}>${avgRate.toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text><Text style={s.summaryLabel}>Average</Text></View>
-              </View>
-            )}
-
-            {/* Sort + Compare bar */}
-            {results.length > 1 && (
-              <View style={s.sortBar}>
-                <Text style={s.sortLabel}>Sort by:</Text>
-                {([['price_high', 'Best Rate'], ['price_low', 'Lowest'], ['transit', 'Fastest']] as const).map(([key, label]) => (
-                  <Pressable key={key} style={[s.sortChip, sortMode === key && s.sortChipActive]} onPress={() => setSortMode(key)}>
-                    <Text style={[s.sortChipText, sortMode === key && s.sortChipTextActive]}>{label}</Text>
+          {searched && !searching ? (
+            <>
+              {aiParsed && mode === 'ai' ? (
+                <View style={s.parsed}>
+                  <Text style={s.parsedText}>Searched {aiParsed.origin} → {aiParsed.destination}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Save this lane" hitSlop={8} onPress={() => saveFavorite(fav)}>
+                    <Heart size={16} color={favorites.includes(fav) ? colors.accent : colors.textTertiary} fill={favorites.includes(fav) ? colors.accent : 'none'} />
                   </Pressable>
-                ))}
-              </View>
-            )}
+                </View>
+              ) : null}
 
-            {/* Compare button */}
-            {compareMode && compareItems.length >= 2 && (
-              <Pressable style={s.compareBtn} onPress={() => setShowCompare(true)}>
-                <ArrowUpDown size={14} color={colors.white} /><Text style={s.compareBtnText}>Compare {compareItems.length} Quotes</Text>
-              </Pressable>
-            )}
+              {results.length > 0 ? (
+                <View style={{ marginTop: 18 }}>
+                  <StatRow items={[
+                    { value: results.length, label: 'quotes' },
+                    { value: money(bestRate), label: 'best', color: colors.success },
+                    { value: money(avgRate), label: 'average' },
+                  ]} />
+                </View>
+              ) : null}
 
-            {/* Result cards */}
-            {sortedResults.length === 0 ? (
-              <View style={s.noResults}><Package size={28} color={colors.border} /><Text style={s.noResultsTitle}>No loads found</Text></View>
-            ) : sortedResults.map((q, i) => (
-              <Pressable key={q.quote_id} style={({ pressed }) => [s.card, i === 0 && !compareMode && { borderColor: colors.success, borderWidth: 1 }, pressed && { opacity: 0.9 },
-                compareMode && compareItems.find((c) => c.quote_id === q.quote_id) && { borderColor: colors.brand, borderWidth: 1.5 }]}
-                onPress={() => compareMode ? toggleCompare(q) : setShowDetail(q)}>
-                {i === 0 && !compareMode && <View style={s.bestBadge}><Text style={s.bestBadgeText}>BEST RATE</Text></View>}
-                {compareMode && <View style={[s.checkCircle, compareItems.find((c) => c.quote_id === q.quote_id) && s.checkCircleActive]}>
-                  {compareItems.find((c) => c.quote_id === q.quote_id) && <CheckCircle size={14} color={colors.white} />}
-                </View>}
-
-                {/* Route + Price */}
-                <View style={s.cardTop}>
+              {results.length > 1 ? (
+                <View style={s.sortRow}>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.cardRoute}>{getCityName(q.origin_zip)} → {getCityName(q.dest_zip)}</Text>
-                    <Text style={s.cardVehicle}>{q.vehicle}</Text>
+                    <Chips
+                      value={sortMode}
+                      onChange={setSortMode}
+                      options={[{ key: 'price_high', label: 'Best rate' }, { key: 'price_low', label: 'Lowest' }, { key: 'transit', label: 'Fastest' }]}
+                    />
                   </View>
-                  <View style={s.cardPriceWrap}>
-                    <Text style={s.cardPrice}>${q.price_usd.toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text>
-                    <View style={s.transitChip}><Clock size={10} color={colors.warning} /><Text style={s.transitText}>{q.transit_days}d</Text></View>
-                  </View>
-                </View>
-
-                {/* Dates */}
-                <View style={s.cardDates}>
-                  <View style={s.dateChip}><Calendar size={10} color={colors.textMuted} /><Text style={s.dateText}>{q.pickup_date}</Text></View>
-                  <ChevronRight size={12} color={colors.border} />
-                  <View style={s.dateChip}><Calendar size={10} color={colors.textMuted} /><Text style={s.dateText}>{q.delivery_date}</Text></View>
-                </View>
-
-                {/* Included */}
-                {q.included.length > 0 && (
-                  <View style={s.includedRow}>
-                    {q.included.slice(0, 3).map((inc) => (
-                      <View key={inc} style={s.inclChip}><CheckCircle size={8} color={colors.success} /><Text style={s.inclText}>{inc}</Text></View>
-                    ))}
-                    {q.included.length > 3 && <Text style={s.moreIncl}>+{q.included.length - 3}</Text>}
-                  </View>
-                )}
-
-                {/* Actions */}
-                <View style={s.cardActions}>
-                  {q.dispatch_phone ? <Pressable style={s.callBtn} onPress={(e) => { e.stopPropagation?.(); Linking.openURL(`tel:${q.dispatch_phone}`); }}><Phone size={13} color={colors.success} /><Text style={s.callText}>Call</Text></Pressable> : null}
-                  <Pressable style={s.bookBtn} onPress={(e) => { e.stopPropagation?.(); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); Linking.openURL(q.booking_url); }}>
-                    <Text style={s.bookText}>Book Now</Text><ExternalLink size={13} color={colors.white} />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: compareMode }}
+                    accessibilityLabel="Compare quotes"
+                    style={[s.compareToggle, compareMode && s.compareToggleOn]}
+                    onPress={() => { setCompareMode(!compareMode); if (compareMode) setCompareItems([]); Haptics.selectionAsync(); }}
+                  >
+                    <ArrowUpDown size={14} color={colors.accent} />
                   </Pressable>
                 </View>
+              ) : null}
+
+              {compareMode && compareItems.length >= 2 ? (
+                <Button label={`Compare ${compareItems.length} quotes`} variant="ghost" icon={ArrowUpDown} onPress={() => setShowCompare(true)} style={{ marginBottom: 12 }} />
+              ) : null}
+
+              {sortedResults.length === 0 ? (
+                <EmptyState icon={Package} title="No loads found" body="Try a wider lane, another day, or fewer filters." />
+              ) : (
+                <Panel>
+                  {sortedResults.map((q, i) => (
+                    <ListRow
+                      key={q.quote_id}
+                      leading={compareMode ? (
+                        <View style={[s.pick, isPicked(q.quote_id) && s.pickOn]}>
+                          {isPicked(q.quote_id) ? <CheckCircle size={14} color={colors.accentInk} /> : null}
+                        </View>
+                      ) : undefined}
+                      title={`${getCityName(q.origin_zip)} → ${getCityName(q.dest_zip)}`}
+                      trailing={<Text style={[s.price, i === 0 && !compareMode && { color: colors.success }]}>{money(q.price_usd)}</Text>}
+                      subtitle={`${q.vehicle} · ${q.pickup_date} · ${q.transit_days}d transit`}
+                      trailingSub={i === 0 && !compareMode ? <Text style={s.best}>Best rate</Text> : undefined}
+                      onPress={() => (compareMode ? toggleCompare(q) : setShowDetail(q))}
+                    />
+                  ))}
+                </Panel>
+              )}
+
+              <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://www.wearewarp.com')} style={{ alignSelf: 'center', marginTop: 16 }}>
+                <Text style={s.powered}>Rates from Warp Freight</Text>
               </Pressable>
-            ))}
-
-            <View style={s.poweredBy}><Text style={s.poweredByText}>Powered by </Text><Pressable onPress={() => Linking.openURL('https://www.wearewarp.com')}><Text style={s.poweredByLink}>Warp Freight API</Text></Pressable></View>
-          </>
-        )}
-
-      </ScrollView>
+            </>
+          ) : null}
+        </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Great rate toast — fixed at bottom, above tab bar */}
-      <Animated.View style={[s.confetti, { opacity: confettiAnim, transform: [{ translateY: confettiAnim.interpolate({ inputRange: [0, 1], outputRange: [50, 0] }) }] }]} pointerEvents="none">
-        <View style={s.confettiInner}>
-          <Star size={16} color={colors.success} />
-          <Text style={s.confettiText}>Great rates found!</Text>
-        </View>
+      <Animated.View
+        pointerEvents="none"
+        style={[s.toast, { opacity: confettiAnim, transform: [{ translateY: confettiAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}
+      >
+        <Text style={s.toastText}>Good rates on this lane</Text>
       </Animated.View>
 
-      {/* ═══ DETAIL MODAL ═══ */}
-      <Modal visible={!!showDetail} animationType="slide" transparent>
-        <View style={s.modalOverlay}>
-          <View style={s.modalContent}>
-            <View style={s.modalHeader}>
-              <Text style={s.modalTitle}>Quote Details</Text>
-              <Pressable onPress={() => setShowDetail(null)} hitSlop={12}><X size={22} color={colors.textPrimary} /></Pressable>
-            </View>
-            {showDetail && (
-              <ScrollView style={s.modalScroll} showsVerticalScrollIndicator={false}>
-                {/* Hero price */}
-                <View style={s.detailHero}>
-                  <Text style={s.detailPrice}>${showDetail.price_usd.toLocaleString(undefined, { maximumFractionDigits: 2 })}</Text>
-                  <View style={s.detailTierBadge}>
-                    <Text style={s.detailTierText}>{showDetail.quote_tier === 'firm' ? 'FIRM QUOTE' : 'INDICATIVE'}</Text>
-                  </View>
-                </View>
-
-                {/* Route */}
-                <View style={s.detailRouteCard}>
-                  <View style={s.detailRouteRow}>
-                    <View style={[s.detailRouteDot, { backgroundColor: 'rgba(16,185,129,0.12)' }]}><MapPin size={14} color={colors.success} /></View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.detailRouteLabel}>ORIGIN</Text>
-                      <Text style={s.detailRouteCity}>{getCityName(showDetail.origin_zip)}</Text>
-                      <Text style={s.detailRouteZip}>ZIP: {showDetail.origin_zip}</Text>
-                    </View>
-                  </View>
-                  <View style={s.detailRouteLine} />
-                  <View style={s.detailRouteRow}>
-                    <View style={[s.detailRouteDot, { backgroundColor: 'rgba(239,68,68,0.12)' }]}><MapPin size={14} color={colors.error} /></View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.detailRouteLabel}>DESTINATION</Text>
-                      <Text style={s.detailRouteCity}>{getCityName(showDetail.dest_zip)}</Text>
-                      <Text style={s.detailRouteZip}>ZIP: {showDetail.dest_zip}</Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Info grid */}
-                <View style={s.detailInfoGrid}>
-                  {[
-                    { l: 'Vehicle', v: showDetail.vehicle, icon: TruckIcon, color: colors.brandLight },
-                    { l: 'Transit', v: `${showDetail.transit_days} day${showDetail.transit_days > 1 ? 's' : ''}`, icon: Clock, color: colors.warning },
-                    { l: 'Pickup', v: showDetail.pickup_date, icon: Calendar, color: colors.success },
-                    { l: 'Delivery', v: showDetail.delivery_date, icon: Calendar, color: colors.info },
-                  ].map((item) => (
-                    <View key={item.l} style={s.detailInfoItem}>
-                      <View style={[s.detailInfoIcon, { backgroundColor: `${item.color}15` }]}><item.icon size={14} color={item.color} /></View>
-                      <Text style={s.detailInfoLabel}>{item.l}</Text>
-                      <Text style={s.detailInfoValue}>{item.v}</Text>
-                    </View>
-                  ))}
-                </View>
-
-                {/* Pricing details */}
-                <View style={s.detailSection}>
-                  <Text style={s.detailSectionTitle}>Pricing</Text>
-                  <View style={s.detailRow}><Text style={s.detailLabel}>Type</Text><Text style={s.detailValue}>{showDetail.pricing === 'all_inclusive' ? 'All-Inclusive' : showDetail.pricing}</Text></View>
-                  <View style={s.detailRow}><Text style={s.detailLabel}>Currency</Text><Text style={s.detailValue}>USD</Text></View>
-                  <View style={s.detailRow}><Text style={s.detailLabel}>Quote Tier</Text><Text style={[s.detailValue, { color: showDetail.quote_tier === 'firm' ? colors.success : colors.warning }]}>{showDetail.quote_tier === 'firm' ? 'Firm (guaranteed)' : 'Indicative'}</Text></View>
-                  <View style={s.detailRow}><Text style={s.detailLabel}>Expires</Text><Text style={s.detailValue}>{new Date(showDetail.expires_at).toLocaleString()}</Text></View>
-                </View>
-
-                {/* Assumptions */}
-                <View style={s.detailSection}>
-                  <Text style={s.detailSectionTitle}>Load Assumptions</Text>
-                  <View style={s.detailRow}><Text style={s.detailLabel}>Stackable</Text><Text style={s.detailValue}>{showDetail.stackable ? 'Yes' : 'No'}</Text></View>
-                  <View style={s.detailRow}><Text style={s.detailLabel}>Hazmat</Text><Text style={s.detailValue}>{showDetail.hazmat ? 'Yes' : 'No'}</Text></View>
-                </View>
-
-                {/* Included services */}
-                {showDetail.included.length > 0 && (
-                  <View style={s.detailSection}>
-                    <Text style={s.detailSectionTitle}>Included at No Charge ({showDetail.included.length})</Text>
-                    {showDetail.included.map((inc) => (
-                      <View key={inc} style={s.detailInclRow}>
-                        <CheckCircle size={14} color={colors.success} />
-                        <Text style={s.detailInclText}>{inc}</Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-
-                {/* Quote ID */}
-                <View style={s.detailSection}>
-                  <Text style={s.detailSectionTitle}>Reference</Text>
-                  <View style={s.detailRow}><Text style={s.detailLabel}>Quote ID</Text><Text style={[s.detailValue, { fontSize: 11 }]}>{showDetail.quote_id}</Text></View>
-                  <View style={s.detailRow}><Text style={s.detailLabel}>Lane</Text><Text style={s.detailValue}>{showDetail.lane_id}</Text></View>
-                </View>
-
-                {/* Actions */}
-                <View style={{ gap: 10, marginTop: 20 }}>
-                  {showDetail.dispatch_phone && (
-                    <Pressable style={[s.callBtn, { height: 50 }]} onPress={() => Linking.openURL(`tel:${showDetail.dispatch_phone}`)}>
-                      <Phone size={16} color={colors.success} /><Text style={s.callText}>Call Dispatch: {showDetail.dispatch_phone}</Text>
-                    </Pressable>
-                  )}
-                  <Pressable style={[s.bookBtn, { height: 54 }]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); Linking.openURL(showDetail.booking_url); }}>
-                    <Text style={[s.bookText, { fontSize: 16 }]}>Book This Load</Text><ExternalLink size={16} color={colors.white} />
-                  </Pressable>
-                </View>
-              </ScrollView>
-            )}
+      <Sheet
+        visible={!!showDetail}
+        eyebrow={showDetail?.quote_tier === 'firm' ? 'Firm quote' : 'Indicative quote'}
+        title={showDetail ? money(showDetail.price_usd) : ''}
+        onClose={() => setShowDetail(null)}
+        footer={showDetail ? (
+          <View style={{ gap: 8 }}>
+            {showDetail.dispatch_phone ? (
+              <Button label={`Call ${showDetail.dispatch_phone}`} variant="secondary" icon={Phone} onPress={() => Linking.openURL(`tel:${showDetail.dispatch_phone}`)} />
+            ) : null}
+            <Button size="lg" label="Book this load" icon={ExternalLink} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); Linking.openURL(showDetail.booking_url); }} />
           </View>
-        </View>
-      </Modal>
+        ) : undefined}
+      >
+        {showDetail ? (
+          <>
+            <Panel style={{ marginTop: 4 }}>
+              <InfoRow label="From" value={`${getCityName(showDetail.origin_zip)} · ${showDetail.origin_zip}`} />
+              <InfoRow label="To" value={`${getCityName(showDetail.dest_zip)} · ${showDetail.dest_zip}`} />
+              <InfoRow label="Vehicle" value={showDetail.vehicle} />
+              <InfoRow label="Pickup" value={showDetail.pickup_date} />
+              <InfoRow label="Delivery" value={showDetail.delivery_date} />
+              <InfoRow label="Transit" value={`${showDetail.transit_days} ${showDetail.transit_days === 1 ? 'day' : 'days'}`} />
+            </Panel>
+            <SectionLabel>Pricing</SectionLabel>
+            <Panel>
+              <InfoRow label="Type" value={showDetail.pricing === 'all_inclusive' ? 'All-inclusive' : showDetail.pricing} />
+              <InfoRow label="Quote" value={showDetail.quote_tier === 'firm' ? 'Firm (guaranteed)' : 'Indicative'} valueColor={showDetail.quote_tier === 'firm' ? colors.success : colors.warning} />
+              <InfoRow label="Expires" value={new Date(showDetail.expires_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} />
+              <InfoRow label="Stackable" value={showDetail.stackable ? 'Yes' : 'No'} />
+              <InfoRow label="Hazmat" value={showDetail.hazmat ? 'Yes' : 'No'} />
+            </Panel>
+            {showDetail.included.length ? (
+              <>
+                <SectionLabel>{`Included · ${showDetail.included.length}`}</SectionLabel>
+                <Panel>
+                  {showDetail.included.map((inc) => <InfoRow key={inc} label={inc} value="Included" valueColor={colors.success} />)}
+                </Panel>
+              </>
+            ) : null}
+            <SectionLabel>Reference</SectionLabel>
+            <Panel>
+              <InfoRow label="Quote" value={showDetail.quote_id} mono />
+              <InfoRow label="Lane" value={showDetail.lane_id} mono />
+            </Panel>
+          </>
+        ) : null}
+      </Sheet>
 
-      {/* ═══ COMPARE MODAL ═══ */}
-      <Modal visible={showCompare} animationType="slide" transparent>
-        <View style={s.modalOverlay}>
-          <View style={s.modalContent}>
-            <View style={s.modalHeader}>
-              <Text style={s.modalTitle}>Compare Quotes</Text>
-              <Pressable onPress={() => setShowCompare(false)} hitSlop={12}><X size={22} color={colors.textPrimary} /></Pressable>
+      <Sheet visible={showCompare} eyebrow="Side by side" title="Compare quotes" onClose={() => setShowCompare(false)}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
+          {compareItems.map((q) => (
+            <View key={q.quote_id} style={s.compareCard}>
+              <Text style={s.comparePrice}>{money(q.price_usd)}</Text>
+              <Text style={s.compareTo}>{getCityName(q.dest_zip)}</Text>
+              <Text style={s.compareMeta}>{q.vehicle}</Text>
+              <Text style={s.compareMeta}>{q.transit_days}d transit · {q.pickup_date}</Text>
+              <Text style={s.compareMeta}>{q.included.length} included</Text>
+              <Button label="Book" onPress={() => Linking.openURL(q.booking_url)} style={{ marginTop: 12 }} />
             </View>
-            <ScrollView style={s.modalScroll} horizontal showsHorizontalScrollIndicator={false}>
-              {compareItems.map((q) => (
-                <View key={q.quote_id} style={s.compareCard}>
-                  <Text style={s.comparePrice}>${q.price_usd.toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text>
-                  <Text style={s.compareRoute}>{getCityName(q.dest_zip)}</Text>
-                  <Text style={s.compareVehicle}>{q.vehicle}</Text>
-                  <View style={s.compareDivider} />
-                  <View style={s.compareRow}><Clock size={12} color={colors.warning} /><Text style={s.compareText}>{q.transit_days}d transit</Text></View>
-                  <View style={s.compareRow}><Calendar size={12} color={colors.textMuted} /><Text style={s.compareText}>{q.pickup_date}</Text></View>
-                  <View style={s.compareRow}><Calendar size={12} color={colors.textMuted} /><Text style={s.compareText}>{q.delivery_date}</Text></View>
-                  <View style={s.compareDivider} />
-                  <Text style={s.compareInclTitle}>{q.included.length} included</Text>
-                  {q.included.slice(0, 4).map((inc) => (
-                    <Text key={inc} style={s.compareIncl}>{inc}</Text>
-                  ))}
-                  <Pressable style={[s.bookBtn, { marginTop: 12 }]} onPress={() => Linking.openURL(q.booking_url)}>
-                    <Text style={s.bookText}>Book</Text>
-                  </Pressable>
-                </View>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
-    </View>
+          ))}
+        </ScrollView>
+      </Sheet>
+    </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  scroll: { paddingHorizontal: 20, paddingBottom: 120 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 16 },
-  headerIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 24, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
-  subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  compareBadge: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(124,58,237,0.12)', alignItems: 'center', justifyContent: 'center' },
-
-  modeToggle: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, padding: 3, marginBottom: 16, borderWidth: 0.5, borderColor: colors.border },
-  modeBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 10 },
-  modeBtnActive: { backgroundColor: colors.brand },
-  modeBtnText: { fontSize: 14, fontWeight: '700', color: colors.textMuted },
-  modeBtnTextActive: { color: colors.white },
-
-  nlBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, gap: 10, borderWidth: 0.5, borderColor: colors.border, marginBottom: 10 },
-  nlInput: { flex: 1, paddingVertical: 16, fontSize: 15, color: colors.textPrimary },
-
-  recentSection: { marginBottom: 10 },
-  recentHeader: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6 },
-  recentTitle: { fontSize: 11, fontWeight: '700', color: colors.textTertiary, letterSpacing: 0.3 },
-  recentChip: { backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, marginRight: 6, borderWidth: 0.5, borderColor: colors.border },
-  recentChipText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
-
-  filterToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, marginBottom: 8 },
-  filterToggleText: { fontSize: 13, fontWeight: '700', color: colors.brandLight },
-
-  filtersCard: { backgroundColor: colors.card, borderRadius: 16, padding: 14, borderWidth: 0.5, borderColor: colors.border, marginBottom: 12 },
-  filterLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, marginBottom: 6, letterSpacing: 0.3 },
-  stateScroll: { flexGrow: 0, marginBottom: 4 },
-  stateChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: colors.bg, marginRight: 6, borderWidth: 0.5, borderColor: colors.border },
-  stateChipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
-  stateChipText: { fontSize: 13, fontWeight: '700', color: colors.textSecondary },
-  stateChipTextActive: { color: colors.white },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
-  eqChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: colors.bg, borderWidth: 0.5, borderColor: colors.border },
-  eqChipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
-  eqChipText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
-  eqChipTextActive: { color: colors.white },
-  filterInputRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  filterInputWrap: { flex: 1 },
-  filterInput: { backgroundColor: colors.bg, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 10, fontSize: 14, color: colors.textPrimary, fontWeight: '600', borderWidth: 0.5, borderColor: colors.border, textAlign: 'center' },
-  favChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(239,68,68,0.08)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
-  favChipText: { fontSize: 12, fontWeight: '600', color: colors.error },
-
-  searchBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.brand, borderRadius: 14, height: 52, marginBottom: 8 },
-  searchBtnText: { fontSize: 16, fontWeight: '800', color: colors.white },
-  errorText: { fontSize: 13, color: colors.error, marginBottom: 8, textAlign: 'center' },
-
-  parsedRow: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(124,58,237,0.08)', padding: 10, borderRadius: 10, marginBottom: 12 },
-  parsedText: { fontSize: 12, color: colors.brandLight, fontWeight: '600', flex: 1 },
-
-  summaryBar: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 0.5, borderColor: colors.border },
-  summaryItem: { flex: 1, alignItems: 'center' },
-  summaryValue: { fontSize: 18, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.3 },
-  summaryLabel: { fontSize: 11, color: colors.textMuted, fontWeight: '600', marginTop: 2 },
-  summaryDivider: { width: 1, backgroundColor: colors.border },
-
-  sortBar: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  sortLabel: { fontSize: 12, color: colors.textTertiary, fontWeight: '600' },
-  sortChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: colors.card, borderWidth: 0.5, borderColor: colors.border },
-  sortChipActive: { backgroundColor: colors.brand, borderColor: colors.brand },
-  sortChipText: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
-  sortChipTextActive: { color: colors.white },
-
-  compareBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.brand, borderRadius: 12, height: 44, marginBottom: 12 },
-  compareBtnText: { fontSize: 14, fontWeight: '700', color: colors.white },
-
-  noResults: { alignItems: 'center', paddingVertical: 40, gap: 8 },
-  noResultsTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
-
-  // Result card
-  card: { backgroundColor: colors.card, borderRadius: 16, padding: 14, borderWidth: 0.5, borderColor: colors.border, marginBottom: 10, position: 'relative' },
-  bestBadge: { position: 'absolute', top: -10, right: 16, backgroundColor: colors.success, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6, zIndex: 1 },
-  bestBadgeText: { fontSize: 10, fontWeight: '800', color: onColor(colors.success), letterSpacing: 0.5 },
-  checkCircle: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.textTertiary, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
-  checkCircleActive: { backgroundColor: colors.brand, borderColor: colors.brand },
-
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
-  cardRoute: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, letterSpacing: -0.2, maxWidth: '65%' },
-  cardVehicle: { fontSize: 12, color: colors.textMuted, fontWeight: '600', marginTop: 2 },
-  cardPriceWrap: { alignItems: 'flex-end', gap: 4 },
-  cardPrice: { fontSize: 24, fontWeight: '800', color: colors.success, letterSpacing: -0.5 },
-  transitChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(245,158,11,0.12)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  transitText: { fontSize: 11, fontWeight: '700', color: colors.warning },
-
-  cardDates: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
-  dateChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.bg, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  dateText: { fontSize: 11, color: colors.textMuted, fontWeight: '600' },
-
-  includedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginBottom: 10 },
-  inclChip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(16,185,129,0.08)', paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5 },
-  inclText: { fontSize: 10, color: colors.success, fontWeight: '500' },
-  moreIncl: { fontSize: 10, color: colors.textTertiary, fontWeight: '600', paddingVertical: 3 },
-
-  cardActions: { flexDirection: 'row', gap: 8 },
-  callBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 40, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.border },
-  callText: { fontSize: 13, fontWeight: '700', color: colors.success },
-  bookBtn: { flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 40, borderRadius: 10, backgroundColor: colors.brand },
-  bookText: { fontSize: 13, fontWeight: '700', color: colors.white },
-
-  poweredBy: { flexDirection: 'row', justifyContent: 'center', paddingVertical: 12 },
-  poweredByText: { fontSize: 12, color: colors.textTertiary },
-  poweredByLink: { fontSize: 12, color: colors.brandLight, fontWeight: '600', textDecorationLine: 'underline' },
-
-  confetti: { position: 'absolute', bottom: 100, left: 20, right: 20, alignItems: 'center', zIndex: 100 },
-  confettiInner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.success, shadowColor: colors.success, shadowOpacity: 0.3, shadowRadius: 16, elevation: 8 },
-  confettiText: { fontSize: 16, fontWeight: '800', color: colors.success },
-
-  // Form card
-  formCard: { backgroundColor: colors.card, borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: colors.border, marginBottom: 12 },
-  inputLabel: { fontSize: 11, fontWeight: '700', color: colors.textMuted, marginBottom: 6, marginTop: 10, letterSpacing: 0.3 },
-  inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg, borderRadius: 12, paddingHorizontal: 12, gap: 8, borderWidth: 0.5, borderColor: colors.border },
-  input: { flex: 1, paddingVertical: 14, fontSize: 16, color: colors.textPrimary, fontWeight: '600' },
-
-  // Modals
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '85%', paddingBottom: 40 },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 20, borderBottomWidth: 0.5, borderBottomColor: colors.border },
-  modalTitle: { fontSize: 20, fontWeight: '800', color: colors.textPrimary },
-  modalScroll: { padding: 20 },
-
-  detailHero: { alignItems: 'center', marginBottom: 20 },
-  detailPrice: { fontSize: 42, fontFamily: fonts.display, color: colors.success, letterSpacing: -0.2 },
-  detailTierBadge: { backgroundColor: 'rgba(16,185,129,0.12)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8, marginTop: 6 },
-  detailTierText: { fontSize: 11, fontWeight: '700', color: colors.success, letterSpacing: 0.5 },
-
-  detailRouteCard: { backgroundColor: colors.bg, borderRadius: 14, padding: 14, marginBottom: 16 },
-  detailRouteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  detailRouteDot: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  detailRouteLabel: { fontSize: 10, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.8 },
-  detailRouteCity: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginTop: 2 },
-  detailRouteZip: { fontSize: 12, color: colors.textTertiary, marginTop: 1 },
-  detailRouteLine: { width: 2, height: 16, backgroundColor: colors.border, marginLeft: 15, marginVertical: 4, borderRadius: 1 },
-
-  detailInfoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  detailInfoItem: { width: '47%' as unknown as number, backgroundColor: colors.bg, borderRadius: 12, padding: 12, flexGrow: 1 },
-  detailInfoIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  detailInfoLabel: { fontSize: 11, color: colors.textMuted, fontWeight: '600', letterSpacing: 0.3 },
-  detailInfoValue: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginTop: 2 },
-
-  detailSection: { marginBottom: 16 },
-  detailSectionTitle: { fontSize: 14, fontWeight: '800', color: colors.textPrimary, marginBottom: 8, letterSpacing: -0.2 },
-  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 0.5, borderBottomColor: colors.border },
-  detailLabel: { fontSize: 14, color: colors.textMuted },
-  detailValue: { fontSize: 14, fontWeight: '600', color: colors.textBody },
-  detailInclRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
-  detailInclText: { fontSize: 14, color: colors.textBody, textTransform: 'capitalize' },
-
-  // Compare
-  compareCard: { width: SCREEN_W * 0.65, backgroundColor: colors.card, borderRadius: 16, padding: 16, marginRight: 12, borderWidth: 0.5, borderColor: colors.border },
-  comparePrice: { fontSize: 28, fontWeight: '800', color: colors.success, letterSpacing: -0.5 },
-  compareRoute: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, marginTop: 4 },
-  compareVehicle: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  compareDivider: { height: 1, backgroundColor: colors.border, marginVertical: 10 },
-  compareRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 3 },
-  compareText: { fontSize: 13, color: colors.textSecondary },
-  compareInclTitle: { fontSize: 12, fontWeight: '700', color: colors.textMuted, marginBottom: 4 },
-  compareIncl: { fontSize: 12, color: colors.textTertiary, paddingVertical: 1, textTransform: 'capitalize' },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.panel, borderRadius: 14, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 14 },
+  askInput: { flex: 1, paddingVertical: 14, fontSize: 16.5, color: colors.textPrimary },
+  filterToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 },
+  filterToggleText: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
+  label: { fontSize: 13.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
+  error: { fontSize: 14, color: colors.error, marginTop: 10, textAlign: 'center' },
+  parsed: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingHorizontal: 4 },
+  parsedText: { fontSize: 14.5, color: colors.textMuted },
+  sortRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18, marginBottom: 12 },
+  compareToggle: { width: 36, height: 36, borderRadius: 18, borderWidth: 0.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  compareToggleOn: { borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
+  pick: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  pickOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  price: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  best: { fontSize: 13, color: colors.success },
+  powered: { fontSize: 13, color: colors.textTertiary },
+  toast: { position: 'absolute', bottom: 110, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 16, paddingVertical: 9 },
+  toastText: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
+  compareCard: { width: 200, backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, padding: 16, gap: 4 },
+  comparePrice: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },
+  compareTo: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
+  compareMeta: { fontSize: 13.5, color: colors.textMuted },
 });

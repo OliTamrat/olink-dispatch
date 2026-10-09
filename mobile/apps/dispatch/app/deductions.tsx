@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import Text from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { ArrowLeft, Plus, Trash2, Receipt, Check } from 'lucide-react-native';
+import { Plus, Trash2, Receipt, Check } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
-import { colors } from '../src/constants/theme';
+import { colors, fonts } from '../src/constants/theme';
+import { Screen, BackBar, PageHeader, SectionLabel, Panel, Field, Chips, Button, EmptyState, GUTTER } from '../src/components/ui';
+import { money } from '../src/lib/format';
 import { toast } from '../src/components/Toast';
 import {
   getRecurringDeductions, createRecurringDeduction,
@@ -25,7 +26,6 @@ import type { Driver } from '../src/types';
  */
 export default function DeductionsScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { t } = useTranslation();
 
   const [rows, setRows] = useState<RecurringDeduction[]>([]);
@@ -102,197 +102,104 @@ export default function DeductionsScreen() {
   };
 
   return (
-    <View style={[s.screen, { paddingTop: insets.top }]}>
-      <View style={s.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('common.back', 'Back')}>
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <Text style={s.headerTitle}>{t('deductions.title', 'Recurring Deductions')}</Text>
-        <View style={{ width: 22 }} />
-      </View>
-
+    <Screen>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
-          <Text style={s.intro}>
-            {t('deductions.intro',
+        <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+          <BackBar label={t('deductions.backLabel', 'Settings')} />
+          <PageHeader
+            title={t('deductions.title', 'Recurring Deductions')}
+            subtitle={t('deductions.intro',
               'Fixed weekly charges recovered from every settlement. The dispatch fee comes off gross first at each driver’s own rate, then actual fleet-card fuel, then these. Anything not listed here is not deducted.')}
-          </Text>
+          />
 
           {loading ? (
-            <ActivityIndicator color={colors.brandLight} style={{ marginTop: 32 }} />
+            <ActivityIndicator color={colors.accent} style={{ marginTop: 32 }} />
           ) : rows.length === 0 ? (
-            <View style={s.empty}>
-              <Receipt size={22} color={colors.textTertiary} />
-              <Text style={s.emptyTitle}>{t('deductions.emptyTitle', 'No recurring deductions yet')}</Text>
-              <Text style={s.emptyBody}>
-                {t('deductions.emptyBody', 'Settlements will apply only the dispatch fee and fuel until you add some.')}
-              </Text>
-            </View>
+            <Panel>
+              <EmptyState icon={Receipt} title={t('deductions.emptyTitle', 'No recurring deductions yet')} body={t('deductions.emptyBody', 'Settlements will apply only the dispatch fee and fuel until you add some.')} />
+            </Panel>
           ) : (
-            <View style={s.card}>
-              {rows.map((row) => {
-                const drv = drivers.find((d) => d.id === row.driver_id);
-                return (
-                  <View key={row.id} style={s.row}>
-                    <Pressable
-                      onPress={() => handleToggle(row)}
-                      disabled={busy === row.id}
-                      accessibilityRole="switch"
-                      accessibilityState={{ checked: row.active }}
-                      accessibilityLabel={row.label}
-                      style={[s.check, row.active && s.checkOn]}
-                    >
-                      {row.active && <Check size={13} color={colors.white} />}
-                    </Pressable>
-
-                    <View style={{ flex: 1 }}>
-                      <Text style={[s.rowLabel, !row.active && s.rowLabelOff]} numberOfLines={1}>
-                        {row.label}
-                      </Text>
-                      <Text style={s.rowScope}>
-                        {row.scope === 'driver'
-                          ? (drv?.full_name ?? t('deductions.oneDriver', 'One driver'))
-                          : t('deductions.allDrivers', 'All drivers')}
-                      </Text>
+            <>
+              <Panel>
+                {rows.map((row) => {
+                  const drv = drivers.find((d) => d.id === row.driver_id);
+                  return (
+                    <View key={row.id} style={s.row}>
+                      <Pressable
+                        onPress={() => handleToggle(row)}
+                        disabled={busy === row.id}
+                        accessibilityRole="switch"
+                        accessibilityState={{ checked: row.active }}
+                        accessibilityLabel={row.label}
+                        hitSlop={8}
+                        style={[s.check, row.active && s.checkOn]}
+                      >
+                        {row.active ? <Check size={13} color={colors.accentInk} /> : null}
+                      </Pressable>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={[s.rowLabel, !row.active && s.off]} numberOfLines={1}>{row.label}</Text>
+                        <Text style={s.rowScope}>
+                          {row.scope === 'driver' ? (drv?.full_name ?? t('deductions.oneDriver', 'One driver')) : t('deductions.allDrivers', 'All drivers')}
+                        </Text>
+                      </View>
+                      <Text style={[s.rowAmount, !row.active && s.off]}>{money(row.amount, { cents: true })}</Text>
+                      <Pressable
+                        onPress={() => handleDelete(row)}
+                        disabled={busy === row.id}
+                        hitSlop={10}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('deductions.remove', 'Remove {{label}}', { label: row.label })}
+                      >
+                        <Trash2 size={16} color={colors.textTertiary} />
+                      </Pressable>
                     </View>
-
-                    <Text style={[s.rowAmount, !row.active && s.rowLabelOff]}>
-                      ${row.amount.toFixed(2)}
-                    </Text>
-
-                    <Pressable
-                      onPress={() => handleDelete(row)}
-                      disabled={busy === row.id}
-                      hitSlop={10}
-                      accessibilityLabel={t('deductions.remove', 'Remove {{label}}', { label: row.label })}
-                    >
-                      <Trash2 size={16} color={colors.textTertiary} />
-                    </Pressable>
-                  </View>
-                );
-              })}
-
-              <View style={s.totalRow}>
+                  );
+                })}
+              </Panel>
+              <View style={s.total}>
                 <Text style={s.totalLabel}>{t('deductions.total', 'Total per settlement')}</Text>
-                <Text style={s.totalValue}>${total.toFixed(2)}</Text>
+                <Text style={s.totalValue}>{money(total, { cents: true })}</Text>
               </View>
-            </View>
+            </>
           )}
 
-          {/* Add */}
-          <Text style={s.sectionTitle}>{t('deductions.addTitle', 'Add a charge')}</Text>
-          <View style={s.card}>
-            <Text style={s.inputLabel}>{t('deductions.name', 'Charge name')}</Text>
-            <TextInput
-              style={s.input} value={label} onChangeText={setLabel}
-              placeholder={t('deductions.namePlaceholder', 'Trailer rental')}
-              placeholderTextColor={colors.textTertiary}
+          <SectionLabel>{t('deductions.addTitle', 'Add a charge')}</SectionLabel>
+          <Panel style={{ padding: 16, paddingTop: 4 }}>
+            <Field label={t('deductions.name', 'Charge name')} value={label} onChangeText={setLabel} placeholder={t('deductions.namePlaceholder', 'Trailer rental')} />
+            <Field label={t('deductions.amount', 'Amount ($)')} prefix="$" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" />
+            <Text style={s.label}>{t('deductions.appliesTo', 'Applies to')}</Text>
+            <Chips
+              value={scope ?? 'all'}
+              onChange={(k) => setScope(k === 'all' ? null : k)}
+              options={[{ key: 'all', label: t('deductions.allDrivers', 'All drivers') }, ...drivers.map((d) => ({ key: d.id, label: d.full_name }))]}
             />
-            <Text style={s.inputLabel}>{t('deductions.amount', 'Amount ($)')}</Text>
-            <TextInput
-              style={s.input} value={amount} onChangeText={setAmount}
-              keyboardType="decimal-pad" placeholder="0.00"
-              placeholderTextColor={colors.textTertiary}
-            />
-            <Text style={s.inputLabel}>{t('deductions.appliesTo', 'Applies to')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
-              <Pressable
-                onPress={() => setScope(null)}
-                style={[s.chip, scope === null && s.chipOn]}
-                accessibilityRole="button"
-              >
-                <Text style={[s.chipText, scope === null && s.chipTextOn]}>
-                  {t('deductions.allDrivers', 'All drivers')}
-                </Text>
-              </Pressable>
-              {drivers.map((d) => (
-                <Pressable
-                  key={d.id}
-                  onPress={() => setScope(d.id)}
-                  style={[s.chip, scope === d.id && s.chipOn]}
-                  accessibilityRole="button"
-                >
-                  <Text style={[s.chipText, scope === d.id && s.chipTextOn]}>{d.full_name}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-
-            <Pressable
+            <Button
+              style={{ marginTop: 16 }}
+              icon={Plus}
+              label={t('deductions.add', 'Add charge')}
+              loading={busy === 'new'}
+              disabled={!label.trim() || amount === ''}
               onPress={handleAdd}
-              disabled={!label.trim() || amount === '' || busy === 'new'}
-              style={({ pressed }) => [
-                s.addBtn,
-                (!label.trim() || amount === '' || busy === 'new') && { opacity: 0.4 },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <Plus size={16} color={colors.white} />
-              <Text style={s.addBtnText}>{t('deductions.add', 'Add charge')}</Text>
-            </Pressable>
-
-            <Text style={s.hint}>
-              {t('deductions.overrideHint',
-                'A charge set for one driver replaces the all-drivers charge with the same name.')}
-            </Text>
-          </View>
+            />
+            <Text style={s.hint}>{t('deductions.overrideHint', 'A charge set for one driver replaces the all-drivers charge with the same name.')}</Text>
+          </Panel>
         </ScrollView>
       </KeyboardAvoidingView>
-    </View>
+    </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: colors.border,
-  },
-  headerTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
-  intro: { fontSize: 13, lineHeight: 19, color: colors.textMuted, marginBottom: 16 },
-
-  card: { backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 14 },
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border,
-  },
-  check: {
-    width: 22, height: 22, borderRadius: 6, borderWidth: 1.5,
-    borderColor: colors.border, alignItems: 'center', justifyContent: 'center',
-  },
-  checkOn: { backgroundColor: colors.brand, borderColor: colors.brand },
-  rowLabel: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
-  rowLabelOff: { color: colors.textTertiary, textDecorationLine: 'line-through' },
-  rowScope: { fontSize: 11, color: colors.textTertiary, marginTop: 2 },
-  rowAmount: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, marginTop: 2 },
-  totalLabel: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
-  totalValue: { fontSize: 17, fontWeight: '800', color: colors.textPrimary },
-
-  empty: { alignItems: 'center', paddingVertical: 36, gap: 6 },
-  emptyTitle: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
-  emptyBody: { fontSize: 12, color: colors.textTertiary, textAlign: 'center', paddingHorizontal: 24 },
-
-  sectionTitle: { fontSize: 14, fontWeight: '800', color: colors.textSecondary, marginTop: 24, marginBottom: 8, letterSpacing: 0.3 },
-  inputLabel: { fontSize: 12, color: colors.textMuted, marginBottom: 6, marginTop: 8 },
-  input: {
-    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
-    borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10,
-    fontSize: 14, color: colors.textPrimary,
-  },
-  chip: {
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, marginRight: 8,
-    borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
-  },
-  chipOn: { backgroundColor: 'rgba(124,58,237,0.15)', borderColor: colors.brand },
-  chipText: { fontSize: 12, color: colors.textMuted },
-  chipTextOn: { color: colors.brandLight, fontWeight: '700' },
-
-  addBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: colors.brand, borderRadius: 10, paddingVertical: 13, marginTop: 14,
-  },
-  addBtnText: { fontSize: 14, fontWeight: '700', color: colors.white },
-  hint: { fontSize: 11, color: colors.textTertiary, marginTop: 10, lineHeight: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
+  check: { width: 22, height: 22, borderRadius: 7, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  rowLabel: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
+  off: { color: colors.textTertiary, textDecorationLine: 'line-through' },
+  rowScope: { fontSize: 13.5, color: colors.textMuted, marginTop: 2 },
+  rowAmount: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4, paddingTop: 14 },
+  totalLabel: { fontSize: 15, color: colors.textMuted },
+  totalValue: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  label: { fontSize: 13.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
+  hint: { fontSize: 13, color: colors.textTertiary, marginTop: 10, lineHeight: 17 },
 });

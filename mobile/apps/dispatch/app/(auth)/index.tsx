@@ -4,14 +4,16 @@ import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { ONBOARDING_KEY } from './onboarding';
-import { View, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Text from '../../src/components/AppText';
-import { Truck } from 'lucide-react-native';
-import { colors, radius, spacing } from '../../src/constants/theme';
+import { colors, fonts } from '../../src/constants/theme';
+import { Screen, Eyebrow, Field, Button, GUTTER } from '../../src/components/ui';
 import { useAuth } from '../../src/services/AuthContext';
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,144 +54,67 @@ export default function LoginScreen() {
       } else if (!axiosErr.response) {
         msg = 'Network error. Please check your connection.';
       }
-      toast.error('Login Failed: ' + msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <View style={styles.inner}>
-        <View style={styles.logoWrap}>
-          <View style={styles.logoCircle}>
-            <Truck size={32} color={colors.white} />
+    <Screen>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView
+          contentContainerStyle={[s.inner, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={s.brand}>
+            <View style={s.mark}><Text style={s.markText}>O</Text></View>
+            <Eyebrow>Olink Dispatch</Eyebrow>
           </View>
-          <Text style={styles.title}>Olink Dispatch</Text>
-          <Text style={styles.subtitle}>Operator Command Center</Text>
-        </View>
+          <Text style={s.title}>Calm control for <Text style={s.titleEm}>the people who keep trucks moving.</Text></Text>
+          <Text style={s.sub}>Sign in to approve replies, assign loads and run payroll.</Text>
 
-        <View style={styles.form}>
-          <Text style={styles.label}>Email</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="operator@company.com"
-            placeholderTextColor={colors.textTertiary}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            value={email}
-            onChangeText={setEmail}
-          />
+          <View style={s.form}>
+            <Field
+              label="Email"
+              placeholder="you@company.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="username"
+              autoComplete="email"
+              value={email}
+              onChangeText={setEmail}
+            />
+            <Field
+              label="Password"
+              placeholder="Your password"
+              secureTextEntry
+              textContentType="password"
+              autoComplete="password"
+              value={password}
+              onChangeText={setPassword}
+              onSubmitEditing={handleLogin}
+              returnKeyType="go"
+            />
+            <Button size="lg" label="Sign In" loading={loading} onPress={handleLogin} style={{ marginTop: 22 }} />
+          </View>
 
-          <Text style={styles.label}>Password</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Enter password"
-            placeholderTextColor={colors.textTertiary}
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
-
-          <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
-            onPress={handleLogin}
-            disabled={loading}
-            activeOpacity={0.8}
-          >
-            {loading ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <Text style={styles.buttonText}>Sign In</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <Text style={styles.footer}>
-          Olink Technologies PLC · v{Constants.expoConfig?.version ?? '?'}
-        </Text>
-      </View>
-    </KeyboardAvoidingView>
+          <Text style={s.footer}>Olink Technologies PLC · v{Constants.expoConfig?.version ?? '?'}</Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  inner: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xxl,
-  },
-  logoWrap: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  logoCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: colors.textSecondary,
-    marginTop: 4,
-  },
-  form: {
-    gap: spacing.sm,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    marginBottom: 4,
-    marginTop: spacing.sm,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  button: {
-    backgroundColor: colors.brand,
-    borderRadius: radius.md,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: spacing.xl,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  footer: {
-    textAlign: 'center',
-    color: colors.textTertiary,
-    fontSize: 12,
-    marginTop: 40,
-  },
+const s = StyleSheet.create({
+  inner: { flexGrow: 1, paddingHorizontal: GUTTER + 4 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 28 },
+  mark: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  markText: { fontFamily: fonts.display, fontSize: 22, color: colors.accentInk, marginTop: -2 },
+  title: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, color: colors.textPrimary, letterSpacing: -0.4 },
+  titleEm: { fontFamily: fonts.displayItalic, color: colors.accent },
+  sub: { fontSize: 16, color: colors.textMuted, marginTop: 14, lineHeight: 21 },
+  form: { marginTop: 30 },
+  footer: { textAlign: 'center', color: colors.textTertiary, fontSize: 13, marginTop: 'auto', paddingTop: 40 },
 });

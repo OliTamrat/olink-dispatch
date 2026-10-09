@@ -42,7 +42,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
       name: 'Olink Driver',
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#7c3aed',
+      lightColor: '#B9A8FF',
     })
   }
 

@@ -1,9 +1,10 @@
-import { colors } from '../constants/theme';
-import React from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { colors, fonts } from '../constants/theme';
+import React, { useState } from 'react';
+import { View, StyleSheet, Pressable, TextInput } from 'react-native';
 import Text from './AppText';
-import { Check, X, MessageSquare, Clock } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
+import { Check, X, Send } from 'lucide-react-native';
+import { Button, IntentTile, intentStyle } from './ui';
+import { timeAgo } from '../lib/format';
 import type { ApprovalItem } from '../types';
 
 interface ApprovalCardProps {
@@ -11,152 +12,129 @@ interface ApprovalCardProps {
   onApprove: () => void;
   onReject: () => void;
   onPress?: () => void;
+  /** Load offers only: draft a counter at this rate. */
+  onCounter?: (rate: number) => void;
+  /** Home shows the one item that needs you with an accent edge. */
+  highlight?: boolean;
+  busy?: boolean;
 }
 
-function ApprovalCardInner({ item, onApprove, onReject, onPress }: ApprovalCardProps) {
-  const timeAgo = (iso: string) => {
-    const diff = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins}m`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h`;
-    return `${Math.floor(hrs / 24)}d`;
-  };
+const INTENT_LABEL: Record<string, string> = {
+  load_offer: 'Load offer',
+  rate_confirmation: 'Rate confirmation',
+  info_request: 'Info request',
+  check_call: 'Check call',
+  document_request: 'Document request',
+};
 
-  const intentColor: Record<string, string> = {
-    load_offer: colors.brand,
-    rate_confirmation: colors.success,
-    info_request: colors.info,
-    check_call: colors.warning,
-    document_request: colors.warning,
+/**
+ * One drafted reply waiting on the dispatcher (Blue Hour, ADR-0017): what
+ * came in, what the agent suggests, the draft itself, and the two actions.
+ * Approving sends mail on the carrier's behalf, so it is the filled button.
+ */
+function ApprovalCardInner({ item, onApprove, onReject, onPress, onCounter, highlight, busy }: ApprovalCardProps) {
+  const [countering, setCountering] = useState(false);
+  const [rate, setRate] = useState('');
+  const intent = INTENT_LABEL[item.intent] ?? (item.intent ? item.intent.replace(/_/g, ' ') : 'Review');
+
+  const submitCounter = () => {
+    const n = parseInt(rate, 10);
+    if (!onCounter || isNaN(n) || n <= 0) return;
+    onCounter(n);
+    setCountering(false);
+    setRate('');
   };
-  const color = intentColor[item.intent] || colors.brand;
 
   return (
-    <Pressable
-      style={({ pressed }) => [s.card, pressed && onPress && { opacity: 0.9 }]}
-      onPress={onPress}
-    >
-      {/* Header */}
-      <View style={s.header}>
-        <View style={[s.intentBadge, { backgroundColor: `${color}20` }]}>
-          <View style={[s.intentDot, { backgroundColor: color }]} />
-          <Text style={[s.intentText, { color }]}>
-            {item.intent?.replace(/_/g, ' ') || 'review'}
-          </Text>
+    <View style={[s.card, highlight && s.cardHighlight]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Open thread: ${item.subject}`} onPress={onPress} disabled={!onPress}>
+        <View style={s.top}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <IntentTile intent={item.intent} size={26} />
+            <Text style={[s.intent, { color: intentStyle(item.intent).color }]}>{intent}</Text>
+          </View>
+          <Text style={s.time}>{timeAgo(item.created_at)} ago</Text>
         </View>
-        <View style={s.timeWrap}>
-          <Clock size={10} color={colors.textTertiary} />
-          <Text style={s.time}>{timeAgo(item.created_at)}</Text>
+        <Text style={s.subject} numberOfLines={2}>{item.subject}</Text>
+        <Text style={s.broker} numberOfLines={1}>{item.broker_email}</Text>
+        {item.action_summary ? <Text style={s.summary}>{item.action_summary}</Text> : null}
+        {item.draft_reply ? (
+          <View style={s.draft}>
+            <Text style={s.draftLabel}>Draft reply</Text>
+            <Text style={s.draftText} numberOfLines={3}>{item.draft_reply}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+
+      {countering ? (
+        <View style={s.counterRow}>
+          <Text style={s.dollar}>$</Text>
+          <TextInput
+            style={s.counterInput}
+            placeholder="Counter rate"
+            placeholderTextColor={colors.textTertiary}
+            keyboardType="number-pad"
+            value={rate}
+            onChangeText={setRate}
+            autoFocus
+            onSubmitEditing={submitCounter}
+            accessibilityLabel="Counter rate in dollars"
+          />
+          <Pressable accessibilityRole="button" accessibilityLabel="Draft counter offer" style={s.counterSend} onPress={submitCounter}>
+            <Send size={15} color={colors.accentInk} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cancel counter offer" hitSlop={10} onPress={() => { setCountering(false); setRate(''); }}>
+            <X size={18} color={colors.textMuted} />
+          </Pressable>
         </View>
-      </View>
-
-      {/* Content */}
-      <Text style={s.subject} numberOfLines={1}>{item.subject}</Text>
-      <Text style={s.broker}>{item.broker_email}</Text>
-
-      {item.action_summary ? (
-        <Text style={s.summary} numberOfLines={2}>{item.action_summary}</Text>
       ) : null}
 
-      {/* Draft preview */}
-      {item.draft_reply ? (
-        <View style={s.draftWrap}>
-          <MessageSquare size={12} color={colors.textTertiary} />
-          <Text style={s.draftText} numberOfLines={2}>{item.draft_reply}</Text>
-        </View>
-      ) : null}
-
-      {/* Actions */}
-      <View style={s.actions}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Reject reply to ${item.subject}`}
-          style={({ pressed }) => [s.rejectBtn, pressed && { opacity: 0.7 }]}
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onReject(); }}
-        >
-          <X size={15} color={colors.error} />
-          <Text style={s.rejectText}>Reject</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Approve and send reply to ${item.subject}`}
-          style={({ pressed }) => [s.approveBtn, pressed && { opacity: 0.85 }]}
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); onApprove(); }}
-        >
-          <Check size={15} color={colors.white} />
-          <Text style={s.approveText}>Approve & Send</Text>
+      {/* One filled button, the other choices as quiet links (Kintale's "Or choose"). */}
+      <Button
+        label="Approve & send"
+        icon={Check}
+        onPress={onApprove}
+        loading={busy}
+        accessibilityLabel={`Approve and send reply to ${item.subject}`}
+      />
+      <View style={s.links}>
+        <Text style={s.linkLead}>Or</Text>
+        {onCounter && item.intent === 'load_offer' && !countering ? (
+          <>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Counter ${item.subject}`} hitSlop={8} disabled={busy} onPress={() => setCountering(true)}>
+              <Text style={s.link}>counter the rate</Text>
+            </Pressable>
+            <Text style={s.linkLead}>·</Text>
+          </>
+        ) : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Reject reply to ${item.subject}`} hitSlop={8} disabled={busy} onPress={onReject}>
+          <Text style={[s.link, s.linkDanger]}>reject</Text>
         </Pressable>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 0.5,
-    borderColor: colors.border,
-    marginBottom: 12,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  intentBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  intentDot: { width: 6, height: 6, borderRadius: 3 },
-  intentText: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  timeWrap: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  time: { fontSize: 11, color: colors.textTertiary, fontWeight: '600' },
-  subject: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginBottom: 2, letterSpacing: -0.2 },
-  broker: { fontSize: 13, color: colors.textSecondary, marginBottom: 8 },
-  summary: { fontSize: 13, color: colors.textMuted, marginBottom: 8, lineHeight: 18 },
-  draftWrap: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    backgroundColor: colors.bg,
-    padding: 10,
-    borderRadius: 10,
-    marginBottom: 12,
-  },
-  draftText: { fontSize: 12, color: colors.textTertiary, flex: 1, lineHeight: 17 },
-  actions: { flexDirection: 'row', gap: 8 },
-  rejectBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 0.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  rejectText: { fontSize: 14, fontWeight: '700', color: colors.error },
-  approveBtn: {
-    flex: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: colors.brand,
-  },
-  approveText: { fontSize: 14, fontWeight: '700', color: colors.white },
+  card: { backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, padding: 16, marginBottom: 12, gap: 12 },
+  cardHighlight: { borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  intent: { fontFamily: fonts.mono, fontSize: 11.5, letterSpacing: 1.4, textTransform: 'uppercase', color: colors.accent },
+  time: { fontSize: 13, color: colors.textTertiary },
+  subject: { fontFamily: fonts.display, fontSize: 24, color: colors.textPrimary, lineHeight: 27 },
+  broker: { fontSize: 14, color: colors.textMuted, marginTop: 3 },
+  summary: { fontSize: 14.5, color: colors.textBody, lineHeight: 19, marginTop: 10 },
+  draft: { marginTop: 12, borderLeftWidth: 2, borderLeftColor: colors.accentLine, paddingLeft: 12, gap: 3 },
+  draftLabel: { fontFamily: fonts.mono, fontSize: 11, letterSpacing: 1.3, textTransform: 'uppercase', color: colors.textTertiary },
+  draftText: { fontSize: 14, color: colors.textMuted, lineHeight: 19 },
+  counterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 0.5, borderColor: colors.accentLine, borderRadius: 12, paddingLeft: 14, paddingRight: 10, height: 48 },
+  dollar: { fontSize: 17, color: colors.textMuted },
+  counterInput: { flex: 1, fontSize: 17, color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  counterSend: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  links: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  linkLead: { fontSize: 14.5, color: colors.textMuted },
+  link: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
+  linkDanger: { color: colors.error },
 });
 
 export default React.memo(ApprovalCardInner);

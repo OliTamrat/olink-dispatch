@@ -24,7 +24,12 @@
     "sentTo": "Enviado a {{phone}}",
     "invalidCode": "Codigo invalido. Intenta de nuevo.",
     "resendCode": "Reenviar codigo",
-    "verified": "Verificado"
+    "verified": "Verificado",
+    "agree": "Al continuar aceptas los Términos de servicio y la Política de privacidad.",
+    "heroEm": "tu pago.",
+    "heroTitle": "Tus cargas, tu ruta,",
+    "sendFailed": "No se pudo enviar el código. Revisa el número e inténtalo de nuevo.",
+    "stepVerify": "Verifica tu número"
   },
   "home": {
     "gpsActive": "GPS Activo",
@@ -63,7 +68,10 @@
     "confirmStatus": "¿Marcar esta carga como {{status}}?",
     "miles": "Millas",
     "loads": "Cargas",
-    "last7Days": "Últimos 7 días"
+    "last7Days": "Últimos 7 días",
+    "mapType": "Cambiar entre mapa y satélite",
+    "recenter": "Centrar el mapa en mi ubicación",
+    "uploadingPod": "Subiendo prueba de entrega…"
   },
   "loads": {
     "title": "Cargas",
@@ -97,7 +105,10 @@
     "fleet": "FLOTA",
     "fleetCardFills": "Recargas con tarjeta",
     "personalFills": "Recargas personales",
-    "fleetCardTotal": "Total tarjeta de flota"
+    "fleetCardTotal": "Total tarjeta de flota",
+    "cameraNeeded": "Se necesita la cámara para fotografiar recibos.",
+    "fleetFills": "Cargas con tarjeta de flota",
+    "fleetTotal": "Total con tarjeta de flota"
   },
   "pay": {
     "title": "Ganancias",
@@ -120,7 +131,11 @@
     "settlementHistory": "Historial de liquidaciones",
     "downloadEstimate": "Descargar estimado de pago (PDF)",
     "pdfFailed": "No se pudo crear el PDF",
-    "tapToDownload": "Toca una liquidación para descargarla en PDF"
+    "tapToDownload": "Toca una liquidación para descargarla en PDF",
+    "downloadStatement": "Descargar estado de pago",
+    "estimateNote": "Neto estimado después de la comisión de despacho y el combustible.",
+    "help": "Ayuda con el pago",
+    "noEarnings": "Aún no hay ganancias"
   },
   "account": {
     "manage": "Administrar",
@@ -140,7 +155,18 @@
     "settings": "Configuracion",
     "profile": "Perfil",
     "cdlInfo": "Informacion CDL",
-    "truckAssignment": "Asignacion de camion"
+    "truckAssignment": "Asignacion de camion",
+    "changePhoto": "Cambiar foto",
+    "editProfile": "Editar perfil",
+    "gpsSub": "Compartir ubicación",
+    "helpSub": "Preguntas y contacto",
+    "insuranceSub": "Datos del seguro",
+    "legal": "Legal",
+    "noTruck": "Sin camión asignado",
+    "notificationsSub": "Notificaciones",
+    "photoPermission": "Permite el acceso a fotos para poner tu foto de perfil.",
+    "signOutBody": "Necesitarás tu número y un código para volver a entrar.",
+    "title": "Cuenta"
   },
   "safety": {
     "title": "Seguridad",
@@ -150,7 +176,9 @@
     "dispatchOffice": "Oficina de despacho",
     "available247": "Linea de soporte 24/7",
     "fmcsaHotline": "Linea de seguridad FMCSA",
-    "safetyGuidelines": "GUIAS DE SEGURIDAD"
+    "safetyGuidelines": "GUIAS DE SEGURIDAD",
+    "call911": "Llamar al 911",
+    "call911Confirm": "¿Llamar al 911?"
   },
   "settings": {
     "title": "Configuracion",
@@ -193,7 +221,18 @@
     "email": "Correo",
     "phone": "Telefono",
     "call": "Llamar",
-    "noBrokerContact": "No hay informacion de contacto del corredor"
+    "noBrokerContact": "No hay informacion de contacto del corredor",
+    "addDocument": "Agregar documento",
+    "cameraRequired": "Se necesita la cámara para fotografiar documentos.",
+    "chooseExisting": "Elegir existente",
+    "chooseSource": "Toma una foto o elige una existente",
+    "documentFailed": "No se pudo subir. Toca para intentarlo de nuevo.",
+    "documentSaved": "Documento guardado",
+    "documents": "Documentos",
+    "noDocuments": "Aún no hay nada. Agrega el BOL, la prueba de entrega, el recibo de lumper o el ticket de báscula.",
+    "takePhoto": "Tomar foto",
+    "uploading": "Subiendo…",
+    "whichDocument": "¿Qué vas a guardar?"
   },
   "profile": {
     "title": "Perfil",
@@ -225,7 +264,8 @@
     "issuingState": "Estado emisor",
     "expirationDate": "Fecha de vencimiento",
     "cdlExpired": "Tu CDL ha expirado. Contacta a tu despachador.",
-    "cdlExpiresSoon": "Tu CDL expira en {{days}} dias. Planifica tu renovacion."
+    "cdlExpiresSoon": "Tu CDL expira en {{days}} dias. Planifica tu renovacion.",
+    "askDispatch": "Pide a tu despachador que agregue los datos de tu CDL."
   },
   "truck": {
     "title": "Asignacion de camion",
@@ -246,7 +286,10 @@
     "coi": "Certificado de seguro (COI)",
     "vehicleRegistration": "Registro vehicular",
     "cargoInsurance": "Seguro de carga",
-    "workersComp": "Compensacion laboral"
+    "workersComp": "Compensacion laboral",
+    "onPhone": "Foto en este teléfono",
+    "phoneOnly": "Por ahora las fotos se quedan en este teléfono. Envíalas a tu despachador por correo o mensaje.",
+    "tapToAdd": "Toca para agregar una foto"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -258,7 +301,11 @@
     "earningsPay": "Ganancias y pagos",
     "earningsPaySub": "Notificaciones de liquidacion y pago",
     "safetyAlerts": "Alertas de seguridad",
-    "safetyAlertsSub": "Clima, cierres de carreteras y avisos de seguridad"
+    "safetyAlertsSub": "Clima, cierres de carreteras y avisos de seguridad",
+    "hint": "Elige sonidos y avisos de Olink Driver en los ajustes del teléfono.",
+    "off": "Las notificaciones de Olink Driver están apagadas. Actívalas para enterarte de nuevas cargas.",
+    "on": "Las notificaciones están activadas.",
+    "openSettings": "Abrir ajustes del teléfono"
   },
   "gps": {
     "title": "GPS y privacidad",
@@ -311,7 +358,9 @@
     "scanCardText": "Apunta la camara al codigo de barras",
     "cameraRequired": "Camara requerida",
     "cameraNeeded": "Se necesita acceso a la camara para escanear tarjetas.",
-    "cardNumberRequired": "El numero de tarjeta es obligatorio"
+    "cardNumberRequired": "El numero de tarjeta es obligatorio",
+    "setDefault": "usar como predeterminada",
+    "storedOnPhone": "Los números se guardan cifrados solo en este teléfono."
   },
   "onboarding": {
     "skip": "Omitir",
@@ -349,5 +398,12 @@
     "violation": "Sin horas — no conduzca.",
     "unavailable": "No disponible",
     "notALog": "Olink no estima sus horas. Siga usando su ELD o bitácora."
+  },
+  "docType": {
+    "bol": "Conocimiento de embarque (BOL)",
+    "lumper": "Recibo de lumper",
+    "other": "Otro",
+    "pod": "Prueba de entrega",
+    "scale": "Ticket de báscula"
   }
 }

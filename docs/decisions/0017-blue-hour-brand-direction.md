@@ -16,9 +16,9 @@ Kinfolio, as the style to follow without copying their colours. A brand board
   `brandLight` lilac (`#B9A8FF`) is the accent for text, icons and the selected
   state. Status colours are light; text on a status fill goes through
   `onColor()`, and red fills under white text use `errorStrong`.
-- **Type:** Geist for all body text (applied by `AppText`), Newsreader serif
-  (`fonts.display`) only for screen titles and the one total a screen is
-  about. Mono for IDs comes with the component work.
+- **Type:** see the 2026-10-08 addendum (Kintale trio). Body text is applied by
+  `AppText`; the serif (`fonts.display`) is only for screen titles and the one
+  total a screen is about.
 - **Rollout in four releasable steps:** (1) token and font values, (2) shared
   list row, status, button and initials parts, (3) navigation: Home,
   Approvals, Loads, Fleet, More, (4) icon, wordmark and store images. The web
@@ -31,3 +31,34 @@ Kinfolio, as the style to follow without copying their colours. A brand board
   on the new status colours had to be fixed where it was used.
 - `scripts/store_screenshots.py` uses Geist and the new background.
 - Store screenshots must be retaken once steps 2 and 3 land.
+
+## Addendum — 2026-10-08, after the full rebuild
+- **Typefaces (owner's call, 2026-10-08): the Kintale trio.** Instrument Serif
+  for titles and totals (one weight, never faked bold), Schibsted Grotesk for
+  everything else, DM Mono for IDs and section labels — on dispatch, driver and
+  web. This replaces the original Newsreader / Geist / Geist Mono pick so the
+  owner's products share one type voice.
+- **Text levels (revised 2026-10-08, after comparing with Kintale).** Two clear
+  levels: primary near-white (dark) / near-black (light), secondary a visibly
+  dimmer warm grey (≈9.7:1 dark, ≈6:1 light — always above 4.5:1). Standard
+  weights only (400/500/600). Serif titles are never outlined or fake-bolded;
+  size and space give them presence. Placeholders stay lighter than values.
+- **Appearance.** Dark is the default everywhere; the web keeps a Dark / Light /
+  System choice in the top bar.
+- **Find loads** sits on Home (web and dispatch app) until the load board is
+  connected; it also keeps its own page.
+- **Sign-up** is a three-step flow (company, login, plan) so each step fits on
+  one screen.
+- Section headers keep the board's form: mono eyebrow over a serif title, with
+  hairline borders between rows and around panels.
+- **Colour carries meaning (owner-approved, 2026-10-08).** The first build used
+  colour only as a 7px dot, so screens read as black and lilac. Now:
+  status is a soft tinted chip (dot + word on a tint of its colour);
+  each broker-email type has an icon tile — load offer lilac, check call and
+  info request blue, document request amber, rate confirmation green,
+  escalated coral; headline numbers take a colour only when they need
+  attention (amber "need a driver" / "to approve", coral late), totals stay
+  white. Meanings: green done/paid, amber waiting on you, coral late/failed,
+  blue moving, grey planned/idle/off. Lilac is reserved for "do this next"
+  (primary button, selected tab, links) and is never a status colour.
+  Colour is always paired with a word, for colour-blind users and cab glare.
