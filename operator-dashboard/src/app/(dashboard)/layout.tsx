@@ -73,7 +73,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen font-sans">
-      <RenewalWall />
       <Sidebar
         collapsed={collapsed}
         onToggle={() => isMobile ? setSidebarOpen(false) : setCollapsed(c => !c)}
@@ -104,6 +103,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         className="transition-all duration-250 pt-14"
         style={{ marginLeft: sidebarW }}
       >
+        {/* Trial countdown banner, or the wall when the account is locked. */}
+        <RenewalWall />
         {children}
       </main>
     </div>

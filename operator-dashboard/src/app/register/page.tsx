@@ -138,7 +138,7 @@ export default function RegisterPage() {
         <>
           <BrandHeadline lead="Calm control" rest="for the people who keep trucks moving." />
           <p className="text-[16.5px] text-t-muted mt-5 max-w-[46ch] leading-relaxed">
-            Set up your fleet on Olink Dispatch in about two minutes. Start with a 14-day free trial, no card required.
+            Set up your fleet on Olink Dispatch in about two minutes. Start with a 7-day free trial, no card required.
           </p>
           <div className="mt-10 border-t border-border">
             {INCLUDED.map(item => (
@@ -250,7 +250,7 @@ export default function RegisterPage() {
             <PlanRow
               selected={form.subscription_tier === 'trial'}
               onSelect={() => set('subscription_tier', 'trial')}
-              title="Free 14-day trial"
+              title="Free 7-day trial"
               subtitle="Full access, no credit card, pick a plan later"
             />
             {plans.map(p => (

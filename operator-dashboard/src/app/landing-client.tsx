@@ -60,7 +60,7 @@ export default function LandingClient() {
           <div className="ns-foot">
             <a className="ns-in" href="/login">Sign in</a>
             <a className="ns-go" href="/register">Start free trial</a>
-            <span className="ns-note">Fourteen days free · no card</span>
+            <span className="ns-note">Seven days free · no card</span>
           </div>
         </div>
       </nav>
@@ -119,7 +119,7 @@ export default function LandingClient() {
                 <svg className="ghost" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
               </i></a>
               <div className="hero-live-r"><em></em> Running live with Nehm Trucking, Chicago</div>
-              <div className="hero-live-r" style={sv({color:'var(--n-ink4)'})}>Fourteen days free · no card</div>
+              <div className="hero-live-r" style={sv({color:'var(--n-ink4)'})}>Seven days free · no card</div>
             </div>
             
           </div>
@@ -335,7 +335,7 @@ export default function LandingClient() {
               <div className="ctr"><span>Payroll and settlements</span><b>included</b></div>
               <div className="ctr"><span>Setup fee</span><b>$0</b></div>
               <div className="ctr"><span>Contract</span><b>none</b></div>
-              <div className="ctr tot"><span>First fourteen days</span><b>free</b></div>
+              <div className="ctr tot"><span>First seven days</span><b>free</b></div>
             </div>
           </div>
       
@@ -407,7 +407,7 @@ export default function LandingClient() {
           <div>
             <span className="chap rv">Begin</span>
             <h2 className="rv" style={sv({'--d':'60ms'})}>Stop replying at midnight.</h2>
-            <p className="rv" style={sv({'--d':'120ms'})}>Fourteen days free. No setup fee, no card, no contract. Your inbox is monitored within the hour.</p>
+            <p className="rv" style={sv({'--d':'120ms'})}>Seven days free. No setup fee, no card, no contract. Your inbox is monitored within the hour.</p>
             <div className="rv" style={sv({'--d':'180ms'})}>
               <a href="/register" className="pill">Start free trial<i>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>

@@ -4,8 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Modal, Linking } from 'react-native';
 import Text from './AppText';
 import { RefreshCw, ShieldCheck } from 'lucide-react-native';
-import { getSubscription, startCheckout } from '../services/operator';
-import type { Subscription } from '../types';
+import { getPlans, getSubscription, startCheckout } from '../services/operator';
+import type { Plan, Subscription } from '../types';
 
 /**
  * RenewalWall — full-screen block shown when the carrier's subscription is past
@@ -15,6 +15,8 @@ import type { Subscription } from '../types';
  */
 export default function RenewalWall() {
   const [sub, setSub] = useState<Subscription | null>(null);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [tier, setTier] = useState('starter');
   const [interval, setBillingInterval] = useState<'monthly' | 'yearly'>('monthly');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,11 +32,14 @@ export default function RenewalWall() {
 
   useEffect(() => {
     load();
+    getPlans().then((r) => setPlans(r.plans)).catch(() => {});
   }, [load]);
 
   if (!sub || !sub.needs_renewal) return null;
 
-  const plan = sub.plan;
+  // A trial has no plan of its own (ADR-0018): the operator picks one here.
+  const trial = sub.tier === 'trial';
+  const plan = trial ? plans.find((p) => p.id === tier) ?? null : sub.plan;
   const monthly = plan?.monthly_price ?? null;
   const yearly = plan?.yearly_price ?? null;
   const perMonthYearly = yearly != null ? Math.round(yearly / 12) : null;
@@ -47,7 +52,7 @@ export default function RenewalWall() {
     setBusy(true);
     setError(null);
     try {
-      const { url } = await startCheckout(interval);
+      const { url } = await startCheckout(interval, trial ? tier : undefined);
       if (url) {
         await Linking.openURL(url);
         // Re-check after the operator returns from the browser.
@@ -67,12 +72,18 @@ export default function RenewalWall() {
       <View style={s.backdrop}>
         <View style={s.card}>
           <Glow height={320} />
-          <Eyebrow style={{ marginBottom: 10 }}>Subscription</Eyebrow>
-          <Text style={s.title}>Your plan has expired</Text>
+          <Eyebrow style={{ marginBottom: 10 }}>{trial ? 'Free trial ended' : 'Subscription'}</Eyebrow>
+          <Text style={s.title}>{trial ? 'Pick a plan to keep dispatching' : 'Your plan has expired'}</Text>
           <Text style={s.subtitle}>
-            The {plan?.name ?? sub.tier} plan is past due. Renew to bring back AI replies, approvals and fleet tools.
-            Drivers can still use their app.
+            {trial
+              ? 'Your 7-day trial has ended, so the assistant has paused. Nothing has been deleted, and drivers can still use their app.'
+              : `The ${plan?.name ?? sub.tier} plan is past due. Renew to bring back AI replies, approvals and fleet tools. Drivers can still use their app.`}
           </Text>
+          {trial && plans.length ? (
+            <View style={{ alignSelf: 'stretch', marginBottom: 12 }}>
+              <Segmented value={tier} onChange={setTier} options={plans.map((p) => ({ key: p.id, label: p.name }))} />
+            </View>
+          ) : null}
 
           {monthly != null ? (
             <View style={{ gap: 12, alignSelf: 'stretch' }}>
@@ -93,7 +104,7 @@ export default function RenewalWall() {
           <Button
             size="lg"
             icon={RefreshCw}
-            label={busy ? 'Opening checkout…' : 'Renew subscription'}
+            label={busy ? 'Opening checkout…' : trial ? `Continue with ${plan?.name ?? 'Starter'}` : 'Renew subscription'}
             loading={busy}
             disabled={!sub.billing_enabled}
             onPress={renew}

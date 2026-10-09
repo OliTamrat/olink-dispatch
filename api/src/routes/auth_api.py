@@ -23,6 +23,8 @@ from src.db.models import AuditLog, Carrier, User, UserRole
 from src.db.session import get_db
 from src.middleware.ratelimit import RateLimit
 from src.services.plans import is_valid_tier
+from src.services.subscription import trial_end
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -187,6 +189,11 @@ async def register(
         email_provider="gmail",
         subscription_tier="trial",
         isolation_tier="starter",
+        # 7-day free trial (ADR-0018): the daily cron reminds them 2 days out and
+        # locks the account when it ends unless they have checked out a plan.
+        subscription_status="active",
+        subscription_current_period_end=trial_end(utcnow()),
+        subscription_enforced=True,
     )
     db.add(carrier)
     await db.flush()  # assigns carrier.id

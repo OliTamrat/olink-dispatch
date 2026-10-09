@@ -66,6 +66,7 @@ from src.services.broker_verify import (
 )
 from src.services.encryption import encrypt_json
 from src.services.relevance import assess
+from src.services.subscription import access_blocked
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -108,6 +109,14 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
         log.error("gmail_push_no_oauth", carrier_id=str(carrier.id))
         return {"status": "ignored", "reason": "no_oauth_tokens"}
 
+    # A locked account (trial or plan ended, ADR-0018) gets no AI processing.
+    # Advance the stored history id so renewing doesn't replay — and auto-reply
+    # to — every broker email that arrived while the account was paused.
+    if access_blocked(carrier.subscription_enforced, carrier.subscription_status):
+        await _save_history_id(db, carrier, history_id)
+        log.info("gmail_push_skipped_locked", carrier_id=str(carrier.id))
+        return {"status": "ignored", "reason": "subscription_inactive"}
+
     # Build email provider
     try:
         provider = get_email_provider(
@@ -141,23 +150,7 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
             log.error("email_provider_fetch_error", error=str(e), carrier_id=str(carrier.id))
             raise HTTPException(status_code=500, detail="Email provider error")
 
-    # Persist the new history_id via raw SQL to avoid asyncpg JSONB type-inference
-    # issues with statement_cache_size=0 on Supabase pgBouncer.
-    try:
-        new_oauth = {**oauth_data, "last_history_id": history_id}
-        encrypted = encrypt_json(new_oauth)
-        await db.execute(
-            text(
-                "UPDATE carriers SET email_oauth = CAST(:oauth AS jsonb), "
-                "email_oauth_encrypted = :encrypted "
-                "WHERE id = CAST(:id AS uuid)"
-            ),
-            {"oauth": json.dumps(new_oauth), "encrypted": encrypted, "id": str(carrier.id)},
-        )
-        await db.commit()
-    except Exception as e:
-        log.error("history_id_update_failed", error=str(e))
-        await db.rollback()
+    await _save_history_id(db, carrier, history_id)
 
     processed = 0
     for meta in thread_metas:
@@ -208,6 +201,27 @@ def _get_first_inbound_headers(provider_thread: ProviderThread) -> dict[str, str
 # ---------------------------------------------------------------------------
 # Pipeline
 # ---------------------------------------------------------------------------
+
+
+async def _save_history_id(db: AsyncSession, carrier: Carrier, history_id: str) -> None:
+    """Persist the new Gmail history id via raw SQL to avoid asyncpg JSONB
+    type-inference issues with statement_cache_size=0 on Supabase pgBouncer."""
+    oauth_data: dict[str, Any] = dict(carrier.email_oauth) if carrier.email_oauth else {}
+    try:
+        new_oauth = {**oauth_data, "last_history_id": history_id}
+        encrypted = encrypt_json(new_oauth)
+        await db.execute(
+            text(
+                "UPDATE carriers SET email_oauth = CAST(:oauth AS jsonb), "
+                "email_oauth_encrypted = :encrypted "
+                "WHERE id = CAST(:id AS uuid)"
+            ),
+            {"oauth": json.dumps(new_oauth), "encrypted": encrypted, "id": str(carrier.id)},
+        )
+        await db.commit()
+    except Exception as e:
+        log.error("history_id_update_failed", error=str(e))
+        await db.rollback()
 
 
 async def _run_pipeline(
