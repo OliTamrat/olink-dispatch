@@ -45,7 +45,7 @@ export default function LanguageScreen() {
               <Text style={s.label}>{lang.label}</Text>
               <Text style={s.native}>{lang.native}</Text>
             </View>
-            {selected === lang.code && <Check size={20} color={colors.brand} />}
+            {selected === lang.code && <Check size={20} color={colors.brandLight} />}
           </Pressable>
         ))}
       </View>

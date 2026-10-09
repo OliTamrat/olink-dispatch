@@ -1,6 +1,6 @@
 import { toast } from '../../src/components/Toast';
 import i18n, { setLanguage } from '../../src/i18n';
-import { colors } from '../../src/constants/theme';
+import { colors, fonts, onColor } from '../../src/constants/theme';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { View, StyleSheet, ScrollView, RefreshControl, Pressable, Alert, TextInput, Modal, Platform, Linking, KeyboardAvoidingView } from 'react-native';
 import Text from '../../src/components/AppText';
@@ -257,7 +257,7 @@ export default function ActivityScreen() {
         })}
       </View>
 
-      <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brandLight} />} showsVerticalScrollIndicator={false}>
 
         {initialLoading ? (
           <ListSkeleton count={4} />
@@ -303,7 +303,7 @@ export default function ActivityScreen() {
                     <View style={s.counterRow}>
                       <DollarSign size={14} color={colors.warning} />
                       <TextInput style={s.counterInput} placeholder="Enter rate" placeholderTextColor={colors.textTertiary} keyboardType="numeric" value={counterRate} onChangeText={setCounterRate} autoFocus />
-                      <Pressable style={s.counterSend} onPress={handleCounter}><Send size={14} color={colors.white} /></Pressable>
+                      <Pressable style={s.counterSend} onPress={handleCounter}><Send size={14} color={onColor(colors.warning)} /></Pressable>
                       <Pressable onPress={() => setCounterId(null)} hitSlop={8}><X size={18} color={colors.textMuted} /></Pressable>
                     </View>
                   </View>
@@ -870,7 +870,7 @@ export default function ActivityScreen() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5, paddingHorizontal: 20, marginTop: 8, marginBottom: 16 },
+  title: { fontSize: 28, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2, paddingHorizontal: 20, marginTop: 8, marginBottom: 16 },
   tabScroll: { flexGrow: 0, marginBottom: 14, minHeight: 52 },
   tabContent: { paddingHorizontal: 20, paddingRight: 40, gap: 8, alignItems: 'center' },
   tabRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, marginBottom: 14 },
@@ -878,7 +878,7 @@ const s = StyleSheet.create({
   tabActive: { backgroundColor: colors.brand, borderColor: colors.brand },
   tabText: { fontSize: 12, fontWeight: '700', color: colors.textSecondary },
   tabTextActive: { color: colors.white },
-  tabBadge: { position: 'absolute', top: 6, right: 8, backgroundColor: colors.error, borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  tabBadge: { position: 'absolute', top: 6, right: 8, backgroundColor: colors.errorStrong, borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   tabBadgeText: { color: colors.white, fontSize: 10, fontWeight: '800' },
   content: { paddingHorizontal: 20, paddingBottom: 40 },
   empty: { alignItems: 'center', paddingVertical: 60, gap: 8 },
@@ -992,7 +992,7 @@ const s = StyleSheet.create({
   draftBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 14, height: 50, borderWidth: 0.5, borderColor: colors.border },
   draftBtnText: { fontSize: 15, fontWeight: '700', color: colors.brandLight },
   createBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.success, borderRadius: 14, height: 52 },
-  createBtnText: { fontSize: 16, fontWeight: '800', color: colors.white },
+  createBtnText: { fontSize: 16, fontWeight: '800', color: onColor(colors.success) },
   notesCard: { backgroundColor: colors.card, borderRadius: 12, padding: 14, marginTop: 16, borderWidth: 0.5, borderColor: colors.border },
   notesLabel: { fontSize: 12, fontWeight: '700', color: colors.warning, marginBottom: 4 },
   notesText: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },

@@ -18,7 +18,7 @@ export default function TabsLayout() {
           paddingBottom: 30,
           paddingTop: 8,
         },
-        tabBarActiveTintColor: colors.brand,
+        tabBarActiveTintColor: colors.brandLight,
         tabBarInactiveTintColor: colors.textTertiary,
         tabBarLabelStyle: {
           fontSize: 11,

@@ -1,5 +1,5 @@
 import { toast } from '../../components/Toast';
-import { colors } from '../../lib/theme';
+import { colors, fonts, onColor } from '../../lib/theme';
 import { useEffect, useState, useCallback } from 'react'
 import { View, StyleSheet, ScrollView, Pressable, RefreshControl, TextInput, Switch, KeyboardAvoidingView, Platform } from 'react-native';
 import Text from '../../components/AppText';
@@ -62,7 +62,7 @@ export default function FuelScreen() {
       <View style={s.headerRow}>
         <Text style={s.title}>{t('fuel.title')}</Text>
         <Pressable onPress={() => { setShowAdd(!showAdd); Haptics.selectionAsync() }} style={s.addBtn}>
-          {showAdd ? <X size={18} color={colors.white} /> : <Plus size={18} color={colors.white} />}
+          {showAdd ? <X size={18} color={onColor(colors.warning)} /> : <Plus size={18} color={onColor(colors.warning)} />}
         </Pressable>
       </View>
 
@@ -204,7 +204,7 @@ export default function FuelScreen() {
         ) : entries.map((entry, i) => (
           <View key={entry.id || i} style={s.entryCard}>
             <View style={[s.entryIcon, { backgroundColor: entry.fleet_card ? 'rgba(245,158,11,0.15)' : 'rgba(124,58,237,0.1)' }]}>
-              {entry.fleet_card ? <CreditCard size={16} color={colors.warning} /> : <Fuel size={16} color={colors.brand} />}
+              {entry.fleet_card ? <CreditCard size={16} color={colors.warning} /> : <Fuel size={16} color={colors.brandLight} />}
             </View>
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -232,14 +232,14 @@ export default function FuelScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 },
-  title: { fontSize: 34, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
+  title: { fontSize: 34, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2 },
   addBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.warning, alignItems: 'center', justifyContent: 'center', shadowColor: colors.warning, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 },
 
   // Summary card
   summaryCard: { backgroundColor: colors.card, borderRadius: 20, padding: 22, marginBottom: 16, borderWidth: 0.5, borderColor: colors.border },
   summaryRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 18 },
   summaryLabel: { fontSize: 14, color: colors.textSecondary, fontWeight: '600' },
-  summaryAmount: { fontSize: 36, fontWeight: '800', color: colors.textPrimary, letterSpacing: -1, marginTop: 4 },
+  summaryAmount: { fontSize: 36, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2, marginTop: 4 },
   summaryIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: 'rgba(245,158,11,0.12)', alignItems: 'center', justifyContent: 'center' },
   summaryStats: { flexDirection: 'row', backgroundColor: colors.border, borderRadius: 14, padding: 14 },
   summaryStat: { flex: 1, alignItems: 'center' },

@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 import { useState } from 'react'
 import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import Text from '../../components/AppText';
@@ -58,7 +58,7 @@ export default function LoginScreen() {
               <Text style={s.badgeText}>Real-time</Text>
             </View>
             <View style={s.badge}>
-              <Truck size={14} color={colors.brand} />
+              <Truck size={14} color={colors.brandLight} />
               <Text style={s.badgeText}>Built for truckers</Text>
             </View>
           </View>
@@ -124,7 +124,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center',
     shadowColor: colors.brand, shadowOpacity: 0.5, shadowRadius: 24, elevation: 12,
   },
-  appName: { fontSize: 36, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
+  appName: { fontSize: 36, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2 },
   tagline: { fontSize: 16, color: colors.textSecondary, marginTop: 8, textAlign: 'center', lineHeight: 24 },
   badges: { flexDirection: 'row', gap: 10, marginTop: 24 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.card, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 0.5, borderColor: colors.border },
@@ -146,6 +146,6 @@ const s = StyleSheet.create({
   buttonText: { fontSize: 17, fontWeight: '700', color: colors.white },
   footer: { alignItems: 'center', gap: 8 },
   footerText: { fontSize: 12, color: colors.textMuted, textAlign: 'center', lineHeight: 18 },
-  footerLink: { color: colors.brand, fontWeight: '600' },
+  footerLink: { color: colors.brandLight, fontWeight: '600' },
   footerBrand: { fontSize: 11, color: colors.textMuted, fontWeight: '600', letterSpacing: 0.5 },
 })

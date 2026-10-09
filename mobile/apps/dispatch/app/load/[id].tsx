@@ -1,5 +1,5 @@
 import { toast } from '../../src/components/Toast';
-import { colors } from '../../src/constants/theme';
+import { colors, fonts } from '../../src/constants/theme';
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Alert, ActivityIndicator } from 'react-native';
 import Text from '../../src/components/AppText';
@@ -157,7 +157,7 @@ export default function LoadDetailScreen() {
   const pIdx = load ? PIPELINE.indexOf(load.status) : -1;
 
   if (loading) {
-    return <View style={[s.root, { paddingTop: insets.top }]}><ActivityIndicator color={colors.brand} size="large" style={{ marginTop: 100 }} /></View>;
+    return <View style={[s.root, { paddingTop: insets.top }]}><ActivityIndicator color={colors.brandLight} size="large" style={{ marginTop: 100 }} /></View>;
   }
 
   if (!load) {
@@ -234,7 +234,7 @@ export default function LoadDetailScreen() {
         {/* ═══ TRIMBLE TRUCK ROUTE INTELLIGENCE ═══ */}
         {routeLoading && (
           <View style={s.routeIntelCard}>
-            <ActivityIndicator size="small" color={colors.brand} />
+            <ActivityIndicator size="small" color={colors.brandLight} />
             <Text style={s.routeIntelLoading}>Calculating truck-legal route...</Text>
           </View>
         )}
@@ -250,7 +250,7 @@ export default function LoadDetailScreen() {
         {truckRoute && (
           <View style={s.routeIntelCard}>
             <View style={s.routeIntelHeader}>
-              <View style={s.routeIntelIcon}><TruckIcon size={16} color={colors.brand} /></View>
+              <View style={s.routeIntelIcon}><TruckIcon size={16} color={colors.brandLight} /></View>
               <Text style={s.routeIntelTitle}>Truck Route Intelligence</Text>
               <View style={s.trimbleBadge}><Text style={s.trimbleBadgeText}>{truckRoute.provider}</Text></View>
             </View>
@@ -308,7 +308,7 @@ export default function LoadDetailScreen() {
                 : '—',
               icon: Route, color: colors.success,
             },
-            { label: 'Commodity', value: load.commodity || '—', icon: Package, color: colors.brand },
+            { label: 'Commodity', value: load.commodity || '—', icon: Package, color: colors.brandLight },
             { label: 'Weight', value: load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : '—', icon: Package, color: colors.info },
             { label: 'PU #', value: load.pickup_number || '—', icon: FileText, color: colors.warning },
             { label: 'DEL #', value: load.delivery_number || '—', icon: FileText, color: colors.error },
@@ -417,7 +417,7 @@ const s = StyleSheet.create({
   scroll: { paddingHorizontal: 20, paddingBottom: 40 },
 
   hero: { alignItems: 'center', marginBottom: 20, paddingVertical: 8 },
-  heroRate: { fontSize: 40, fontWeight: '800', color: colors.success, letterSpacing: -1 },
+  heroRate: { fontSize: 40, fontFamily: fonts.display, color: colors.success, letterSpacing: -0.2 },
   heroBroker: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginTop: 4 },
   heroBrokerEmail: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
 

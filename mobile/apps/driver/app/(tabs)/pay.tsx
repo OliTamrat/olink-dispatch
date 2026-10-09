@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 import { useEffect, useState, useCallback } from 'react'
 import { View, StyleSheet, ScrollView, Pressable, RefreshControl } from 'react-native';
 import Text from '../../components/AppText';
@@ -214,7 +214,7 @@ export default function PayScreen() {
               const profile = await getDriverProfile()
               await generateSettlementPdf(profile?.full_name || 'Driver', deliveredLoads, totalFuel, DISPATCH_FEE_RATE)
             }}>
-              <Download size={16} color={colors.brand} />
+              <Download size={16} color={colors.brandLight} />
               <Text style={s.pdfBtnText}>{t('pay.downloadEstimate')}</Text>
             </Pressable>
           </View>
@@ -281,7 +281,7 @@ const s = StyleSheet.create({
   settlementHint: { color: colors.textMuted, fontSize: 12, paddingHorizontal: 16, marginTop: -4, marginBottom: 8 },
   root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  title: { fontSize: 34, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
+  title: { fontSize: 34, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2 },
   helpBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   helpText: { fontSize: 15, fontWeight: '600', color: colors.textSecondary },
 
@@ -289,7 +289,7 @@ const s = StyleSheet.create({
   heroCard: { marginHorizontal: 16, marginTop: 12, backgroundColor: colors.card, borderRadius: 20, padding: 22, borderWidth: 0.5, borderColor: colors.border },
   heroRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 18 },
   heroLabel: { fontSize: 14, color: colors.textSecondary, fontWeight: '600' },
-  heroAmount: { fontSize: 42, fontWeight: '800', color: colors.textPrimary, letterSpacing: -1.5, marginTop: 4 },
+  heroAmount: { fontSize: 42, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2, marginTop: 4 },
   heroIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: 'rgba(16,185,129,0.12)', alignItems: 'center', justifyContent: 'center' },
   heroStats: { flexDirection: 'row', backgroundColor: colors.border, borderRadius: 14, padding: 14 },
   heroStat: { flex: 1, alignItems: 'center' },
@@ -334,7 +334,7 @@ const s = StyleSheet.create({
 
   // Totals
   pdfBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 12, backgroundColor: 'rgba(124,58,237,0.08)', borderWidth: 1, borderColor: 'rgba(124,58,237,0.2)', marginTop: 12 },
-  pdfBtnText: { fontSize: 15, fontWeight: '700', color: colors.brand },
+  pdfBtnText: { fontSize: 15, fontWeight: '700', color: colors.brandLight },
   totalCard: { backgroundColor: '#1A1A1E', borderRadius: 16, padding: 18, borderWidth: 1, borderColor: colors.border, marginTop: 8 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
   totalLabel: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },

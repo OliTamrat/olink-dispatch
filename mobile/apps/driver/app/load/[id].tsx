@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 import { useEffect, useState } from 'react'
 import { View, StyleSheet, ScrollView, Pressable, Alert } from 'react-native';
 import Text from '../../components/AppText';
@@ -359,8 +359,8 @@ export default function LoadDetailScreen() {
               opacity: uploadingDoc || pressed ? 0.7 : 1,
             }]}
           >
-            <Camera size={18} color={colors.brand} />
-            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brand }}>
+            <Camera size={18} color={colors.brandLight} />
+            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.brandLight }}>
               {uploadingDoc
                 ? t('loadDetail.uploading', 'Uploading…')
                 : t('loadDetail.addDocument', 'Add document')}
@@ -422,7 +422,7 @@ const s = StyleSheet.create({
   statusDot: { width: 8, height: 8, borderRadius: 4 },
   statusLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   rateLabel: { fontSize: 10, color: colors.textSecondary, fontWeight: '600', letterSpacing: 1 },
-  rateValue: { fontSize: 34, fontWeight: '800', color: colors.success, letterSpacing: -0.5 },
+  rateValue: { fontSize: 34, fontFamily: fonts.display, color: colors.success, letterSpacing: -0.2 },
 
   // Delivered banner
   deliveredBanner: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 20, marginBottom: 8, backgroundColor: 'rgba(16,185,129,0.08)', borderRadius: 16, padding: 16, borderWidth: 0.5, borderColor: 'rgba(16,185,129,0.2)' },

@@ -1,5 +1,5 @@
 import { toast } from '../../src/components/Toast';
-import { colors } from '../../src/constants/theme';
+import { colors, fonts, onColor } from '../../src/constants/theme';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, ScrollView, TextInput, Pressable, ActivityIndicator, Linking, Modal, Animated, Dimensions, KeyboardAvoidingView, Platform } from 'react-native';
 import Text from '../../src/components/AppText';
@@ -231,7 +231,7 @@ export default function FindLoadsScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={s.header}>
-          <View style={s.headerIcon}><Sparkles size={20} color={colors.brand} /></View>
+          <View style={s.headerIcon}><Sparkles size={20} color={colors.brandLight} /></View>
           <View style={{ flex: 1 }}>
             <Text style={s.title}>Find Loads</Text>
             <Text style={s.subtitle}>AI search + live market rates</Text>
@@ -260,7 +260,7 @@ export default function FindLoadsScreen() {
         {mode === 'ai' && (
           <>
             <View style={s.nlBar}>
-              <Sparkles size={16} color={colors.brand} />
+              <Sparkles size={16} color={colors.brandLight} />
               <TextInput style={s.nlInput} placeholder='Try: "Dry van from MD to OH"' placeholderTextColor={colors.textTertiary} value={nlQuery} onChangeText={setNlQuery} />
             </View>
 
@@ -382,7 +382,7 @@ export default function FindLoadsScreen() {
             {/* AI Parsed confirmation */}
             {aiParsed && mode === 'ai' && (
               <View style={s.parsedRow}>
-                <Zap size={12} color={colors.brand} />
+                <Zap size={12} color={colors.brandLight} />
                 <Text style={s.parsedText}>Searched: {aiParsed.origin} → {aiParsed.destination}</Text>
                 <Pressable onPress={() => saveFavorite(`${aiParsed.origin}→${aiParsed.destination}`)}>
                   <Heart size={14} color={favorites.includes(`${aiParsed.origin}→${aiParsed.destination}`) ? colors.error : colors.textTertiary} fill={favorites.includes(`${aiParsed.origin}→${aiParsed.destination}`) ? colors.error : 'none'} />
@@ -528,7 +528,7 @@ export default function FindLoadsScreen() {
                 {/* Info grid */}
                 <View style={s.detailInfoGrid}>
                   {[
-                    { l: 'Vehicle', v: showDetail.vehicle, icon: TruckIcon, color: colors.brand },
+                    { l: 'Vehicle', v: showDetail.vehicle, icon: TruckIcon, color: colors.brandLight },
                     { l: 'Transit', v: `${showDetail.transit_days} day${showDetail.transit_days > 1 ? 's' : ''}`, icon: Clock, color: colors.warning },
                     { l: 'Pickup', v: showDetail.pickup_date, icon: Calendar, color: colors.success },
                     { l: 'Delivery', v: showDetail.delivery_date, icon: Calendar, color: colors.info },
@@ -704,7 +704,7 @@ const s = StyleSheet.create({
   // Result card
   card: { backgroundColor: colors.card, borderRadius: 16, padding: 14, borderWidth: 0.5, borderColor: colors.border, marginBottom: 10, position: 'relative' },
   bestBadge: { position: 'absolute', top: -10, right: 16, backgroundColor: colors.success, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 6, zIndex: 1 },
-  bestBadgeText: { fontSize: 10, fontWeight: '800', color: colors.white, letterSpacing: 0.5 },
+  bestBadgeText: { fontSize: 10, fontWeight: '800', color: onColor(colors.success), letterSpacing: 0.5 },
   checkCircle: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.textTertiary, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
   checkCircleActive: { backgroundColor: colors.brand, borderColor: colors.brand },
 
@@ -753,7 +753,7 @@ const s = StyleSheet.create({
   modalScroll: { padding: 20 },
 
   detailHero: { alignItems: 'center', marginBottom: 20 },
-  detailPrice: { fontSize: 42, fontWeight: '800', color: colors.success, letterSpacing: -1 },
+  detailPrice: { fontSize: 42, fontFamily: fonts.display, color: colors.success, letterSpacing: -0.2 },
   detailTierBadge: { backgroundColor: 'rgba(16,185,129,0.12)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8, marginTop: 6 },
   detailTierText: { fontSize: 11, fontWeight: '700', color: colors.success, letterSpacing: 0.5 },
 

@@ -1,4 +1,4 @@
-import { colors } from '../../src/constants/theme';
+import { colors, fonts, onColor } from '../../src/constants/theme';
 import React, { useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, Dimensions, FlatList, Animated } from 'react-native';
 import Text from '../../src/components/AppText';
@@ -16,7 +16,7 @@ const { width: SCREEN_W } = Dimensions.get('window');
 export const ONBOARDING_KEY = 'olink_dispatch_onboarded';
 
 const SLIDE_CONFIG = [
-  { icon: LayoutDashboard, accentIcon: Mail, color: colors.brand, key: 'slide1' },
+  { icon: LayoutDashboard, accentIcon: Mail, color: colors.brandLight, key: 'slide1' },
   { icon: Search, accentIcon: Zap, color: colors.success, key: 'slide2' },
   { icon: Users, accentIcon: DollarSign, color: colors.warning, key: 'slide3' },
 ];
@@ -115,11 +115,11 @@ export default function OnboardingScreen() {
         <Pressable onPress={handleNext} style={[s.nextBtn, { backgroundColor: SLIDES[currentIndex].color }]}>
           {currentIndex < SLIDES.length - 1 ? (
             <>
-              <Text style={s.nextText}>{t('onboarding.next')}</Text>
-              <ChevronRight size={20} color={colors.white} />
+              <Text style={[s.nextText, { color: onColor(SLIDES[currentIndex].color) }]}>{t('onboarding.next')}</Text>
+              <ChevronRight size={20} color={onColor(SLIDES[currentIndex].color)} />
             </>
           ) : (
-            <Text style={s.nextText}>{t('onboarding.getStarted')}</Text>
+            <Text style={[s.nextText, { color: onColor(SLIDES[currentIndex].color) }]}>{t('onboarding.getStarted')}</Text>
           )}
         </Pressable>
       </View>
@@ -135,7 +135,7 @@ const s = StyleSheet.create({
   iconCluster: { alignItems: 'center', marginBottom: 40, position: 'relative' },
   mainIcon: { width: 120, height: 120, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
   accentBubble: { position: 'absolute', width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  slideTitle: { fontSize: 36, fontWeight: '800', color: colors.textPrimary, letterSpacing: -1, lineHeight: 42, marginBottom: 16 },
+  slideTitle: { fontSize: 36, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2, lineHeight: 42, marginBottom: 16 },
   slideSubtitle: { fontSize: 16, color: colors.textSecondary, lineHeight: 24, marginBottom: 32 },
   featureList: { gap: 14 },
   featureRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

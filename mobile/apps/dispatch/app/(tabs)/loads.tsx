@@ -1,5 +1,5 @@
 import { toast } from '../../src/components/Toast';
-import { colors } from '../../src/constants/theme';
+import { colors, fonts } from '../../src/constants/theme';
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { View, StyleSheet, FlatList, RefreshControl, Pressable, TextInput, Modal, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
@@ -157,7 +157,7 @@ export default function LoadsScreen() {
             <View style={s.empty}><Package size={28} color={colors.border} /><Text style={s.emptyTitle}>{t('loads.empty')}</Text><Text style={s.emptyText}>{t('loads.emptyHint')}</Text></View>
           }
           contentContainerStyle={s.list}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brandLight} />}
           showsVerticalScrollIndicator={false}
           initialNumToRender={10}
           maxToRenderPerBatch={10}
@@ -270,7 +270,7 @@ export default function LoadsScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, marginTop: 8, marginBottom: 16 },
-  title: { fontSize: 28, fontWeight: '800', color: colors.textPrimary, letterSpacing: -0.5 },
+  title: { fontSize: 28, fontFamily: fonts.display, color: colors.textPrimary, letterSpacing: -0.2 },
   subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
   addBtn: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
   searchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 12, paddingHorizontal: 12, marginHorizontal: 20, borderWidth: 0.5, borderColor: colors.border, gap: 8, marginBottom: 12 },

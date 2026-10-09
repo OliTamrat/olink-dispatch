@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { colors, fonts } from '../../lib/theme';
 import { useEffect, useState, useCallback } from 'react'
 import { View, StyleSheet, ScrollView, Pressable, RefreshControl } from 'react-native';
 import Text from '../../components/AppText';
@@ -48,7 +48,7 @@ export default function LoadsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 100, gap: 12 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brandLight} />}>
         {displayed.length === 0 ? (
           <View style={s.empty}>
             <Package size={44} color={colors.textMuted} strokeWidth={1.5} />
@@ -120,7 +120,7 @@ export default function LoadsScreen() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  title: { fontSize: 34, fontWeight: '800', color: colors.textPrimary, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, letterSpacing: -0.5 },
+  title: { fontSize: 34, fontFamily: fonts.display, color: colors.textPrimary, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12, letterSpacing: -0.2 },
   segment: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 14, backgroundColor: colors.surface, borderRadius: 12, padding: 3 },
   segBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
   segActive: { backgroundColor: colors.border },

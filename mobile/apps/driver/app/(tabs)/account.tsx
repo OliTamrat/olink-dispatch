@@ -79,7 +79,7 @@ export default function AccountScreen() {
   return (
     <View style={[s.root, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={{ paddingBottom: 100 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brandLight} />}>
 
         {/* Profile header — Uber style with photo */}
         <Pressable
@@ -236,7 +236,7 @@ const s = StyleSheet.create({
   avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(124,58,237,0.15)', alignItems: 'center', justifyContent: 'center' },
   avatarImage: { width: 72, height: 72, borderRadius: 36 },
   avatarRing: { position: 'absolute', top: -2, left: -2, width: 76, height: 76, borderRadius: 38, borderWidth: 2.5, borderColor: colors.success },
-  avatarText: { fontSize: 28, fontWeight: '800', color: colors.brand },
+  avatarText: { fontSize: 28, fontWeight: '800', color: colors.brandLight },
   cameraBtn: {
     position: 'absolute', bottom: 0, right: -2, width: 26, height: 26, borderRadius: 13,
     backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center',

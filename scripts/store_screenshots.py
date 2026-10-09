@@ -29,9 +29,9 @@ import pathlib
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-FONTS = ROOT / "mobile/node_modules/@expo-google-fonts/ibm-plex-sans"
-BG = (9, 9, 11)  # colors.bg in both apps' theme
-VIOLET = (124, 58, 237)  # colors.brand
+FONTS = ROOT / "mobile/node_modules/@expo-google-fonts/geist"
+BG = (10, 11, 14)  # colors.bg in both apps' theme
+VIOLET = (110, 86, 207)  # colors.brand
 
 IOS_SIZES = {(1320, 2868), (1290, 2796), (1260, 2736)}
 IOS_TARGET = (1320, 2868)
@@ -52,7 +52,7 @@ APPS = {
 
 
 def font(weight: str, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    path = FONTS / weight / f"IBMPlexSans_{weight}.ttf"
+    path = FONTS / weight / f"Geist_{weight}.ttf"
     try:
         return ImageFont.truetype(str(path), size)
     except OSError:

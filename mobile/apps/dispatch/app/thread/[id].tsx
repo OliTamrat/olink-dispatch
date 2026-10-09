@@ -39,7 +39,7 @@ export default function ThreadDetailScreen() {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   };
 
-  if (loading) return <View style={[s.root, { paddingTop: insets.top }]}><ActivityIndicator color={colors.brand} size="large" style={{ marginTop: 100 }} /></View>;
+  if (loading) return <View style={[s.root, { paddingTop: insets.top }]}><ActivityIndicator color={colors.brandLight} size="large" style={{ marginTop: 100 }} /></View>;
   if (!thread) return <View style={[s.root, { paddingTop: insets.top }]}><Text style={s.errorText}>Thread not found</Text></View>;
 
   return (
@@ -70,7 +70,7 @@ export default function ThreadDetailScreen() {
               <View key={msg.id} style={[s.msgCard, isInbound ? s.msgInbound : s.msgOutbound]}>
                 <View style={s.msgHeader}>
                   <View style={[s.msgIcon, { backgroundColor: isInbound ? 'rgba(245,158,11,0.12)' : 'rgba(124,58,237,0.12)' }]}>
-                    {isInbound ? <Mail size={12} color={colors.warning} /> : <Send size={12} color={colors.brand} />}
+                    {isInbound ? <Mail size={12} color={colors.warning} /> : <Send size={12} color={colors.brandLight} />}
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.msgFrom}>{isInbound ? 'Broker' : 'You'}</Text>
@@ -93,7 +93,7 @@ export default function ThreadDetailScreen() {
             <Text style={s.sectionTitle}>Draft Reply</Text>
             <View style={s.draftCard}>
               <View style={s.draftHeader}>
-                <Send size={12} color={colors.brand} />
+                <Send size={12} color={colors.brandLight} />
                 <Text style={s.draftLabel}>AI-Generated Draft</Text>
               </View>
               <Text style={s.draftBody}>{thread.draft_reply}</Text>

@@ -67,7 +67,7 @@ export default function InsuranceScreen() {
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 60 }}>
         <View style={s.heroCard}>
-          <Shield size={36} color={colors.brand} />
+          <Shield size={36} color={colors.brandLight} />
           <Text style={s.heroTitle}>{t('insurance.keepDocsCurrent')}</Text>
           <Text style={s.heroSub}>{t('insurance.uploadPhotos')}</Text>
         </View>
