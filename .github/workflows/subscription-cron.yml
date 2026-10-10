@@ -5,8 +5,9 @@ name: Subscription sweep
 #   2. locks (past_due) every carrier whose trial or plan has ended
 # The endpoint is idempotent, so a re-run or a manual run the same day is harmless.
 #
-# Required repo secret:
-#   CRON_SECRET — the same value as Secret Manager `olink-dispatch-cron-secret`
+# The cron secret is read from Google Secret Manager (`olink-dispatch-cron-secret`)
+# with the deploy key that is already a repo secret (GCP_SA_KEY), so it never has
+# to be copied by hand. A CRON_SECRET repo secret, if set, is used instead.
 # Optional repo variable:
 #   API_URL     — defaults to the production Cloud Run URL below
 on:
@@ -22,15 +23,24 @@ jobs:
   sweep:
     runs-on: ubuntu-latest
     steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
       - name: Run the sweep
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           API_URL: ${{ vars.API_URL || 'https://olink-dispatch-api-77787515848.us-east1.run.app' }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
-            echo "::error::CRON_SECRET repo secret is not set — add it under Settings → Secrets and variables → Actions."
-            exit 1
+            if ! CRON_SECRET=$(gcloud secrets versions access latest \
+                --secret=olink-dispatch-cron-secret --project=olink-dispatch 2>err.txt); then
+              cat err.txt
+              echo "::error::Could not read olink-dispatch-cron-secret from Secret Manager. Give the deploy service account the 'Secret Manager Secret Accessor' role on that secret, or add a CRON_SECRET repo secret."
+              exit 1
+            fi
           fi
+          echo "::add-mask::$CRON_SECRET"
           for attempt in 1 2 3; do
             code=$(curl -sS -o body.json -w '%{http_code}' -X POST \
               "$API_URL/cron/subscriptions/expire-check" \
