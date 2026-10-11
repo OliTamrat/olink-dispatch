@@ -1,22 +1,21 @@
 import { toast } from '../../src/components/Toast';
-import { colors } from '../../src/constants/theme';
+import { colors, fonts } from '../../src/constants/theme';
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { View, StyleSheet, FlatList, RefreshControl, Pressable, TextInput } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl, Pressable, TextInput } from 'react-native';
 import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Search, Plus, X, Package } from 'lucide-react-native';
-import { Screen, PageHeader, IconButton, Chips, EmptyState, Sheet, FormSection, Field, Button, GUTTER } from '../../src/components/ui';
+import { Search, Plus, X, Package, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Screen, PageHeader, IconButton, Segmented, EmptyState, Sheet, FormSection, Field, Button, GUTTER } from '../../src/components/ui';
+import Insights from '../../src/components/LoadsInsights';
 import { money } from '../../src/lib/format';
 import LoadCard from '../../src/components/LoadCard';
 import { ListSkeleton } from '../../src/components/LoadingSkeleton';
 import ErrorRetry from '../../src/components/ErrorRetry';
-import { getLoads, createLoad } from '../../src/services/operator';
+import { getLoads, createLoad, getLoadsInsights, type LoadsInsights } from '../../src/services/operator';
 import type { Load } from '../../src/types';
-
-const FILTERS = ['all', 'booked', 'dispatched', 'in_transit', 'delivered'];
 
 const EQUIPMENT_TYPES = [
   { value: 'dry_van', label: 'Dry Van' },
@@ -34,7 +33,9 @@ export default function LoadsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ create?: string }>();
   const [loads, setLoads] = useState<Load[]>([]);
-  const [filter, setFilter] = useState('all');
+  const [period, setPeriod] = useState<'today' | 'week' | 'month'>('week');
+  const [insights, setInsights] = useState<LoadsInsights | null>(null);
+  const [open, setOpen] = useState<'offered' | 'delivered' | null>(null);
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -62,17 +63,28 @@ export default function LoadsScreen() {
 
   const fetchData = useCallback(async () => {
     try {
-      setLoads(await getLoads(filter === 'all' ? undefined : filter));
+      setLoads(await getLoads());
       setError(false);
     } catch {
       if (initialLoading) setError(true);
     } finally { setInitialLoading(false); }
-  }, [filter]);
+  }, []);
+  // Figures come from the server per period; a failure just hides the card.
+  useEffect(() => {
+    let live = true;
+    setInsights(null);
+    getLoadsInsights(period).then((d) => { if (live) setInsights(d); }).catch(() => {});
+    return () => { live = false; };
+  }, [period]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
   // Home's "Create a load" opens this screen with the form already up.
   useEffect(() => { if (params.create) { setShowCreate(true); router.setParams({ create: undefined }); } }, [params.create]);
-  const onRefresh = async () => { setRefreshing(true); await fetchData(); setRefreshing(false); };
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await Promise.all([fetchData(), getLoadsInsights(period).then(setInsights).catch(() => {})]);
+    setRefreshing(false);
+  };
 
   const filtered = useMemo(() => {
     if (!search) return loads;
@@ -119,62 +131,96 @@ export default function LoadsScreen() {
     } finally { setCreating(false); }
   };
 
-  const renderLoad = useCallback(({ item, index }: { item: Load; index: number }) => (
-    <LoadCard
-      load={item}
-      first={index === 0}
-      last={index === filtered.length - 1}
-      onPress={() => router.push(`/load/${item.id}`)}
-    />
-  ), [filtered.length]);
+  const groups = useMemo(() => {
+    const byStatus = (st: string[]) => loads.filter((l) => st.includes(l.status));
+    return {
+      needsDriver: loads.filter((l) => l.status === 'booked' && !l.driver_id),
+      booked: loads.filter((l) => l.status === 'booked' && l.driver_id),
+      onRoad: byStatus(['dispatched', 'at_pickup', 'picked_up', 'in_transit', 'at_delivery']),
+      offered: byStatus(['offered']),
+      delivered: byStatus(['delivered']),
+    };
+  }, [loads]);
 
-  const delivered = loads.filter((l) => l.status === 'delivered').length;
-  const ListHeader = (
-    <View style={{ paddingTop: insets.top + 8 }}>
-      <PageHeader
-        title={t('loads.title')}
-        subtitle={`${t('loads.total', { count: loads.length })}${delivered ? ` · ${delivered} delivered` : ''}`}
-        right={<IconButton icon={Plus} label={t('loads.createLoad')} onPress={() => setShowCreate(true)} />}
-      />
-      <View style={s.search}>
-        <Search size={16} color={colors.textTertiary} />
-        <TextInput
-          style={s.searchInput}
-          placeholder={t('loads.searchPlaceholder')}
-          placeholderTextColor={colors.textTertiary}
-          value={search}
-          onChangeText={setSearch}
-          accessibilityLabel={t('loads.searchPlaceholder')}
-        />
-        {search ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => setSearch('')}><X size={14} color={colors.textTertiary} /></Pressable> : null}
-      </View>
-      <View style={{ marginBottom: 14 }}>
-        <Chips options={FILTERS.map((f) => ({ key: f, label: t(`loads.filters.${f}`) }))} value={filter} onChange={setFilter} />
-      </View>
+  const list = (items: Load[], showStatus = false) => (
+    <View>
+      {items.map((item, i) => (
+        <LoadCard key={item.id} load={item} showStatus={showStatus} first={i === 0} last={i === items.length - 1} onPress={() => router.push(`/load/${item.id}`)} />
+      ))}
     </View>
   );
 
+  const section = (key: string, label: string, items: Load[], tone?: string) => items.length ? (
+    <View key={key} style={{ marginTop: 22 }}>
+      <Text style={[s.section, tone ? { color: tone } : null]}>{label} · {items.length}</Text>
+      {list(items)}
+    </View>
+  ) : null;
+
+  const fold = (key: 'offered' | 'delivered', label: string, items: Load[]) => items.length ? (
+    <View key={key} style={{ marginTop: 14 }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === key }} onPress={() => { Haptics.selectionAsync(); setOpen(open === key ? null : key); }} style={({ pressed }) => [s.fold, pressed && { opacity: 0.8 }]}>
+        <Text style={s.foldText}>{label} · {items.length}</Text>
+        {open === key ? <ChevronUp size={20} color={colors.textTertiary} /> : <ChevronDown size={20} color={colors.textTertiary} />}
+      </Pressable>
+      {open === key ? <View style={{ marginTop: 10 }}>{list(items)}</View> : null}
+    </View>
+  ) : null;
+
   return (
     <Screen>
-      {initialLoading ? (
-        <View style={{ paddingHorizontal: GUTTER }}>{ListHeader}<ListSkeleton count={4} /></View>
-      ) : error ? (
-        <View style={{ paddingHorizontal: GUTTER }}>{ListHeader}<ErrorRetry message="Could not load your loads." onRetry={fetchData} /></View>
-      ) : (
-        <FlatList
-          data={filtered}
-          renderItem={renderLoad}
-          keyExtractor={(item) => item.id}
-          ListHeaderComponent={ListHeader}
-          ListEmptyComponent={<EmptyState icon={Package} title={t('loads.empty')} body={t('loads.emptyHint')} />}
-          contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 120 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
-          showsVerticalScrollIndicator={false}
-          initialNumToRender={12}
-          maxToRenderPerBatch={12}
-          windowSize={5}
+      <ScrollView
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 120 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <PageHeader
+          title={t('loads.title')}
+          right={<IconButton icon={Plus} label={t('loads.createLoad')} onPress={() => setShowCreate(true)} />}
         />
-      )}
+        <Segmented
+          value={period}
+          onChange={setPeriod}
+          options={[
+            { key: 'today', label: t('loadsScreen.today', 'Today') },
+            { key: 'week', label: t('loadsScreen.week', 'Week') },
+            { key: 'month', label: t('loadsScreen.month', 'Month') },
+          ]}
+        />
+        <Insights data={insights} period={period} />
+
+        <View style={[s.search, { marginTop: 22 }]}>
+          <Search size={18} color={colors.textTertiary} />
+          <TextInput
+            style={s.searchInput}
+            placeholder={t('loadsScreen.search', 'Search city, load # or driver')}
+            placeholderTextColor={colors.textTertiary}
+            value={search}
+            onChangeText={setSearch}
+            accessibilityLabel={t('loadsScreen.search', 'Search city, load # or driver')}
+          />
+          {search ? <Pressable accessibilityRole="button" accessibilityLabel={t('loadsScreen.clear', 'Clear search')} hitSlop={10} onPress={() => setSearch('')}><X size={18} color={colors.textTertiary} /></Pressable> : null}
+        </View>
+
+        {initialLoading ? <View style={{ marginTop: 16 }}><ListSkeleton count={4} /></View>
+          : error ? <ErrorRetry message={t('loadsScreen.loadFailed', 'Could not load your loads.')} onRetry={fetchData} />
+          : search ? (
+            filtered.length ? <View style={{ marginTop: 16 }}>{list(filtered, true)}</View>
+              : <EmptyState icon={Package} title={t('loadsScreen.noMatch', 'No loads match')} body={t('loadsScreen.noMatchBody', 'Try a city, a load number or a driver’s name.')} />
+          ) : loads.length === 0 ? (
+            <EmptyState icon={Package} title={t('loads.empty')} body={t('loads.emptyHint')} />
+          ) : (
+            <>
+              {section('needs', t('loadsScreen.needsDriver', 'Needs a driver'), groups.needsDriver, colors.warning)}
+              {section('road', t('loadsScreen.onRoad', 'On the road'), groups.onRoad)}
+              {section('booked', t('loadsScreen.booked', 'Booked'), groups.booked)}
+              <View style={{ height: 8 }} />
+              {fold('offered', t('loadsScreen.offered', 'Offers not booked yet'), groups.offered)}
+              {fold('delivered', t('loadsScreen.delivered', 'Delivered'), groups.delivered)}
+            </>
+          )}
+      </ScrollView>
 
       <Sheet
         visible={showCreate}
@@ -233,8 +279,11 @@ export default function LoadsScreen() {
 }
 
 const s = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.panel, borderRadius: 12, borderWidth: 0.5, borderColor: colors.border, paddingHorizontal: 12, marginBottom: 12 },
-  searchInput: { flex: 1, paddingVertical: 11, fontSize: 16, color: colors.textPrimary },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.panel, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, paddingHorizontal: 14 },
+  searchInput: { flex: 1, paddingVertical: 14, fontSize: 17, color: colors.textPrimary },
+  section: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textMuted, marginBottom: 10, paddingHorizontal: 4 },
+  fold: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, paddingHorizontal: 16, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel },
+  foldText: { fontSize: 17, fontWeight: '600', color: colors.textPrimary },
   fieldLabel: { fontSize: 13.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 0.5, borderColor: colors.border },

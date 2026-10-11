@@ -232,5 +232,33 @@
     "handled": "Handled for you",
     "autoReplied": "Auto-replied to {{email}}",
     "callShort": "Call"
+  },
+  "loadsScreen": {
+    "today": "Today",
+    "week": "Week",
+    "month": "Month",
+    "search": "Search city, load # or driver",
+    "clear": "Clear search",
+    "loadFailed": "Could not load your loads.",
+    "noMatch": "No loads match",
+    "noMatchBody": "Try a city, a load number or a driver’s name.",
+    "needsDriver": "Needs a driver",
+    "onRoad": "On the road",
+    "booked": "Booked",
+    "offered": "Offers not booked yet",
+    "delivered": "Delivered",
+    "vsYesterday": "Arrows compare with yesterday at this time.",
+    "vsLastWeek": "Arrows compare with the same point last week.",
+    "vsLastMonth": "Arrows compare with the same point last month.",
+    "same": "no change",
+    "gross": "gross",
+    "perMile": "per mile",
+    "loads": "delivered",
+    "lanes": "Your lanes · $ per mile",
+    "lanesFoot": "Delivered loads, last 90 days",
+    "manual": "Manual load",
+    "noDriver": "No driver",
+    "laneLoads_one": "{{count}} load · {{gross}}",
+    "laneLoads_other": "{{count}} loads · {{gross}}"
   }
 }

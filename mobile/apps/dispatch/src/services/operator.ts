@@ -21,6 +21,19 @@ export const getStats = () => api.get<Stats>('/operator/stats').then((r) => r.da
 export const getLoads = (status?: string) =>
   api.get<Load[]>('/operator/loads', { params: status ? { status } : undefined }).then((r) => r.data);
 
+export interface PeriodTotals { gross: number; loads: number; miles: number; rate_per_mile: number | null }
+export interface LoadsInsights {
+  period: 'today' | 'week' | 'month';
+  start: string; end: string;
+  current: PeriodTotals; previous: PeriodTotals;
+  change: { gross: number | null; loads: number; rate_per_mile: number | null };
+  lanes: { lane: string; loads: number; gross: number; rate_per_mile: number | null }[];
+  on_the_road: number; needs_driver: number;
+}
+/** Figures for the Loads screen; computed on the server from the carrier's own loads (ADR-0020). */
+export const getLoadsInsights = (period: 'today' | 'week' | 'month') =>
+  api.get<LoadsInsights>('/operator/insights/loads', { params: { period } }).then((r) => r.data);
+
 export const getLoad = (id: string) =>
   api.get<Load>(`/operator/loads/${id}`).then((r) => r.data);
 
