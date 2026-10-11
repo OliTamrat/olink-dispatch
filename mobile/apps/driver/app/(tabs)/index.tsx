@@ -25,6 +25,7 @@ import { STATUS_META, STATUS_ACTION } from '@/lib/loadStatus'
 import { cacheCurrentLoad, getCachedCurrentLoad } from '@/lib/cache'
 import { cityLine, durationText, milesText, appointmentTime } from '@/lib/stops'
 import { usePendingStatus, UNDO_MS, type Pending } from '@/lib/pendingStatus'
+import { useDrivingMode } from '@/lib/driving'
 
 /** The load status a driver_status slide moves to, so Home can show it before it is sent. */
 const SHOW_AS: Record<string, string> = {
@@ -220,6 +221,15 @@ export default function HomeScreen() {
   const atStop = status === 'at_pickup' || status === 'at_delivery'
   const delivered = status === 'delivered'
 
+  // Driving mode: while the truck moves, the sheet locks to a peek with the
+  // next stop, the ETA and one big Call dispatch — nothing to read or tap at
+  // speed. It opens back to where the driver had it when the truck stops.
+  const driving = useDrivingMode(!!load && !delivered)
+  const sheetIndex = useRef(0)
+  useEffect(() => {
+    sheetRef.current?.snapToIndex(driving ? 0 : sheetIndex.current)
+  }, [driving])
+
   // "Pickup by 8:00 AM · 42 mi · 51 min" — each part only when it is real.
   const etaParts = [
     atStop
@@ -349,6 +359,9 @@ export default function HomeScreen() {
         handleIndicatorStyle={s.sheetHandle}
         backgroundStyle={s.sheetBackground}
         animateOnMount={false}
+        onChange={(i) => { if (!driving && i >= 0) sheetIndex.current = i }}
+        enableHandlePanningGesture={!driving}
+        enableContentPanningGesture={!driving}
       >
         <BottomSheetScrollView
           style={s.sheetScroll}
@@ -374,7 +387,19 @@ export default function HomeScreen() {
           ) : load ? (
             <>
               {/* ── Peek: the one next step ─────────────────────────── */}
-              {delivered ? (
+              {driving ? (
+                <View style={s.peek} onLayout={measurePeek}>
+                  <Eyebrow style={{ color: colors.info }}>
+                    {[t('home.driving', 'Driving'), stopKind === 'pickup' ? t('home.toPickup', 'To pickup') : t('home.toDelivery', 'To delivery')].join(' · ')}
+                  </Eyebrow>
+                  <Text style={s.stopTitle} numberOfLines={1}>{cityLine(stopAddress)}</Text>
+                  <Text style={s.eta} numberOfLines={2}>{etaParts.join(' · ')}</Text>
+                  {dispatchPhone ? (
+                    <Button size="lg" icon={Phone} label={t('home.callDispatch', 'Call dispatch')} onPress={() => callNumber(dispatchPhone)} style={{ marginTop: 14 }} />
+                  ) : null}
+                  <Text style={s.drivingNote}>{t('home.drivingNote', 'The full screen comes back when you stop.')}</Text>
+                </View>
+              ) : delivered ? (
                 <View style={s.peek} onLayout={measurePeek}>
                   <Eyebrow>{load.load_number || t('home.activeLoad', 'Active Load')}</Eyebrow>
                   <View style={s.deliveredRow}>
@@ -413,46 +438,49 @@ export default function HomeScreen() {
                 </View>
               )}
 
-              {/* ── Half: both stops, calls, hours, papers ──────────── */}
-              <SectionLabel>{t('home.route', 'Route')}</SectionLabel>
-              <Panel>
-                {stopRow('pickup')}
-                {stopRow('delivery')}
-              </Panel>
+              {/* ── Half and full are hidden while driving ─────────── */}
+              {driving ? null : (<>
+                {/* ── Half: both stops, calls, hours, papers ──────────── */}
+                <SectionLabel>{t('home.route', 'Route')}</SectionLabel>
+                <Panel>
+                  {stopRow('pickup')}
+                  {stopRow('delivery')}
+                </Panel>
 
-              {dispatchPhone || load.broker_phone ? (
-                <View style={s.calls}>
-                  {dispatchPhone ? (
-                    <Button variant="secondary" icon={Phone} label={t('home.callDispatch', 'Call dispatch')} onPress={() => callNumber(dispatchPhone)} style={{ flex: 1 }} />
-                  ) : null}
-                  {load.broker_phone ? (
-                    <Button variant="secondary" icon={Phone} label={t('home.callBroker', 'Call broker')} onPress={() => callNumber(load.broker_phone!)} style={{ flex: 1 }} />
-                  ) : null}
+                {dispatchPhone || load.broker_phone ? (
+                  <View style={s.calls}>
+                    {dispatchPhone ? (
+                      <Button variant="secondary" icon={Phone} label={t('home.callDispatch', 'Call dispatch')} onPress={() => callNumber(dispatchPhone)} style={{ flex: 1 }} />
+                    ) : null}
+                    {load.broker_phone ? (
+                      <Button variant="secondary" icon={Phone} label={t('home.callBroker', 'Call broker')} onPress={() => callNumber(load.broker_phone!)} style={{ flex: 1 }} />
+                    ) : null}
+                  </View>
+                ) : null}
+
+                <SectionLabel>{t('hos.title', 'Hours of Service')}</SectionLabel>
+                <HosLine hos={hos} />
+
+                <SectionLabel action={t('home.allDocuments', 'All documents')} onAction={() => router.push(`/load/${load.id}`)}>
+                  {t('loadDetail.documents', 'Documents')}
+                </SectionLabel>
+                <View style={s.docs}>
+                  {docChip('bol', t('home.bol', 'BOL'))}
+                  {docChip('pod', t('home.pod', 'POD'))}
                 </View>
-              ) : null}
 
-              <SectionLabel>{t('hos.title', 'Hours of Service')}</SectionLabel>
-              <HosLine hos={hos} />
-
-              <SectionLabel action={t('home.allDocuments', 'All documents')} onAction={() => router.push(`/load/${load.id}`)}>
-                {t('loadDetail.documents', 'Documents')}
-              </SectionLabel>
-              <View style={s.docs}>
-                {docChip('bol', t('home.bol', 'BOL'))}
-                {docChip('pod', t('home.pod', 'POD'))}
-              </View>
-
-              {/* ── Full: the whole load ────────────────────────────── */}
-              <HosClocks hos={hos} />
-              <LoadFacts load={load} />
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push(`/load/${load.id}`)}
-                style={({ pressed }) => [s.openLoad, pressed && { opacity: 0.75 }]}
-              >
-                <Text style={s.openLoadText}>{t('home.viewLoadDetails', 'View load details')}</Text>
-                <ChevronRight size={18} color={colors.accent} />
-              </Pressable>
+                {/* ── Full: the whole load ────────────────────────────── */}
+                <HosClocks hos={hos} />
+                <LoadFacts load={load} />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push(`/load/${load.id}`)}
+                  style={({ pressed }) => [s.openLoad, pressed && { opacity: 0.75 }]}
+                >
+                  <Text style={s.openLoadText}>{t('home.viewLoadDetails', 'View load details')}</Text>
+                  <ChevronRight size={18} color={colors.accent} />
+                </Pressable>
+              </>)}
             </>
           ) : (
             /* No load: say so plainly, with the one thing the driver can do. */
@@ -506,6 +534,7 @@ const s = StyleSheet.create({
 
   stopDot: { width: 12, height: 12, borderRadius: 6, marginHorizontal: 4 },
   stopDone: { opacity: 0.4 },
+  drivingNote: { fontSize: textSize.secondary, lineHeight: leading.secondary, color: colors.textMuted, marginTop: 10, textAlign: 'center' },
   address: { fontSize: textSize.secondary, lineHeight: leading.secondary, color: colors.textMuted },
   roundBtn: { width: touch.action, height: touch.action, borderRadius: touch.action / 2, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   calls: { flexDirection: 'row', gap: 8, marginTop: 10 },

@@ -102,7 +102,9 @@
     "bol": "BOL",
     "pod": "POD",
     "noLoad": "No load right now",
-    "dispatchWillText": "Dispatch will text you when a load is assigned."
+    "dispatchWillText": "Dispatch will text you when a load is assigned.",
+    "driving": "Driving",
+    "drivingNote": "The full screen comes back when you stop."
   },
   "loads": {
     "title": "Loads",
