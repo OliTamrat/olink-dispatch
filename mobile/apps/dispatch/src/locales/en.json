@@ -207,6 +207,30 @@
     "ignored": "Ignored",
     "pending": "Pending",
     "cancelled": "Cancelled",
-    "unassigned": "Unassigned"
+    "unassigned": "Unassigned",
+    "empty": "Empty"
+  },
+  "home": {
+    "toApprove": "{{n}} to approve",
+    "onLoad": "{{n}} on a load",
+    "onGps": "{{n}} on GPS",
+    "newLoad": "Create a load",
+    "fitFleet": "Show the whole fleet",
+    "stale": "Can’t reach the server. Showing the last known data.",
+    "loadFailed": "Could not load your dashboard.",
+    "needYou": "{{n}} need you",
+    "allClear": "All clear",
+    "seeAll": "See all",
+    "replyDrafted": "{{email}} · reply drafted",
+    "review": "Review & send",
+    "allClearBody": "Nothing is waiting on you. New broker emails that need a decision land here.",
+    "fleet": "Fleet",
+    "drivers": "Drivers",
+    "gpsAgo": "GPS {{time}} ago",
+    "noGps": "No GPS yet",
+    "call": "Call {{name}}",
+    "handled": "Handled for you",
+    "autoReplied": "Auto-replied to {{email}}",
+    "callShort": "Call"
   }
 }
