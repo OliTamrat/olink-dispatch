@@ -10,11 +10,12 @@ import * as Haptics from 'expo-haptics';
 import { Search, Plus, X, Package, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { Screen, PageHeader, IconButton, Segmented, EmptyState, Sheet, FormSection, Field, Button, GUTTER } from '../../src/components/ui';
 import Insights from '../../src/components/LoadsInsights';
+import BriefCard from '../../src/components/BriefCard';
 import { money } from '../../src/lib/format';
 import LoadCard from '../../src/components/LoadCard';
 import { ListSkeleton } from '../../src/components/LoadingSkeleton';
 import ErrorRetry from '../../src/components/ErrorRetry';
-import { getLoads, createLoad, getLoadsInsights, type LoadsInsights } from '../../src/services/operator';
+import { getLoads, createLoad, getLoadsInsights, getBrief, type LoadsInsights, type Brief } from '../../src/services/operator';
 import type { Load } from '../../src/types';
 
 const EQUIPMENT_TYPES = [
@@ -28,13 +29,14 @@ const EQUIPMENT_TYPES = [
 ];
 
 export default function LoadsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ create?: string }>();
   const [loads, setLoads] = useState<Load[]>([]);
   const [period, setPeriod] = useState<'today' | 'week' | 'month'>('week');
   const [insights, setInsights] = useState<LoadsInsights | null>(null);
+  const [brief, setBrief] = useState<Brief | null>(null);
   const [open, setOpen] = useState<'offered' | 'delivered' | null>(null);
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -73,16 +75,22 @@ export default function LoadsScreen() {
   useEffect(() => {
     let live = true;
     setInsights(null);
+    setBrief(null);
     getLoadsInsights(period).then((d) => { if (live) setInsights(d); }).catch(() => {});
+    getBrief(period, i18n.language).then((b) => { if (live) setBrief(b); }).catch(() => {});
     return () => { live = false; };
-  }, [period]);
+  }, [period, i18n.language]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
   // Home's "Create a load" opens this screen with the form already up.
   useEffect(() => { if (params.create) { setShowCreate(true); router.setParams({ create: undefined }); } }, [params.create]);
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchData(), getLoadsInsights(period).then(setInsights).catch(() => {})]);
+    await Promise.all([
+      fetchData(),
+      getLoadsInsights(period).then(setInsights).catch(() => {}),
+      getBrief(period, i18n.language, true).then(setBrief).catch(() => {}),
+    ]);
     setRefreshing(false);
   };
 
@@ -188,6 +196,7 @@ export default function LoadsScreen() {
             { key: 'month', label: t('loadsScreen.month', 'Month') },
           ]}
         />
+        <BriefCard brief={brief} period={period} />
         <Insights data={insights} period={period} />
 
         <View style={[s.search, { marginTop: 22 }]}>

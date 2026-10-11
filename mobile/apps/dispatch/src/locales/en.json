@@ -260,5 +260,12 @@
     "noDriver": "No driver",
     "laneLoads_one": "{{count}} load · {{gross}}",
     "laneLoads_other": "{{count}} loads · {{gross}}"
+  },
+  "brief": {
+    "today": "today",
+    "week": "this week",
+    "month": "this month",
+    "title": "Olink brief · {{period}}",
+    "source": "From your loads, inbox and drivers · {{time}}"
   }
 }
