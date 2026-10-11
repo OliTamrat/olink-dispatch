@@ -2,6 +2,7 @@ import { colors } from '../constants/theme';
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import Text from './AppText';
+import i18n from '../i18n';
 
 /**
  * Status as a soft tinted chip: a dot and a plain word on a tint of the same
@@ -38,7 +39,7 @@ export function statusColor(status: string): string {
 
 export function statusLabel(status: string): string {
   const words = status.replace(/_/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return i18n.t(`status.${status}`, words.charAt(0).toUpperCase() + words.slice(1));
 }
 
 export default function StatusBadge({ status, label, color }: { status: string; label?: string; color?: string }) {

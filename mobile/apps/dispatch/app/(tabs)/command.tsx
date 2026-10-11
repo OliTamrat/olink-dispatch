@@ -147,13 +147,13 @@ export default function HomeScreen() {
 
             <StatRow items={[
               { value: onRoad, label: 'on the road', onPress: () => router.push('/(tabs)/fleet') },
-              { value: approvals.length, label: 'to approve', color: approvals.length ? colors.warning : undefined, onPress: () => router.push('/(tabs)/approvals') },
+              { value: approvals.length, label: 'to approve', color: approvals.length ? colors.warning : undefined, onPress: () => router.push('/(tabs)/inbox') },
               { value: compactMoney(stats?.loads.revenue), label: `${stats?.loads.delivered ?? 0} delivered`, onPress: () => router.push('/(tabs)/loads') },
             ]} />
 
             <SectionLabel
               action={rest.length ? `${rest.length} more` : undefined}
-              onAction={() => router.push('/(tabs)/approvals')}
+              onAction={() => router.push('/(tabs)/inbox')}
             >
               Needs you
             </SectionLabel>
@@ -218,7 +218,7 @@ export default function HomeScreen() {
 
             {handled.length ? (
               <>
-                <SectionLabel action="Inbox" onAction={() => router.push('/(tabs)/activity?tab=inbox')}>Handled for you</SectionLabel>
+                <SectionLabel action="Inbox" onAction={() => router.push('/(tabs)/inbox')}>Handled for you</SectionLabel>
                 <Panel>
                   {handled.map((t) => (
                     <ListRow

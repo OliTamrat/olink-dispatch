@@ -1,0 +1,215 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, ScrollView, StyleSheet, Pressable, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import * as Haptics from 'expo-haptics';
+import { Check, AlertTriangle, ChevronLeft } from 'lucide-react-native';
+import Text from '../../src/components/AppText';
+import { colors, fonts } from '../../src/constants/theme';
+import { Screen, Button, EmptyState, GUTTER } from '../../src/components/ui';
+import { ListSkeleton } from '../../src/components/LoadingSkeleton';
+import { toast } from '../../src/components/Toast';
+import { getApprovals, approveItem, rejectItem, editDraft, counterOffer } from '../../src/services/operator';
+import { readSummary, intentLabel, cleanSubject } from '../../src/lib/approvalText';
+import { timeAgo } from '../../src/lib/format';
+import type { ApprovalItem } from '../../src/types';
+
+const detail = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || fallback;
+
+/**
+ * One decision (ADR-0020): the question as the title, warnings as one
+ * sentence each, the whole draft at reading size, and the three answers
+ * pinned within thumb reach.
+ */
+export default function ApprovalScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { t } = useTranslation();
+  const [item, setItem] = useState<ApprovalItem | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [countering, setCountering] = useState(false);
+  const [rate, setRate] = useState('');
+  const [busy, setBusy] = useState<'send' | 'reject' | 'save' | 'counter' | null>(null);
+  const inFlight = useRef(false);
+
+  const load = useCallback(async () => {
+    try {
+      const found = (await getApprovals()).find((a) => a.id === id) ?? null;
+      setItem(found); setMissing(!found);
+      if (found) setDraft(found.draft_reply ?? '');
+    } catch { setMissing(true); }
+  }, [id]);
+  useEffect(() => { load(); }, [load]);
+
+  const act = async (kind: 'send' | 'reject' | 'save' | 'counter', fn: () => Promise<unknown>, ok: () => void, fail: string) => {
+    if (inFlight.current) return;
+    inFlight.current = true; setBusy(kind);
+    try { await fn(); ok(); }
+    catch (err) { toast.error(detail(err, fail)); }
+    finally { inFlight.current = false; setBusy(null); }
+  };
+
+  if (!item) {
+    return (
+      <Screen>
+        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER }}>
+          <Back label={t('inbox.title', 'Inbox')} onPress={() => router.back()} />
+          {missing
+            ? <EmptyState icon={Check} title={t('approval.gone', 'Already handled')} body={t('approval.goneBody', 'This draft was sent or rejected, maybe from another device.')} />
+            : <ListSkeleton count={3} />}
+        </View>
+      </Screen>
+    );
+  }
+
+  const { flags, notes } = readSummary(item, t);
+  const send = () => act('send', async () => {
+    if (editing && draft.trim() !== (item.draft_reply ?? '').trim()) await editDraft(item.id, draft.trim());
+    await approveItem(item.id);
+  }, () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    toast.success(t('inbox.sent', 'Reply sent to {{email}}', { email: item.broker_email }));
+    router.back();
+  }, t('inbox.sendFailed', 'Could not send the reply. Try again.'));
+
+  const reject = () => act('reject', () => rejectItem(item.id), () => {
+    toast.info(t('inbox.rejected', 'Draft rejected. Nothing was sent.'));
+    router.back();
+  }, t('inbox.rejectFailed', 'Could not reject the draft. Try again.'));
+
+  const counter = () => {
+    const n = parseInt(rate, 10);
+    if (isNaN(n) || n <= 0) return;
+    if (n > 50000) { toast.error(t('approval.rateTooHigh', 'That rate looks too high. Check the amount.')); return; }
+    act('counter', () => counterOffer(item.id, n), () => {
+      toast.success(t('approval.counterDrafted', 'Counter drafted. Review it before sending.'));
+      setCountering(false); setRate(''); load();
+    }, t('approval.counterFailed', 'Could not draft the counter offer.'));
+  };
+
+  return (
+    <Screen>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 24, gap: 18 }}>
+          <Back label={t('inbox.title', 'Inbox')} onPress={() => router.back()} />
+
+          <View style={{ gap: 10 }}>
+            <View style={s.chips}>
+              <Text style={[s.chip, { color: item.intent === 'load_offer' ? colors.accent : colors.info, backgroundColor: item.intent === 'load_offer' ? colors.accentSoft : 'rgba(142,200,221,0.14)' }]}>
+                {intentLabel(item.intent, t)}
+              </Text>
+              <Text style={[s.chip, { color: colors.textSecondary, backgroundColor: colors.card }]}>{t('approval.ago', '{{time}} ago', { time: timeAgo(item.created_at) })}</Text>
+            </View>
+            <Text style={s.title}>{cleanSubject(item.subject, t)}</Text>
+            <Text style={s.from}>{item.broker_email}</Text>
+          </View>
+
+          {flags.map((f, i) => (
+            <View key={i} style={s.flag}>
+              <AlertTriangle size={20} color={colors.warning} />
+              <Text style={s.flagText}>
+                <Text style={{ color: colors.warning, fontWeight: '700' }}>{f.kind === 'new_broker' ? t('inbox.newBroker', 'New broker') + '. ' : ''}</Text>
+                {f.text}
+              </Text>
+            </View>
+          ))}
+          {notes.map((n, i) => <Text key={i} style={s.note}>{n}</Text>)}
+
+          <View style={{ gap: 8 }}>
+            <View style={s.labelRow}>
+              <Text style={s.label}>{t('approval.yourReply', 'Your reply')}</Text>
+              {!editing ? (
+                <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setEditing(true)}>
+                  <Text style={s.link}>{t('approval.edit', 'Edit')}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            {editing ? (
+              <TextInput
+                multiline
+                value={draft}
+                onChangeText={setDraft}
+                style={[s.draft, s.draftInput]}
+                accessibilityLabel={t('approval.yourReply', 'Your reply')}
+                autoFocus
+              />
+            ) : (
+              <Text style={s.draft}>{item.draft_reply || t('approval.noDraft', 'No draft was written for this email.')}</Text>
+            )}
+            <Pressable accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => router.push(`/thread/${item.thread_id}`)}>
+              <Text style={s.link}>{t('approval.original', 'Show the original email')}</Text>
+            </Pressable>
+          </View>
+
+          {item.intent === 'load_offer' ? (
+            countering ? (
+              <View style={s.counterRow}>
+                <Text style={s.dollar}>$</Text>
+                <TextInput
+                  style={s.counterInput}
+                  placeholder={t('approval.counterRate', 'Counter rate')}
+                  placeholderTextColor={colors.textTertiary}
+                  keyboardType="number-pad"
+                  value={rate}
+                  onChangeText={setRate}
+                  autoFocus
+                  onSubmitEditing={counter}
+                  accessibilityLabel={t('approval.counterRate', 'Counter rate')}
+                />
+                <Button label={t('approval.draftCounter', 'Draft')} onPress={counter} loading={busy === 'counter'} />
+              </View>
+            ) : (
+              <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => setCountering(true)}>
+                <Text style={s.link}>{t('approval.counter', 'Counter the rate instead')}</Text>
+              </Pressable>
+            )
+          ) : null}
+        </ScrollView>
+
+        <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+          <Button size="lg" icon={Check} label={t('approval.send', 'Approve & send')} onPress={send} loading={busy === 'send'} disabled={!!busy && busy !== 'send'} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button style={{ flex: 1 }} variant="secondary" label={editing ? t('approval.cancelEdit', 'Undo edits') : t('approval.editReply', 'Edit reply')}
+              onPress={() => { if (editing) { setDraft(item.draft_reply ?? ''); setEditing(false); } else setEditing(true); }} />
+            <Button style={{ flex: 1 }} variant="danger" label={t('inbox.reject', 'Reject')} onPress={reject} loading={busy === 'reject'} disabled={!!busy && busy !== 'reject'} />
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Screen>
+  );
+}
+
+function Back({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={s.back} hitSlop={6}>
+      <ChevronLeft size={24} color={colors.accent} />
+      <Text style={s.backText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 44, alignSelf: 'flex-start' },
+  backText: { fontSize: 17, fontWeight: '600', color: colors.accent },
+  chips: { flexDirection: 'row', gap: 8 },
+  chip: { fontSize: 14, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 11, overflow: 'hidden' },
+  title: { fontSize: 26, fontWeight: '700', lineHeight: 32, color: colors.textPrimary },
+  from: { fontSize: 16, color: colors.textSecondary },
+  flag: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: 'rgba(232,194,106,0.35)' },
+  flagText: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.textBody },
+  note: { fontSize: 15, lineHeight: 21, color: colors.textSecondary },
+  labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  label: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textMuted },
+  draft: { padding: 16, borderRadius: 16, backgroundColor: colors.card, borderWidth: 0.5, borderColor: colors.border, fontSize: 17, lineHeight: 25, color: colors.textBody },
+  draftInput: { minHeight: 200, textAlignVertical: 'top', borderColor: colors.accentLine },
+  link: { fontSize: 16, fontWeight: '600', color: colors.accent },
+  counterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 0.5, borderColor: colors.accentLine, borderRadius: 14, paddingLeft: 14, paddingRight: 6, height: 60 },
+  dollar: { fontSize: 18, color: colors.textSecondary },
+  counterInput: { flex: 1, fontSize: 18, color: colors.textPrimary },
+  bar: { paddingHorizontal: GUTTER, paddingTop: 12, gap: 10, borderTopWidth: 0.5, borderTopColor: colors.border, backgroundColor: colors.bg },
+});
