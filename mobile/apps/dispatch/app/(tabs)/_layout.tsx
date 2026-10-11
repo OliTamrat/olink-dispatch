@@ -3,14 +3,14 @@ import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Home, CheckCircle2, Package, Users, MoreHorizontal } from 'lucide-react-native';
+import { Navigation, Inbox, Package, Users, Briefcase } from 'lucide-react-native';
 import useLivePoll from '../../src/hooks/useLivePoll';
 import { getApprovals } from '../../src/services/operator';
 
 /**
- * Home · Approvals · Loads · Fleet · More (ADR-0017). Approvals is the screen
- * that earns money, so it has its own tab and a live count. Find Loads stays
- * a route (opened from Home) until the load board is connected.
+ * Map · Inbox · Loads · Fleet · Business (ADR-0020). Inbox carries the live
+ * count of drafts waiting on you (approvals merged into it). Find Loads stays
+ * a route, opened from Business, until the load board is connected.
  */
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -37,41 +37,41 @@ export default function TabsLayout() {
         },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textTertiary,
-        tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+        tabBarLabelStyle: { fontSize: 13, lineHeight: 17, fontWeight: '500' },
         tabBarBadgeStyle: {
-          backgroundColor: colors.accent,
-          color: colors.accentInk,
-          fontSize: 11,
+          backgroundColor: colors.warning,
+          color: colors.bg,
+          fontSize: 12,
           fontWeight: '700',
-          minWidth: 17,
-          height: 17,
-          lineHeight: 16,
+          minWidth: 20,
+          height: 20,
+          lineHeight: 19,
         },
       }}
     >
       <Tabs.Screen
         name="command"
-        options={{ title: t('tabs.home'), tabBarIcon: ({ color, size }) => <Home size={size - 2} color={color} strokeWidth={1.8} /> }}
+        options={{ title: t('tabs.map', 'Map'), tabBarIcon: ({ color }) => <Navigation size={25} color={color} strokeWidth={1.9} /> }}
       />
       <Tabs.Screen
-        name="approvals"
+        name="inbox"
         options={{
-          title: t('tabs.approvals'),
+          title: t('tabs.inbox', 'Inbox'),
           tabBarBadge: pending > 0 ? pending : undefined,
-          tabBarIcon: ({ color, size }) => <CheckCircle2 size={size - 2} color={color} strokeWidth={1.8} />,
+          tabBarIcon: ({ color }) => <Inbox size={25} color={color} strokeWidth={1.9} />,
         }}
       />
       <Tabs.Screen
         name="loads"
-        options={{ title: t('tabs.loads'), tabBarIcon: ({ color, size }) => <Package size={size - 2} color={color} strokeWidth={1.8} /> }}
+        options={{ title: t('tabs.loads'), tabBarIcon: ({ color }) => <Package size={25} color={color} strokeWidth={1.9} /> }}
       />
       <Tabs.Screen
         name="fleet"
-        options={{ title: t('tabs.fleet'), tabBarIcon: ({ color, size }) => <Users size={size - 2} color={color} strokeWidth={1.8} /> }}
+        options={{ title: t('tabs.fleet'), tabBarIcon: ({ color }) => <Users size={25} color={color} strokeWidth={1.9} /> }}
       />
       <Tabs.Screen
         name="activity"
-        options={{ title: t('tabs.more'), tabBarIcon: ({ color, size }) => <MoreHorizontal size={size - 2} color={color} strokeWidth={1.8} /> }}
+        options={{ title: t('tabs.business', 'Business'), tabBarIcon: ({ color }) => <Briefcase size={25} color={color} strokeWidth={1.9} /> }}
       />
       <Tabs.Screen name="find-loads" options={{ href: null }} />
     </Tabs>

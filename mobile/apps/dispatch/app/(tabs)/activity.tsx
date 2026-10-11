@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import {
-  Mail, Wallet, Settings, LogOut, Receipt, TruckIcon, Briefcase, Download, Printer, Share2, Send, FileText, CreditCard, RefreshCw,
+  Wallet, Settings, LogOut, ChevronLeft, ChevronRight, Search, Receipt, TruckIcon, Briefcase, Download, Printer, Share2, Send, FileText, CreditCard, RefreshCw,
 } from 'lucide-react-native';
 import StatusBadge from '../../src/components/StatusBadge';
 import StaffPayStubs from '../../src/components/StaffPayStubs';
@@ -19,23 +19,19 @@ import ErrorRetry from '../../src/components/ErrorRetry';
 import {
   Screen, PageHeader, Segmented, Panel, ListRow, InfoRow, StatRow, SectionLabel, Avatar, IconTile, Button, EmptyState,
   Sheet, Field, FormSection, Notice, Chips, GUTTER,
-  IntentTile,
 } from '../../src/components/ui';
-import { getInbox, getSettlements, getCarrier, getDrivers, suggestSettlement, createSettlement, updateCarrier, getSubscription, startCheckout } from '../../src/services/operator';
+import { getStats, getSettlements, getCarrier, getDrivers, suggestSettlement, createSettlement, updateCarrier, getSubscription, startCheckout } from '../../src/services/operator';
 import { getMe } from '../../src/services/auth';
 import { useAuth } from '../../src/services/AuthContext';
-import { money, timeAgo, dateRange } from '../../src/lib/format';
-import type { InboxThread, Settlement, CarrierProfile, UserProfile, Driver, Subscription } from '../../src/types';
+import { money, compactMoney, dateRange } from '../../src/lib/format';
+import { useTranslation } from 'react-i18next';
+import type { Stats, Settlement, CarrierProfile, UserProfile, Driver, Subscription } from '../../src/types';
 import { driverSettlementStatement, type SettlementForStatement } from '../../src/lib/payStatement';
 
-type Section = 'inbox' | 'settlements' | 'settings';
+type Section = 'hub' | 'settlements' | 'settings';
 
 const usd = (n: number) => money(n, { cents: true });
 
-const INTENT: Record<string, string> = {
-  load_offer: 'Load offer', rate_confirmation: 'Rate confirmation', info_request: 'Info request',
-  check_call: 'Check call', document_request: 'Document request',
-};
 
 /** Settlement statement — the shared Lyft-style design (src/lib/payStatement.ts, same file as web + driver app). */
 function generatePaystubHTML(st: Settlement, carrier?: CarrierProfile | null): string {
@@ -80,18 +76,21 @@ const needsCheck = (st: Settlement) => !st.driver_name?.trim() || (st.gross_pay 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
- * More (ADR-0017): Inbox, Payroll and Settings behind one segmented control.
- * Approvals moved to its own tab; an old ?tab=approvals link is forwarded there.
+ * Business (ADR-0020): everything an owner runs from the road — payroll,
+ * settings, billing — placed one level down instead of on the first screen.
+ * The hub says what needs attention; Payroll and Settings open as sections.
+ * Old ?tab=approvals / ?tab=inbox links are forwarded to the Inbox tab.
  */
-export default function MoreScreen() {
+export default function BusinessScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
   const { logout } = useAuth();
+  const { t } = useTranslation();
   const [section, setSection] = useState<Section>(
-    params.tab === 'settlements' || params.tab === 'settings' ? params.tab : 'inbox',
+    params.tab === 'settlements' || params.tab === 'settings' ? params.tab : 'hub',
   );
-  const [inbox, setInbox] = useState<InboxThread[]>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
   const [settlements, setSettlements] = useState<Settlement[]>([]);
   const [carrier, setCarrier] = useState<CarrierProfile | null>(null);
   const [sub, setSub] = useState<Subscription | null>(null);
@@ -124,21 +123,22 @@ export default function MoreScreen() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [i, s, c, u, d] = await Promise.all([getInbox(), getSettlements(), getCarrier(), getMe(), getDrivers()]);
-      setInbox(i); setSettlements(s); setCarrier(c); setUser(u); setDrivers(d);
+      const [s, c, u, d] = await Promise.all([getSettlements(), getCarrier(), getMe(), getDrivers()]);
+      setSettlements(s); setCarrier(c); setUser(u); setDrivers(d);
       setFetchError(false);
       loaded.current = true;
     } catch {
       if (!loaded.current) setFetchError(true);
     } finally { setLoading(false); }
     // Best-effort — never fail the whole screen if billing status is unavailable.
+    getStats().then(setStats).catch(() => {});
     getSubscription().then((sb) => { setSub(sb); if (sb.interval === 'yearly') setBillingInterval('yearly'); }).catch(() => {});
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
   useEffect(() => {
-    if (params.tab === 'approvals') router.replace('/(tabs)/approvals');
-    else if (params.tab === 'inbox' || params.tab === 'settlements' || params.tab === 'settings') setSection(params.tab);
+    if (params.tab === 'approvals' || params.tab === 'inbox') router.replace('/(tabs)/inbox');
+    else if (params.tab === 'settlements' || params.tab === 'settings') setSection(params.tab);
   }, [params.tab]);
   const onRefresh = async () => { setRefreshing(true); await fetchData(); setRefreshing(false); };
 
@@ -243,7 +243,8 @@ export default function MoreScreen() {
     } finally { setSaving(false); }
   };
 
-  const waiting = inbox.filter((t) => t.status === 'awaiting_approval').length;
+  const drafts = settlements.filter((st) => st.status === 'draft').length;
+  const go = (to: Section) => { Haptics.selectionAsync(); setSection(to); };
   const netTotal = settlements.reduce((sum, st) => sum + st.net_pay, 0);
   const grossTotal = settlements.reduce((sum, st) => sum + st.gross_pay, 0);
   const subStatus = sub ? (sub.tier === 'trial' ? 'Trial' : sub.status === 'past_due' ? 'Past due' : sub.status === 'canceled' ? 'Canceled' : 'Active') : '';
@@ -256,42 +257,59 @@ export default function MoreScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
+        {section !== 'hub' ? (
+          <Pressable accessibilityRole="button" onPress={() => go('hub')} style={s.back} hitSlop={6}>
+            <ChevronLeft size={24} color={colors.accent} />
+            <Text style={s.backText}>{t('business.title', 'Business')}</Text>
+          </Pressable>
+        ) : null}
         <PageHeader
-          eyebrow={carrier?.name || undefined}
-          title={section === 'inbox' ? 'Inbox' : section === 'settlements' ? 'Payroll' : 'Settings'}
-          subtitle={section === 'inbox' ? `${inbox.length} broker threads${waiting ? ` · ${waiting} waiting on you` : ''}` : undefined}
-        />
-        <Segmented
-          style={{ marginBottom: 18 }}
-          value={section}
-          onChange={setSection}
-          options={[
-            { key: 'inbox', label: 'Inbox', icon: Mail },
-            { key: 'settlements', label: 'Payroll', icon: Wallet },
-            { key: 'settings', label: 'Settings', icon: Settings },
-          ]}
+          eyebrow={section === 'hub' ? carrier?.name || undefined : undefined}
+          title={section === 'hub' ? t('business.title', 'Business') : section === 'settlements' ? t('business.payroll', 'Payroll') : t('business.settings', 'Settings')}
         />
 
         {loading ? <ListSkeleton count={4} />
           : fetchError ? <ErrorRetry message="Could not load this page." onRetry={fetchData} />
-          : section === 'inbox' ? (
-            inbox.length === 0 ? (
-              <EmptyState icon={Mail} title="No broker email yet" body="Once Gmail is connected, every broker thread shows up here with what the agent did." />
-            ) : (
-              <Panel>
-                {inbox.map((t) => (
-                  <ListRow
-                    key={t.id}
-                    leading={<IntentTile intent={t.intent} />}
-                    title={t.subject}
-                    trailing={<Text style={s.time}>{timeAgo(t.created_at)}</Text>}
-                    subtitle={`${INTENT[t.intent] ?? (t.intent ? t.intent.replace(/_/g, ' ') : 'Email')} · ${t.broker_email}`}
-                    trailingSub={<StatusBadge status={t.status} />}
-                    onPress={() => router.push(`/thread/${t.id}`)}
-                  />
-                ))}
-              </Panel>
-            )
+          : section === 'hub' ? (
+            <View style={{ gap: 18 }}>
+              {stats ? (
+                <View style={s.summary}>
+                  <View style={s.sumCell}><Text style={s.sumValue}>{compactMoney(stats.loads.revenue)}</Text><Text style={s.sumLabel}>{t('business.delivered', 'delivered')}</Text></View>
+                  <View style={s.sumCell}><Text style={s.sumValue}>{stats.loads.delivered}</Text><Text style={s.sumLabel}>{t('business.loads', 'loads')}</Text></View>
+                  <View style={s.sumCell}><Text style={s.sumValue}>{stats.drivers.total}</Text><Text style={s.sumLabel}>{t('business.drivers', 'drivers')}</Text></View>
+                </View>
+              ) : null}
+
+              <Pressable accessibilityRole="button" onPress={() => { go('settlements'); if (!drafts) openPayroll(); }} style={({ pressed }) => [s.prompt, pressed && { opacity: 0.85 }]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={s.promptTitle}>{drafts ? t('business.draftsWaiting', '{{n}} pay statements in draft', { n: drafts }) : t('business.runPayroll', 'Run this week’s payroll')}</Text>
+                  <Text style={s.promptSub}>{drafts ? t('business.draftsSub', 'Check and finalize them') : t('business.runPayrollSub', 'Built from delivered loads')}</Text>
+                </View>
+                <ChevronRight size={22} color={colors.warning} />
+              </Pressable>
+
+              <View>
+                <SectionLabel style={{ marginTop: 0 }}>{t('business.money', 'Money')}</SectionLabel>
+                <Panel>
+                  <ListRow leading={<IconTile icon={Wallet} />} title={t('business.payrollRow', 'Payroll & settlements')} subtitle={t('business.payrollSub', 'Drivers and office staff')} chevron onPress={() => go('settlements')} />
+                  <ListRow leading={<IconTile icon={Receipt} />} title={t('business.deductions', 'Recurring deductions')} subtitle={t('business.deductionsSub', 'Weekly charges on every settlement')} chevron onPress={() => router.push('/deductions')} />
+                </Panel>
+              </View>
+              <View>
+                <SectionLabel style={{ marginTop: 0 }}>{t('business.grow', 'Grow')}</SectionLabel>
+                <Panel>
+                  <ListRow leading={<IconTile icon={Search} />} title={t('business.findLoads', 'Find loads')} subtitle={t('business.findLoadsSub', 'Search the load board')} chevron onPress={() => router.push('/(tabs)/find-loads')} />
+                </Panel>
+              </View>
+              <View>
+                <SectionLabel style={{ marginTop: 0 }}>{t('business.company', 'Company')}</SectionLabel>
+                <Panel>
+                  <ListRow leading={<IconTile icon={Settings} />} title={t('business.settings', 'Settings')} subtitle={t('business.settingsSub', 'Company, Gmail, language, account')} chevron onPress={() => go('settings')} />
+                  <ListRow leading={<IconTile icon={CreditCard} />} title={t('business.billing', 'Plan & billing')} subtitle={sub?.plan?.name || (sub?.tier === 'trial' ? t('business.trial', 'Free trial') : t('business.billingSub', 'Your plan'))} chevron onPress={() => go('settings')} />
+                </Panel>
+              </View>
+              <Button label={t('business.signOut', 'Sign out')} variant="danger" icon={LogOut} onPress={handleLogout} style={{ marginTop: 6 }} />
+            </View>
           ) : section === 'settlements' ? (
             <>
               <Segmented
@@ -580,7 +598,15 @@ export default function MoreScreen() {
 }
 
 const s = StyleSheet.create({
-  time: { fontFamily: fonts.monoRegular, fontSize: 13, color: colors.textTertiary },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 44, alignSelf: 'flex-start' },
+  backText: { fontSize: 17, fontWeight: '600', color: colors.accent },
+  summary: { flexDirection: 'row', padding: 16, borderRadius: 18, backgroundColor: colors.card, borderWidth: 0.5, borderColor: colors.border },
+  sumCell: { flex: 1, gap: 2 },
+  sumValue: { fontSize: 24, fontWeight: '700', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  sumLabel: { fontSize: 14, color: colors.textSecondary },
+  prompt: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: 'rgba(232,194,106,0.35)' },
+  promptTitle: { fontSize: 17, fontWeight: '600', color: colors.textPrimary },
+  promptSub: { fontSize: 15, color: colors.textSecondary },
   amount: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   check: { fontSize: 13.5, color: colors.warning, fontWeight: '500' },
   selected: { fontSize: 13.5, color: colors.accent },
