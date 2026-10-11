@@ -15,13 +15,13 @@ OTP: Twilio Verify service (no in-memory store needed — Twilio manages state).
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from twilio.rest import Client as TwilioClient
 
@@ -40,15 +40,18 @@ from src.db.models import (
     EldEvent,
     Load,
     LoadDocument,
+    RecurringDeduction,
     Truck,
 )
 from src.db.session import get_db
 from src.integrations import maps, storage
 from src.services.account_deletion import DELETION_WINDOW_DAYS, send_deletion_request_email
+from src.services.driver_pay import PayLoad, naive_range, pay_summary, summarize_week, week_bounds
 from src.services.hos import HosClocks, from_eld_payload, unavailable
 from src.services.next_stop import is_at_stop, next_stop_kind, route_cache
+from src.services.settlement import resolve_recurring
 from src.services.tax_id import masked
-from src.utils.time import utcnow
+from src.utils.time import local_today, utcnow
 from src.middleware.ratelimit import RateLimit
 
 log = structlog.get_logger()
@@ -382,6 +385,114 @@ async def get_driver_settlements(
         }
         for s in settlements
     ]
+
+
+# ---------------------------------------------------------------------------
+# Pay summary — the Pay tab's hero and week-over-week line
+# ---------------------------------------------------------------------------
+
+
+async def _pay_week(
+    db: AsyncSession,
+    driver: Driver,
+    carrier_id: uuid.UUID,
+    start: date,
+    end: date,
+    recurring: list[dict[str, Any]],
+) -> tuple[dict[str, Any], list[PayLoad]]:
+    lo, hi = naive_range(start, end)
+    # Same selection as the office's settlement builder: loads by pickup date.
+    loads = [
+        PayLoad(
+            id=str(ld.id),
+            load_number=ld.load_number,
+            pickup_location=ld.pickup_location,
+            delivery_location=ld.delivery_location,
+            pickup_time=ld.pickup_time,
+            delivery_time=ld.delivery_time,
+            rate=float(ld.rate) if ld.rate else 0.0,
+            miles=ld.miles,
+            status=ld.status,
+        )
+        for ld in (
+            await db.execute(
+                select(Load)
+                .where(
+                    Load.carrier_id == carrier_id,
+                    Load.assigned_driver_id == driver.id,
+                    Load.pickup_time >= lo,
+                    Load.pickup_time <= hi,
+                )
+                .order_by(Load.pickup_time)
+            )
+        ).scalars().all()
+    ]
+    # Only fleet-card fuel comes off pay; fuel on the driver's own card was
+    # never the carrier's money.
+    fuel = [
+        (float(f.amount or 0), float(f.gallons or 0))
+        for f in (
+            await db.execute(
+                select(FuelTransaction).where(
+                    FuelTransaction.carrier_id == carrier_id,
+                    FuelTransaction.driver_id == driver.id,
+                    FuelTransaction.fleet_card.is_(True),
+                    FuelTransaction.transacted_at >= lo,
+                    FuelTransaction.transacted_at <= hi,
+                )
+            )
+        ).scalars().all()
+    ]
+    week = summarize_week(
+        loads=loads,
+        fuel_amounts=fuel,
+        commission_rate=driver.commission_rate,
+        recurring=recurring,
+    )
+    return week, loads
+
+
+@router.get("/pay/summary")
+async def get_pay_summary(
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """This week's estimated pay and the change from last week.
+
+    Computed with the settlement waterfall (the driver's own fee rate, fleet-
+    card fuel, the carrier's recurring deductions), so the estimate a driver
+    sees is the one the office will settle — not an app-side 9% guess.
+    """
+    driver, carrier_id = current
+    carrier = (
+        await db.execute(select(Carrier).where(Carrier.id == carrier_id))
+    ).scalar_one_or_none()
+    today = local_today(getattr(carrier, "timezone", None))
+    start, end = week_bounds(today)
+
+    rec = (
+        await db.execute(
+            select(RecurringDeduction).where(
+                RecurringDeduction.carrier_id == carrier_id,
+                RecurringDeduction.active.is_(True),
+                or_(
+                    RecurringDeduction.driver_id.is_(None),
+                    RecurringDeduction.driver_id == driver.id,
+                ),
+            )
+        )
+    ).scalars().all()
+    recurring = resolve_recurring([
+        {"id": str(r.id), "label": r.label, "amount": float(r.amount),
+         "driver_id": str(r.driver_id) if r.driver_id else None}
+        for r in rec
+    ])
+
+    this_week, loads = await _pay_week(db, driver, carrier_id, start, end, recurring)
+    last_week, _ = await _pay_week(
+        db, driver, carrier_id, start - timedelta(days=7), end - timedelta(days=7), recurring
+    )
+    return pay_summary(today=today, this_week=this_week, last_week=last_week, loads=loads)
 
 
 # ---------------------------------------------------------------------------

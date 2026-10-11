@@ -5,7 +5,7 @@
  */
 import * as Print from 'expo-print'
 import * as Sharing from 'expo-sharing'
-import { getCarrierInfo, getDriverProfile, type DriverLoad, type Settlement } from './api'
+import { getCarrierInfo, getDriverProfile, type PaySummary, type Settlement } from './api'
 import { driverSettlementStatement, type SettlementForStatement, type StatementCompany } from './payStatement'
 
 async function company(): Promise<StatementCompany> {
@@ -40,47 +40,38 @@ export async function shareSettlementPdf(st: Settlement) {
 }
 
 /**
- * An estimate from delivered loads, for weeks the office hasn't settled yet.
- * Printed as a draft so it is never mistaken for the official settlement.
+ * This week's estimate, from the API's pay summary (the same waterfall the
+ * office settles with). Printed as a draft so it is never mistaken for the
+ * official settlement.
  */
-export async function generateSettlementPdf(
-  driverName: string,
-  loads: DriverLoad[],
-  fuelTotal: number,
-  dispatchFeeRate: number,
-) {
-  const carrier = await company()
-  const profile = await getDriverProfile()
-  const dates = loads
-    .map(l => (l.delivery_time || l.pickup_time || '').slice(0, 10))
-    .filter(Boolean)
-    .sort()
-  const today = new Date().toISOString().slice(0, 10)
-  const gross = loads.reduce((sum, l) => sum + (l.rate || 0), 0)
-  const fee = Math.round(gross * dispatchFeeRate * 100) / 100
+export async function shareEstimatePdf(summary: PaySummary) {
+  const [carrier, profile] = await Promise.all([company(), getDriverProfile()])
+  const w = summary.this_week
   const deductions = [
-    { label: `Dispatch fee (${Math.round(dispatchFeeRate * 100)}%)`, amount: fee },
-    { label: 'Fuel', amount: Math.round(fuelTotal * 100) / 100 },
-  ]
+    w.dispatch_fee > 0 ? { label: `Dispatch fee (${w.dispatch_fee_rate}%)`, amount: w.dispatch_fee } : null,
+    w.fuel > 0 ? { label: `Fuel — fleet card (${w.fuel_count})`, amount: w.fuel } : null,
+    w.other_deductions > 0 ? { label: 'Recurring deductions', amount: w.other_deductions } : null,
+  ].filter((d): d is { label: string; amount: number } => d !== null)
+  const name = profile?.full_name || 'Driver'
   const input: SettlementForStatement = {
     id: `EST${Date.now().toString(36)}`,
-    period_start: dates[0] || today,
-    period_end: dates[dates.length - 1] || today,
-    loads: loads.map(l => ({
+    period_start: summary.week_start,
+    period_end: summary.week_end,
+    loads: summary.week_loads.map(l => ({
       route: `${l.pickup_location || '?'} → ${l.delivery_location || '?'}`,
       pickDate: l.pickup_time,
       delDate: l.delivery_time,
       amount: l.rate || 0,
     })),
     deductions,
-    gross_pay: gross,
-    net_pay: gross - fee - fuelTotal,
+    gross_pay: w.gross,
+    net_pay: w.net,
     status: 'draft',
-    notes: `Estimate from your delivered loads. Your official settlement comes from ${carrier.name}.`,
+    notes: `Estimate for this week. Your official settlement comes from ${carrier.name}.`,
     truck_unit: profile?.truck_unit ?? null,
-    driver_name: driverName,
+    driver_name: name,
     driver_phone: profile?.phone ?? null,
     tax_id_masked: profile?.tax_id_masked ?? null,
   }
-  await share(driverSettlementStatement(input, carrier), `Pay estimate - ${driverName}`)
+  await share(driverSettlementStatement(input, carrier), `Pay estimate - ${name}`)
 }
