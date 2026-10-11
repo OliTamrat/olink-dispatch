@@ -12,7 +12,7 @@ import Text from './AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react-native';
-import { colors } from '../lib/theme';
+import { textSize, colors } from '../lib/theme';
 
 type Kind = 'success' | 'error' | 'info';
 interface Msg { id: number; text: string; kind: Kind }
@@ -87,5 +87,5 @@ const s = StyleSheet.create({
     maxWidth: '100%',
     shadowColor: colors.black, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8,
   },
-  text: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
+  text: { fontSize: textSize.secondary, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
 });

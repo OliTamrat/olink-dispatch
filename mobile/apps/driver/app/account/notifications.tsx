@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { textSize, leading, colors } from '../../lib/theme';
 import { useEffect, useState, useCallback } from 'react'
 import { StyleSheet, ScrollView, Linking, AppState } from 'react-native';
 import Text from '../../components/AppText';
@@ -60,5 +60,5 @@ export default function NotificationsScreen() {
 }
 
 const s = StyleSheet.create({
-  hint: { fontSize: 13.5, color: colors.textTertiary, marginTop: 12, lineHeight: 18 },
+  hint: { fontSize: textSize.secondary, color: colors.textMuted, marginTop: 12, lineHeight: leading.secondary },
 })

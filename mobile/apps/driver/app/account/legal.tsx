@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -68,9 +68,9 @@ export default function LegalScreen() {
 }
 
 const s = StyleSheet.create({
-  note: { fontSize: 14.5, color: colors.textMuted, lineHeight: 20, marginBottom: 8 },
+  note: { fontSize: textSize.secondary, color: colors.textMuted, lineHeight: leading.secondary, marginBottom: 8 },
   section: { paddingVertical: 16, borderTopWidth: 0.5, borderTopColor: colors.border, gap: 8 },
   heading: { fontFamily: fonts.display, fontSize: 21, color: colors.textPrimary },
-  body: { fontSize: 15.5, color: colors.textBody, lineHeight: 22 },
-  footer: { fontSize: 13, color: colors.textTertiary, textAlign: 'center', marginTop: 24 },
+  body: { fontSize: textSize.body, color: colors.textBody, lineHeight: leading.body },
+  footer: { fontSize: textSize.min, color: colors.textMuted, textAlign: 'center', marginTop: 24 },
 })

@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { useEffect, useState } from 'react'
 import { View, StyleSheet, ScrollView, Pressable, Image, Alert } from 'react-native';
 import Text from '../../components/AppText';
@@ -94,5 +94,5 @@ const s = StyleSheet.create({
   photo: { width: 96, height: 96, borderRadius: 48, borderWidth: 1.5, borderColor: colors.accentLine },
   camera: { position: 'absolute', right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
   name: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, textAlign: 'center' },
-  hint: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 14, lineHeight: 19 },
+  hint: { fontSize: textSize.secondary, color: colors.textMuted, textAlign: 'center', marginTop: 14, lineHeight: leading.secondary },
 })

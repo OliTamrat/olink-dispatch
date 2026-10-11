@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { textSize, leading, colors } from '../../lib/theme';
 import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Navigation, Container, Fuel, Wallet, User } from 'lucide-react-native'
@@ -29,7 +29,7 @@ export default function TabLayout() {
           paddingTop: 8,
           paddingBottom: tabInset,
         },
-        tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: '500', marginTop: 2 },
+        tabBarLabelStyle: { fontSize: textSize.min, lineHeight: leading.min, fontWeight: '500', marginTop: 2 },
       }}
     >
       {/* One family (Lucide), one style (outline), one size token. Selection is

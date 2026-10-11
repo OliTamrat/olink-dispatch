@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { useEffect, useState } from 'react'
 import { View, StyleSheet, Pressable, ScrollView, Linking, Alert } from 'react-native';
 import Text from '../../components/AppText';
@@ -86,9 +86,9 @@ const s = StyleSheet.create({
   sos: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: colors.errorStrong, borderRadius: 18, padding: 20 },
   sosIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   sosTitle: { fontFamily: fonts.display, fontSize: 26, color: colors.white },
-  sosSub: { fontSize: 15, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  sosSub: { fontSize: textSize.secondary, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
   guide: { flexDirection: 'row', gap: 14, padding: 16 },
   guideNum: { fontFamily: fonts.display, fontSize: 24, color: colors.accent, width: 18 },
-  guideTitle: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary },
-  guideBody: { fontSize: 15, color: colors.textMuted, lineHeight: 20 },
+  guideTitle: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary },
+  guideBody: { fontSize: textSize.secondary, color: colors.textMuted, lineHeight: leading.secondary },
 })

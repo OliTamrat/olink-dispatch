@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { useState } from 'react'
 import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { Screen, Eyebrow, Field, Button } from '../../components/ui';
@@ -76,9 +76,9 @@ const s = StyleSheet.create({
   markText: { fontFamily: fonts.display, fontSize: 22, color: colors.accentInk, marginTop: -2 },
   title: { fontFamily: fonts.display, fontSize: 42, lineHeight: 46, color: colors.textPrimary, letterSpacing: -0.4 },
   titleEm: { fontFamily: fonts.displayItalic, color: colors.accent },
-  sub: { fontSize: 17, color: colors.textMuted, marginTop: 14, lineHeight: 22 },
-  error: { fontSize: 15, color: colors.error, marginTop: 12 },
+  sub: { fontSize: textSize.body, color: colors.textMuted, marginTop: 14, lineHeight: leading.body },
+  error: { fontSize: textSize.secondary, color: colors.error, marginTop: 12 },
   big: { height: 58, borderRadius: 16, marginTop: 20 },
   footer: { marginTop: 'auto', paddingTop: 40, alignItems: 'center', gap: 6 },
-  footerText: { fontSize: 13, color: colors.textTertiary, textAlign: 'center', lineHeight: 17 },
+  footerText: { fontSize: textSize.min, color: colors.textMuted, textAlign: 'center', lineHeight: leading.min },
 })
