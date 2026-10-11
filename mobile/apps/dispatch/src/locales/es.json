@@ -207,6 +207,30 @@
     "ignored": "Ignorado",
     "pending": "Pendiente",
     "cancelled": "Cancelada",
-    "unassigned": "Sin asignar"
+    "unassigned": "Sin asignar",
+    "empty": "Vacío"
+  },
+  "home": {
+    "toApprove": "{{n}} por aprobar",
+    "onLoad": "{{n}} en carga",
+    "onGps": "{{n}} con GPS",
+    "newLoad": "Crear una carga",
+    "fitFleet": "Ver toda la flota",
+    "stale": "No hay conexión con el servidor. Mostrando los últimos datos.",
+    "loadFailed": "No se pudo cargar el inicio.",
+    "needYou": "{{n}} te necesitan",
+    "allClear": "Todo al día",
+    "seeAll": "Ver todo",
+    "replyDrafted": "{{email}} · respuesta lista",
+    "review": "Revisar y enviar",
+    "allClearBody": "Nada espera por ti. Aquí llegan los correos de brokers que necesitan una decisión.",
+    "fleet": "Flota",
+    "drivers": "Conductores",
+    "gpsAgo": "GPS hace {{time}}",
+    "noGps": "Sin GPS aún",
+    "call": "Llamar a {{name}}",
+    "handled": "Resuelto por ti",
+    "autoReplied": "Respuesta automática a {{email}}",
+    "callShort": "Llamar"
   }
 }

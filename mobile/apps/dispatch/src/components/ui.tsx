@@ -126,7 +126,7 @@ export function Panel({ children, style }: { children: React.ReactNode; style?: 
  * detail underneath. Leading slot takes an Avatar or an icon tile.
  */
 export function ListRow({
-  leading, title, titleStyle, subtitle, trailing, trailingSub, onPress, chevron, accessibilityLabel, children,
+  leading, title, titleStyle, subtitle, trailing, trailingSub, onPress, chevron, accessibilityLabel, children, action,
 }: {
   leading?: React.ReactNode;
   title: React.ReactNode;
@@ -138,6 +138,10 @@ export function ListRow({
   chevron?: boolean;
   accessibilityLabel?: string;
   children?: React.ReactNode;
+  /** A second button (Call…) beside the row — kept outside the row's own
+   * Pressable, because a button inside a button breaks on web and for
+   * screen readers. */
+  action?: React.ReactNode;
 }) {
   const body = (
     <View style={s.row}>
@@ -162,16 +166,22 @@ export function ListRow({
       {chevron ? <ChevronRight size={16} color={colors.textTertiary} /> : null}
     </View>
   );
-  if (!onPress) return body;
-  return (
+  const pressable = onPress ? (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => (pressed ? { backgroundColor: colors.panelPressed } : null)}
+      style={({ pressed }) => [action ? { flex: 1 } : null, pressed ? { backgroundColor: colors.panelPressed } : null]}
     >
       {body}
     </Pressable>
+  ) : body;
+  if (!action) return pressable;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ flex: 1 }}>{pressable}</View>
+      <View style={{ paddingRight: 14 }}>{action}</View>
+    </View>
   );
 }
 

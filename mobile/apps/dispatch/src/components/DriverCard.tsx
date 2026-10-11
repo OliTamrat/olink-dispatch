@@ -2,10 +2,11 @@ import { colors } from '../constants/theme';
 import React from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import Text from './AppText';
+import i18n from '../i18n';
 import { Phone } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { Avatar, ListRow } from './ui';
-import StatusBadge from './StatusBadge';
+import { statusLabel } from './StatusBadge';
 import { timeAgo } from '../lib/format';
 import type { Driver } from '../types';
 import type { FleetHos } from '../services/operator';
@@ -41,18 +42,19 @@ function DriverCardInner({ driver, hos, onPress, onCall }: DriverCardProps) {
   const hosText = hos?.source === 'eld' && hos.drive_remaining_min != null
     ? `${Math.floor(hos.drive_remaining_min / 60)}h ${hos.drive_remaining_min % 60}m drive left`
     : null;
+  // Status lives in the ring colour and the first words of the subtitle, so
+  // the name keeps the full width (a chip plus Call truncated "Abebe G…").
   const sub = [
-    driver.load_status ? driver.load_status.replace(/_/g, ' ') : null,
-    driver.last_ping ? `GPS ${timeAgo(driver.last_ping)} ago` : 'No GPS yet',
-  ].filter(Boolean).join(' · ');
+    driver.load_status ? statusLabel(driver.load_status) : statusLabel(status),
+    driver.last_ping ? i18n.t('home.gpsAgo', 'GPS {{time}} ago', { time: timeAgo(driver.last_ping) }) : i18n.t('home.noGps', 'No GPS yet'),
+  ].join(' · ');
 
   return (
     <ListRow
       leading={<Avatar name={driver.full_name} size={38} ring={RING[status] ?? colors.border} />}
       title={driver.full_name}
-      trailing={<StatusBadge status={status} />}
       subtitle={sub}
-      trailingSub={onCall && driver.phone ? (
+      action={onCall && driver.phone ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Call ${driver.full_name}`}
@@ -60,8 +62,8 @@ function DriverCardInner({ driver, hos, onPress, onCall }: DriverCardProps) {
           style={({ pressed }) => [s.call, pressed && { opacity: 0.7 }]}
           onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onCall(); }}
         >
-          <Phone size={13} color={colors.accent} />
-          <Text style={s.callText}>Call</Text>
+          <Phone size={16} color={colors.accent} />
+          <Text style={s.callText}>{i18n.t('home.callShort', 'Call')}</Text>
         </Pressable>
       ) : undefined}
       onPress={onPress}
@@ -77,10 +79,10 @@ function DriverCardInner({ driver, hos, onPress, onCall }: DriverCardProps) {
 }
 
 const s = StyleSheet.create({
-  call: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 0.5, borderColor: colors.accentLine },
-  callText: { fontSize: 13, color: colors.accent, fontWeight: '500' },
+  call: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
+  callText: { fontSize: 15, color: colors.accent, fontWeight: '600' },
   hosRow: { flexDirection: 'row' },
-  hos: { fontSize: 13, fontVariant: ['lining-nums'] },
+  hos: { fontSize: 14, fontVariant: ['lining-nums'] },
 });
 
 export default React.memo(DriverCardInner);
