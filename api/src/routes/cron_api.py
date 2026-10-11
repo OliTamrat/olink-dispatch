@@ -33,7 +33,12 @@ from src.db.models import (
     UserRole,
 )
 from src.db.session import get_db
-from src.services.billing import run_subscription_expiry_check
+from src.services.daily_jobs import (
+    SUBSCRIPTION_SWEEP,
+    current_slot,
+    last_result,
+    run_subscription_sweep_once,
+)
 from src.services.cost_monitor import run_cost_check_all
 from src.services.metrics import compute_metrics_range
 from src.services.drift_monitor import run_drift_check_all
@@ -169,7 +174,13 @@ async def subscription_expire_check(
     """
     _require_cron_secret(x_cron_secret)
 
-    result = await run_subscription_expiry_check(db)
+    # Shares the API's own once-a-day guard, so this and the self-run never both
+    # run the same day (which could email a carrier twice).
+    result = await run_subscription_sweep_once(db, source="cron")
+    if result is None:
+        slot = current_slot(utcnow())
+        previous = await last_result(db, SUBSCRIPTION_SWEEP, slot) or {}
+        return {"status": "ok", "already_ran": True, "slot": slot.isoformat(), **previous}
     return {"status": "ok", **result}
 
 

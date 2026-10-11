@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     operator_notify_cc: str = ""  # comma-separated extra notification recipients
     app_base_url: str = "https://dispatch.olinkgo.us"  # operator dashboard — used in notification email links
     cron_secret: str = ""  # shared secret for /gmail/watch/renew-all cron endpoint
+    # The API runs its own daily jobs (subscription sweep, ADR-0018) off incoming
+    # requests. Tests turn this off so requests never start background work.
+    run_daily_jobs: bool = True
     resend_api_key: str = ""  # Resend API key — resend.com
     resend_from_email: str = "dispatch@olinkgo.us"  # verified sender domain in Resend
 

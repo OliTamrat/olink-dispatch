@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.middleware.logging import TraceLoggingMiddleware
+from src.middleware.daily_jobs import DailyJobsMiddleware
 from src.routes import (
     auth_api,
     billing_api,
@@ -77,6 +78,9 @@ app.add_middleware(
 
 # Phase 8: Per-request trace_id binding + timing (added AFTER CORS so it runs inside)
 app.add_middleware(TraceLoggingMiddleware)
+
+# The daily subscription sweep runs off traffic, once per day across all copies (ADR-0018).
+app.add_middleware(DailyJobsMiddleware)
 
 app.include_router(auth_api.router, prefix="/auth", tags=["auth"])
 app.include_router(team_api.public_router, prefix="/auth", tags=["team"])

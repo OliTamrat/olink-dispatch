@@ -1,6 +1,8 @@
 name: Subscription sweep
 
-# Daily trial/subscription sweep (ADR-0018). Calls the API, which:
+# BACKUP for the daily trial/subscription sweep (ADR-0018). The API runs the
+# sweep itself off traffic; this run is skipped (already_ran) if it already has.
+# Calls the API, which:
 #   1. emails every carrier whose free trial or plan ends within 2 days (once per period)
 #   2. locks (past_due) every carrier whose trial or plan has ended
 # The endpoint is idempotent, so a re-run or a manual run the same day is harmless.
