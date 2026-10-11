@@ -29,7 +29,8 @@
     "heroEm": "your pay.",
     "heroTitle": "Your loads, your route,",
     "sendFailed": "Could not send the code. Check the number and try again.",
-    "stepVerify": "Verify your number"
+    "stepVerify": "Verify your number",
+    "sessionExpired": "Your sign-in expired. Enter your phone number to sign back in."
   },
   "home": {
     "gpsActive": "GPS Active",
@@ -104,7 +105,8 @@
     "noLoad": "No load right now",
     "dispatchWillText": "Dispatch will text you when a load is assigned.",
     "driving": "Driving",
-    "drivingNote": "The full screen comes back when you stop."
+    "drivingNote": "The full screen comes back when you stop.",
+    "dutyServerError": "Dispatch could not save your status. Try again in a minute."
   },
   "loads": {
     "title": "Loads",

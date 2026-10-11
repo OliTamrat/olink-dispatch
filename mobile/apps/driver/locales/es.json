@@ -29,7 +29,8 @@
     "heroEm": "tu pago.",
     "heroTitle": "Tus cargas, tu ruta,",
     "sendFailed": "No se pudo enviar el código. Revisa el número e inténtalo de nuevo.",
-    "stepVerify": "Verifica tu número"
+    "stepVerify": "Verifica tu número",
+    "sessionExpired": "Tu sesión expiró. Ingresa tu número de teléfono para entrar de nuevo."
   },
   "home": {
     "gpsActive": "GPS activo",
@@ -104,7 +105,8 @@
     "noLoad": "Sin carga por ahora",
     "dispatchWillText": "Despacho te enviará un mensaje cuando te asigne una carga.",
     "driving": "Conduciendo",
-    "drivingNote": "La pantalla completa vuelve cuando te detengas."
+    "drivingNote": "La pantalla completa vuelve cuando te detengas.",
+    "dutyServerError": "Despacho no pudo guardar tu estado. Inténtalo de nuevo en un minuto."
   },
   "loads": {
     "title": "Cargas",
