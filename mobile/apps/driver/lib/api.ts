@@ -70,7 +70,11 @@ function getClient(): AxiosInstance {
   })
   _client.interceptors.response.use(undefined, async (error) => {
     const url = String(error?.config?.url || '')
-    if (error?.response?.status === 401 && !url.startsWith('/driver/auth/')) {
+    // 404 "Driver not found" is what servers before the 401 fix answer for a
+    // token whose driver is gone; it is the same dead session.
+    const dead = error?.response?.status === 401
+      || (error?.response?.status === 404 && error?.response?.data?.detail === 'Driver not found')
+    if (dead && !url.startsWith('/driver/auth/')) {
       try {
         await SecureStore.deleteItemAsync('olink_token')
         await SecureStore.deleteItemAsync('olink_role')
@@ -89,9 +93,10 @@ function getClient(): AxiosInstance {
  * matters — a driver can fix the first by moving, not the second.
  */
 export function failureKind(error: unknown): 'offline' | 'signed_out' | 'server' {
-  const e = error as { response?: { status?: number } }
+  const e = error as { response?: { status?: number; data?: { detail?: unknown } } }
   if (!e?.response) return 'offline'
-  if (e.response.status === 401) return 'signed_out'
+  const r = e.response as { status?: number; data?: { detail?: unknown } }
+  if (r.status === 401 || (r.status === 404 && r.data?.detail === 'Driver not found')) return 'signed_out'
   return 'server'
 }
 
@@ -361,4 +366,9 @@ export function callNumber(phone: string) { Linking.openURL(`tel:${phone.replace
 export function sendEmail(email: string, subject?: string) {
   const url = subject ? `mailto:${email}?subject=${encodeURIComponent(subject)}` : `mailto:${email}`
   Linking.openURL(url)
+}
+
+/** HTTP status of a failed call, for the error message (helps support see what failed). */
+export function failureCode(error: unknown): number | null {
+  return (error as { response?: { status?: number } })?.response?.status ?? null
 }
