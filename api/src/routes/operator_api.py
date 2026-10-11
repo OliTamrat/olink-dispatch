@@ -582,11 +582,16 @@ async def reject_reply(
     current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
-    """Discard the draft — mark thread as escalated, no email sent."""
+    """Discard the draft — nothing is sent and the thread is filed away.
+
+    A rejected draft is a decision the dispatcher already made, so the thread
+    is `ignored`, not `escalated`: "escalated" shows red as "needs a person",
+    and every rejected newsletter used to sit in the inbox in red (ADR-0020).
+    """
     _, carrier_uuid = current
     aq, thread, carrier = await _get_approval_item(approval_id, str(carrier_uuid), db)
 
-    thread.status = "escalated"
+    thread.status = "ignored"
     await _record_decision(db, aq, thread, carrier, "reject", body.operator_id)
     log.info("approval_rejected", approval_id=approval_id, operator=body.operator_id)
     await broadcast(carrier_uuid, "approval_resolved", {"approval_id": approval_id, "action": "reject"})
