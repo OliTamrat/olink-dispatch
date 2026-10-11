@@ -10,6 +10,9 @@ DB strategy:
 
 import os
 
+# Requests in tests must never start the API's background daily jobs.
+os.environ.setdefault("RUN_DAILY_JOBS", "false")
+
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient

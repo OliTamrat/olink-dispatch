@@ -1159,6 +1159,24 @@ class StripeEvent(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class CronRun(Base):
+    """One row per scheduled job per slot — the "already ran today" guard.
+
+    The API runs its daily subscription sweep itself (ADR-0018 addendum) and the
+    GitHub workflow can call the same job; whoever inserts the (job, slot) row
+    first runs it, everyone else skips. Not tenant data: no carrier_id.
+    """
+
+    __tablename__ = "cron_runs"
+
+    job: Mapped[str] = mapped_column(Text, primary_key=True)
+    slot: Mapped[date] = mapped_column(Date, primary_key=True)
+    source: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column()
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
 class AgentAction(Base):
     """Phase 2 trust hardening — audit trail for every AI-processed email."""
 

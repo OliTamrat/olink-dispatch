@@ -38,3 +38,18 @@ ended. The owner decided the trial length and what happens at the end.
   trial, and a reminder banner for paid plans in their last 2 days.
 - A carrier who never connected email or loads still locks on day 7; that is
   intended — the lock is reversible by checking out and nothing is deleted.
+
+## Addendum (2026-10-11) — the API runs the sweep itself
+The GitHub workflow needs the cron secret, and copying it out of Secret Manager
+stalled. The API now runs the sweep on its own: the first request after
+13:17 UTC each day starts it in the background (`services/daily_jobs.py`,
+`DailyJobsMiddleware`). A timer isn't used because Cloud Run throttles CPU
+between requests; traffic (Gmail pushes, dashboards, the driver app) is
+constant. A slot missed for lack of traffic runs at the next request.
+
+**Exactly once per day:** whoever inserts the `(job, slot)` row in `cron_runs`
+(migration 0032) runs it; other server copies and the GitHub workflow skip
+(the endpoint answers `already_ran: true`). A failed run releases its claim and
+is retried after 10 minutes. Each run writes a `subscription_sweep_ran` audit
+row. The GitHub workflow stays as a backup and works once the deploy service
+account can read `olink-dispatch-cron-secret`.
