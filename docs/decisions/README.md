@@ -25,3 +25,4 @@ ADR naming what they supersede.
 | 0017 | "Blue Hour" brand direction for the apps |
 | 0018 | 7-day free trial: reminder 2 days out, locked when it ends |
 | 0019 | Web dashboard in English and Spanish, checked in CI |
+| 0020 | The mobile apps are built for the phone, not copied from the dashboard |
