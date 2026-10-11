@@ -282,5 +282,12 @@
     "hint": "Toca un conductor para revisar cargas y deducciones primero.",
     "loads_one": "{{count}} carga entregada",
     "loads_other": "{{count}} cargas entregadas"
+  },
+  "brief": {
+    "today": "hoy",
+    "week": "esta semana",
+    "month": "este mes",
+    "title": "Resumen Olink · {{period}}",
+    "source": "De tus cargas, bandeja y conductores · {{time}}"
   }
 }

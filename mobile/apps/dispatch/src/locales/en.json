@@ -282,5 +282,12 @@
     "hint": "Tap a driver to check loads and deductions first.",
     "loads_one": "{{count}} load delivered",
     "loads_other": "{{count}} loads delivered"
+  },
+  "brief": {
+    "today": "today",
+    "week": "this week",
+    "month": "this month",
+    "title": "Olink brief · {{period}}",
+    "source": "From your loads, inbox and drivers · {{time}}"
   }
 }

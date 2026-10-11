@@ -34,6 +34,19 @@ export interface LoadsInsights {
 export const getLoadsInsights = (period: 'today' | 'week' | 'month') =>
   api.get<LoadsInsights>('/operator/insights/loads', { params: { period } }).then((r) => r.data);
 
+export interface Brief {
+  period: 'today' | 'week' | 'month';
+  lang: 'en' | 'es';
+  headline: string;
+  points: { tone: 'good' | 'risk' | 'next'; text: string }[];
+  written_by_model: boolean;
+  generated_at: string;
+  sources: string[];
+}
+/** The Olink brief: points templated from the carrier's own figures, a headline phrased around them (ADR-0020). */
+export const getBrief = (period: 'today' | 'week' | 'month', lang: string, refresh = false) =>
+  api.get<Brief>('/operator/insights/brief', { params: { period, lang, refresh: refresh || undefined } }).then((r) => r.data);
+
 export const getLoad = (id: string) =>
   api.get<Load>(`/operator/loads/${id}`).then((r) => r.data);
 
