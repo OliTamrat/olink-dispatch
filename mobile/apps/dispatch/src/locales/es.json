@@ -232,5 +232,33 @@
     "handled": "Resuelto por ti",
     "autoReplied": "Respuesta automática a {{email}}",
     "callShort": "Llamar"
+  },
+  "loadsScreen": {
+    "today": "Hoy",
+    "week": "Semana",
+    "month": "Mes",
+    "search": "Ciudad, n.º de carga o conductor",
+    "clear": "Borrar búsqueda",
+    "loadFailed": "No se pudieron cargar tus cargas.",
+    "noMatch": "Ninguna carga coincide",
+    "noMatchBody": "Prueba con una ciudad, un número de carga o el nombre de un conductor.",
+    "needsDriver": "Necesita conductor",
+    "onRoad": "En camino",
+    "booked": "Reservadas",
+    "offered": "Ofertas sin reservar",
+    "delivered": "Entregadas",
+    "vsYesterday": "Las flechas comparan con ayer a esta hora.",
+    "vsLastWeek": "Las flechas comparan con el mismo punto de la semana pasada.",
+    "vsLastMonth": "Las flechas comparan con el mismo punto del mes pasado.",
+    "same": "sin cambio",
+    "gross": "bruto",
+    "perMile": "por milla",
+    "loads": "entregadas",
+    "lanes": "Tus rutas · $ por milla",
+    "lanesFoot": "Cargas entregadas, últimos 90 días",
+    "manual": "Carga manual",
+    "noDriver": "Sin conductor",
+    "laneLoads_one": "{{count}} carga · {{gross}}",
+    "laneLoads_other": "{{count}} cargas · {{gross}}"
   }
 }

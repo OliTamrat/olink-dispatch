@@ -61,6 +61,7 @@ from src.integrations.routing import get_truck_route, routing_provider
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.services.tax_id import TaxId, masked
+from src.services.load_summary import PERIODS, LoadRow, Period, summarize
 from src.services.metrics import compute_metrics_range, get_metrics_summary
 from src.services.plans import is_valid_tier, plan_for_tier
 from src.services.hos import from_eld_payload, unavailable
@@ -1870,6 +1871,44 @@ async def delete_settlement(
     await db.delete(s)
     await db.commit()
     return {"status": "deleted"}
+
+
+# ---------------------------------------------------------------------------
+# Insights — loads summary for the mobile Loads screen (ADR-0020)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/insights/loads")
+async def get_loads_insights(
+    current: CurrentUser,
+    period: str = Query("week"),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Gross, $/mile and loads for today / this week / this month against the
+    same stretch of the period before, and lanes ranked by $/mile. Numbers
+    only — the Olink brief is written around these, never instead of them."""
+    if period not in PERIODS:
+        raise HTTPException(status_code=422, detail="period must be today, week or month")
+    _, carrier_uuid = current
+    # Two months back covers this month, last month and the 90-day lane window's
+    # busiest part without reading a carrier's whole history.
+    since = utcnow() - timedelta(days=95)
+    result = await db.execute(
+        select(
+            Load.status, Load.rate, Load.miles, Load.pickup_location, Load.delivery_location,
+            Load.pickup_time, Load.delivery_time, Load.assigned_driver_id,
+        ).where(
+            Load.carrier_id == carrier_uuid,
+            or_(
+                Load.delivery_time >= since,
+                Load.pickup_time >= since,
+                Load.status.notin_(["delivered", "completed", "invoiced", "paid", "cancelled"]),
+            ),
+        )
+    )
+    rows = [LoadRow(*r) for r in result.all()]
+    p: Period = period  # type: ignore[assignment]
+    return summarize(rows, p, utcnow())
 
 
 # ---------------------------------------------------------------------------
