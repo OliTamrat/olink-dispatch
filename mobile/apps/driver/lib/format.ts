@@ -1,3 +1,10 @@
+import i18n from './i18n';
+
+/** Locale for dates: US English or US Spanish, following the app language. */
+export function dateLocale(): string {
+  return i18n.language === 'es' ? 'es-US' : 'en-US';
+}
+
 /** Money: whole dollars by default ($3,000); `cents` for pay ($17,592.10). */
 export function money(n: number | null | undefined, opts: { cents?: boolean } = {}): string {
   const v = n ?? 0;
@@ -26,12 +33,12 @@ export function timeAgo(iso: string | null | undefined): string {
 /** "Sep 29 – Oct 5" for a date-only or ISO range. */
 export function dateRange(start?: string | null, end?: string | null): string {
   const f = (iso?: string | null) => (iso
-    ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })
     : '');
   return [f(start), f(end)].filter(Boolean).join(' – ');
 }
 
 /** "Oct 8" for an ISO time. */
 export function shortDate(iso?: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  return iso ? new Date(iso).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }) : '';
 }

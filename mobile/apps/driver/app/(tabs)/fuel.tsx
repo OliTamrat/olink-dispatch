@@ -30,7 +30,7 @@ export default function FuelScreen() {
   async function handleSubmit() {
     const gallons = parseFloat(form.gallons)
     const price = parseFloat(form.price)
-    if (!gallons || !price) { toast.error('Gallons and price are required'); return }
+    if (!gallons || !price) { toast.error(t('fuel.required', 'Gallons and price are required')); return }
     setSubmitting(true)
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     try {
@@ -49,7 +49,7 @@ export default function FuelScreen() {
       setShowAdd(false)
       setForm({ gallons: '', price: '', station: '', odometer: '', fleetCard: false, receiptUri: '' })
       await fetch()
-    } catch { toast.error('Failed to save fuel entry') }
+    } catch { toast.error(t('fuel.saveFailed', 'Could not save the fuel entry')) }
     setSubmitting(false)
   }
 

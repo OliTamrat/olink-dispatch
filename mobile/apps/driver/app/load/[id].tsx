@@ -1,7 +1,7 @@
 import { colors, fonts } from '../../lib/theme';
 import { Screen, BackBar, Eyebrow, SectionLabel, Panel, ListRow, InfoRow, IconTile, Button, Notice, EmptyState, GUTTER } from '../../components/ui';
 import StatusBadge from '../../components/StatusBadge';
-import { money } from '../../lib/format';
+import { money, dateLocale } from '../../lib/format';
 import { useEffect, useState } from 'react'
 import { View, StyleSheet, ScrollView, Pressable, Alert, ActivityIndicator } from 'react-native';
 import Text from '../../components/AppText';
@@ -162,7 +162,7 @@ export default function LoadDetailScreen() {
   const meta = STATUS_META[load.status] || { label: load.status, color: colors.textSecondary, description: '' }
   const action = STATUS_ACTION[load.status]
   const pIdx = getPipelineIndex(load.status)
-  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null)
+  const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null)
 
   return (
     <Screen>
@@ -238,7 +238,7 @@ export default function LoadDetailScreen() {
               key={d.id}
               leading={<IconTile icon={FileText} tone={colors.success} />}
               title={d.file_name}
-              subtitle={d.created_at ? new Date(d.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : undefined}
+              subtitle={d.created_at ? new Date(d.created_at).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }) : undefined}
               trailing={<CheckCircle2 size={16} color={colors.success} />}
             />
           ))}

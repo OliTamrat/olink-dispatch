@@ -81,7 +81,7 @@ export default function ProfileScreen() {
           <InfoRow label={t('profile.phone')} value={profile?.phone || '—'} />
           <InfoRow label={t('profile.language')} value={profile?.preferred_language === 'es' ? t('profile.spanish') : t('profile.english')} />
           <InfoRow label={t('profile.cdl')} value={profile?.cdl_number ? `${profile.cdl_number}${profile.cdl_state ? ` · ${profile.cdl_state}` : ''}` : t('profile.notOnFile')} mono={!!profile?.cdl_number} />
-          <InfoRow label={t('profile.truck')} value={profile?.truck_unit ? `Unit ${profile.truck_unit}` : t('profile.notAssigned')} />
+          <InfoRow label={t('profile.truck')} value={profile?.truck_unit ? t('truck.unit', 'Unit {{unit}}', { unit: profile.truck_unit }) : t('profile.notAssigned')} />
         </Panel>
         <Text style={s.hint}>{t('profile.contactDispatcher')}</Text>
       </ScrollView>

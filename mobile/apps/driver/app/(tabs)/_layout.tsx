@@ -2,6 +2,7 @@ import { colors } from '../../lib/theme';
 import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Navigation, Container, Fuel, Wallet, User } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
 
 // The app is dark-only (every screen is styled on the dark palette), so the
 // tab bar must not follow the OS scheme — a light-mode phone used to get a
@@ -11,6 +12,7 @@ const ICON = 24
 
 export default function TabLayout() {
   const tabInset = Math.max(useSafeAreaInsets().bottom, 10)
+  const { t } = useTranslation()
   return (
     <Tabs
       screenOptions={{
@@ -38,11 +40,11 @@ export default function TabLayout() {
           the generic defaults that shipped: Navigation because Home IS the live
           GPS map, not a static place; Container because this is freight, not a
           parcel; Wallet because a bare currency glyph says nothing about pay. */}
-      <Tabs.Screen name="index"   options={{ title: 'Home',    tabBarIcon: ({ color }) => <Navigation size={ICON} color={color} /> }} />
-      <Tabs.Screen name="loads"   options={{ title: 'Loads',   tabBarIcon: ({ color }) => <Container  size={ICON} color={color} /> }} />
-      <Tabs.Screen name="fuel"    options={{ title: 'Fuel',    tabBarIcon: ({ color }) => <Fuel       size={ICON} color={color} /> }} />
-      <Tabs.Screen name="pay"     options={{ title: 'Pay',     tabBarIcon: ({ color }) => <Wallet     size={ICON} color={color} /> }} />
-      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: ({ color }) => <User       size={ICON} color={color} /> }} />
+      <Tabs.Screen name="index"   options={{ title: t('tabs.index', 'Home'), tabBarIcon: ({ color }) => <Navigation size={ICON} color={color} /> }} />
+      <Tabs.Screen name="loads"   options={{ title: t('tabs.loads', 'Loads'), tabBarIcon: ({ color }) => <Container  size={ICON} color={color} /> }} />
+      <Tabs.Screen name="fuel"    options={{ title: t('tabs.fuel', 'Fuel'), tabBarIcon: ({ color }) => <Fuel       size={ICON} color={color} /> }} />
+      <Tabs.Screen name="pay"     options={{ title: t('tabs.pay', 'Pay'), tabBarIcon: ({ color }) => <Wallet     size={ICON} color={color} /> }} />
+      <Tabs.Screen name="account" options={{ title: t('tabs.account', 'Account'), tabBarIcon: ({ color }) => <User       size={ICON} color={color} /> }} />
     </Tabs>
   )
 }

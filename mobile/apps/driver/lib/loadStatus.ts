@@ -1,4 +1,5 @@
 import { colors } from './theme'
+import i18n from './i18n'
 
 /**
  * Load status constants — single source of truth.
@@ -27,7 +28,7 @@ export const PIPELINE_LABEL: Record<LoadStatus, string> = {
   delivered:   'Done',
 }
 
-export const STATUS_META: Record<string, { label: string; color: string; description: string }> = {
+const META: Record<string, { label: string; color: string; description: string }> = {
   dispatched:  { label: 'Dispatched',   color: colors.info, description: 'Load assigned — head to pickup' },
   at_pickup:   { label: 'At pickup',    color: colors.warning, description: 'You are at the pickup location' },
   picked_up:   { label: 'Picked up',    color: colors.info, description: 'Cargo loaded — begin delivery' },
@@ -37,16 +38,38 @@ export const STATUS_META: Record<string, { label: string; color: string; descrip
 }
 
 /**
+ * Label + description per status, translated when read (keys `status.<s>` and
+ * `statusDesc.<s>`; the English above is the fallback). Getters, so a screen
+ * that re-renders on a language change picks up the new words.
+ */
+export const STATUS_META: Record<string, { label: string; color: string; description: string }> = Object.fromEntries(
+  Object.entries(META).map(([k, m]) => [k, {
+    color: m.color,
+    get label() { return i18n.t(`status.${k}`, m.label) },
+    get description() { return i18n.t(`statusDesc.${k}`, m.description) },
+  }]),
+)
+
+/**
  * Maps current load status → button label + driver_status value for the API.
  * The API expects: "at_pickup" | "loaded" | "at_delivery" | "empty"
  */
-export const STATUS_ACTION: Record<string, { label: string; driverStatus: string; color: string }> = {
+const ACTION: Record<string, { label: string; driverStatus: string; color: string }> = {
   dispatched:  { label: 'Arrived at pickup',   driverStatus: 'at_pickup',    color: colors.accent },
   at_pickup:   { label: 'Loaded, start trip',  driverStatus: 'loaded',       color: colors.accent },
   picked_up:   { label: 'Arrived at delivery', driverStatus: 'at_delivery',  color: colors.accent },
   in_transit:  { label: 'Arrived at delivery', driverStatus: 'at_delivery',  color: colors.accent },
   at_delivery: { label: 'Complete delivery',   driverStatus: 'empty',        color: colors.accent },
 }
+
+/** Translated when read, key `statusAction.<s>`. */
+export const STATUS_ACTION: Record<string, { label: string; driverStatus: string; color: string }> = Object.fromEntries(
+  Object.entries(ACTION).map(([k, a]) => [k, {
+    driverStatus: a.driverStatus,
+    color: a.color,
+    get label() { return i18n.t(`statusAction.${k}`, a.label) },
+  }]),
+)
 
 export function isActiveStatus(status: string): boolean {
   return !['delivered', 'cancelled'].includes(status)
