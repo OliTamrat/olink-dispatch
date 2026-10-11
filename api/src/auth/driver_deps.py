@@ -42,10 +42,17 @@ async def get_current_driver(
     except (JWTError, ValueError):
         raise exc
 
-    result = await db.execute(select(Driver).where(Driver.id == driver_uuid))
+    # A token whose driver no longer exists (deleted, or re-created with a new
+    # id) or who has moved to another carrier is a dead session, not a missing
+    # resource. It used to answer 404 on every route, which the app could not
+    # tell apart from "no data": every screen showed zeros and the driver was
+    # never sent back to sign in. 401 does both.
+    result = await db.execute(
+        select(Driver).where(Driver.id == driver_uuid, Driver.carrier_id == carrier_uuid)
+    )
     driver = result.scalar_one_or_none()
     if driver is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Driver not found")
+        raise exc
 
     return driver, carrier_uuid
 
