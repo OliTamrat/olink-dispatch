@@ -1,6 +1,7 @@
-import { textSize, leading, colors, fonts } from '../../lib/theme';
-import { Screen, BackBar, Eyebrow, SectionLabel, Panel, ListRow, InfoRow, IconTile, Button, Notice, EmptyState, GUTTER } from '../../components/ui';
+import { textSize, leading, colors, fonts, touch } from '../../lib/theme';
+import { Screen, BackBar, Eyebrow, SectionLabel, Panel, ListRow, IconTile, Button, EmptyState, GUTTER } from '../../components/ui';
 import StatusBadge from '../../components/StatusBadge';
+import LoadFacts from '../../components/LoadFacts';
 import { money, dateLocale } from '../../lib/format';
 import { useEffect, useState } from 'react'
 import { View, StyleSheet, ScrollView, Pressable, Alert, ActivityIndicator } from 'react-native';
@@ -211,22 +212,6 @@ export default function LoadDetailScreen() {
           />
         </Panel>
 
-        <SectionLabel>{t('loadDetail.loadDetails')}</SectionLabel>
-        <Panel>
-          {load.commodity ? <InfoRow label={t('loadDetail.commodity')} value={load.commodity} /> : null}
-          {load.weight_lbs ? <InfoRow label={t('loadDetail.weight')} value={`${load.weight_lbs.toLocaleString('en-US')} lbs`} /> : null}
-          {load.miles != null ? <InfoRow label={t('loadDetail.distance')} value={`${load.miles} mi`} /> : null}
-          {load.rate != null ? <InfoRow label={t('loadDetail.rate')} value={money(load.rate)} /> : null}
-          {load.rate != null && load.miles ? <InfoRow label={t('pay.perMile', 'per mile')} value={money(load.rate / load.miles, { cents: true })} /> : null}
-        </Panel>
-
-        {load.driver_instructions ? (
-          <>
-            <SectionLabel>{t('loadDetail.driverInstructions')}</SectionLabel>
-            <Panel><Text style={s.note}>{load.driver_instructions}</Text></Panel>
-          </>
-        ) : null}
-
         {/* Documents can be filed any time, including after delivery: the POD
             is what the carrier bills against. */}
         <SectionLabel>{docsLoading ? `${t('loadDetail.documents', 'Documents')} · …` : t('loadDetail.documents', 'Documents')}</SectionLabel>
@@ -252,16 +237,7 @@ export default function LoadDetailScreen() {
           style={[s.big, { marginTop: 10 }]}
         />
 
-        <SectionLabel>{t('loadDetail.contact')}</SectionLabel>
-        {load.broker_name || load.broker_email || load.broker_phone ? (
-          <Panel>
-            {load.broker_name ? <InfoRow label={t('loadDetail.broker')} value={load.broker_name} /> : null}
-            {load.broker_email ? <InfoRow label={t('loadDetail.email')} value={load.broker_email} /> : null}
-            {load.broker_phone ? <InfoRow label={t('loadDetail.phone')} value={load.broker_phone} /> : null}
-          </Panel>
-        ) : (
-          <Notice tone="info">{t('loadDetail.noBrokerContact')}</Notice>
-        )}
+        <LoadFacts load={load} />
         {isActive && (load.broker_phone || load.broker_email) ? (
           <View style={s.two}>
             {load.broker_phone ? <Button label={t('loadDetail.call')} variant="secondary" icon={Phone} style={[s.big, { flex: 1 }]} onPress={() => callNumber(load.broker_phone!)} /> : null}
@@ -289,8 +265,8 @@ const s = StyleSheet.create({
   segOn: { backgroundColor: colors.accent },
   progressText: { fontSize: textSize.secondary, fontWeight: '500' },
   stop: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 4 },
-  nav: { width: 44, height: 44, borderRadius: 22, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  nav: { width: touch.action, height: touch.action, borderRadius: touch.action / 2, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   note: { fontSize: textSize.body, color: colors.textBody, lineHeight: leading.body, padding: 16 },
   two: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  big: { height: 54, borderRadius: 15 },
+  big: { height: touch.cab, borderRadius: 16 },
 })

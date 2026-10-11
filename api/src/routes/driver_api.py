@@ -43,9 +43,10 @@ from src.db.models import (
     Truck,
 )
 from src.db.session import get_db
-from src.integrations import storage
+from src.integrations import maps, storage
 from src.services.account_deletion import DELETION_WINDOW_DAYS, send_deletion_request_email
 from src.services.hos import HosClocks, from_eld_payload, unavailable
+from src.services.next_stop import is_at_stop, next_stop_kind, route_cache
 from src.services.tax_id import masked
 from src.utils.time import utcnow
 from src.middleware.ratelimit import RateLimit
@@ -697,6 +698,17 @@ _DRIVER_DOC_TYPES = {
 }
 
 
+def doc_type_from_path(storage_path: str) -> str:
+    """The document type a driver upload was filed as.
+
+    Driver uploads are stored as `<type>-<stamp>.<ext>`; anything else
+    (operator uploads, older files) reads as "other".
+    """
+    name = storage_path.rsplit("/", 1)[-1]
+    prefix = name.split("-", 1)[0].lower()
+    return prefix if prefix in _DRIVER_DOC_TYPES else "other"
+
+
 async def _driver_load_or_404(db: AsyncSession, driver: Driver, load_id: str) -> Load:
     try:
         load_uuid = uuid.UUID(load_id)
@@ -741,6 +753,7 @@ async def list_driver_load_documents(
         {
             "id": str(d.id),
             "file_name": d.file_name,
+            "doc_type": doc_type_from_path(d.storage_path),
             "content_type": d.content_type,
             "file_size_bytes": d.file_size_bytes,
             "created_at": d.created_at.isoformat() if d.created_at else None,
@@ -1064,6 +1077,67 @@ async def get_current_load(
         return {"load": None}
 
     return {"load": _serialize_load(load)}
+
+
+# ---------------------------------------------------------------------------
+# Next stop — what Home's peek shows
+# ---------------------------------------------------------------------------
+
+
+@router.get("/load/next-stop")
+async def get_next_stop(
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+    lat: float | None = Query(None, ge=-90, le=90),
+    lng: float | None = Query(None, ge=-180, le=180),
+) -> dict[str, Any]:
+    """The stop the driver is heading to (or at), with road distance and time.
+
+    Origin is the phone's fix passed in, else the last stored GPS ping. The
+    route is None when there is no fix, no Maps key, or Google finds no route
+    — the app then shows the appointment alone rather than a guessed distance.
+    """
+    driver, carrier_id = current
+    load = (
+        await db.execute(
+            select(Load)
+            .where(Load.assigned_driver_id == driver.id)
+            .where(Load.carrier_id == carrier_id)
+            .where(Load.status.in_(_ACTIVE_LOAD_STATUSES))
+            .order_by(Load.updated_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if load is None:
+        return {"load_id": None}
+
+    kind = next_stop_kind(load.status)
+    address = load.pickup_location if kind == "pickup" else load.delivery_location
+    when = load.pickup_time if kind == "pickup" else load.delivery_time
+    at_stop = is_at_stop(load.status)
+
+    origin: tuple[float, float] | None = (lat, lng) if lat is not None and lng is not None else None
+    if origin is None:
+        dcl = (
+            await db.execute(
+                select(DriverCurrentLocation).where(DriverCurrentLocation.driver_id == driver.id)
+            )
+        ).scalar_one_or_none()
+        if dcl is not None and dcl.lat is not None and dcl.lng is not None:
+            origin = (float(dcl.lat), float(dcl.lng))
+
+    route = None
+    if not at_stop and address and origin is not None and settings.maps_api_key:
+        route = await route_cache.get(str(load.id), kind, origin, address, maps.get_route)
+
+    return {
+        "load_id": str(load.id),
+        "stop": kind,
+        "address": address,
+        "appointment": when.isoformat() if when else None,
+        "at_stop": at_stop,
+        "route": route,
+    }
 
 
 # ---------------------------------------------------------------------------
