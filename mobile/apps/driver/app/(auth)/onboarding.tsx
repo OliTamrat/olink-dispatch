@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { Screen, Eyebrow, Button } from '../../components/ui';
 import { useRef, useState } from 'react'
 import { View, StyleSheet, Pressable, Dimensions, FlatList, Animated } from 'react-native';
@@ -109,16 +109,16 @@ export default function OnboardingScreen() {
 
 const s = StyleSheet.create({
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 14 },
-  skip: { fontSize: 16, color: colors.textSecondary },
+  skip: { fontSize: textSize.body, color: colors.textSecondary },
   slide: { flex: 1, paddingHorizontal: 28, justifyContent: 'center' },
   iconTile: { width: 56, height: 56, borderRadius: 16, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
   title: { fontFamily: fonts.display, fontSize: 38, lineHeight: 43, color: colors.textPrimary, letterSpacing: -0.3, marginBottom: 14 },
-  subtitle: { fontSize: 17, color: colors.textMuted, lineHeight: 23, marginBottom: 26 },
+  subtitle: { fontSize: textSize.body, color: colors.textMuted, lineHeight: leading.body, marginBottom: 26 },
   features: {},
   feature: { flexDirection: 'row', alignItems: 'baseline', gap: 14, paddingVertical: 13, borderTopWidth: 0.5, borderTopColor: colors.border },
   featureLast: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
   featureNum: { fontFamily: fonts.display, fontSize: 22, color: colors.accent, width: 18 },
-  featureText: { flex: 1, fontSize: 16, color: colors.textBody, lineHeight: 21 },
+  featureText: { flex: 1, fontSize: textSize.body, color: colors.textBody, lineHeight: leading.body },
   bottom: { paddingHorizontal: 24, paddingBottom: 12, gap: 22 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   dot: { height: 6, borderRadius: 3, backgroundColor: colors.accent },

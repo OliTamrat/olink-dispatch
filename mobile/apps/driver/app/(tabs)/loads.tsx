@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, colors, fonts } from '../../lib/theme';
 import { useEffect, useState, useCallback } from 'react'
 import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { Screen, PageHeader, Segmented, Panel, ListRow, EmptyState, GUTTER } from '../../components/ui';
@@ -96,12 +96,12 @@ export default function LoadsScreen() {
 }
 
 const s = StyleSheet.create({
-  num: { fontFamily: fonts.mono, fontSize: 16, color: colors.textPrimary },
-  rate: { fontSize: 17, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  num: { fontFamily: fonts.mono, fontSize: textSize.body, color: colors.textPrimary },
+  rate: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
-  statusText: { fontSize: 14, fontWeight: '500' },
-  facts: { fontSize: 14, color: colors.textTertiary, marginTop: 2 },
+  statusText: { fontSize: textSize.secondary, fontWeight: '500' },
+  facts: { fontSize: textSize.secondary, color: colors.textMuted, marginTop: 2 },
   track: { flexDirection: 'row', gap: 3, marginTop: 8 },
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
   segOn: { backgroundColor: colors.accent },

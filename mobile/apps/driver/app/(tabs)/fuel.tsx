@@ -1,5 +1,5 @@
 import { toast } from '../../components/Toast';
-import { colors, fonts } from '../../lib/theme';
+import { textSize, colors, fonts } from '../../lib/theme';
 import { Screen, PageHeader, IconButton, StatRow, SectionLabel, Panel, ListRow, InfoRow, IconTile, Sheet, Field, Button, EmptyState, GUTTER } from '../../components/ui';
 import { money, shortDate } from '../../lib/format';
 import { useEffect, useState, useCallback } from 'react'
@@ -163,10 +163,10 @@ export default function FuelScreen() {
 }
 
 const s = StyleSheet.create({
-  amount: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  rate: { fontSize: 13.5, color: colors.textTertiary, fontVariant: ['lining-nums'] },
+  amount: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  rate: { fontSize: textSize.secondary, color: colors.textMuted, fontVariant: ['lining-nums'] },
   two: { flexDirection: 'row', gap: 10 },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
-  toggleLabel: { flex: 1, fontSize: 16, color: colors.textPrimary },
+  toggleLabel: { flex: 1, fontSize: textSize.body, color: colors.textPrimary },
   big: { height: 56, borderRadius: 16 },
 })

@@ -1,5 +1,5 @@
 import { toast } from '../../components/Toast';
-import { colors, fonts } from '../../lib/theme';
+import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { Eyebrow, Panel, ListRow, StatRow, SectionLabel, Button, Notice } from '../../components/ui';
 import { money } from '../../lib/format';
 import HosClocks from '../../components/HosClocks';
@@ -426,7 +426,7 @@ const s = StyleSheet.create({
   topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', zIndex: 10 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(10,11,14,0.84)', paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 0.5, borderColor: colors.border },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
-  badgeText: { fontSize: 13.5, color: colors.textBody, fontWeight: '500' },
+  badgeText: { fontSize: textSize.secondary, color: colors.textBody, fontWeight: '500' },
   mapControls: { position: 'absolute', right: 16, gap: 10, zIndex: 10 },
   mapBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,11,14,0.84)', borderWidth: 0.5, borderColor: colors.border },
   sheetBackground: { backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 0.5, borderColor: colors.border },
@@ -436,7 +436,7 @@ const s = StyleSheet.create({
 
   loadHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 14 },
   lane: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.textPrimary },
-  statusText: { fontSize: 15, fontWeight: '500' },
+  statusText: { fontSize: textSize.secondary, fontWeight: '500' },
   rate: { fontSize: 20, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'], marginTop: 18 },
   stop: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 4 },
   navBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
@@ -445,13 +445,13 @@ const s = StyleSheet.create({
   track: { flexDirection: 'row', gap: 4 },
   seg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.border },
   segOn: { backgroundColor: colors.accent },
-  progressText: { fontSize: 14, color: colors.textMuted },
+  progressText: { fontSize: textSize.secondary, color: colors.textMuted },
   // Cab use: the primary action is taller than anywhere else in the apps.
   big: { height: 58, borderRadius: 16 },
   delivered: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.successSoft, borderRadius: 16, padding: 18 },
-  deliveredText: { fontSize: 17, fontWeight: '600', color: colors.success },
-  muted: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 10 },
+  deliveredText: { fontSize: textSize.body, fontWeight: '600', color: colors.success },
+  muted: { fontSize: textSize.secondary, color: colors.textMuted, textAlign: 'center', marginTop: 10 },
 
   availTitle: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.textPrimary, marginTop: 4 },
-  availSub: { fontSize: 16, color: colors.textMuted, marginTop: 6, lineHeight: 21 },
+  availSub: { fontSize: textSize.body, color: colors.textMuted, marginTop: 6, lineHeight: leading.body },
 })

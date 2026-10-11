@@ -1,5 +1,5 @@
 import { toast } from '../../components/Toast';
-import { colors, fonts } from '../../lib/theme';
+import { textSize, colors, fonts } from '../../lib/theme';
 import { Screen, PageHeader, SectionLabel, Panel, ListRow, IconTile, Avatar, Button, GUTTER } from '../../components/ui';
 import StatusBadge from '../../components/StatusBadge';
 import { useEffect, useState } from 'react'
@@ -151,5 +151,5 @@ const s = StyleSheet.create({
   photo: { width: 64, height: 64, borderRadius: 32, borderWidth: 1.5, borderColor: colors.accentLine },
   camera: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
   name: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary },
-  phone: { fontSize: 15, color: colors.textMuted },
+  phone: { fontSize: textSize.secondary, color: colors.textMuted },
 })

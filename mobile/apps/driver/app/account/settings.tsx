@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { textSize, colors } from '../../lib/theme';
 import { StyleSheet, ScrollView, Alert } from 'react-native';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -68,5 +68,5 @@ export default function SettingsScreen() {
 }
 
 const s = StyleSheet.create({
-  version: { fontSize: 13, color: colors.textTertiary, textAlign: 'center', marginTop: 28 },
+  version: { fontSize: textSize.min, color: colors.textMuted, textAlign: 'center', marginTop: 28 },
 })

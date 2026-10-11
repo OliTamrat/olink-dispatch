@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, colors, fonts } from '../../lib/theme';
 import { Screen, BackBar, PageHeader, IconButton, SectionLabel, Panel, ListRow, IconTile, Field, Chips, Button, Sheet, EmptyState, GUTTER } from '../../components/ui';
 import { useState, useEffect } from 'react'
 import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
@@ -168,8 +168,8 @@ export default function FuelCardScreen() {
 }
 
 const s = StyleSheet.create({
-  default: { fontSize: 13.5, color: colors.accent },
-  label: { fontSize: 13.5, color: colors.textMuted, marginTop: 14, marginBottom: 6 },
+  default: { fontSize: textSize.secondary, color: colors.accent },
+  label: { fontSize: textSize.secondary, color: colors.textMuted, marginTop: 14, marginBottom: 6 },
   scannerWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.black, zIndex: 50 },
   scanOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
   scanFrame: { width: 260, height: 160, borderRadius: 16, borderWidth: 2, borderColor: colors.accent },

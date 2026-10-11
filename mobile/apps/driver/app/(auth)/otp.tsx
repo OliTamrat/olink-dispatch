@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, colors, fonts } from '../../lib/theme';
 import { useState, useRef, useEffect } from 'react'
 import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import Text from '../../components/AppText';
@@ -100,13 +100,13 @@ export default function OtpScreen() {
 const styles = StyleSheet.create({
   inner: { flex: 1, paddingHorizontal: 24 },
   title: { fontFamily: fonts.display, fontSize: 38, lineHeight: 42, color: colors.textPrimary, marginTop: 6 },
-  subtitle: { fontSize: 16.5, color: colors.textMuted, marginTop: 8, marginBottom: 30 },
+  subtitle: { fontSize: textSize.body, color: colors.textMuted, marginTop: 8, marginBottom: 30 },
   codeRow: { flexDirection: 'row', gap: 8, justifyContent: 'space-between', marginBottom: 20 },
   codeBox: { flex: 1, maxWidth: 54, height: 62, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
   codeBoxActive: { borderWidth: 1.5, borderColor: colors.accent },
   codeBoxDone: { borderColor: 'rgba(95,207,155,0.5)', backgroundColor: colors.successSoft },
   codeDigit: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },
-  error: { fontSize: 15, color: colors.error, textAlign: 'center', marginBottom: 12 },
+  error: { fontSize: textSize.secondary, color: colors.error, textAlign: 'center', marginBottom: 12 },
   verified: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
-  verifiedText: { fontSize: 17, fontWeight: '600', color: colors.success },
+  verifiedText: { fontSize: textSize.body, fontWeight: '600', color: colors.success },
 })

@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { Screen, BackBar, Eyebrow, SectionLabel, Panel, ListRow, InfoRow, IconTile, Button, Notice, EmptyState, GUTTER } from '../../components/ui';
 import StatusBadge from '../../components/StatusBadge';
 import { money, dateLocale } from '../../lib/format';
@@ -280,17 +280,17 @@ export default function LoadDetailScreen() {
 const s = StyleSheet.create({
   hero: { gap: 6, marginTop: 10, marginBottom: 18 },
   rate: { fontFamily: fonts.display, fontSize: 48, lineHeight: 52, color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  lane: { fontSize: 16.5, color: colors.textBody, fontWeight: '500', lineHeight: 22 },
+  lane: { fontSize: textSize.body, color: colors.textBody, fontWeight: '500', lineHeight: leading.body },
   delivered: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.successSoft, borderRadius: 14, padding: 16 },
-  deliveredText: { flex: 1, fontSize: 16, fontWeight: '500', color: colors.success },
+  deliveredText: { flex: 1, fontSize: textSize.body, fontWeight: '500', color: colors.success },
   progress: { gap: 8 },
   track: { flexDirection: 'row', gap: 4 },
   seg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.border },
   segOn: { backgroundColor: colors.accent },
-  progressText: { fontSize: 15, fontWeight: '500' },
+  progressText: { fontSize: textSize.secondary, fontWeight: '500' },
   stop: { width: 10, height: 10, borderRadius: 5, marginHorizontal: 4 },
   nav: { width: 44, height: 44, borderRadius: 22, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  note: { fontSize: 16, color: colors.textBody, lineHeight: 21, padding: 16 },
+  note: { fontSize: textSize.body, color: colors.textBody, lineHeight: leading.body, padding: 16 },
   two: { flexDirection: 'row', gap: 8, marginTop: 10 },
   big: { height: 54, borderRadius: 15 },
 })

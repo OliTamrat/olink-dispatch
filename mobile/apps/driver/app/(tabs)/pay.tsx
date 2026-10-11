@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { useEffect, useState, useCallback } from 'react'
 import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { Screen, PageHeader, IconButton, Eyebrow, StatRow, SectionLabel, Panel, ListRow, InfoRow, Button, EmptyState, GUTTER } from '../../components/ui';
@@ -154,8 +154,8 @@ export default function PayScreen() {
 const s = StyleSheet.create({
   hero: { gap: 6, marginBottom: 20 },
   heroAmount: { fontFamily: fonts.display, fontSize: 52, lineHeight: 56, color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  heroSub: { fontSize: 14.5, color: colors.textMuted, lineHeight: 19 },
-  amount: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  num: { fontFamily: fonts.mono, fontSize: 15.5, color: colors.textPrimary },
-  rpm: { fontSize: 13.5, color: colors.textTertiary, fontVariant: ['lining-nums'] },
+  heroSub: { fontSize: textSize.secondary, color: colors.textMuted, lineHeight: leading.secondary },
+  amount: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  num: { fontFamily: fonts.mono, fontSize: textSize.body, color: colors.textPrimary },
+  rpm: { fontSize: textSize.secondary, color: colors.textMuted, fontVariant: ['lining-nums'] },
 })

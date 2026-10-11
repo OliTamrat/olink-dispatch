@@ -1,4 +1,4 @@
-import { colors, fonts } from '../../lib/theme';
+import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { useEffect, useState } from 'react'
 import { View, StyleSheet, ScrollView, Linking } from 'react-native';
 import Text from '../../components/AppText';
@@ -69,6 +69,6 @@ export default function HelpScreen() {
 const s = StyleSheet.create({
   faq: { padding: 16, gap: 6 },
   q: { fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: colors.textPrimary },
-  a: { fontSize: 15, color: colors.textMuted, lineHeight: 20 },
-  info: { fontSize: 13, color: colors.textTertiary, textAlign: 'center', marginTop: 28 },
+  a: { fontSize: textSize.secondary, color: colors.textMuted, lineHeight: leading.secondary },
+  info: { fontSize: textSize.min, color: colors.textMuted, textAlign: 'center', marginTop: 28 },
 })

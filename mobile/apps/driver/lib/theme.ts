@@ -100,15 +100,61 @@ export const fonts = {
   monoRegular: 'DMMono_400Regular',
 };
 
+/**
+ * Driver type scale (ADR-0020, docs/plans/driver-app-redesign.md).
+ *
+ * The driver reads this app in a truck cab: sunlight, vibration, an arm's
+ * length away. So body text is 17, anything secondary is 15, and nothing is
+ * set below 13. Screens pick a step from here instead of a one-off size, so
+ * the whole app moves together when the scale is tuned.
+ *
+ * Contrast for cab text is ≥ 7:1: on the ink bg that is textMuted (8.9:1) or
+ * brighter. textTertiary (6.8:1) is for icons, placeholders and dividers only.
+ */
+export const textSize = {
+  /** Smallest size anything is ever set at (tab labels, eyebrows, counts). */
+  min: 13,
+  /** Secondary lines: subtitles, captions, hints, labels above inputs. */
+  secondary: 15,
+  /** Everything a driver reads as content. */
+  body: 17,
+  /** ETA / distance line on Home's peek (semibold). */
+  eta: 17,
+  /** Button labels (bold). */
+  button: 18,
+  /** The next stop's city on Home's peek. */
+  stopTitle: 22,
+};
+
+/** Line heights that pair with the scale above (≈1.3×). */
+export const leading = {
+  min: 17,
+  secondary: 20,
+  body: 23,
+  button: 22,
+  stopTitle: 28,
+};
+
+/**
+ * Touch targets. Every target ≥ 44; a screen's primary action ≥ 48; the
+ * driver's cab actions (status slide, Go online, Log fuel) are 56.
+ */
+export const touch = {
+  min: 44,
+  action: 48,
+  cab: 56,
+};
+
 export const typography = {
   largeTitle: { fontSize: 34, fontFamily: fonts.display, letterSpacing: -0.4 },
   title: { fontSize: 24, fontFamily: fonts.display, letterSpacing: -0.2 },
-  headline: { fontSize: 17, fontWeight: '600' as const },
-  body: { fontSize: 17, fontWeight: '400' as const },
-  callout: { fontSize: 17, fontWeight: '400' as const },
-  subhead: { fontSize: 16, fontWeight: '400' as const },
-  footnote: { fontSize: 14, fontWeight: '400' as const },
-  caption: { fontSize: 13, fontWeight: '400' as const },
+  stopTitle: { fontSize: textSize.stopTitle, lineHeight: leading.stopTitle, fontWeight: '600' as const },
+  eta: { fontSize: textSize.eta, lineHeight: leading.body, fontWeight: '600' as const },
+  headline: { fontSize: textSize.body, lineHeight: leading.body, fontWeight: '600' as const },
+  body: { fontSize: textSize.body, lineHeight: leading.body, fontWeight: '400' as const },
+  secondary: { fontSize: textSize.secondary, lineHeight: leading.secondary, fontWeight: '400' as const },
+  button: { fontSize: textSize.button, lineHeight: leading.button, fontWeight: '700' as const },
+  caption: { fontSize: textSize.min, lineHeight: leading.min, fontWeight: '400' as const },
 };
 
 /**

@@ -1,4 +1,4 @@
-import { colors } from '../../lib/theme';
+import { textSize, leading, colors } from '../../lib/theme';
 import { Screen, BackBar, PageHeader, SectionLabel, Panel, IconTile, GUTTER } from '../../components/ui';
 import { useState, useEffect } from 'react'
 import { View, StyleSheet, Pressable, Switch, ScrollView, Alert } from 'react-native';
@@ -85,6 +85,6 @@ function InfoItem({ icon, title, body }: { icon: React.ComponentType<{ size?: nu
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 16 },
-  label: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary },
-  sub: { fontSize: 14.5, color: colors.textMuted, marginTop: 3, lineHeight: 19 },
+  label: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary },
+  sub: { fontSize: textSize.secondary, color: colors.textMuted, marginTop: 3, lineHeight: leading.secondary },
 })

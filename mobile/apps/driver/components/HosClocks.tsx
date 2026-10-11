@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
 import Text from './AppText';
-import { colors, fonts } from '../lib/theme';
+import { textSize, leading, colors, fonts } from '../lib/theme';
 import type { Hos } from '../lib/api';
 
 /**
@@ -134,17 +134,17 @@ const s = StyleSheet.create({
   card: { backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, padding: 16, marginTop: 12 },
   cardViolation: { borderColor: 'rgba(240,140,127,0.45)', backgroundColor: colors.errorSoft },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { fontFamily: fonts.mono, fontSize: 11.5, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textTertiary },
-  duty: { marginLeft: 'auto', fontSize: 13.5, color: colors.textMuted, textTransform: 'capitalize' },
-  violationText: { fontSize: 16, fontWeight: '600', color: colors.error, marginTop: 10 },
+  title: { fontFamily: fonts.mono, fontSize: textSize.min, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textMuted },
+  duty: { marginLeft: 'auto', fontSize: textSize.secondary, color: colors.textMuted, textTransform: 'capitalize' },
+  violationText: { fontSize: textSize.body, fontWeight: '600', color: colors.error, marginTop: 10 },
   clocks: { flexDirection: 'row', gap: 16, marginTop: 12 },
   clock: { flex: 1, gap: 8 },
   clockHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  clockLabel: { fontSize: 14, color: colors.textMuted },
+  clockLabel: { fontSize: textSize.secondary, color: colors.textMuted },
   clockValue: { fontFamily: fonts.display, fontSize: 24, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   track: { height: 5, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3 },
-  cycle: { fontSize: 13.5, color: colors.textMuted, marginTop: 12 },
-  reason: { fontSize: 15, color: colors.textBody, marginTop: 8, lineHeight: 20 },
-  reasonHint: { fontSize: 13, color: colors.textMuted, marginTop: 6, lineHeight: 17 },
+  cycle: { fontSize: textSize.secondary, color: colors.textMuted, marginTop: 12 },
+  reason: { fontSize: textSize.secondary, color: colors.textBody, marginTop: 8, lineHeight: leading.secondary },
+  reasonHint: { fontSize: textSize.min, color: colors.textMuted, marginTop: 6, lineHeight: leading.min },
 });
