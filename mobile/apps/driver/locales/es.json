@@ -112,7 +112,14 @@
     "noCompleted": "Sin cargas completadas",
     "dispatcherAssign": "Tu despachador asignará cargas",
     "completedAppear": "Las cargas completadas aparecerán aquí",
-    "load": "Carga"
+    "load": "Carga",
+    "now": "Ahora",
+    "next": "Siguientes",
+    "noLoadsAssigned": "Sin cargas asignadas",
+    "deliveredThisWeek": "Entregadas esta semana · {{count}}",
+    "pastLoads": "Cargas anteriores · {{count}}",
+    "pickupTbd": "Recogida por confirmar",
+    "deliveryTbd": "Entrega por confirmar"
   },
   "fuel": {
     "title": "Combustible",

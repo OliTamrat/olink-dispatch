@@ -93,6 +93,20 @@ export const updateLoadStatus = async (driverStatus: string) => (await getClient
 /** GET /driver/loads/history — completed/delivered loads */
 export const getLoadHistory = async (): Promise<DriverLoad[]> => { try { const d = (await getClient().get('/driver/loads/history')).data; return Array.isArray(d) ? d : [] } catch { return [] } }
 
+/**
+ * GET /driver/loads/active — every unfinished load, soonest pickup first.
+ * Falls back to the single current load against an API that predates it, so
+ * an app update never shows an empty Loads tab while a load is live.
+ */
+export const getActiveLoads = async (): Promise<DriverLoad[]> => {
+  try {
+    const d = (await getClient().get('/driver/loads/active')).data
+    if (Array.isArray(d)) return d
+  } catch {}
+  const current = await getCurrentLoad()
+  return current ? [current] : []
+}
+
 /** GET /driver/loads/:id — specific load by ID (active or delivered) */
 export const getLoadById = async (id: string): Promise<DriverLoad | null> => { try { return (await getClient().get(`/driver/loads/${id}`)).data?.load || null } catch { return null } }
 

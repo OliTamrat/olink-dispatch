@@ -1,16 +1,33 @@
-import { textSize, colors, fonts } from '../../lib/theme';
-import { useEffect, useState, useCallback } from 'react'
-import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { Screen, PageHeader, Segmented, Panel, ListRow, EmptyState, GUTTER } from '../../components/ui';
-import { money, shortDate } from '../../lib/format';
+import { textSize, leading, colors, touch } from '../../lib/theme';
+import { useEffect, useState, useCallback, useMemo } from 'react'
+import { View, StyleSheet, ScrollView, RefreshControl, Pressable } from 'react-native';
+import { Screen, PageHeader, SectionLabel, Panel, ListRow, EmptyState, GUTTER } from '../../components/ui';
+import { money, dateLocale } from '../../lib/format';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { Package } from 'lucide-react-native'
+import { Package, ChevronDown, ChevronUp } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { getCurrentLoad, getLoadHistory, type DriverLoad } from '@/lib/api'
-import { PIPELINE, STATUS_META, getPipelineIndex, isActiveStatus } from '@/lib/loadStatus'
+import { getActiveLoads, getLoadHistory, type DriverLoad } from '@/lib/api'
+import { STATUS_META } from '@/lib/loadStatus'
+
+/** Monday 00:00 local of the current week — the week a driver is paid on. */
+function startOfWeek(now: Date = new Date()): number {
+  const d = new Date(now)
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return d.getTime()
+}
+
+function city(addr: string | null): string {
+  return (addr || '').split(',')[0].trim()
+}
+
+function when(iso: string | null): string | null {
+  if (!iso) return null
+  return new Date(iso).toLocaleString(dateLocale(), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
 
 export default function LoadsScreen() {
   const { t } = useTranslation()
@@ -18,21 +35,49 @@ export default function LoadsScreen() {
   const router = useRouter()
   const [active, setActive] = useState<DriverLoad[]>([])
   const [history, setHistory] = useState<DriverLoad[]>([])
-  const [tab, setTab] = useState<'active' | 'history'>('active')
+  const [loaded, setLoaded] = useState(false)
+  const [showDone, setShowDone] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
   const fetch = useCallback(async () => {
-    try {
-      const [load, hist] = await Promise.all([getCurrentLoad(), getLoadHistory()])
-      setActive(load ? [load] : [])
-      setHistory(hist)
-    } catch {}
+    const [act, hist] = await Promise.all([getActiveLoads(), getLoadHistory()])
+    setActive(act)
+    setHistory(hist)
+    setLoaded(true)
   }, [])
 
   useEffect(() => { fetch() }, [fetch])
   async function onRefresh() { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetch(); setRefreshing(false) }
 
-  const displayed = tab === 'active' ? active : history
+  // Now = under way; Next = assigned, not started. The section says the
+  // status, so the rows carry no status chip.
+  const now = active.filter((l) => l.status !== 'dispatched')
+  const next = active.filter((l) => l.status === 'dispatched')
+  const thisWeek = useMemo(() => {
+    const from = startOfWeek()
+    return history.filter((l) => l.status === 'delivered' && l.delivery_time && Date.parse(l.delivery_time) >= from).length
+  }, [history])
+
+  function row(load: DriverLoad, kind: 'now' | 'next' | 'done') {
+    const route = `${city(load.pickup_location) || t('loads.pickupTbd', 'Pickup TBD')} → ${city(load.delivery_location) || t('loads.deliveryTbd', 'Delivery TBD')}`
+    const facts = [
+      kind === 'now' ? STATUS_META[load.status]?.label : null,
+      kind === 'done' && load.status === 'cancelled' ? t('status.cancelled', 'Cancelled') : null,
+      when(kind === 'done' ? load.delivery_time : load.pickup_time),
+      load.miles ? `${load.miles.toLocaleString('en-US')} mi` : null,
+    ].filter(Boolean).join(' · ')
+    return (
+      <ListRow
+        key={load.id}
+        title={route}
+        titleStyle={s.route}
+        trailing={load.rate != null ? <Text style={s.pay}>{money(load.rate)}</Text> : undefined}
+        subtitle={facts || undefined}
+        accessibilityLabel={[load.load_number, route, facts].filter(Boolean).join(', ')}
+        onPress={() => router.push(`/load/${load.id}`)}
+      />
+    )
+  }
 
   return (
     <Screen>
@@ -41,68 +86,55 @@ export default function LoadsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
         <PageHeader title={t('loads.title')} />
-        <Segmented
-          style={{ marginBottom: 16 }}
-          value={tab}
-          onChange={setTab}
-          options={[
-            { key: 'active', label: `${t('loads.active', 'Active')} · ${active.length}` },
-            { key: 'history', label: `${t('loads.history', 'History')} · ${history.length}` },
-          ]}
-        />
-        {displayed.length === 0 ? (
-          <EmptyState
-            icon={Package}
-            title={tab === 'active' ? t('loads.noActive') : t('loads.noCompleted')}
-            body={tab === 'active' ? t('loads.dispatcherAssign') : t('loads.completedAppear')}
-          />
-        ) : (
-          <Panel>
-            {displayed.map((load) => {
-              const meta = STATUS_META[load.status] || { label: load.status, color: colors.textSecondary }
-              const pIdx = getPipelineIndex(load.status)
-              const live = isActiveStatus(load.status)
-              const facts = [
-                load.miles ? `${load.miles} mi` : null,
-                load.commodity,
-                load.pickup_time ? shortDate(load.pickup_time) : null,
-              ].filter(Boolean).join(' · ')
-              return (
-                <ListRow
-                  key={load.id}
-                  title={<Text style={s.num}>{load.load_number || `Load ${load.id.slice(0, 8)}`}</Text>}
-                  trailing={load.rate ? <Text style={s.rate}>{money(load.rate)}</Text> : undefined}
-                  subtitle={`${(load.pickup_location || 'Pickup')} → ${(load.delivery_location || 'Delivery')}`}
-                  trailingSub={(
-                    <View style={s.status}>
-                      <View style={[s.dot, { backgroundColor: meta.color }]} />
-                      <Text style={[s.statusText, { color: meta.color }]}>{meta.label}</Text>
-                    </View>
-                  )}
-                  onPress={() => router.push(`/load/${load.id}`)}
-                >
-                  {facts ? <Text style={s.facts} numberOfLines={1}>{facts}</Text> : null}
-                  {live && pIdx >= 0 ? (
-                    <View style={s.track}>{PIPELINE.map((st, i) => <View key={st} style={[s.seg, i <= pIdx && s.segOn]} />)}</View>
-                  ) : null}
-                </ListRow>
-              )
-            })}
-          </Panel>
-        )}
+
+        {loaded && now.length === 0 && next.length === 0 ? (
+          <EmptyState icon={Package} title={t('loads.noLoadsAssigned', 'No loads assigned')} body={t('loads.dispatcherAssign')} />
+        ) : null}
+
+        {now.length > 0 ? (
+          <>
+            <SectionLabel style={{ marginTop: 4 }}>{t('loads.now', 'Now')}</SectionLabel>
+            <Panel>{now.map((l) => row(l, 'now'))}</Panel>
+          </>
+        ) : null}
+
+        {next.length > 0 ? (
+          <>
+            <SectionLabel style={now.length ? undefined : { marginTop: 4 }}>{t('loads.next', 'Next')}</SectionLabel>
+            <Panel>{next.map((l) => row(l, 'next'))}</Panel>
+          </>
+        ) : null}
+
+        {/* Done folds into one line; the week's count is what a driver checks. */}
+        {history.length > 0 ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showDone }}
+              onPress={() => { Haptics.selectionAsync(); setShowDone((v) => !v) }}
+              style={({ pressed }) => [s.fold, pressed && { opacity: 0.75 }]}
+            >
+              <Text style={s.foldText}>
+                {thisWeek > 0
+                  ? t('loads.deliveredThisWeek', 'Delivered this week · {{count}}', { count: thisWeek })
+                  : t('loads.pastLoads', 'Past loads · {{count}}', { count: history.length })}
+              </Text>
+              {showDone ? <ChevronUp size={20} color={colors.textMuted} /> : <ChevronDown size={20} color={colors.textMuted} />}
+            </Pressable>
+            {showDone ? <Panel>{history.map((l) => row(l, 'done'))}</Panel> : null}
+          </>
+        ) : null}
       </ScrollView>
     </Screen>
   )
 }
 
 const s = StyleSheet.create({
-  num: { fontFamily: fonts.mono, fontSize: textSize.body, color: colors.textPrimary },
-  rate: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 3.5 },
-  statusText: { fontSize: textSize.secondary, fontWeight: '500' },
-  facts: { fontSize: textSize.secondary, color: colors.textMuted, marginTop: 2 },
-  track: { flexDirection: 'row', gap: 3, marginTop: 8 },
-  seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
-  segOn: { backgroundColor: colors.accent },
+  route: { fontSize: textSize.button, lineHeight: leading.button, fontWeight: '600' },
+  pay: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  fold: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: touch.cab,
+    marginTop: 22, marginBottom: 8, paddingHorizontal: 16, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel,
+  },
+  foldText: { fontSize: textSize.body, fontWeight: '600', color: colors.textBody },
 })
