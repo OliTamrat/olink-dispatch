@@ -150,7 +150,9 @@
     "settingsSub": "Empresa, Gmail, idioma, cuenta",
     "signOut": "Cerrar sesión",
     "title": "Negocio",
-    "trial": "Prueba gratis"
+    "trial": "Prueba gratis",
+    "runPayrollOther": "Otro periodo",
+    "allStatements": "Todos los estados de pago"
   },
   "inbox": {
     "allClear": "Todo al día",
@@ -260,6 +262,26 @@
     "noDriver": "Sin conductor",
     "laneLoads_one": "{{count}} carga · {{gross}}",
     "laneLoads_other": "{{count}} cargas · {{gross}}"
+  },
+  "payrollWeek": {
+    "confirmTitle": "¿Finalizar {{count}} estados de pago?",
+    "confirmBody": "El estado de cada conductor se guarda como final para {{range}}. Aún puedes compartirlos o imprimirlos.",
+    "finalize": "Finalizar",
+    "done": "{{count}} estados de pago finalizados.",
+    "partial": "{{ok}} de {{count}} finalizados. Intenta de nuevo con el resto.",
+    "prev": "Semana anterior",
+    "next": "Semana siguiente",
+    "thisWeek": "Esta semana · se paga el {{day}}",
+    "pays": "Se paga el {{day}}",
+    "total": "Pago a conductores esta semana",
+    "gross": "{{gross}} en bruto entre {{count}} conductores",
+    "noLoads": "Sin cargas",
+    "ready": "Listo",
+    "nothing": "Nada entregado esta semana",
+    "finalizeN": "Finalizar {{count}} estados de pago",
+    "hint": "Toca un conductor para revisar cargas y deducciones primero.",
+    "loads_one": "{{count}} carga entregada",
+    "loads_other": "{{count}} cargas entregadas"
   },
   "brief": {
     "today": "hoy",

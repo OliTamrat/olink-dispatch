@@ -14,10 +14,11 @@ import {
 } from 'lucide-react-native';
 import StatusBadge from '../../src/components/StatusBadge';
 import StaffPayStubs from '../../src/components/StaffPayStubs';
+import PayrollWeek from '../../src/components/PayrollWeek';
 import { ListSkeleton } from '../../src/components/LoadingSkeleton';
 import ErrorRetry from '../../src/components/ErrorRetry';
 import {
-  Screen, PageHeader, Segmented, Panel, ListRow, InfoRow, StatRow, SectionLabel, Avatar, IconTile, Button, EmptyState,
+  Screen, PageHeader, Segmented, Panel, ListRow, InfoRow, SectionLabel, Avatar, IconTile, Button, EmptyState,
   Sheet, Field, FormSection, Notice, Chips, GUTTER,
 } from '../../src/components/ui';
 import { getStats, getSettlements, getCarrier, getDrivers, suggestSettlement, createSettlement, updateCarrier, getSubscription, startCheckout } from '../../src/services/operator';
@@ -166,6 +167,17 @@ export default function BusinessScreen() {
     setPeriodStart(iso(start)); setPeriodEnd(iso(end)); setSuggestion(null);
   };
 
+  // From the week view: open the statement builder for one driver and week,
+  // already calculated, so checking it is one tap.
+  const openPayrollFor = async (d: Driver, start: string, end: string) => {
+    setSelectedDriver(d); setPeriodStart(start); setPeriodEnd(end); setSuggestion(null);
+    setShowPayroll(true);
+    setSuggestLoading(true);
+    try { setSuggestion(await suggestSettlement(d.id, start, end)); }
+    catch { toast.error('Could not build the settlement. Check the dates and try again.'); }
+    finally { setSuggestLoading(false); }
+  };
+
   const openPayroll = () => {
     setShowPayroll(true); setSuggestion(null); setPeriodPreset('this');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -245,8 +257,6 @@ export default function BusinessScreen() {
 
   const drafts = settlements.filter((st) => st.status === 'draft').length;
   const go = (to: Section) => { Haptics.selectionAsync(); setSection(to); };
-  const netTotal = settlements.reduce((sum, st) => sum + st.net_pay, 0);
-  const grossTotal = settlements.reduce((sum, st) => sum + st.gross_pay, 0);
   const subStatus = sub ? (sub.tier === 'trial' ? 'Trial' : sub.status === 'past_due' ? 'Past due' : sub.status === 'canceled' ? 'Canceled' : 'Active') : '';
   const subColor = sub?.status === 'past_due' ? colors.error : sub?.tier === 'trial' ? colors.info : colors.success;
 
@@ -325,12 +335,15 @@ export default function BusinessScreen() {
                 <StaffPayStubs role={user ? (user.role ?? null) : undefined} carrier={carrier} />
               ) : (
                 <>
-                  <StatRow items={[
-                    { value: money(netTotal), label: 'net paid' },
-                    { value: money(grossTotal), label: 'gross' },
-                    { value: settlements.length, label: 'statements' },
-                  ]} />
-                  <SectionLabel action="Run payroll" onAction={openPayroll}>Statements</SectionLabel>
+                  <PayrollWeek
+                    drivers={drivers}
+                    settlements={settlements}
+                    carrier={carrier}
+                    onOpenStatement={setDetailSettlement}
+                    onOpenDriver={openPayrollFor}
+                    onChanged={fetchData}
+                  />
+                  <SectionLabel action={t('business.runPayrollOther', 'Other period')} onAction={openPayroll}>{t('business.allStatements', 'All statements')}</SectionLabel>
                   {settlements.length === 0 ? (
                     <Panel>
                       <EmptyState icon={Wallet} title="No statements yet" body="Run payroll to build a driver's statement from their delivered loads." />
@@ -355,7 +368,6 @@ export default function BusinessScreen() {
                       })}
                     </Panel>
                   )}
-                  <Button label="Run payroll" variant="ghost" icon={FileText} onPress={openPayroll} style={{ marginTop: 14 }} />
                 </>
               )}
             </>
