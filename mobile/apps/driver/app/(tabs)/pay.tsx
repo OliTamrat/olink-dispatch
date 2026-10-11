@@ -1,7 +1,7 @@
 import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { useEffect, useState, useCallback } from 'react'
 import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { Screen, PageHeader, IconButton, Eyebrow, StatRow, SectionLabel, Panel, ListRow, InfoRow, Button, EmptyState, GUTTER } from '../../components/ui';
+import { Screen, PageHeader, IconButton, Eyebrow, StatRow, SectionLabel, Panel, ListRow, InfoRow, Button, EmptyState, Notice, GUTTER } from '../../components/ui';
 import StatusBadge from '../../components/StatusBadge';
 import { money, dateRange, dateLocale } from '../../lib/format';
 import Text from '../../components/AppText';
@@ -10,15 +10,13 @@ import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { Truck, HelpCircle, Download } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { getSettlements, getLoadHistory, getFuelEntries, getDriverProfile, type Settlement, type DriverLoad, type FuelEntry } from '@/lib/api'
-import { generateSettlementPdf, shareSettlementPdf } from '@/lib/settlementPdf'
+import { getSettlements, getPaySummary, type Settlement, type PaySummary } from '@/lib/api'
+import { shareEstimatePdf, shareSettlementPdf } from '@/lib/settlementPdf'
 import { toast } from '@/components/Toast'
 
-const DISPATCH_FEE_RATE = 0.09
-
-function fmtDate(d: string | null) {
-  if (!d) return '--'
-  return new Date(d).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })
+/** "Monday, Oct 12" from a date-only string, read as a local calendar day. */
+function payday(isoDate: string): string {
+  return new Date(`${isoDate}T12:00:00`).toLocaleDateString(dateLocale(), { weekday: 'long', month: 'short', day: 'numeric' })
 }
 
 export default function PayScreen() {
@@ -26,41 +24,25 @@ export default function PayScreen() {
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const [settlements, setSettlements] = useState<Settlement[]>([])
-  const [deliveredLoads, setDeliveredLoads] = useState<DriverLoad[]>([])
-  const [fuelEntries, setFuelEntries] = useState<FuelEntry[]>([])
+  const [summary, setSummary] = useState<PaySummary | null>(null)
+  const [loaded, setLoaded] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
   const fetch = useCallback(async () => {
-    try {
-      const [sett, hist, fuel] = await Promise.all([getSettlements(), getLoadHistory(), getFuelEntries()])
-      setSettlements(Array.isArray(sett) ? sett : [])
-      setDeliveredLoads(hist)
-      setFuelEntries(fuel)
-    } catch {}
+    const [sett, sum] = await Promise.all([getSettlements(), getPaySummary()])
+    setSettlements(Array.isArray(sett) ? sett : [])
+    setSummary(sum)
+    setLoaded(true)
   }, [])
 
   useEffect(() => { fetch() }, [fetch])
   async function onRefresh() { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetch(); setRefreshing(false) }
 
-  const grossEarnings = deliveredLoads.reduce((sum, l) => sum + (l.rate || 0), 0)
-  const dispatchFee = grossEarnings * DISPATCH_FEE_RATE
-  const totalFuel = fuelEntries.reduce((sum, e) => sum + (e.amount || 0), 0)
-  const netEarnings = grossEarnings - dispatchFee - totalFuel
-  const totalMiles = deliveredLoads.reduce((sum, l) => sum + (l.miles || 0), 0)
-  const ratePerMile = totalMiles > 0 ? grossEarnings / totalMiles : 0
-
-  // The period the estimate covers: earliest pickup to latest delivery, one date
-  // when it is a single day (was "May 19 – May 19").
-  const loadDates = deliveredLoads.flatMap((l) => [l.pickup_time, l.delivery_time]).filter((d): d is string => !!d).sort()
-  const period = loadDates.length === 0 ? null
-    : fmtDate(loadDates[0]) === fmtDate(loadDates[loadDates.length - 1]) ? fmtDate(loadDates[0])
-    : `${fmtDate(loadDates[0])} – ${fmtDate(loadDates[loadDates.length - 1])}`
-
-  const now = new Date()
-  const daysUntilMon = (8 - now.getDay()) % 7 || 7
-  const nextPayout = new Date(now); nextPayout.setDate(now.getDate() + daysUntilMon)
-
-  const usd = (n: number) => money(Math.max(0, n), { cents: true })
+  const usd = (n: number) => money(n, { cents: true })
+  const w = summary?.this_week
+  const last = summary?.last_week
+  // Every figure on this screen comes from the API; the app does no pay maths.
+  const change = summary && last && (last.loads > 0 || (w?.loads ?? 0) > 0) ? summary.change : null
 
   return (
     <Screen>
@@ -73,38 +55,63 @@ export default function PayScreen() {
           right={<IconButton icon={HelpCircle} label={t('pay.help', 'Help with pay')} onPress={() => router.push('/account/help')} />}
         />
 
+        {/* The one headline number on this screen: this week's estimated pay. */}
         <View style={s.hero}>
-          <Eyebrow>{period ?? t('pay.noEarnings', 'No earnings yet')}</Eyebrow>
-          <Text style={s.heroAmount}>{usd(netEarnings)}</Text>
-          <Text style={s.heroSub}>
-            {t('pay.estimateNote', 'Estimated net after the dispatch fee and fuel.')} {t('pay.nextPayout', { date: fmtDate(nextPayout.toISOString()) })}.
-          </Text>
+          <Eyebrow>
+            {summary ? `${t('pay.thisWeek', 'This week')} · ${dateRange(summary.week_start, summary.week_end)}` : t('pay.thisWeek', 'This week')}
+          </Eyebrow>
+          <Text style={s.heroAmount}>{w ? usd(w.net) : '—'}</Text>
+          {summary ? <Text style={s.payday}>{t('pay.paysOn', 'Pays {{date}}', { date: payday(summary.pays_on) })}</Text> : null}
+          {change !== null ? (
+            <Text style={[s.change, { color: change > 0 ? colors.success : colors.textMuted }]}>
+              {change === 0
+                ? t('pay.sameAsLastWeek', 'Same as last week')
+                : t(change > 0 ? 'pay.upVsLastWeek' : 'pay.downVsLastWeek', change > 0 ? '▲ {{amount}} vs last week' : '▼ {{amount}} vs last week', { amount: money(Math.abs(change)) })}
+            </Text>
+          ) : null}
+          <Text style={s.note}>{t('pay.estimateFinal', 'An estimate. Your carrier’s settlement is final.')}</Text>
         </View>
-        <StatRow items={[
-          { value: deliveredLoads.length, label: t('home.loads', 'Loads') },
-          { value: totalMiles > 0 ? totalMiles.toLocaleString('en-US') : '—', label: t('home.miles', 'Miles') },
-          { value: totalMiles > 0 ? money(ratePerMile, { cents: true }) : '—', label: t('pay.perMile', 'per mile') },
-        ]} />
 
-        <SectionLabel>{t('pay.seeBreakdown')}</SectionLabel>
-        <Panel>
-          <InfoRow label={t('pay.grossEarnings')} value={usd(grossEarnings)} />
-          <InfoRow label={t('pay.dispatchFee')} value={dispatchFee > 0 ? `-${usd(dispatchFee)}` : usd(0)} valueColor={colors.textMuted} />
-          <InfoRow label={`${t('pay.fuelExpenses')} · ${fuelEntries.length}`} value={totalFuel > 0 ? `-${usd(totalFuel)}` : usd(0)} valueColor={colors.textMuted} />
-          <InfoRow label={t('pay.netEarnings')} value={usd(netEarnings)} />
-        </Panel>
-        {deliveredLoads.length > 0 ? (
-          <Button
-            style={{ marginTop: 12 }}
-            variant="ghost"
-            icon={Download}
-            label={t('pay.downloadEstimate')}
-            onPress={async () => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-              const profile = await getDriverProfile()
-              await generateSettlementPdf(profile?.full_name || 'Driver', deliveredLoads, totalFuel, DISPATCH_FEE_RATE)
-            }}
-          />
+        {loaded && !summary ? (
+          <Notice>{t('pay.summaryFailed', 'Could not load this week’s pay. Pull down to try again.')}</Notice>
+        ) : null}
+        {summary?.fee_rate_missing && w && w.gross > 0 ? (
+          <Notice tone="info">{t('pay.noFeeRate', 'Your dispatch fee rate is not set yet, so no fee is taken off this estimate.')}</Notice>
+        ) : null}
+
+        {w ? (
+          <>
+            <StatRow items={[
+              { value: w.loads, label: t('home.loads', 'Loads') },
+              { value: w.miles > 0 ? w.miles.toLocaleString('en-US') : '—', label: t('home.miles', 'Miles') },
+              { value: w.miles > 0 ? money(w.gross / w.miles, { cents: true }) : '—', label: t('pay.perMile', 'per mile') },
+            ]} />
+
+            <SectionLabel>{t('pay.seeBreakdown')}</SectionLabel>
+            <Panel>
+              <InfoRow label={t('pay.grossEarnings')} value={usd(w.gross)} />
+              {w.dispatch_fee_rate !== null ? (
+                <InfoRow label={t('pay.dispatchFeeRate', 'Dispatch fee ({{rate}}%)', { rate: w.dispatch_fee_rate })} value={`-${usd(w.dispatch_fee)}`} valueColor={colors.textMuted} />
+              ) : null}
+              <InfoRow label={`${t('pay.fleetFuel', 'Fuel, fleet card')} · ${w.fuel_count}`} value={w.fuel > 0 ? `-${usd(w.fuel)}` : usd(0)} valueColor={colors.textMuted} />
+              {w.other_deductions > 0 ? (
+                <InfoRow label={t('pay.otherDeductions', 'Other deductions')} value={`-${usd(w.other_deductions)}`} valueColor={colors.textMuted} />
+              ) : null}
+              <InfoRow label={t('pay.netEarnings')} value={usd(w.net)} />
+            </Panel>
+            {summary && summary.week_loads.length > 0 ? (
+              <Button
+                style={{ marginTop: 12 }}
+                variant="ghost"
+                icon={Download}
+                label={t('pay.downloadEstimate')}
+                onPress={async () => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+                  try { await shareEstimatePdf(summary) } catch { toast.error(t('pay.pdfFailed')) }
+                }}
+              />
+            ) : null}
+          </>
         ) : null}
 
         {settlements.length > 0 ? (
@@ -129,17 +136,17 @@ export default function PayScreen() {
           </>
         ) : null}
 
-        <SectionLabel>{t('pay.loadEarnings')}</SectionLabel>
-        {deliveredLoads.length === 0 ? (
-          <Panel><EmptyState icon={Truck} title={t('pay.noLoads')} body={t('pay.loadsAppear')} /></Panel>
+        <SectionLabel>{t('pay.thisWeeksLoads', 'This week’s loads')}</SectionLabel>
+        {!summary || summary.week_loads.length === 0 ? (
+          <Panel><EmptyState icon={Truck} title={t('pay.noLoadsThisWeek', 'No loads this week yet')} body={t('pay.loadsAppear')} /></Panel>
         ) : (
           <Panel>
-            {deliveredLoads.map((load) => (
+            {summary.week_loads.map((load) => (
               <ListRow
                 key={load.id}
-                title={<Text style={s.num}>{load.load_number || t('loads.load', 'Load')}</Text>}
+                title={`${(load.pickup_location || '?').split(',')[0]} → ${(load.delivery_location || '?').split(',')[0]}`}
                 trailing={<Text style={s.amount}>{money(load.rate || 0, { cents: true })}</Text>}
-                subtitle={`${load.pickup_location || '?'} → ${load.delivery_location || '?'}`}
+                subtitle={[load.load_number, load.status === 'delivered' ? t('status.delivered') : t('pay.inProgress', 'In progress')].filter(Boolean).join(' · ')}
                 trailingSub={load.miles && load.rate ? <Text style={s.rpm}>{money(load.rate / load.miles, { cents: true })}/mi</Text> : undefined}
                 onPress={() => { Haptics.selectionAsync(); router.push(`/load/${load.id}`) }}
               />
@@ -153,9 +160,10 @@ export default function PayScreen() {
 
 const s = StyleSheet.create({
   hero: { gap: 6, marginBottom: 20 },
-  heroAmount: { fontFamily: fonts.display, fontSize: 52, lineHeight: 56, color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  heroSub: { fontSize: textSize.secondary, color: colors.textMuted, lineHeight: leading.secondary },
+  heroAmount: { fontFamily: fonts.display, fontSize: 56, lineHeight: 60, color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  payday: { fontSize: textSize.body, lineHeight: leading.body, fontWeight: '600', color: colors.textBody },
+  change: { fontSize: textSize.body, lineHeight: leading.body, fontWeight: '600', fontVariant: ['lining-nums'] },
+  note: { fontSize: textSize.secondary, color: colors.textMuted, lineHeight: leading.secondary },
   amount: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
-  num: { fontFamily: fonts.mono, fontSize: textSize.body, color: colors.textPrimary },
   rpm: { fontSize: textSize.secondary, color: colors.textMuted, fontVariant: ['lining-nums'] },
 })

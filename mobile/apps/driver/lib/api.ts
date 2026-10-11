@@ -277,6 +277,28 @@ export const getDriverProfile = async (): Promise<DriverProfile | null> => { try
 export const getCarrierInfo = async (): Promise<CarrierInfo | null> => { try { return (await getClient().get('/driver/carrier')).data } catch { return null } }
 export const getSettlements = async (): Promise<Settlement[]> => { try { return (await getClient().get('/driver/settlements')).data || [] } catch { return [] } }
 
+// ── Pay summary ──
+
+export interface PayWeek {
+  gross: number; dispatch_fee: number; dispatch_fee_rate: number | null
+  fuel: number; fuel_count: number; other_deductions: number; net: number
+  loads: number; delivered: number; miles: number
+}
+
+/** This week's estimate and the change from last week, computed by the API with the settlement waterfall. */
+export interface PaySummary {
+  week_start: string; week_end: string; pays_on: string
+  this_week: PayWeek; last_week: PayWeek
+  change: number
+  fee_rate_missing: boolean
+  week_loads: Pick<DriverLoad, 'id' | 'load_number' | 'pickup_location' | 'delivery_location' | 'pickup_time' | 'delivery_time' | 'rate' | 'miles' | 'status'>[]
+}
+
+/** GET /driver/pay/summary — null when it cannot be reached. */
+export const getPaySummary = async (): Promise<PaySummary | null> => {
+  try { return (await getClient().get('/driver/pay/summary')).data } catch { return null }
+}
+
 // ── Fuel Entries ──
 
 /** GET /driver/fuel-entries — returns plain array */

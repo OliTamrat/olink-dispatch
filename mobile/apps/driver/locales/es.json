@@ -180,7 +180,21 @@
     "downloadStatement": "Descargar estado de pago",
     "estimateNote": "Neto estimado después de la comisión de despacho y el combustible.",
     "help": "Ayuda con el pago",
-    "noEarnings": "Aún no hay ganancias"
+    "noEarnings": "Aún no hay ganancias",
+    "thisWeek": "Esta semana",
+    "paysOn": "Se paga el {{date}}",
+    "sameAsLastWeek": "Igual que la semana pasada",
+    "upVsLastWeek": "▲ {{amount}} más que la semana pasada",
+    "downVsLastWeek": "▼ {{amount}} menos que la semana pasada",
+    "estimateFinal": "Es un estimado. La liquidación de tu transportista es la final.",
+    "summaryFailed": "No se pudo cargar el pago de esta semana. Desliza hacia abajo para reintentar.",
+    "noFeeRate": "Tu tarifa de despacho aún no está configurada, así que no se descuenta en este estimado.",
+    "dispatchFeeRate": "Tarifa de despacho ({{rate}}%)",
+    "fleetFuel": "Combustible, tarjeta de flota",
+    "otherDeductions": "Otras deducciones",
+    "thisWeeksLoads": "Cargas de esta semana",
+    "noLoadsThisWeek": "Aún no hay cargas esta semana",
+    "inProgress": "En curso"
   },
   "account": {
     "manage": "Administrar",

@@ -180,7 +180,21 @@
     "downloadStatement": "Download pay statement",
     "estimateNote": "Estimated net after the dispatch fee and fuel.",
     "help": "Help with pay",
-    "noEarnings": "No earnings yet"
+    "noEarnings": "No earnings yet",
+    "thisWeek": "This week",
+    "paysOn": "Pays {{date}}",
+    "sameAsLastWeek": "Same as last week",
+    "upVsLastWeek": "▲ {{amount}} vs last week",
+    "downVsLastWeek": "▼ {{amount}} vs last week",
+    "estimateFinal": "An estimate. Your carrier’s settlement is final.",
+    "summaryFailed": "Could not load this week’s pay. Pull down to try again.",
+    "noFeeRate": "Your dispatch fee rate is not set yet, so no fee is taken off this estimate.",
+    "dispatchFeeRate": "Dispatch fee ({{rate}}%)",
+    "fleetFuel": "Fuel, fleet card",
+    "otherDeductions": "Other deductions",
+    "thisWeeksLoads": "This week’s loads",
+    "noLoadsThisWeek": "No loads this week yet",
+    "inProgress": "In progress"
   },
   "account": {
     "manage": "Manage",
