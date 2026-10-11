@@ -116,7 +116,14 @@
     "noCompleted": "No completed loads",
     "dispatcherAssign": "Your dispatcher will assign loads",
     "completedAppear": "Completed loads appear here",
-    "load": "Load"
+    "load": "Load",
+    "now": "Now",
+    "next": "Next",
+    "noLoadsAssigned": "No loads assigned",
+    "deliveredThisWeek": "Delivered this week · {{count}}",
+    "pastLoads": "Past loads · {{count}}",
+    "pickupTbd": "Pickup TBD",
+    "deliveryTbd": "Delivery TBD"
   },
   "fuel": {
     "title": "Fuel",

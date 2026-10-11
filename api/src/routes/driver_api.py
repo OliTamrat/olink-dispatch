@@ -1021,6 +1021,28 @@ async def get_load_history(
     return [_serialize_load(ld) for ld in loads]
 
 
+@router.get("/loads/active")
+async def get_active_loads(
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, Any]]:
+    """Every load assigned to this driver that is not finished, soonest pickup first.
+
+    `/driver/load` answers "what am I on now" with one load; the Loads tab
+    also needs what is queued after it (Next) so a driver can plan the week.
+    """
+    driver, carrier_id = current
+    result = await db.execute(
+        select(Load)
+        .where(Load.assigned_driver_id == driver.id)
+        .where(Load.carrier_id == carrier_id)
+        .where(Load.status.in_(_ACTIVE_LOAD_STATUSES))
+        .order_by(Load.pickup_time.asc().nulls_last(), Load.created_at.asc())
+        .limit(50)
+    )
+    return [_serialize_load(ld) for ld in result.scalars().all()]
+
+
 # ---------------------------------------------------------------------------
 # Load by ID
 # ---------------------------------------------------------------------------
