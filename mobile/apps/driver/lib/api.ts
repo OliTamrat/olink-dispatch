@@ -96,6 +96,28 @@ export const getLoadHistory = async (): Promise<DriverLoad[]> => { try { const d
 /** GET /driver/loads/:id — specific load by ID (active or delivered) */
 export const getLoadById = async (id: string): Promise<DriverLoad | null> => { try { return (await getClient().get(`/driver/loads/${id}`)).data?.load || null } catch { return null } }
 
+/** The stop Home's peek is about, with road distance/time when Google found a route. */
+export interface NextStop {
+  load_id: string | null
+  stop?: 'pickup' | 'delivery'
+  address?: string | null
+  appointment?: string | null
+  at_stop?: boolean
+  route?: {
+    distance_miles: number
+    duration_min: number
+    points: [number, number][]
+    dest: [number, number]
+  } | null
+}
+
+/** GET /driver/load/next-stop — null on failure (the peek then shows the appointment alone). */
+export const getNextStop = async (lat?: number, lng?: number): Promise<NextStop | null> => {
+  try {
+    return (await getClient().get('/driver/load/next-stop', { params: lat != null && lng != null ? { lat, lng } : {} })).data
+  } catch { return null }
+}
+
 // ── Push Token ──
 
 /** POST /driver/push-token — register Expo push notification token */
@@ -190,6 +212,8 @@ export const uploadPod = async (loadId: string, uri: string): Promise<{ pod_url:
 export interface LoadDocument {
   id: string
   file_name: string
+  /** What the driver filed it as (pod, bol, …); "other" for operator uploads. */
+  doc_type?: DriverDocType
   content_type: string | null
   file_size_bytes: number | null
   created_at: string | null

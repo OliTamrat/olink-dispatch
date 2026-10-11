@@ -59,3 +59,41 @@ async def geocode(address: str) -> tuple[float, float]:
         return loc["lat"], loc["lng"]
     except (KeyError, IndexError) as e:
         raise ValueError(f"Geocode failed for '{address}': {data}") from e
+
+
+DIRECTIONS_URL = "https://maps.googleapis.com/maps/api/directions/json"
+
+
+async def get_route(origin: tuple[float, float], destination: str) -> dict[str, Any]:
+    """Driving route from a GPS point to an address.
+
+    Returns distance_miles, duration_minutes, the encoded overview polyline and
+    the destination's coordinates as Google resolved them. Raises ValueError on
+    a response without a route (bad address, no road).
+    """
+    async with httpx.AsyncClient(timeout=10) as client:
+        resp = await client.get(
+            DIRECTIONS_URL,
+            params={
+                "origin": f"{origin[0]},{origin[1]}",
+                "destination": destination,
+                "mode": "driving",
+                "units": "imperial",
+                "key": settings.maps_api_key,
+            },
+        )
+        resp.raise_for_status()
+        data = resp.json()
+
+    try:
+        route = data["routes"][0]
+        leg = route["legs"][0]
+        end = leg["end_location"]
+        return {
+            "distance_miles": round(leg["distance"]["value"] / 1609.34, 1),
+            "duration_minutes": round(leg["duration"]["value"] / 60),
+            "polyline": route["overview_polyline"]["points"],
+            "dest": (end["lat"], end["lng"]),
+        }
+    except (KeyError, IndexError) as e:
+        raise ValueError(f"No route in Directions response: {data.get('status')}") from e

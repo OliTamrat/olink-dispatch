@@ -7,23 +7,34 @@
  * The <Toaster /> host is mounted once in the root layout.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Text from './AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react-native';
-import { textSize, colors } from '../lib/theme';
+import { textSize, colors, touch } from '../lib/theme';
 
 type Kind = 'success' | 'error' | 'info';
-interface Msg { id: number; text: string; kind: Kind }
+interface Action { label: string; onPress: () => void; durationMs: number }
+interface Msg { id: number; text: string; kind: Kind; action?: Action }
 
-let emit: ((text: string, kind: Kind) => void) | null = null;
+let emit: ((text: string, kind: Kind, action?: Action) => void) | null = null;
+let dismiss: ((id: number) => void) | null = null;
 let nextId = 1;
 
 export const toast = {
   success: (text: string) => emit?.(text, 'success'),
   error: (text: string) => emit?.(text, 'error'),
   info: (text: string) => emit?.(text, 'info'),
+  /**
+   * A toast with one button (e.g. Undo) that stays up for `durationMs`.
+   * Returns a function that removes it early (when the action no longer applies).
+   */
+  action: (text: string, action: { label: string; onPress: () => void; durationMs?: number }): (() => void) => {
+    const id = nextId;
+    emit?.(text, 'success', { durationMs: 2600, ...action });
+    return () => dismiss?.(id);
+  },
 };
 
 const KIND_META: Record<Kind, { color: string; Icon: typeof CheckCircle2 }> = {
@@ -38,13 +49,14 @@ function ToastItem({ msg, onDone }: { msg: Msg; onDone: (id: number) => void }) 
     Animated.spring(anim, { toValue: 1, useNativeDriver: true, damping: 16, stiffness: 180 }).start();
     const t = setTimeout(() => {
       Animated.timing(anim, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => onDone(msg.id));
-    }, 2600);
+    }, msg.action?.durationMs ?? 2600);
     return () => clearTimeout(t);
   }, []);
   const { color, Icon } = KIND_META[msg.kind];
   return (
     <Animated.View
       accessibilityLiveRegion="polite"
+      pointerEvents={msg.action ? 'auto' : 'none'}
       style={[s.toast, {
         opacity: anim,
         transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] }) }],
@@ -52,6 +64,17 @@ function ToastItem({ msg, onDone }: { msg: Msg; onDone: (id: number) => void }) 
     >
       <Icon size={16} color={color} />
       <Text style={s.text} numberOfLines={2}>{msg.text}</Text>
+      {msg.action ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={msg.action.label}
+          hitSlop={8}
+          onPress={() => { msg.action?.onPress(); onDone(msg.id); }}
+          style={({ pressed }) => [s.action, pressed && { opacity: 0.7 }]}
+        >
+          <Text style={s.actionText}>{msg.action.label}</Text>
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }
@@ -60,17 +83,21 @@ export function Toaster() {
   const insets = useSafeAreaInsets();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   useEffect(() => {
-    emit = (text, kind) => {
+    dismiss = (id) => setMsgs((cur) => cur.filter((x) => x.id !== id));
+    emit = (text, kind, action) => {
       Haptics.notificationAsync(
         kind === 'error' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Success,
       );
-      setMsgs((m) => [...m.slice(-2), { id: nextId++, text, kind }]);
+      // The id is taken now, not inside the updater, so toast.action() can
+      // hand back a dismiss for exactly this toast.
+      const id = nextId++;
+      setMsgs((m) => [...m.slice(-2), { id, text, kind, action }]);
     };
-    return () => { emit = null; };
+    return () => { emit = null; dismiss = null; };
   }, []);
   if (msgs.length === 0) return null;
   return (
-    <View pointerEvents="none" style={[s.host, { top: insets.top + 8 }]}>
+    <View pointerEvents="box-none" style={[s.host, { top: insets.top + 8 }]}>
       {msgs.map((m) => (
         <ToastItem key={m.id} msg={m} onDone={(id) => setMsgs((cur) => cur.filter((x) => x.id !== id))} />
       ))}
@@ -88,4 +115,6 @@ const s = StyleSheet.create({
     shadowColor: colors.black, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8,
   },
   text: { fontSize: textSize.secondary, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
+  action: { minHeight: touch.min, minWidth: touch.min, paddingHorizontal: 14, marginVertical: -8, marginRight: -8, borderRadius: 100, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  actionText: { fontSize: textSize.secondary, fontWeight: '700', color: colors.accent },
 });

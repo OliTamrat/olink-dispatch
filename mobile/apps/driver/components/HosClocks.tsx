@@ -146,5 +146,40 @@ const s = StyleSheet.create({
   fill: { height: 5, borderRadius: 3 },
   cycle: { fontSize: textSize.secondary, color: colors.textMuted, marginTop: 12 },
   reason: { fontSize: textSize.secondary, color: colors.textBody, marginTop: 8, lineHeight: leading.secondary },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  lineText: { flex: 1, fontSize: textSize.body, lineHeight: leading.body, fontWeight: '500' },
+  lineMuted: { flex: 1, fontSize: textSize.secondary, lineHeight: leading.secondary, color: colors.textMuted },
   reasonHint: { fontSize: textSize.min, color: colors.textMuted, marginTop: 6, lineHeight: leading.min },
 });
+
+/**
+ * HOS in one line, for Home's half sheet: "Drive 6h 12m left · Shift 9h 40m left".
+ * Coloured only when it needs attention. Without an ELD reading it says so in
+ * plain words — never a number.
+ */
+export function HosLine({ hos }: { hos: Hos | null }) {
+  const { t } = useTranslation();
+  if (!hos) return null;
+  if (hos.source !== 'eld') {
+    return (
+      <View style={s.line}>
+        <Clock size={18} color={colors.textMuted} />
+        <Text style={s.lineMuted} numberOfLines={2}>{reasonText(hos.reason, t)}</Text>
+      </View>
+    );
+  }
+  const violation = hos.severity === 'violation';
+  const color = violation || hos.severity === 'critical' ? colors.error : hos.severity === 'warning' ? colors.warning : colors.textBody;
+  const text = violation
+    ? t('hos.violation', 'Out of hours — do not drive.')
+    : [
+        hos.drive_remaining_min !== null ? t('hos.driveLeft', 'Drive {{time}} left', { time: hhmm(hos.drive_remaining_min) }) : null,
+        hos.shift_remaining_min !== null ? t('hos.shiftLeft', 'Shift {{time}} left', { time: hhmm(hos.shift_remaining_min) }) : null,
+      ].filter(Boolean).join(' · ') || t('hos.unavailable', 'Not available');
+  return (
+    <View style={s.line}>
+      {violation ? <AlertTriangle size={18} color={colors.error} /> : <Clock size={18} color={color} />}
+      <Text style={[s.lineText, { color }]} numberOfLines={2}>{text}</Text>
+    </View>
+  );
+}
