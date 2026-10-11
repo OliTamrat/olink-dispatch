@@ -61,6 +61,7 @@ from src.integrations.routing import get_truck_route, routing_provider
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.services.tax_id import TaxId, masked
+from src.services.brief import build_facts, to_payload, write_headline
 from src.services.load_summary import PERIODS, LoadRow, Period, summarize
 from src.services.metrics import compute_metrics_range, get_metrics_summary
 from src.services.plans import is_valid_tier, plan_for_tier
@@ -1909,6 +1910,78 @@ async def get_loads_insights(
     rows = [LoadRow(*r) for r in result.all()]
     p: Period = period  # type: ignore[assignment]
     return summarize(rows, p, utcnow())
+
+
+# The brief is cheap to rebuild but not free (one model call); 20 minutes is
+# fresh enough for a dispatcher glancing at their phone.
+_BRIEF_TTL = timedelta(minutes=20)
+_brief_cache: dict[tuple[str, str, str], tuple[datetime, dict[str, Any]]] = {}
+
+
+async def _brief_model(prompt: str) -> str | None:
+    """One short Gemini call for the brief's headline; None when not configured."""
+    if not settings.gemini_api_key:
+        return None
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    response = await client.aio.models.generate_content(
+        model=settings.classifier_model_version,
+        contents=prompt,
+        config=types.GenerateContentConfig(temperature=0.2, max_output_tokens=120),
+    )
+    return response.text
+
+
+@router.get("/insights/brief")
+async def get_brief(
+    current: CurrentUser,
+    period: str = Query("week"),
+    lang: str = Query("en"),
+    refresh: bool = Query(False),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """The Olink brief (ADR-0020): templated points and a short headline,
+    every number taken from the carrier's own data. The model only phrases the
+    headline, and its sentence is dropped if it contains a number it was not
+    given."""
+    if period not in PERIODS:
+        raise HTTPException(status_code=422, detail="period must be today, week or month")
+    language = "es" if lang == "es" else "en"
+    _, carrier_uuid = current
+    key = (str(carrier_uuid), period, language)
+    now = utcnow()
+    hit = _brief_cache.get(key)
+    if hit and not refresh and now - hit[0] < _BRIEF_TTL:
+        return hit[1]
+
+    summary = await get_loads_insights(current, period=period, db=db)
+    start = datetime.fromisoformat(summary["start"])
+    pending = (await db.execute(
+        select(func.count()).select_from(ApprovalQueue)
+        .join(EmailThread, ApprovalQueue.thread_id == EmailThread.id)
+        .where(EmailThread.carrier_id == carrier_uuid, ApprovalQueue.decision.is_(None))
+    )).scalar_one()
+    offers = (await db.execute(
+        select(func.count()).select_from(EmailThread).where(
+            EmailThread.carrier_id == carrier_uuid,
+            EmailThread.intent == "load_offer",
+            EmailThread.last_message_at >= start,
+        )
+    )).scalar_one()
+    idle = (await db.execute(
+        select(func.count()).select_from(Driver).where(
+            Driver.carrier_id == carrier_uuid, Driver.status == "available",
+        )
+    )).scalar_one()
+
+    facts = build_facts(summary, int(pending), int(offers), int(idle), language)  # type: ignore[arg-type]
+    headline, by_model = await write_headline(facts, _brief_model)
+    payload = to_payload(facts, headline, by_model, now.isoformat())
+    _brief_cache[key] = (now, payload)
+    log.info("brief_built", carrier_id=str(carrier_uuid), period=period, by_model=by_model)
+    return payload
 
 
 # ---------------------------------------------------------------------------

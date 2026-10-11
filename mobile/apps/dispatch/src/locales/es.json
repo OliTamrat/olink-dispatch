@@ -260,5 +260,12 @@
     "noDriver": "Sin conductor",
     "laneLoads_one": "{{count}} carga · {{gross}}",
     "laneLoads_other": "{{count}} cargas · {{gross}}"
+  },
+  "brief": {
+    "today": "hoy",
+    "week": "esta semana",
+    "month": "este mes",
+    "title": "Resumen Olink · {{period}}",
+    "source": "De tus cargas, bandeja y conductores · {{time}}"
   }
 }
