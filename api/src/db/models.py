@@ -214,6 +214,8 @@ class Carrier(Base):
     # Phase 7: Per-tenant agent config
     auto_reply_intents: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
     sms_max_per_driver_day: Mapped[int] = mapped_column(Integer, server_default="6")
+    # Push each driver their day brief in the morning (migration 0034).
+    driver_brief_push: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
 
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 

@@ -9,7 +9,8 @@ import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { Package, ChevronDown, ChevronUp } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { getActiveLoads, getLoadHistory, type DriverLoad } from '@/lib/api'
+import { getActiveLoads, getLoadHistory, getBrief, type DriverLoad, type DriverBrief } from '@/lib/api'
+import BriefCard from '@/components/BriefCard'
 import { STATUS_META } from '@/lib/loadStatus'
 
 /** Monday 00:00 local of the current week — the week a driver is paid on. */
@@ -30,7 +31,7 @@ function when(iso: string | null): string | null {
 }
 
 export default function LoadsScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const [active, setActive] = useState<DriverLoad[]>([])
@@ -38,16 +39,22 @@ export default function LoadsScreen() {
   const [loaded, setLoaded] = useState(false)
   const [showDone, setShowDone] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [brief, setBrief] = useState<DriverBrief | null>(null)
+  const [briefLoading, setBriefLoading] = useState(true)
 
-  const fetch = useCallback(async () => {
-    const [act, hist] = await Promise.all([getActiveLoads(), getLoadHistory()])
+  const fetch = useCallback(async (refresh = false) => {
+    const lang = i18n.language === 'es' ? 'es' : 'en'
+    const [act, hist, b] = await Promise.all([getActiveLoads(), getLoadHistory(), getBrief('day', lang, refresh)])
     setActive(act)
     setHistory(hist)
+    setBrief(b)
+    setBriefLoading(false)
     setLoaded(true)
-  }, [])
+  }, [i18n.language])
 
   useEffect(() => { fetch() }, [fetch])
-  async function onRefresh() { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetch(); setRefreshing(false) }
+  // Pull to refresh rebuilds the brief too, so it reflects what just changed.
+  async function onRefresh() { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetch(true); setRefreshing(false) }
 
   // Now = under way; Next = assigned, not started. The section says the
   // status, so the rows carry no status chip.
@@ -86,6 +93,7 @@ export default function LoadsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
         <PageHeader title={t('loads.title')} />
+        <BriefCard brief={brief} loading={briefLoading} />
 
         {loaded && now.length === 0 && next.length === 0 ? (
           <EmptyState icon={Package} title={t('loads.noLoadsAssigned', 'No loads assigned')} body={t('loads.dispatcherAssign')} />

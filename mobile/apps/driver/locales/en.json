@@ -569,5 +569,17 @@
       "terms": "Terms of Service",
       "privacy": "Privacy Policy"
     }
+  },
+  "brief": {
+    "today": "Your day",
+    "week": "Your week",
+    "source": "From {{from}} · {{time}}",
+    "src": {
+      "loads": "your loads",
+      "gps": "GPS",
+      "eld": "your ELD",
+      "weather": "the National Weather Service",
+      "pay": "your pay"
+    }
   }
 }

@@ -8,9 +8,9 @@ import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { Truck, HelpCircle, Download } from 'lucide-react-native'
+import { Truck, HelpCircle, Download, Sparkles } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { getSettlements, getPaySummary, type Settlement, type PaySummary } from '@/lib/api'
+import { getSettlements, getPaySummary, getBrief, type Settlement, type PaySummary, type DriverBrief } from '@/lib/api'
 import { shareEstimatePdf, shareSettlementPdf } from '@/lib/settlementPdf'
 import { toast } from '@/components/Toast'
 
@@ -20,23 +20,26 @@ function payday(isoDate: string): string {
 }
 
 export default function PayScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const [settlements, setSettlements] = useState<Settlement[]>([])
   const [summary, setSummary] = useState<PaySummary | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [weekBrief, setWeekBrief] = useState<DriverBrief | null>(null)
 
-  const fetch = useCallback(async () => {
-    const [sett, sum] = await Promise.all([getSettlements(), getPaySummary()])
+  const fetch = useCallback(async (refresh = false) => {
+    const lang = i18n.language === 'es' ? 'es' : 'en'
+    const [sett, sum, brief] = await Promise.all([getSettlements(), getPaySummary(), getBrief('week', lang, refresh)])
     setSettlements(Array.isArray(sett) ? sett : [])
     setSummary(sum)
+    setWeekBrief(brief)
     setLoaded(true)
-  }, [])
+  }, [i18n.language])
 
   useEffect(() => { fetch() }, [fetch])
-  async function onRefresh() { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetch(); setRefreshing(false) }
+  async function onRefresh() { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetch(true); setRefreshing(false) }
 
   const usd = (n: number) => money(n, { cents: true })
   const w = summary?.this_week
@@ -71,6 +74,14 @@ export default function PayScreen() {
           ) : null}
           <Text style={s.note}>{t('pay.estimateFinal', 'An estimate. Your carrier’s settlement is final.')}</Text>
         </View>
+
+        {/* The week in one line, from the same brief service (numbers from the API). */}
+        {weekBrief ? (
+          <View style={s.weekBrief}>
+            <Sparkles size={16} color={colors.accent} style={{ marginTop: 3 }} />
+            <Text style={s.weekBriefText}>{weekBrief.text}</Text>
+          </View>
+        ) : null}
 
         {loaded && !summary ? (
           <Notice>{t('pay.summaryFailed', 'Could not load this week’s pay. Pull down to try again.')}</Notice>
@@ -164,6 +175,8 @@ const s = StyleSheet.create({
   payday: { fontSize: textSize.body, lineHeight: leading.body, fontWeight: '600', color: colors.textBody },
   change: { fontSize: textSize.body, lineHeight: leading.body, fontWeight: '600', fontVariant: ['lining-nums'] },
   note: { fontSize: textSize.secondary, color: colors.textMuted, lineHeight: leading.secondary },
+  weekBrief: { flexDirection: 'row', gap: 10, padding: 14, marginBottom: 18, borderRadius: 16, backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.accentLine },
+  weekBriefText: { flex: 1, fontSize: textSize.body, lineHeight: leading.body, color: colors.textPrimary },
   amount: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   rpm: { fontSize: textSize.secondary, color: colors.textMuted, fontVariant: ['lining-nums'] },
 })
