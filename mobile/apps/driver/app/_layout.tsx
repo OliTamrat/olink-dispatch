@@ -17,7 +17,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import { registerForPushNotifications, setupNotificationListeners } from '@/lib/notifications'
 import { Toaster } from '@/components/Toast'
-import { registerPushToken } from '@/lib/api'
+import { registerPushToken, setSessionExpiredHandler } from '@/lib/api'
+import { toast } from '@/components/Toast'
+import i18n from '@/lib/i18n'
 import { initSentry } from '@/lib/sentry'
 import '@/lib/i18n'
 
@@ -89,6 +91,20 @@ function RootLayoutNav() {
     }
     checkAuth()
   }, [segments])
+
+  // A 401 from the API means the sign-in expired: say so and go to sign-in,
+  // rather than leave the driver on a Home screen whose every call fails.
+  useEffect(() => {
+    let shown = false
+    setSessionExpiredHandler(() => {
+      if (shown) return
+      shown = true
+      toast.info(i18n.t('auth.sessionExpired', 'Your sign-in expired. Enter your phone number to sign back in.'))
+      router.replace('/(auth)')
+      setTimeout(() => { shown = false }, 5000)
+    })
+    return () => setSessionExpiredHandler(null)
+  }, [router])
 
   // Set up notification tap listener
   useEffect(() => {

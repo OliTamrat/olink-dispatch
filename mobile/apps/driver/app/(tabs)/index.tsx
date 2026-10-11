@@ -17,7 +17,7 @@ import { Navigation, Power, LocateFixed, Layers, Phone, Camera, CheckCircle2, Pl
 import * as ImagePicker from 'expo-image-picker'
 import { useTranslation } from 'react-i18next'
 import {
-  getCurrentLoad, reportLocation, navigateTo, callNumber, getDriverProfile, setDutyStatus, getHos, getCarrierInfo,
+  getCurrentLoadOrThrow, reportLocation, navigateTo, callNumber, getDriverProfile, setDutyStatus, failureKind, getHos, getCarrierInfo,
   getNextStop, getLoadDocuments, uploadLoadDocument,
   type DriverLoad, type Hos, type NextStop, type LoadDocument, type DriverDocType,
 } from '@/lib/api'
@@ -70,7 +70,7 @@ export default function HomeScreen() {
 
   const fetchLoad = useCallback(async () => {
     try {
-      const current = await getCurrentLoad()
+      const current = await getCurrentLoadOrThrow()
       setLoad(current)
       setOffline(false)
       setLastSynced(Date.now())
@@ -204,10 +204,13 @@ export default function HomeScreen() {
     setDriverOnline(next)          // optimistic
     try {
       await setDutyStatus(next ? 'available' : 'off_duty')
-    } catch {
+    } catch (e) {
       // Revert rather than leave the driver believing dispatch knows.
       setDriverOnline(!next)
-      toast.error(t('home.dutyFailed', 'Could not reach dispatch. Status unchanged.'))
+      const kind = failureKind(e)
+      // Signed out is handled by the sign-in screen; say the other two plainly.
+      if (kind === 'offline') toast.error(t('home.dutyFailed', 'Could not reach dispatch. Status unchanged.'))
+      else if (kind === 'server') toast.error(t('home.dutyServerError', 'Dispatch could not save your status. Try again in a minute.'))
     } finally {
       setDutyBusy(false)
     }

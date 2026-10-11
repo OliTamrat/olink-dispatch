@@ -10,14 +10,89 @@ const API_URL = 'https://olink-dispatch-api-77787515848.us-east1.run.app'
 
 let _client: AxiosInstance | null = null
 
+/**
+ * Driver tokens last 30 days. The app used to never renew them, so after a
+ * month every call failed with 401 and the app read like it had no signal:
+ * "No load right now", and Go Offline answering "Could not reach dispatch".
+ *
+ * Now the token is renewed once it is past REFRESH_AFTER_DAYS old (any call
+ * does it, at most once at a time), and a 401 signs the driver out with a
+ * plain message instead of failing silently.
+ */
+const REFRESH_WHEN_DAYS_LEFT = 23
+let refreshing: Promise<void> | null = null
+let onSessionExpired: (() => void) | null = null
+
+/** The root layout registers this: send the driver to sign-in with a message. */
+export function setSessionExpiredHandler(fn: (() => void) | null) { onSessionExpired = fn }
+
+/** Seconds-since-epoch expiry from a JWT, or null if it cannot be read. */
+export function tokenExpiry(token: string): number | null {
+  try {
+    const part = token.split('.')[1]
+    const json = JSON.parse(globalThis.atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=')))
+    return typeof json.exp === 'number' ? json.exp : null
+  } catch { return null }
+}
+
+async function refreshIfOld(token: string) {
+  const exp = tokenExpiry(token)
+  if (!exp || exp - Date.now() / 1000 > REFRESH_WHEN_DAYS_LEFT * 86400) return
+  if (!refreshing) {
+    refreshing = (async () => {
+      try {
+        const { data } = await axios.post(`${API_URL}/driver/auth/refresh`, null, {
+          timeout: 15000, headers: { Authorization: `Bearer ${token}` },
+        })
+        if (data?.access_token) await SecureStore.setItemAsync('olink_token', data.access_token)
+      } catch {
+        // Offline or already expired: the call goes ahead with the old token,
+        // and a 401 from it signs the driver out below.
+      } finally { refreshing = null }
+    })()
+  }
+  await refreshing
+}
+
 function getClient(): AxiosInstance {
   if (_client) return _client
   _client = axios.create({ baseURL: API_URL, timeout: 15000, headers: { 'Content-Type': 'application/json' } })
   _client.interceptors.request.use(async (config) => {
-    try { const t = await SecureStore.getItemAsync('olink_token'); if (t) config.headers.Authorization = `Bearer ${t}` } catch {}
+    try {
+      let t = await SecureStore.getItemAsync('olink_token')
+      if (t && !String(config.url || '').startsWith('/driver/auth/')) {
+        await refreshIfOld(t)
+        t = await SecureStore.getItemAsync('olink_token')
+      }
+      if (t) config.headers.Authorization = `Bearer ${t}`
+    } catch {}
     return config
   })
+  _client.interceptors.response.use(undefined, async (error) => {
+    const url = String(error?.config?.url || '')
+    if (error?.response?.status === 401 && !url.startsWith('/driver/auth/')) {
+      try {
+        await SecureStore.deleteItemAsync('olink_token')
+        await SecureStore.deleteItemAsync('olink_role')
+        await SecureStore.deleteItemAsync('olink_driver_id')
+      } catch {}
+      onSessionExpired?.()
+    }
+    return Promise.reject(error)
+  })
   return _client
+}
+
+/**
+ * Words for a failed call: no signal, signed out, or dispatch's server
+ * answered with an error. Telling "no signal" apart from "server error"
+ * matters — a driver can fix the first by moving, not the second.
+ */
+export function failureKind(error: unknown): 'offline' | 'signed_out' | 'server' {
+  const e = error as { response?: { status?: number } }
+  if (!e?.response) return 'offline'
+  if (e.response.status === 401) return 'signed_out'
+  return 'server'
 }
 
 function normalizePhone(phone: string): string {
@@ -86,6 +161,13 @@ export interface FuelEntry {
 
 /** GET /driver/load */
 export const getCurrentLoad = async (): Promise<DriverLoad | null> => { try { return (await getClient().get('/driver/load')).data?.load || null } catch { return null } }
+
+/**
+ * Same as getCurrentLoad, but a failed request throws instead of reading as
+ * "no load". Home uses it so a driver with no signal sees "Offline", not
+ * "No load right now".
+ */
+export const getCurrentLoadOrThrow = async (): Promise<DriverLoad | null> => (await getClient().get('/driver/load')).data?.load || null
 
 /** POST /driver/load/status */
 export const updateLoadStatus = async (driverStatus: string) => (await getClient().post('/driver/load/status', { driver_status: driverStatus })).data
