@@ -102,7 +102,9 @@
     "bol": "BOL",
     "pod": "POD",
     "noLoad": "Sin carga por ahora",
-    "dispatchWillText": "Despacho te enviará un mensaje cuando te asigne una carga."
+    "dispatchWillText": "Despacho te enviará un mensaje cuando te asigne una carga.",
+    "driving": "Conduciendo",
+    "drivingNote": "La pantalla completa vuelve cuando te detengas."
   },
   "loads": {
     "title": "Cargas",
