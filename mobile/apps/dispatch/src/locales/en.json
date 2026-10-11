@@ -181,7 +181,9 @@
     "billing": "Plan & billing",
     "trial": "Free trial",
     "billingSub": "Your plan",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "runPayrollOther": "Other period",
+    "allStatements": "All statements"
   },
   "status": {
     "available": "Available",
@@ -260,5 +262,25 @@
     "noDriver": "No driver",
     "laneLoads_one": "{{count}} load · {{gross}}",
     "laneLoads_other": "{{count}} loads · {{gross}}"
+  },
+  "payrollWeek": {
+    "confirmTitle": "Finalize {{count}} statements?",
+    "confirmBody": "Each driver’s statement is saved as final for {{range}}. You can still share or print them.",
+    "finalize": "Finalize",
+    "done": "{{count}} statements finalized.",
+    "partial": "{{ok}} of {{count}} finalized. Try the rest again.",
+    "prev": "Previous week",
+    "thisWeek": "This week · pays {{day}}",
+    "pays": "Pays {{day}}",
+    "next": "Next week",
+    "total": "Driver pay this week",
+    "gross": "{{gross}} gross across {{count}} drivers",
+    "noLoads": "No loads",
+    "ready": "Ready",
+    "nothing": "Nothing delivered this week",
+    "finalizeN": "Finalize {{count}} statements",
+    "hint": "Tap a driver to check loads and deductions first.",
+    "loads_one": "{{count}} load delivered",
+    "loads_other": "{{count}} loads delivered"
   }
 }
