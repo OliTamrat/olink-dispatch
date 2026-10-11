@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { IdCard } from 'lucide-react-native'
 import { Screen, BackBar, Eyebrow, Panel, InfoRow, Notice, EmptyState, GUTTER } from '../../components/ui'
 import { getDriverProfile, type DriverProfile } from '@/lib/api'
+import { dateLocale } from '@/lib/format'
 
 export default function CdlScreen() {
   const insets = useSafeAreaInsets()
@@ -38,7 +39,7 @@ export default function CdlScreen() {
               <InfoRow label={t('cdl.issuingState')} value={profile.cdl_state || '—'} />
               <InfoRow
                 label={t('cdl.expirationDate')}
-                value={expiryDate ? expiryDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : '—'}
+                value={expiryDate ? expiryDate.toLocaleDateString(dateLocale(), { year: 'numeric', month: 'long', day: 'numeric' }) : '—'}
                 valueColor={isExpired ? colors.error : daysUntilExpiry !== null && daysUntilExpiry < 90 ? colors.warning : undefined}
               />
             </Panel>

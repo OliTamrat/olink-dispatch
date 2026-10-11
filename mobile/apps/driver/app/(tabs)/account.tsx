@@ -17,7 +17,7 @@ import { getDriverProfile, getCarrierInfo, logout, type DriverProfile, type Carr
 import { saveProfilePhoto, loadProfilePhoto } from '@/lib/photo'
 
 export default function AccountScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const router = useRouter()
   const [profile, setProfile] = useState<DriverProfile | null>(null)
@@ -86,36 +86,34 @@ export default function AccountScreen() {
       >
         <PageHeader eyebrow={carrier?.name || undefined} title={t('account.title', 'Account')} />
 
-        <Pressable accessibilityRole="button" accessibilityLabel={t('account.editProfile', 'Edit profile')} onPress={go('/account/profile')} style={s.profile}>
+        {/* Two separate tap targets side by side: a button inside a button is
+            ambiguous for screen readers and invalid on web. */}
+        <View style={s.profile}>
           <View>
-            {photoUri ? <Image source={{ uri: photoUri }} style={s.photo} /> : <Avatar name={name} size={64} ring={colors.accentLine} />}
+            <Pressable accessibilityRole="button" accessibilityLabel={t('account.editProfile', 'Edit profile')} onPress={go('/account/profile')}>
+              {photoUri ? <Image source={{ uri: photoUri }} style={s.photo} /> : <Avatar name={name} size={64} ring={colors.accentLine} />}
+            </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={t('account.changePhoto', 'Change photo')} onPress={pickPhoto} style={s.camera} hitSlop={8}>
               <Camera size={13} color={colors.accentInk} />
             </Pressable>
           </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('account.editProfile', 'Edit profile')} onPress={go('/account/profile')} style={{ flex: 1, minWidth: 0, gap: 5 }}>
             <Text style={s.name} numberOfLines={1}>{name}</Text>
             {profile?.phone ? <Text style={s.phone}>{profile.phone}</Text> : null}
             <StatusBadge status={profile?.status || 'off_duty'} />
-          </View>
-        </Pressable>
-
-        <View style={s.quick}>
-          <Button label={t('common.help')} variant="secondary" icon={HelpCircle} style={{ flex: 1 }} onPress={go('/account/help')} />
-          <Button label={t('account.safety')} variant="secondary" icon={Shield} style={{ flex: 1 }} onPress={go('/account/safety')} />
-          <Button label={t('account.settings')} variant="secondary" icon={Settings} style={{ flex: 1 }} onPress={go('/account/settings')} />
+          </Pressable>
         </View>
 
         <SectionLabel>{t('account.manage')}</SectionLabel>
         <Panel>
-          <ListRow leading={<IconTile icon={Truck} />} title={t('account.vehicles')} subtitle={profile?.truck_unit ? `Unit ${profile.truck_unit}` : t('account.noTruck', 'No truck assigned')} chevron onPress={go('/account/truck')} />
+          <ListRow leading={<IconTile icon={Truck} />} title={t('account.vehicles')} subtitle={profile?.truck_unit ? t('truck.unit', 'Unit {{unit}}', { unit: profile.truck_unit }) : t('account.noTruck', 'No truck assigned')} chevron onPress={go('/account/truck')} />
           <ListRow leading={<IconTile icon={IdCard} />} title={t('account.documents')} subtitle={profile?.cdl_number ? `CDL ${profile.cdl_number}` : t('account.cdlInfo', 'CDL information')} chevron onPress={go('/account/cdl')} />
           <ListRow leading={<IconTile icon={Shield} />} title={t('account.insurance')} subtitle={t('account.insuranceSub', 'Insurance details')} chevron onPress={go('/account/insurance')} />
         </Panel>
 
         <SectionLabel>{t('account.preferences')}</SectionLabel>
         <Panel>
-          <ListRow leading={<IconTile icon={Globe} />} title={t('account.language')} subtitle={profile?.preferred_language === 'es' ? 'Español' : 'English'} chevron onPress={go('/account/language')} />
+          <ListRow leading={<IconTile icon={Globe} />} title={t('account.language')} subtitle={i18n.language === 'es' ? 'Español' : 'English'} chevron onPress={go('/account/language')} />
           <ListRow leading={<IconTile icon={Bell} />} title={t('account.notifications')} subtitle={t('account.notificationsSub', 'Push notifications')} chevron onPress={go('/account/notifications')} />
           <ListRow leading={<IconTile icon={MapPin} />} title={t('account.gpsPrivacy')} subtitle={t('account.gpsSub', 'Location sharing')} chevron onPress={go('/account/gps')} />
         </Panel>
@@ -123,6 +121,8 @@ export default function AccountScreen() {
         <SectionLabel>{t('account.support')}</SectionLabel>
         <Panel>
           <ListRow leading={<IconTile icon={HelpCircle} />} title={t('account.helpSupport')} subtitle={t('account.helpSub', 'Questions and contact')} chevron onPress={go('/account/help')} />
+          <ListRow leading={<IconTile icon={Shield} />} title={t('account.safety')} subtitle={t('account.safetySub', 'Emergency numbers and safety tips')} chevron onPress={go('/account/safety')} />
+          <ListRow leading={<IconTile icon={Settings} />} title={t('account.settings')} subtitle={t('account.settingsSub', 'Language, privacy and account')} chevron onPress={go('/account/settings')} />
           {carrier?.phone ? (
             <ListRow
               leading={<IconTile icon={Phone} />}
@@ -152,5 +152,4 @@ const s = StyleSheet.create({
   camera: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
   name: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary },
   phone: { fontSize: 15, color: colors.textMuted },
-  quick: { flexDirection: 'row', gap: 8 },
 })

@@ -9,11 +9,12 @@ import { Phone, Shield } from 'lucide-react-native'
 import { Screen, BackBar, PageHeader, SectionLabel, Panel, ListRow, IconTile, GUTTER } from '../../components/ui'
 import { getCarrierInfo, type CarrierInfo } from '@/lib/api'
 
+// English fallbacks; Spanish lives under safety.guides.<id> in locales/es.json.
 const GUIDES = [
-  { title: 'Pre-trip inspection', body: 'Check tires, brakes, lights, mirrors and fluid levels before every trip. Write up any defect.' },
-  { title: 'Hours of Service', body: '11 hours driving, 14 hours on duty, a 30-minute break after 8 hours driving. Your ELD is the record.' },
-  { title: 'Health and rest', body: 'Drink water, take breaks and sleep 7 to 8 hours. Yawning, drifting and losing focus mean pull over.' },
-  { title: 'After an accident', body: '1. Call 911 if anyone is hurt.\n2. Set out triangles.\n3. Exchange information.\n4. Photograph all damage.\n5. Call dispatch.\n6. Do not admit fault.' },
+  { id: 'pretrip', title: 'Pre-trip inspection', body: 'Check tires, brakes, lights, mirrors and fluid levels before every trip. Write up any defect.' },
+  { id: 'hos', title: 'Hours of Service', body: '11 hours driving, 14 hours on duty, a 30-minute break after 8 hours driving. Your ELD is the record.' },
+  { id: 'rest', title: 'Health and rest', body: 'Drink water, take breaks and sleep 7 to 8 hours. Yawning, drifting and losing focus mean pull over.' },
+  { id: 'accident', title: 'After an accident', body: '1. Call 911 if anyone is hurt.\n2. Set out triangles.\n3. Exchange information.\n4. Photograph all damage.\n5. Call dispatch.\n6. Do not admit fault.' },
 ]
 
 export default function SafetyScreen() {
@@ -67,11 +68,11 @@ export default function SafetyScreen() {
         <SectionLabel>{t('safety.safetyGuidelines')}</SectionLabel>
         <Panel>
           {GUIDES.map((g, i) => (
-            <View key={g.title} style={s.guide}>
+            <View key={g.id} style={s.guide}>
               <Text style={s.guideNum}>{i + 1}</Text>
               <View style={{ flex: 1, gap: 4 }}>
-                <Text style={s.guideTitle}>{g.title}</Text>
-                <Text style={s.guideBody}>{g.body}</Text>
+                <Text style={s.guideTitle}>{t(`safety.guides.${g.id}.title`, g.title)}</Text>
+                <Text style={s.guideBody}>{t(`safety.guides.${g.id}.body`, g.body)}</Text>
               </View>
             </View>
           ))}

@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { Screen, PageHeader, IconButton, Eyebrow, StatRow, SectionLabel, Panel, ListRow, InfoRow, Button, EmptyState, GUTTER } from '../../components/ui';
 import StatusBadge from '../../components/StatusBadge';
-import { money, dateRange } from '../../lib/format';
+import { money, dateRange, dateLocale } from '../../lib/format';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
@@ -18,7 +18,7 @@ const DISPATCH_FEE_RATE = 0.09
 
 function fmtDate(d: string | null) {
   if (!d) return '--'
-  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return new Date(d).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })
 }
 
 export default function PayScreen() {
@@ -49,12 +49,12 @@ export default function PayScreen() {
   const totalMiles = deliveredLoads.reduce((sum, l) => sum + (l.miles || 0), 0)
   const ratePerMile = totalMiles > 0 ? grossEarnings / totalMiles : 0
 
-  const oldestDate = deliveredLoads.length > 0
-    ? deliveredLoads.reduce((o, l) => { const d = l.pickup_time || l.delivery_time; return d && d < o ? d : o }, deliveredLoads[0].pickup_time || new Date().toISOString())
-    : null
-  const newestDate = deliveredLoads.length > 0
-    ? deliveredLoads[0].delivery_time || new Date().toISOString()
-    : null
+  // The period the estimate covers: earliest pickup to latest delivery, one date
+  // when it is a single day (was "May 19 – May 19").
+  const loadDates = deliveredLoads.flatMap((l) => [l.pickup_time, l.delivery_time]).filter((d): d is string => !!d).sort()
+  const period = loadDates.length === 0 ? null
+    : fmtDate(loadDates[0]) === fmtDate(loadDates[loadDates.length - 1]) ? fmtDate(loadDates[0])
+    : `${fmtDate(loadDates[0])} – ${fmtDate(loadDates[loadDates.length - 1])}`
 
   const now = new Date()
   const daysUntilMon = (8 - now.getDay()) % 7 || 7
@@ -74,7 +74,7 @@ export default function PayScreen() {
         />
 
         <View style={s.hero}>
-          <Eyebrow>{oldestDate && newestDate ? `${fmtDate(oldestDate)} – ${fmtDate(newestDate)}` : t('pay.noEarnings', 'No earnings yet')}</Eyebrow>
+          <Eyebrow>{period ?? t('pay.noEarnings', 'No earnings yet')}</Eyebrow>
           <Text style={s.heroAmount}>{usd(netEarnings)}</Text>
           <Text style={s.heroSub}>
             {t('pay.estimateNote', 'Estimated net after the dispatch fee and fuel.')} {t('pay.nextPayout', { date: fmtDate(nextPayout.toISOString()) })}.
@@ -82,15 +82,15 @@ export default function PayScreen() {
         </View>
         <StatRow items={[
           { value: deliveredLoads.length, label: t('home.loads', 'Loads') },
-          { value: totalMiles.toLocaleString('en-US'), label: t('home.miles', 'Miles') },
-          { value: money(ratePerMile, { cents: true }), label: t('pay.perMile', 'per mile') },
+          { value: totalMiles > 0 ? totalMiles.toLocaleString('en-US') : '—', label: t('home.miles', 'Miles') },
+          { value: totalMiles > 0 ? money(ratePerMile, { cents: true }) : '—', label: t('pay.perMile', 'per mile') },
         ]} />
 
         <SectionLabel>{t('pay.seeBreakdown')}</SectionLabel>
         <Panel>
           <InfoRow label={t('pay.grossEarnings')} value={usd(grossEarnings)} />
-          <InfoRow label={t('pay.dispatchFee')} value={`-${usd(dispatchFee)}`} valueColor={colors.textMuted} />
-          <InfoRow label={`${t('pay.fuelExpenses')} · ${fuelEntries.length}`} value={`-${usd(totalFuel)}`} valueColor={colors.textMuted} />
+          <InfoRow label={t('pay.dispatchFee')} value={dispatchFee > 0 ? `-${usd(dispatchFee)}` : usd(0)} valueColor={colors.textMuted} />
+          <InfoRow label={`${t('pay.fuelExpenses')} · ${fuelEntries.length}`} value={totalFuel > 0 ? `-${usd(totalFuel)}` : usd(0)} valueColor={colors.textMuted} />
           <InfoRow label={t('pay.netEarnings')} value={usd(netEarnings)} />
         </Panel>
         {deliveredLoads.length > 0 ? (
@@ -137,7 +137,7 @@ export default function PayScreen() {
             {deliveredLoads.map((load) => (
               <ListRow
                 key={load.id}
-                title={<Text style={s.num}>{load.load_number || 'Load'}</Text>}
+                title={<Text style={s.num}>{load.load_number || t('loads.load', 'Load')}</Text>}
                 trailing={<Text style={s.amount}>{money(load.rate || 0, { cents: true })}</Text>}
                 subtitle={`${load.pickup_location || '?'} → ${load.delivery_location || '?'}`}
                 trailingSub={load.miles && load.rate ? <Text style={s.rpm}>{money(load.rate / load.miles, { cents: true })}/mi</Text> : undefined}

@@ -2,6 +2,7 @@ import { colors, fonts } from '../../lib/theme';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
 import { useLocalSearchParams } from 'expo-router'
 import { Screen, BackBar, PageHeader, GUTTER } from '../../components/ui'
 
@@ -41,14 +42,19 @@ const CONTENT: Record<string, { title: string; sections: { heading: string; body
 
 export default function LegalScreen() {
   const insets = useSafeAreaInsets()
+  const { t } = useTranslation()
   const { type } = useLocalSearchParams<{ type: string }>()
-  const content = CONTENT[type || 'terms'] || CONTENT.terms
+  const key = type && CONTENT[type] ? type : 'terms'
+  const content = CONTENT[key]
+  const title = t(`legal.titles.${key}`, content.title)
 
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
-        <BackBar label={content.title} />
-        <PageHeader eyebrow="Olink Technologies PLC" title={content.title} subtitle="Effective June 1, 2026" />
+        <BackBar label={title} />
+        <PageHeader eyebrow="Olink Technologies PLC" title={title} subtitle={t('legal.effective', 'Effective June 1, 2026')} />
+        {/* The terms are the English legal text; Spanish users are told so rather than given an unofficial translation. */}
+        {t('legal.englishOnly', '') ? <Text style={s.note}>{t('legal.englishOnly')}</Text> : null}
         {content.sections.map((section) => (
           <View key={section.heading} style={s.section}>
             <Text style={s.heading}>{section.heading}</Text>
@@ -62,6 +68,7 @@ export default function LegalScreen() {
 }
 
 const s = StyleSheet.create({
+  note: { fontSize: 14.5, color: colors.textMuted, lineHeight: 20, marginBottom: 8 },
   section: { paddingVertical: 16, borderTopWidth: 0.5, borderTopColor: colors.border, gap: 8 },
   heading: { fontFamily: fonts.display, fontSize: 21, color: colors.textPrimary },
   body: { fontSize: 15.5, color: colors.textBody, lineHeight: 22 },

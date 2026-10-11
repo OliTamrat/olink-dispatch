@@ -80,7 +80,8 @@
     "noActive": "No active loads",
     "noCompleted": "No completed loads",
     "dispatcherAssign": "Your dispatcher will assign loads",
-    "completedAppear": "Completed loads appear here"
+    "completedAppear": "Completed loads appear here",
+    "load": "Load"
   },
   "fuel": {
     "title": "Fuel",
@@ -108,7 +109,9 @@
     "fleetCardTotal": "Fleet Card Total",
     "cameraNeeded": "Camera access is needed for receipt photos.",
     "fleetFills": "Fleet card fill-ups",
-    "fleetTotal": "Fleet card total"
+    "fleetTotal": "Fleet card total",
+    "required": "Gallons and price are required",
+    "saveFailed": "Could not save the fuel entry"
   },
   "pay": {
     "title": "Earnings",
@@ -166,7 +169,9 @@
     "notificationsSub": "Push notifications",
     "photoPermission": "Allow photo access to set your profile picture.",
     "signOutBody": "You will need your phone number and a code to sign back in.",
-    "title": "Account"
+    "title": "Account",
+    "safetySub": "Emergency numbers and safety tips",
+    "settingsSub": "Language, privacy and account"
   },
   "safety": {
     "title": "Safety",
@@ -178,7 +183,25 @@
     "fmcsaHotline": "FMCSA Safety Hotline",
     "safetyGuidelines": "SAFETY GUIDELINES",
     "call911": "Call 911",
-    "call911Confirm": "Call 911?"
+    "call911Confirm": "Call 911?",
+    "guides": {
+      "pretrip": {
+        "title": "Pre-trip inspection",
+        "body": "Check tires, brakes, lights, mirrors and fluid levels before every trip. Write up any defect."
+      },
+      "hos": {
+        "title": "Hours of Service",
+        "body": "11 hours driving, 14 hours on duty, a 30-minute break after 8 hours driving. Your ELD is the record."
+      },
+      "rest": {
+        "title": "Health and rest",
+        "body": "Drink water, take breaks and sleep 7 to 8 hours. Yawning, drifting and losing focus mean pull over."
+      },
+      "accident": {
+        "title": "After an accident",
+        "body": "1. Call 911 if anyone is hurt.\n2. Set out triangles.\n3. Exchange information.\n4. Photograph all damage.\n5. Call dispatch.\n6. Do not admit fault."
+      }
+    }
   },
   "settings": {
     "title": "Settings",
@@ -273,7 +296,8 @@
     "noTruckAssigned": "No Truck Assigned",
     "contactForAssignment": "Contact your dispatcher for vehicle assignment",
     "status": "Status",
-    "active": "Active"
+    "active": "Active",
+    "unit": "Unit {{unit}}"
   },
   "insurance": {
     "title": "Insurance & Documents",
@@ -336,7 +360,29 @@
     "callDispatch": "Call Dispatch",
     "available247": "Available 24/7",
     "emailSupport": "Email Support",
-    "faq": "FREQUENTLY ASKED QUESTIONS"
+    "faq": "FREQUENTLY ASKED QUESTIONS",
+    "faqs": {
+      "status": {
+        "q": "How do I update my load status?",
+        "a": "On the Home screen, tap the big button under your load. It moves the load to the next step: arrived at pickup, loaded, arrived at delivery, delivered."
+      },
+      "navigate": {
+        "q": "How do I navigate to pickup or delivery?",
+        "a": "On Home or the load page, tap Navigate next to the address. It opens Apple Maps or Google Maps with turn-by-turn directions."
+      },
+      "fuel": {
+        "q": "How do I log a fuel purchase?",
+        "a": "Open the Fuel tab and tap +. Enter the gallons, price per gallon, station and odometer, and add a photo of the receipt."
+      },
+      "pay": {
+        "q": "Where do I see my earnings?",
+        "a": "Open the Pay tab for your estimated earnings, delivered loads with rates, and your pay statements."
+      },
+      "dispatch": {
+        "q": "How do I contact my dispatcher?",
+        "a": "Tap Call dispatch above, or Account > Safety for the dispatch office number."
+      }
+    }
   },
   "fuelcard": {
     "title": "Fuel Cards",
@@ -397,7 +443,17 @@
     "cycleLeft": "{{time}} left this cycle",
     "violation": "Out of hours — do not drive.",
     "unavailable": "Not available",
-    "notALog": "Olink does not estimate your hours. Keep using your ELD or paper log."
+    "notALog": "Olink does not estimate your hours. Keep using your ELD or paper log.",
+    "noEld": "No ELD connected. Your dispatch office can connect one.",
+    "noReading": "No HOS reading yet. Waiting for the first ELD sync.",
+    "stale": "Last ELD reading is {{hours}}h old. Clocks may be out of date.",
+    "duty": {
+      "driving": "Driving",
+      "on_duty": "On duty",
+      "off_duty": "Off duty",
+      "sleeper": "Sleeper",
+      "sleeper_berth": "Sleeper"
+    }
   },
   "docType": {
     "bol": "Bill of Lading",
@@ -405,5 +461,55 @@
     "other": "Other",
     "pod": "Proof of Delivery",
     "scale": "Scale Ticket"
+  },
+  "tabs": {
+    "index": "Home",
+    "loads": "Loads",
+    "fuel": "Fuel",
+    "pay": "Pay",
+    "account": "Account"
+  },
+  "status": {
+    "dispatched": "Dispatched",
+    "at_pickup": "At pickup",
+    "picked_up": "Picked up",
+    "in_transit": "In transit",
+    "at_delivery": "At delivery",
+    "delivered": "Delivered",
+    "cancelled": "Cancelled",
+    "on_load": "On load",
+    "loaded": "Loaded",
+    "available": "Available",
+    "off_duty": "Off duty",
+    "finalized": "Finalized",
+    "paid": "Paid",
+    "draft": "Draft",
+    "pending": "Pending",
+    "approved": "Approved",
+    "booked": "Booked",
+    "late": "Late"
+  },
+  "statusDesc": {
+    "dispatched": "Load assigned — head to pickup",
+    "at_pickup": "You are at the pickup location",
+    "picked_up": "Cargo loaded — begin delivery",
+    "in_transit": "Driving to delivery location",
+    "at_delivery": "You are at the delivery location",
+    "delivered": "Load delivered successfully"
+  },
+  "statusAction": {
+    "dispatched": "Arrived at pickup",
+    "at_pickup": "Loaded, start trip",
+    "picked_up": "Arrived at delivery",
+    "in_transit": "Arrived at delivery",
+    "at_delivery": "Complete delivery"
+  },
+  "legal": {
+    "effective": "Effective June 1, 2026",
+    "englishOnly": "",
+    "titles": {
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy"
+    }
   }
 }

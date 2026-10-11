@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Clock, AlertTriangle, ShieldCheck } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import Text from './AppText';
 import { colors, fonts } from '../lib/theme';
@@ -25,6 +26,19 @@ const SEVERITY_COLOR: Record<string, string> = {
   violation: colors.error,
   unknown: colors.textTertiary,
 };
+
+/**
+ * The API's reasons are English sentences; map the three it sends to keys so
+ * Spanish drivers read them in Spanish. Anything else is shown as sent.
+ */
+function reasonText(reason: string | null | undefined, t: TFunction): string {
+  if (!reason) return t('hos.unavailable', 'Not available');
+  if (reason.startsWith('No ELD connected')) return t('hos.noEld', 'No ELD connected. Your dispatch office can connect one.');
+  if (reason.startsWith('No HOS reading yet')) return t('hos.noReading', 'No HOS reading yet. Waiting for the first ELD sync.');
+  const old = reason.match(/^Last ELD reading is (\d+)h old/);
+  if (old) return t('hos.stale', 'Last ELD reading is {{hours}}h old. Clocks may be out of date.', { hours: old[1] });
+  return reason;
+}
 
 function hhmm(mins: number | null): string {
   if (mins === null || mins === undefined) return '—';
@@ -74,7 +88,7 @@ export default function HosClocks({ hos }: { hos: Hos | null }) {
           <Clock size={15} color={colors.textTertiary} />
           <Text style={s.title}>{t('hos.title', 'Hours of Service')}</Text>
         </View>
-        <Text style={s.reason}>{hos.reason ?? t('hos.unavailable', 'Not available')}</Text>
+        <Text style={s.reason}>{reasonText(hos.reason, t)}</Text>
         <Text style={s.reasonHint}>
           {t('hos.notALog', 'Olink does not estimate your hours. Keep using your ELD or paper log.')}
         </Text>
@@ -92,7 +106,7 @@ export default function HosClocks({ hos }: { hos: Hos | null }) {
           : <ShieldCheck size={15} color={SEVERITY_COLOR[hos.severity] ?? colors.success} />}
         <Text style={s.title}>{t('hos.title', 'Hours of Service')}</Text>
         {hos.duty_status ? (
-          <Text style={s.duty}>{hos.duty_status.replace('_', ' ')}</Text>
+          <Text style={s.duty}>{t(`hos.duty.${hos.duty_status}`, hos.duty_status.replace(/_/g, ' '))}</Text>
         ) : null}
       </View>
 
