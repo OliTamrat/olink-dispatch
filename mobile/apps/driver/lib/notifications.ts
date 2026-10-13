@@ -60,6 +60,9 @@ export function setupNotificationListeners() {
     const data = response.notification.request.content.data
     if (data?.type === 'load_assigned') {
       router.push('/(tabs)')
+    } else if (data?.type === 'day_brief') {
+      // The morning brief lives at the top of the Loads tab.
+      router.push('/(tabs)/loads')
     }
   })
 

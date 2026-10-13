@@ -44,14 +44,26 @@ from src.db.models import (
     Truck,
 )
 from src.db.session import get_db
-from src.integrations import maps, storage
+from src.integrations import maps, storage, weather
 from src.services.account_deletion import DELETION_WINDOW_DAYS, send_deletion_request_email
 from src.services.driver_pay import PayLoad, naive_range, pay_summary, summarize_week, week_bounds
-from src.services.hos import HosClocks, from_eld_payload, unavailable
+from src.services.driver_brief import (
+    DayInputs,
+    Lang,
+    build_day_facts,
+    build_week_facts,
+    template_day_headline,
+    template_week_headline,
+    to_payload,
+    write_text,
+)
+from src.services.driver_brief import Model as BriefModel
+from src.services.driver_brief import city as brief_city
+from src.services.hos import DRIVE_LIMIT_MIN, HosClocks, from_eld_payload, unavailable
 from src.services.next_stop import is_at_stop, next_stop_kind, route_cache
 from src.services.settlement import resolve_recurring
 from src.services.tax_id import masked
-from src.utils.time import local_today, utcnow
+from src.utils.time import local_hour, local_today, utcnow
 from src.middleware.ratelimit import RateLimit
 
 log = structlog.get_logger()
@@ -464,6 +476,12 @@ async def get_pay_summary(
     sees is the one the office will settle — not an app-side 9% guess.
     """
     driver, carrier_id = current
+    return await _pay_summary_for(db, driver, carrier_id)
+
+
+async def _pay_summary_for(
+    db: AsyncSession, driver: Driver, carrier_id: uuid.UUID
+) -> dict[str, Any]:
     carrier = (
         await db.execute(select(Carrier).where(Carrier.id == carrier_id))
     ).scalar_one_or_none()
@@ -493,6 +511,148 @@ async def get_pay_summary(
         db, driver, carrier_id, start - timedelta(days=7), end - timedelta(days=7), recurring
     )
     return pay_summary(today=today, this_week=this_week, last_week=last_week, loads=loads)
+
+
+# ---------------------------------------------------------------------------
+# Day / week brief (ADR-0020) — numbers from queries, the model only phrases
+# ---------------------------------------------------------------------------
+
+# Rebuilt at most every 30 minutes per driver, period and language unless the
+# driver pulls to refresh; the morning push warms it.
+_BRIEF_TTL = timedelta(minutes=30)
+_brief_cache: dict[tuple[str, str, str, str], tuple[datetime, dict[str, Any]]] = {}
+
+
+async def gemini_model(prompt: str) -> str | None:
+    """One short call to the classifier model; None when no key is configured."""
+    if not settings.gemini_api_key:
+        return None
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    response = await client.aio.models.generate_content(
+        model=settings.classifier_model_version,
+        contents=prompt,
+        config=types.GenerateContentConfig(temperature=0.2, max_output_tokens=120),
+    )
+    return response.text
+
+
+async def build_driver_brief(
+    db: AsyncSession,
+    driver: Driver,
+    carrier_id: uuid.UUID,
+    period: str,
+    lang: Lang,
+    *,
+    model: BriefModel | None = gemini_model,
+) -> dict[str, Any]:
+    """Gather the facts for one driver's brief and write it. Shared by the
+    endpoint and the morning push."""
+    carrier = (
+        await db.execute(select(Carrier).where(Carrier.id == carrier_id))
+    ).scalar_one_or_none()
+    tz_name = getattr(carrier, "timezone", None) or "America/New_York"
+    now = utcnow()
+
+    if period == "week":
+        facts = build_week_facts(await _pay_summary_for(db, driver, carrier_id), lang)
+        text, by_model = await write_text(facts, template_week_headline(facts), model)
+        return to_payload(facts, text, by_model, now.isoformat())
+
+    today = local_today(tz_name)
+    loads = (
+        await db.execute(
+            select(Load)
+            .where(Load.assigned_driver_id == driver.id)
+            .where(Load.carrier_id == carrier_id)
+            .where(Load.status.in_(_ACTIVE_LOAD_STATUSES))
+            .order_by(Load.updated_at.desc())
+        )
+    ).scalars().all()
+    lo, hi = naive_range(today, today)
+    inputs = DayInputs(
+        first_name=(driver.full_name or "").split(" ")[0] or None,
+        hour=local_hour(tz_name),
+        pickups_today=sum(1 for ld in loads if ld.pickup_time and lo <= ld.pickup_time <= hi),
+        queued=max(0, sum(1 for ld in loads if ld.status == "dispatched") - 1),
+    )
+    current = loads[0] if loads else None
+    origin: tuple[float, float] | None = None
+    dcl = (
+        await db.execute(
+            select(DriverCurrentLocation).where(DriverCurrentLocation.driver_id == driver.id)
+        )
+    ).scalar_one_or_none()
+    if dcl is not None and dcl.lat is not None and dcl.lng is not None:
+        origin = (float(dcl.lat), float(dcl.lng))
+
+    weather_points: list[tuple[float, float]] = [origin] if origin else []
+    if current is not None:
+        kind = next_stop_kind(current.status)
+        address = current.pickup_location if kind == "pickup" else current.delivery_location
+        when = current.pickup_time if kind == "pickup" else current.delivery_time
+        inputs.next_kind = kind
+        inputs.next_city = brief_city(address)
+        inputs.at_stop = is_at_stop(current.status)
+        # Load times are stored naive and shown as written, like the office's views.
+        inputs.next_time = when
+        inputs.next_is_today = bool(when and lo <= when <= hi)
+        inputs.load_miles = current.miles
+        inputs.dest_city = brief_city(current.delivery_location)
+        if address and origin and settings.maps_api_key and not inputs.at_stop:
+            route = await route_cache.get(str(current.id), kind, origin, address, maps.get_route)
+            if route:
+                inputs.route_miles = float(route["distance_miles"])
+                pts = route["points"]
+                weather_points = [
+                    (pts[0][0], pts[0][1]),
+                    (pts[len(pts) // 2][0], pts[len(pts) // 2][1]),
+                    (pts[-1][0], pts[-1][1]),
+                ]
+
+    hos = await _latest_hos(db, driver, carrier)
+    inputs.hos_source = hos.source
+    inputs.drive_left_min = hos.drive_remaining_min
+    inputs.drive_limit_min = DRIVE_LIMIT_MIN
+
+    if weather_points:
+        inputs.alerts = [(a.event, a.area) for a in await weather.alerts_along(weather_points)]
+
+    facts = build_day_facts(inputs, lang)
+    text, by_model = await write_text(facts, template_day_headline(facts, inputs), model)
+    return to_payload(facts, text, by_model, now.isoformat())
+
+
+@router.get("/brief")
+async def get_driver_brief(
+    current: CurrentDriver,
+    db: AsyncSession = Depends(get_db),
+    period: str = Query("day"),
+    lang: str | None = Query(None),
+    refresh: bool = Query(False),
+) -> dict[str, Any]:
+    """The driver's day or week brief: templated points, a short text written
+    around computed facts, its sources and when it was made (ADR-0020)."""
+    if period not in ("day", "week"):
+        raise HTTPException(status_code=422, detail="period must be day or week")
+    driver, carrier_id = current
+    language: Lang = "es" if (lang or driver.preferred_language) == "es" else "en"
+    key = (str(driver.id), period, language, utcnow().date().isoformat())
+    now = utcnow()
+    hit = _brief_cache.get(key)
+    if hit and not refresh and now - hit[0] < _BRIEF_TTL:
+        return hit[1]
+    payload = await build_driver_brief(
+        db, driver, carrier_id, period, language, model=gemini_model
+    )
+    if len(_brief_cache) > 5000:
+        _brief_cache.clear()
+    _brief_cache[key] = (now, payload)
+    log.info("driver_brief_built", driver_id=str(driver.id), period=period,
+             by_model=payload["written_by_model"])
+    return payload
 
 
 # ---------------------------------------------------------------------------

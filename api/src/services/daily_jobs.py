@@ -135,6 +135,10 @@ async def _run_in_background(slot: date) -> None:
 def maybe_start_daily_jobs() -> None:
     """Called once per request; starts the sweep in the background when due."""
     global _next_attempt
+    # Drivers' morning brief push (driver redesign step 6) has its own window.
+    from src.services.driver_brief_push import maybe_start_driver_briefs
+
+    maybe_start_driver_briefs()
     now, mono = utcnow(), _time.monotonic()
     if not should_start(now, mono):
         return

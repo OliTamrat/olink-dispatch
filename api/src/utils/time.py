@@ -15,7 +15,7 @@ for anything written to or compared against a datetime column.
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
-__all__ = ["local_today", "utcnow"]
+__all__ = ["local_hour", "local_today", "utcnow"]
 
 
 def utcnow() -> datetime:
@@ -30,3 +30,8 @@ def local_today(tz_name: str | None) -> date:
     a Sunday in New York it is already Monday in UTC.
     """
     return datetime.now(ZoneInfo(tz_name or "America/New_York")).date()
+
+
+def local_hour(tz_name: str | None) -> int:
+    """The hour (0-23) on a carrier's clock — for greetings and send windows."""
+    return datetime.now(ZoneInfo(tz_name or "America/New_York")).hour

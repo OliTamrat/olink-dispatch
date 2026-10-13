@@ -583,5 +583,17 @@
       "terms": "Términos de servicio",
       "privacy": "Política de privacidad"
     }
+  },
+  "brief": {
+    "today": "Tu día",
+    "week": "Tu semana",
+    "source": "De {{from}} · {{time}}",
+    "src": {
+      "loads": "tus cargas",
+      "gps": "GPS",
+      "eld": "tu ELD",
+      "weather": "el Servicio Meteorológico Nacional",
+      "pay": "tu pago"
+    }
   }
 }

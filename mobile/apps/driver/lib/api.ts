@@ -301,6 +301,26 @@ export const getPaySummary = async (): Promise<PaySummary | null> => {
   try { return (await getClient().get('/driver/pay/summary')).data } catch { return null }
 }
 
+// ── Brief (ADR-0020) ──
+
+/** The day or week brief: every number in it was computed by the API; the model only phrased it. */
+export interface DriverBrief {
+  period: 'day' | 'week'
+  lang: 'en' | 'es'
+  text: string
+  points: { tone: 'good' | 'risk' | 'next' | 'info'; text: string }[]
+  sources: string[]
+  written_by_model: boolean
+  generated_at: string
+}
+
+/** GET /driver/brief — null when it cannot be reached (the card then hides). */
+export const getBrief = async (period: 'day' | 'week', lang: string, refresh = false): Promise<DriverBrief | null> => {
+  try {
+    return (await getClient().get('/driver/brief', { params: { period, lang, ...(refresh ? { refresh: true } : {}) } })).data
+  } catch { return null }
+}
+
 // ── Fuel Entries ──
 
 /** GET /driver/fuel-entries — returns plain array */
