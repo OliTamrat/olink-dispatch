@@ -3,13 +3,13 @@ import { textSize, colors, fonts } from '../../lib/theme';
 import { Screen, PageHeader, IconButton, StatRow, SectionLabel, Panel, ListRow, InfoRow, IconTile, Sheet, Field, Button, EmptyState, GUTTER } from '../../components/ui';
 import { money, shortDate } from '../../lib/format';
 import { useEffect, useState, useCallback } from 'react'
-import { View, StyleSheet, ScrollView, RefreshControl, Switch } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl, Switch, Image, Linking } from 'react-native';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { useRouter } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
-import { Fuel, Plus, CreditCard, Droplets, Camera } from 'lucide-react-native'
+import { Fuel, Plus, CreditCard, Droplets, Camera, ExternalLink } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { getFuelEntries, createFuelEntry, uploadFuelReceipt, type FuelEntry } from '@/lib/api'
 
@@ -22,6 +22,8 @@ export default function FuelScreen() {
   const [showAdd, setShowAdd] = useState(false)
   const [form, setForm] = useState({ gallons: '', price: '', station: '', odometer: '', fleetCard: false, receiptUri: '' })
   const [submitting, setSubmitting] = useState(false)
+  const [open, setOpen] = useState<FuelEntry | null>(null)
+  const [attaching, setAttaching] = useState(false)
 
   const fetch = useCallback(async () => { setEntries(await getFuelEntries()) }, [])
   useEffect(() => { fetch() }, [fetch])
@@ -61,15 +63,36 @@ export default function FuelScreen() {
 
   const fleetTotal = fleetCardEntries.reduce((sum, e) => sum + (e.amount || 0), 0)
 
-  async function captureReceipt() {
+  /** Opens the camera; resolves to the photo's local uri, or null if cancelled or refused. */
+  async function takePhoto(): Promise<string | null> {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     const { status } = await ImagePicker.requestCameraPermissionsAsync()
-    if (status !== 'granted') { toast.info(t('fuel.cameraNeeded', 'Camera access is needed for receipt photos.')); return }
+    if (status !== 'granted') { toast.info(t('fuel.cameraNeeded', 'Camera access is needed for receipt photos.')); return null }
     const result = await ImagePicker.launchCameraAsync({ quality: 0.8 })
-    if (!result.canceled && result.assets[0]) {
-      setForm({ ...form, receiptUri: result.assets[0].uri })
+    return !result.canceled && result.assets[0] ? result.assets[0].uri : null
+  }
+
+  async function captureReceipt() {
+    const uri = await takePhoto()
+    if (uri) {
+      setForm({ ...form, receiptUri: uri })
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     }
+  }
+
+  /** Adds a receipt to a fill-up that was saved without one. */
+  async function attachReceipt(entry: FuelEntry) {
+    const uri = await takePhoto()
+    if (!uri) return
+    setAttaching(true)
+    try {
+      const { receipt_url } = await uploadFuelReceipt(entry.id, uri)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      setOpen({ ...entry, receipt_url })
+      toast.success(t('fuel.receiptSaved', 'Receipt saved'))
+      fetch()
+    } catch { toast.error(t('fuel.receiptFailed', 'Could not upload the receipt. Try again.')) }
+    setAttaching(false)
   }
 
   return (
@@ -114,8 +137,10 @@ export default function FuelScreen() {
                 leading={<IconTile icon={entry.fleet_card ? CreditCard : Fuel} tone={entry.fleet_card ? colors.accent : colors.textSecondary} />}
                 title={`${entry.gallons.toFixed(1)} gal${entry.fleet_card ? ` · ${t('fuel.fleet', 'Fleet card')}` : ''}`}
                 trailing={<Text style={s.amount}>{money(entry.amount, { cents: true })}</Text>}
-                subtitle={[entry.station, entry.date ? shortDate(entry.date) : null, entry.odometer_miles ? `${entry.odometer_miles} mi` : null].filter(Boolean).join(' · ') || '—'}
+                subtitle={[entry.station, entry.date ? shortDate(entry.date) : null, entry.odometer_miles ? `${Math.round(entry.odometer_miles).toLocaleString('en-US')} mi` : null].filter(Boolean).join(' · ') || '—'}
                 trailingSub={<Text style={s.rate}>{money(entry.price_per_gallon, { cents: true })}/gal</Text>}
+                onPress={() => { Haptics.selectionAsync(); setOpen(entry) }}
+                accessibilityLabel={t('fuel.openEntry', 'Fill-up details')}
               />
             ))}
           </Panel>
@@ -158,6 +183,55 @@ export default function FuelScreen() {
           />
         </Panel>
       </Sheet>
+
+      <Sheet
+        visible={open !== null}
+        eyebrow={open?.date ? shortDate(open.date) : t('fuel.title')}
+        title={open ? `${open.gallons.toFixed(1)} gal · ${money(open.amount, { cents: true })}` : ''}
+        onClose={() => setOpen(null)}
+      >
+        {open ? (
+          <>
+            <Panel>
+              <InfoRow label={t('fuel.station', 'Station')} value={open.station || '—'} />
+              <InfoRow label={t('fuel.gallons')} value={open.gallons.toFixed(1)} />
+              <InfoRow label={t('fuel.pricePerGal', 'Price per gallon')} value={money(open.price_per_gallon, { cents: true })} />
+              <InfoRow label={t('fuel.total', 'Total')} value={money(open.amount, { cents: true })} />
+              <InfoRow label={t('fuel.odometer', 'Odometer')} value={open.odometer_miles ? `${Math.round(open.odometer_miles).toLocaleString('en-US')} mi` : '—'} />
+              <InfoRow label={t('fuel.paidWith', 'Paid with')} value={open.fleet_card ? t('fuel.fleetCard', 'Fleet card') : t('fuel.personalCard', 'Your own card')} />
+            </Panel>
+            <Text style={s.payNote}>
+              {open.fleet_card
+                ? t('fuel.fleetNote', 'Fleet card fuel comes off your pay.')
+                : t('fuel.personalNote', 'Fuel on your own card does not come off your pay.')}
+            </Text>
+
+            <SectionLabel>{t('fuel.receipt', 'Receipt')}</SectionLabel>
+            {open.receipt_url ? (
+              <>
+                <Image source={{ uri: open.receipt_url }} style={s.receipt} resizeMode="contain" accessibilityLabel={t('fuel.receipt', 'Receipt')} />
+                <Button
+                  style={{ marginTop: 10 }}
+                  variant="ghost"
+                  icon={ExternalLink}
+                  label={t('fuel.openReceipt', 'Open full size')}
+                  onPress={() => { if (open.receipt_url) Linking.openURL(open.receipt_url) }}
+                />
+              </>
+            ) : (
+              <Panel>
+                <ListRow
+                  leading={<IconTile icon={Camera} tone={colors.accent} />}
+                  title={attaching ? t('fuel.uploading', 'Uploading…') : t('fuel.addReceipt', 'Add a receipt photo')}
+                  subtitle={t('fuel.noReceipt', 'No receipt yet')}
+                  onPress={attaching ? undefined : () => attachReceipt(open)}
+                  chevron
+                />
+              </Panel>
+            )}
+          </>
+        ) : null}
+      </Sheet>
     </Screen>
   )
 }
@@ -169,4 +243,6 @@ const s = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   toggleLabel: { flex: 1, fontSize: textSize.body, color: colors.textPrimary },
   big: { height: 56, borderRadius: 16 },
+  payNote: { fontSize: textSize.secondary, color: colors.textMuted, marginTop: 8, marginHorizontal: 4 },
+  receipt: { width: '100%', height: 360, borderRadius: 16, backgroundColor: colors.panel },
 })

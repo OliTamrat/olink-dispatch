@@ -153,7 +153,21 @@
     "fleetFills": "Cargas con tarjeta de flota",
     "fleetTotal": "Total con tarjeta de flota",
     "required": "Los galones y el precio son obligatorios",
-    "saveFailed": "No se pudo guardar el registro de combustible"
+    "saveFailed": "No se pudo guardar el registro de combustible",
+    "total": "Total",
+    "paidWith": "Pagado con",
+    "personalCard": "Tu propia tarjeta",
+    "fleetNote": "El combustible con la tarjeta de flota se descuenta de tu pago.",
+    "personalNote": "El combustible con tu propia tarjeta no se descuenta de tu pago.",
+    "receipt": "Recibo",
+    "openReceipt": "Abrir en tamaño completo",
+    "addReceipt": "Agregar foto del recibo",
+    "noReceipt": "Aún sin recibo",
+    "uploading": "Subiendo…",
+    "receiptSaved": "Recibo guardado",
+    "receiptFailed": "No se pudo subir el recibo. Inténtalo de nuevo.",
+    "openEntry": "Detalles de la carga de combustible",
+    "fleetCard": "Tarjeta de flota"
   },
   "pay": {
     "title": "Ganancias",

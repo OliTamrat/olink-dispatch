@@ -153,7 +153,21 @@
     "fleetFills": "Fleet card fill-ups",
     "fleetTotal": "Fleet card total",
     "required": "Gallons and price are required",
-    "saveFailed": "Could not save the fuel entry"
+    "saveFailed": "Could not save the fuel entry",
+    "total": "Total",
+    "paidWith": "Paid with",
+    "personalCard": "Your own card",
+    "fleetNote": "Fleet card fuel comes off your pay.",
+    "personalNote": "Fuel on your own card does not come off your pay.",
+    "receipt": "Receipt",
+    "openReceipt": "Open full size",
+    "addReceipt": "Add a receipt photo",
+    "noReceipt": "No receipt yet",
+    "uploading": "Uploading…",
+    "receiptSaved": "Receipt saved",
+    "receiptFailed": "Could not upload the receipt. Try again.",
+    "openEntry": "Fill-up details",
+    "fleetCard": "Fleet card"
   },
   "pay": {
     "title": "Earnings",
