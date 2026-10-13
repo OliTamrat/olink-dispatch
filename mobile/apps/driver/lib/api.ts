@@ -160,6 +160,8 @@ export interface FuelEntry {
   id: number; date: string | null; gallons: number; amount: number
   price_per_gallon: number; odometer_miles: number | null
   station: string | null; fleet_card: boolean
+  /** Signed URL of the receipt photo, or null when none was attached. */
+  receipt_url?: string | null
 }
 
 // ── Driver Load ──
