@@ -33,7 +33,7 @@ operators. It requires a carrier account to function.
 
 DEMO ACCOUNT (Operator):
   Email: nehmtrucking@gmail.com
-  Password: NehimDispatch2026!
+  Password: <from the password manager — never commit it>
 
 After login you will see:
   - Command tab: dashboard with fleet map, KPI cards, approval queue
@@ -64,7 +64,7 @@ DEMO ACCOUNT (Driver):
 
   Alternative: Use the operator account to view the platform:
   Email: nehmtrucking@gmail.com
-  Password: NehimDispatch2026!
+  Password: <from the password manager — never commit it>
   (Log in at https://dispatch.olinkgo.us to see the operator side)
 
 After login you will see:
@@ -391,7 +391,7 @@ Olink Driver keeps you connected to your carrier without the paperwork.
 ### Before Submitting (verify these work)
 
 - [ ] API health: `curl https://olink-dispatch-api-77787515848.us-east1.run.app/health` returns 200
-- [ ] Demo login works: `nehmtrucking@gmail.com` / `NehimDispatch2026!`
+- [ ] Demo login works: `nehmtrucking@gmail.com` / `<from the password manager — never commit it>`
 - [ ] Driver OTP works: +12027515309 receives SMS
 - [ ] Privacy policy live: https://olinkgo.us/privacy
 - [ ] Support page live: https://olinkgo.us/support

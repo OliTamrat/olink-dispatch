@@ -8,6 +8,7 @@ Override default password:
 """
 
 import os
+import secrets
 import sys
 import uuid
 
@@ -18,7 +19,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 OPERATOR_EMAIL = "nehmtrucking@gmail.com"
 OPERATOR_NAME = "Ayele (Nehim Trucking)"
-INITIAL_PASSWORD = os.getenv("NEHIM_OPERATOR_PASSWORD", "NehimDispatch2026!")
+# No committed default: a password in the repo is a password anyone can read.
+# Without NEHIM_OPERATOR_PASSWORD a random one is generated and printed once.
+INITIAL_PASSWORD = os.getenv("NEHIM_OPERATOR_PASSWORD") or secrets.token_urlsafe(12)
 
 
 def get_db_url() -> str:

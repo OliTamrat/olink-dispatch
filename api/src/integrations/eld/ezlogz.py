@@ -8,7 +8,7 @@ Auth (per developer.ezlogz.com/reference/authentication.md):
   TWO headers are required:
     App-Key:      The per-fleet "External Fleet Key" from Ezlogz Dashboard →
                   Settings → Fleet Settings → External Fleet Keys.
-                  Nehim key: UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ (EZLOGZ_APP_KEY)
+                  Set as EZLOGZ_APP_KEY in environment/Secret Manager.
     X-Client-Key: An integration credential issued by Ezlogz to companies
                   building on their API. Must be requested from Ezlogz directly.
                   Set as EZLOGZ_CLIENT_KEY in environment/Secret Manager.
