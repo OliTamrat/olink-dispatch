@@ -102,7 +102,10 @@ class Settings(BaseSettings):
     # Load Board APIs                                                       #
     # ------------------------------------------------------------------ #
     lb123_api_key: str = ""       # 123Loadboard API key (free, no integration fees)
-    jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
+    # HS256 signing key for operator and driver JWTs. No default: set JWT_SECRET
+    # in .env locally and from Secret Manager in production. While it is empty
+    # the API refuses to issue or accept tokens (see src/auth/jwt.py).
+    jwt_secret: str = ""
     jwt_access_token_expire_hours: int = 720  # 30 days — drivers shouldn't re-login daily
 
     # ------------------------------------------------------------------ #

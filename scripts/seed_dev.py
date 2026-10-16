@@ -21,6 +21,7 @@ To add a NEW carrier company, change CARRIER_NAME below and re-run.
 
 import asyncio
 import os
+import secrets
 import sys
 from datetime import date, datetime, timezone
 from typing import Any
@@ -63,7 +64,9 @@ CARRIER: dict[str, Any] = {
     "country":           "US",
 }
 
-OWNER_PASSWORD = "OlinkDispatch2026!"  # default dev password — change after first login
+# No committed default. Set SEED_OWNER_PASSWORD, or a random one is generated
+# and printed at the end of the run — change it after first login.
+OWNER_PASSWORD = os.getenv("SEED_OWNER_PASSWORD") or secrets.token_urlsafe(12)
 
 OWNER_USER: dict[str, Any] = {
     "email":     "olitamratoli@gmail.com",

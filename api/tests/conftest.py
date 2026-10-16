@@ -12,6 +12,8 @@ import os
 
 # Requests in tests must never start the API's background daily jobs.
 os.environ.setdefault("RUN_DAILY_JOBS", "false")
+# The API has no default JWT secret; tests sign with a throwaway one.
+os.environ.setdefault("JWT_SECRET", "test-only-jwt-secret")
 
 import pytest
 import pytest_asyncio
