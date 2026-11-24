@@ -193,3 +193,36 @@ async def test_failed_location_purge_releases_its_claim(
         await run_location_purge_once(db_session, source="api", now=datetime(2026, 11, 24, 14, 0))
     monkeypatch.setattr(db_session, "execute", real_execute)
     assert (await db_session.execute(select(CronRun))).first() is None  # free to retry
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("enabled", [False, True])
+async def test_background_run_purges_only_when_enabled(
+    monkeypatch: pytest.MonkeyPatch, enabled: bool
+) -> None:
+    """The purge deletes history for good, so it stays off until switched on."""
+    from contextlib import asynccontextmanager
+
+    from src.config import settings
+    from src.db import session as db_session_module
+
+    calls: list[str] = []
+
+    async def sweep(db: object, *, source: str) -> None:
+        calls.append("sweep")
+
+    async def purge(db: object, *, source: str) -> None:
+        calls.append("purge")
+
+    @asynccontextmanager
+    async def fake_session():  # type: ignore[no-untyped-def]
+        yield object()
+
+    monkeypatch.setattr(daily_jobs, "run_subscription_sweep_once", sweep)
+    monkeypatch.setattr(daily_jobs, "run_location_purge_once", purge)
+    monkeypatch.setattr(db_session_module, "AsyncSessionLocal", fake_session)
+    monkeypatch.setattr(settings, "location_purge_enabled", enabled)
+
+    await daily_jobs._run_in_background(date(2026, 11, 24))
+
+    assert calls == (["sweep", "purge"] if enabled else ["sweep"])

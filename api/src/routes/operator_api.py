@@ -1413,20 +1413,23 @@ async def truck_route(
     """
     _ = current
     provider = routing_provider()
+    # The app shows `reason` to the dispatcher word for word, so it says what
+    # happened in their terms. The configuration detail goes to the log.
     if provider is None:
-        # Say why rather than returning a bare null the app has to guess at.
+        log.warning("truck_route_unconfigured", hint="set ORS_API_KEY")
         return {
             "route": None,
             "provider": None,
-            "reason": "No routing provider configured. Set ORS_API_KEY.",
+            "reason": "Truck route preview isn't available yet.",
         }
 
     route = await get_truck_route(origin, destination, load_rate)
     if route is None:
+        log.info("truck_route_not_found", provider=provider)
         return {
             "route": None,
             "provider": provider,
-            "reason": f"{provider} could not build a truck route between these addresses.",
+            "reason": "No truck route found between these addresses.",
         }
     return {"route": route, "provider": provider, "reason": None}
 

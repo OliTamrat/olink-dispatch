@@ -258,7 +258,9 @@ def template_day_headline(f: Facts, i: DayInputs) -> str:
             if es
             else " No load assigned yet; dispatch will text you."
         )
-    n = i.pickups_today
+    # Only an upcoming pickup reads as "pickup today"; a driver already
+    # rolling to the delivery hears about the delivery.
+    n = i.pickups_today if i.next_kind == "pickup" else 0
     if n == 1:
         if es:
             when = f" a las {g['next_time']}" if "next_time" in g else ""

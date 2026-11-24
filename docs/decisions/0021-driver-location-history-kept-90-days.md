@@ -28,3 +28,10 @@ by the driver app, inbound SMS and the ELD sync, and read by nothing.
   including the pilot's. That is the promised behaviour, and it cannot be undone.
 - A different retention period means changing the constant **and** the driver
   app copy and privacy text together.
+
+## Switched off at first deploy
+
+The job ships behind `LOCATION_PURGE_ENABLED`, off by default, because nobody has
+yet looked at how much pilot history its first run would delete. Turn it on in the
+Cloud Run environment once that is decided. Until then, the 90-day promise in the
+privacy policy is not yet enforced.
