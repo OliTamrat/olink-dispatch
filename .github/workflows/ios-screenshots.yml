@@ -155,7 +155,8 @@ jobs:
           sleep 8; shot 01-map
           T "30%,96%"; shot 02-inbox
           M -e TEXT="(?s).*Jacksonville to Columbia.*" .github/maestro/open.yaml || echo "FAIL dispatch open thread" >> $R; shot 03-thread
-          M .github/maestro/back.yaml || true
+          # This screen's back link reads "Inbox", not "Back".
+          M -e TEXT="Inbox" .github/maestro/open.yaml || echo "FAIL dispatch back from thread" >> $R
           T "50%,96%"; shot 04-loads
           M -e TEXT="(?s).*ODF-.*" .github/maestro/open.yaml || echo "FAIL dispatch open load" >> $R; shot 05-load-detail
           M .github/maestro/back.yaml || true
