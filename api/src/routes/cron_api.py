@@ -203,6 +203,8 @@ REVIEW_CARRIER_NAME = "Olink Demo Freight"
 REVIEW_OPERATOR_EMAIL = "review@olinkgo.us"
 REVIEW_OPERATOR_PASSWORD = "OlinkReview2026!"
 REVIEW_PHONE = "+15005550006"
+# The reviewer's driver. A person's name reads better in the app than "App Review".
+REVIEW_DRIVER_NAME = "Jordan Hale"
 REVIEW_TRUCK_UNIT = "REV-100"
 REVIEW_LOAD_PREFIX = "REV-"
 REVIEW_FUEL_TXN_PREFIX = "REV-FUEL-"
@@ -212,13 +214,17 @@ REVIEW_THREAD_PREFIX = "REV-THREAD-"
 
 
 async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
-    """Build the self-contained review tenant. Idempotent — safe to re-run.
+    """Build or refresh the self-contained review tenant. Idempotent — safe to re-run.
 
     Every entity is looked up before it is created, so re-running tops up only
-    what is missing. All dates are relative to now, so the demo never goes stale.
+    what is missing. Rows that already exist have their dates moved back to the
+    same offsets from now and their state reset, so a re-run brings the demo
+    back to today and undoes whatever a reviewer changed. Only rows on the demo
+    carrier (or keyed by the REV- prefixes) are touched.
     """
     now = utcnow()
     created: list[str] = []
+    refreshed: list[str] = []
 
     # --------------------------------------------------------------- carrier
     carrier_result = await db.execute(
@@ -282,7 +288,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
     if not driver:
         driver = Driver(
             carrier_id=carrier.id,
-            full_name="App Review",
+            full_name=REVIEW_DRIVER_NAME,
             phone=REVIEW_PHONE,
             preferred_language="en",
         )
@@ -293,6 +299,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
         driver.carrier_id = carrier.id
         created.append("driver_moved_to_demo_carrier")
 
+    driver.full_name = REVIEW_DRIVER_NAME
     driver.status = "on_load"
     if not driver.cdl_number:
         driver.cdl_number = "D9481725"
@@ -419,7 +426,14 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
                 Load.carrier_id == carrier.id, Load.load_number == load_number
             )
         )
-        if existing.scalar_one_or_none():
+        load = existing.scalar_one_or_none()
+        if load:
+            load.status = spec["status"]
+            load.assigned_driver_id = driver.id
+            load.assigned_truck_id = truck.id
+            load.pickup_time = now + timedelta(days=spec["pickup_days"])
+            load.delivery_time = now + timedelta(days=spec["delivery_days"])
+            refreshed.append("load:" + load_number)
             continue
         db.add(
             Load(
@@ -452,7 +466,15 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
             Load.carrier_id == carrier.id, Load.load_number == offered_number
         )
     )
-    if not offered_existing.scalar_one_or_none():
+    offered = offered_existing.scalar_one_or_none()
+    if offered:
+        offered.status = "offered"
+        offered.assigned_driver_id = None
+        offered.assigned_truck_id = None
+        offered.pickup_time = now + timedelta(days=2)
+        offered.delivery_time = now + timedelta(days=3)
+        refreshed.append("load:" + offered_number)
+    else:
         db.add(
             Load(
                 carrier_id=carrier.id,
@@ -521,15 +543,6 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
             if row.notes == tag
             or (not row.notes and float(row.gross_pay or 0) == spec["gross"])
         ]
-        if matches:
-            # Backfill the tag onto rows written before it existed, and collapse
-            # any duplicates an earlier run left behind.
-            matches[0].notes = tag
-            for dupe in matches[1:]:
-                await db.delete(dupe)
-                created.append("settlement_duplicate_removed")
-            continue
-
         period_start = now + timedelta(days=spec["start_days"])
         period_end = now + timedelta(days=spec["end_days"])
         loads_payload = [
@@ -541,6 +554,22 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
             }
             for item in spec["loads"]
         ]
+        if matches:
+            # Backfill the tag onto rows written before it existed, and collapse
+            # any duplicates an earlier run left behind.
+            row = matches[0]
+            row.notes = tag
+            row.driver_name = driver.full_name
+            row.period_start = period_start
+            row.period_end = period_end
+            row.loads = loads_payload
+            row.status = spec["status"]
+            refreshed.append("settlement:" + tag)
+            for dupe in matches[1:]:
+                await db.delete(dupe)
+                created.append("settlement_duplicate_removed")
+            continue
+
         db.add(
             DriverSettlement(
                 carrier_id=carrier.id,
@@ -624,7 +653,12 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
         existing = await db.execute(
             select(FuelTransaction).where(FuelTransaction.external_txn_id == txn_id)
         )
-        if existing.scalar_one_or_none():
+        fill = existing.scalar_one_or_none()
+        if fill and fill.carrier_id != carrier.id:
+            continue  # REV- ids are ours, but never touch another tenant's row.
+        if fill:
+            fill.transacted_at = now + timedelta(days=spec["days"])
+            refreshed.append("fuel:" + txn_id)
             continue
         db.add(
             FuelTransaction(
@@ -731,9 +765,31 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
         existing = await db.execute(
             select(EmailThread).where(EmailThread.provider_thread_id == provider_id)
         )
-        if existing.scalar_one_or_none():
-            continue
         sent_at = now - timedelta(hours=spec["hours_ago"])
+        old_thread = existing.scalar_one_or_none()
+        if old_thread:
+            if old_thread.carrier_id != carrier.id:
+                continue  # REV- ids are ours, but never touch another tenant's row.
+            old_thread.status = spec["status"]
+            old_thread.last_message_at = sent_at
+            msgs = await db.execute(
+                select(EmailMessage).where(
+                    EmailMessage.thread_id == old_thread.id,
+                    EmailMessage.gmail_message_id == "REV-MSG-" + spec["suffix"],
+                )
+            )
+            for msg in msgs.scalars().all():
+                msg.sent_at = sent_at
+            # Put a draft the reviewer approved or rejected back in the queue.
+            approvals = await db.execute(
+                select(ApprovalQueue).where(ApprovalQueue.thread_id == old_thread.id)
+            )
+            for approval in approvals.scalars().all():
+                approval.decision = None
+                approval.decided_at = None
+                approval.decided_by = None
+            refreshed.append("thread:" + provider_id)
+            continue
         thread = EmailThread(
             carrier_id=carrier.id,
             provider_thread_id=provider_id,
@@ -779,6 +835,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
         driver_id=str(driver.id),
         user_id=str(user.id),
         created_count=len(created),
+        refreshed_count=len(refreshed),
     )
     return {
         "status": "ok",
@@ -786,10 +843,10 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
         "driver_id": str(driver.id),
         "operator_user_id": str(user.id),
         "created": created,
+        "refreshed": refreshed,
         "message": (
-            "Review tenant already fully seeded"
-            if not created
-            else "Seeded " + str(len(created)) + " review record(s)"
+            "Seeded " + str(len(created)) + " and refreshed "
+            + str(len(refreshed)) + " review record(s)"
         ),
     }
 
