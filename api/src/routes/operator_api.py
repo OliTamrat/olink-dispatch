@@ -68,7 +68,7 @@ from src.services.plans import is_valid_tier, plan_for_tier
 from src.services.hos import from_eld_payload, unavailable
 from src.services.settlement import build_breakdown, resolve_recurring
 from src.services.subscription import access_blocked, days_remaining, normalize_interval
-from src.utils.time import utcnow
+from src.utils.time import as_naive_utc, utcnow
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -1369,8 +1369,8 @@ async def fleet_hos(
             ev = events.get(str(d.id))
             if not ev:
                 clocks = unavailable("No HOS reading yet.")
-            elif (now - ev.event_at).total_seconds() / 60 > 60:
-                hours = int((now - ev.event_at).total_seconds() // 3600)
+            elif (now - as_naive_utc(ev.event_at)).total_seconds() / 60 > 60:
+                hours = int((now - as_naive_utc(ev.event_at)).total_seconds() // 3600)
                 clocks = unavailable(f"Last reading {hours}h old.")
             else:
                 clocks = from_eld_payload(

@@ -63,7 +63,7 @@ from src.services.hos import DRIVE_LIMIT_MIN, HosClocks, from_eld_payload, unava
 from src.services.next_stop import is_at_stop, next_stop_kind, route_cache
 from src.services.settlement import resolve_recurring
 from src.services.tax_id import masked
-from src.utils.time import local_hour, local_today, utcnow
+from src.utils.time import as_naive_utc, local_hour, local_today, utcnow
 from src.middleware.ratelimit import RateLimit
 
 log = structlog.get_logger()
@@ -575,7 +575,9 @@ async def build_driver_brief(
     inputs = DayInputs(
         first_name=(driver.full_name or "").split(" ")[0] or None,
         hour=local_hour(tz_name),
-        pickups_today=sum(1 for ld in loads if ld.pickup_time and lo <= ld.pickup_time <= hi),
+        pickups_today=sum(
+            1 for ld in loads if ld.pickup_time and lo <= as_naive_utc(ld.pickup_time) <= hi
+        ),
         queued=max(0, sum(1 for ld in loads if ld.status == "dispatched") - 1),
     )
     current = loads[0] if loads else None
@@ -592,7 +594,7 @@ async def build_driver_brief(
     if current is not None:
         kind = next_stop_kind(current.status)
         address = current.pickup_location if kind == "pickup" else current.delivery_location
-        when = current.pickup_time if kind == "pickup" else current.delivery_time
+        when = as_naive_utc(current.pickup_time if kind == "pickup" else current.delivery_time)
         inputs.next_kind = kind
         inputs.next_city = brief_city(address)
         inputs.at_stop = is_at_stop(current.status)
@@ -771,7 +773,7 @@ async def _latest_hos(db: AsyncSession, driver: Driver, carrier: Carrier | None)
 
     # A stale reading is worse than none: a driver's clocks move in real time,
     # and yesterday's numbers look authoritative while being wrong.
-    age_min = (utcnow() - event.event_at).total_seconds() / 60
+    age_min = (utcnow() - as_naive_utc(event.event_at)).total_seconds() / 60
     if age_min > 60:
         hours = int(age_min // 60)
         return unavailable(f"Last ELD reading is {hours}h old. Clocks may be out of date.")
