@@ -59,6 +59,33 @@ jobs:
           UPDATE driver_settlements SET carrier_name = 'Olink Demo Freight';
           UPDATE drivers SET cdl_number = 'DEMO-' || upper(substr(md5(id::text), 1, 6));
           UPDATE trucks SET unit_number = replace(unit_number, 'GIT-', 'ODF-'), vin = NULL, plate = NULL, trailer_tag = NULL;
+          -- Made-up people with names that don't point to any one country,
+          -- replaced in every text column (full names first, then first names).
+          DO $$
+          DECLARE
+            pairs text[][] := ARRAY[
+              ['Abebe Girma','Jordan Hale'], ['Kebede Haile','Sam Carter'], ['Meron Alemu','Riley Brooks'],
+              ['Tigist Bekele','Casey Lane'], ['Yonas Tesfaye','Taylor Quinn'], ['Derek Okafor','Drew Collins'],
+              ['Sandra Liu','Pat Ellis'], ['Jennifer Park','Jamie Foster'],
+              ['Abebe','Jordan'], ['Kebede','Sam'], ['Meron','Riley'], ['Tigist','Casey'], ['Yonas','Taylor']];
+            r record; i int;
+          BEGIN
+            FOR r IN SELECT c.table_name, c.column_name, c.data_type FROM information_schema.columns c
+                     JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+                     WHERE c.table_schema = 'public' AND t.table_type = 'BASE TABLE'
+                       AND c.data_type IN ('text','character varying','jsonb') LOOP
+              FOR i IN 1 .. array_length(pairs, 1) LOOP
+                IF r.data_type = 'jsonb' THEN
+                  EXECUTE format('UPDATE %I SET %I = replace(%I::text, %L, %L)::jsonb WHERE %I::text LIKE %L',
+                    r.table_name, r.column_name, r.column_name, pairs[i][1], pairs[i][2], r.column_name, '%' || pairs[i][1] || '%');
+                ELSE
+                  EXECUTE format('UPDATE %I SET %I = replace(%I, %L, %L) WHERE %I LIKE %L',
+                    r.table_name, r.column_name, r.column_name, pairs[i][1], pairs[i][2], r.column_name, '%' || pairs[i][1] || '%');
+                END IF;
+              END LOOP;
+            END LOOP;
+          END $$;
+          SELECT full_name FROM drivers ORDER BY full_name;
           SQL
           # A throwaway password for this run only.
           PASS="Demo-$(openssl rand -hex 8)"
