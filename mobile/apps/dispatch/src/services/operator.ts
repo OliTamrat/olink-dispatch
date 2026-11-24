@@ -113,8 +113,8 @@ export const getActivity = (limit = 20) =>
   api.get<ActivityItem[]>('/operator/activity', { params: { limit } }).then((r) => r.data);
 
 // Push token registration
-export const registerPushToken = (token: string, deviceId: string) =>
-  api.post('/devices/push-token', { expo_push_token: token, device_id: deviceId }).then((r) => r.data);
+export const registerPushToken = (token: string, platform: 'ios' | 'android' | 'web') =>
+  api.post('/operator/push-token', { token, platform }).then((r) => r.data);
 
 // Inbox
 export const getInbox = () => api.get<InboxThread[]>('/operator/inbox').then((r) => r.data);

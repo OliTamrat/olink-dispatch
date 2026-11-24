@@ -62,8 +62,7 @@ function RootNavigator() {
           const { status } = await Notifications.requestPermissionsAsync();
           if (status !== 'granted') return;
           const token = (await Notifications.getExpoPushTokenAsync()).data;
-          const deviceId = `${Platform.OS}-${Device.modelName || 'unknown'}`;
-          await registerPushToken(token, deviceId);
+          await registerPushToken(token, Platform.OS === 'android' ? 'android' : 'ios');
         } catch {}
       })();
     }
