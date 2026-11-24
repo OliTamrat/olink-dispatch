@@ -24,6 +24,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.config import settings
 from src.db.models import AuditLog, CronRun, DriverLocation
 from src.utils.time import utcnow
 
@@ -177,7 +178,8 @@ async def _run_in_background(slot: date) -> None:
     try:
         async with AsyncSessionLocal() as db:
             await run_subscription_sweep_once(db, source="api")
-            await run_location_purge_once(db, source="api")
+            if settings.location_purge_enabled:
+                await run_location_purge_once(db, source="api")
         _done_slot = slot  # ran it, or another copy / the workflow already had
     except Exception as e:  # noqa: BLE001 — background work must never surface
         _next_attempt = _time.monotonic() + RETRY_AFTER_S
