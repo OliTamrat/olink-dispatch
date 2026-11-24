@@ -24,7 +24,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.models import AuditLog, CronRun
+from src.db.models import AuditLog, CronRun, DriverLocation
 from src.utils.time import utcnow
 
 log = structlog.get_logger()
@@ -107,6 +107,57 @@ async def run_subscription_sweep_once(
     return result
 
 
+# ── Driver location history retention ────────────────────────────────────────
+
+LOCATION_PURGE = "location_purge"
+# The driver app and its privacy text promise drivers that location history is
+# kept for 90 days, then deleted automatically. Only the append-only history
+# (driver_locations) is purged; each driver's latest position
+# (driver_current_location) is a single row that is overwritten, not history.
+LOCATION_RETENTION_DAYS = 90
+
+
+async def run_location_purge_once(
+    db: AsyncSession, *, source: str, now: datetime | None = None
+) -> dict[str, Any] | None:
+    """Delete location history older than the retention window, once per slot.
+
+    Returns {"deleted": n, "cutoff": iso}, or None when this slot already ran.
+    """
+    now = now or utcnow()
+    slot = current_slot(now)
+    if not await claim(db, LOCATION_PURGE, slot, source):
+        return None
+    cutoff = now - timedelta(days=LOCATION_RETENTION_DAYS)
+    try:
+        res = await db.execute(delete(DriverLocation).where(DriverLocation.recorded_at < cutoff))
+        deleted = int(getattr(res, "rowcount", 0) or 0)
+        result = {"deleted": deleted, "cutoff": cutoff.isoformat()}
+        await db.execute(
+            update(CronRun)
+            .where(CronRun.job == LOCATION_PURGE, CronRun.slot == slot)
+            .values(finished_at=utcnow(), result=result)
+        )
+        db.add(AuditLog(
+            carrier_id=None,
+            actor="system",
+            action="location_history_purged",
+            entity_type="cron",
+            entity_id=f"{LOCATION_PURGE}:{slot.isoformat()}",
+            log_metadata={"source": source, **result},
+        ))
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        await db.execute(
+            delete(CronRun).where(CronRun.job == LOCATION_PURGE, CronRun.slot == slot)
+        )
+        await db.commit()
+        raise
+    log.info("location_history_purged", source=source, slot=slot.isoformat(), deleted=deleted)
+    return result
+
+
 # ── Request-driven trigger ───────────────────────────────────────────────────
 
 _done_slot: date | None = None      # slot this server copy knows is finished
@@ -126,6 +177,7 @@ async def _run_in_background(slot: date) -> None:
     try:
         async with AsyncSessionLocal() as db:
             await run_subscription_sweep_once(db, source="api")
+            await run_location_purge_once(db, source="api")
         _done_slot = slot  # ran it, or another copy / the workflow already had
     except Exception as e:  # noqa: BLE001 — background work must never surface
         _next_attempt = _time.monotonic() + RETRY_AFTER_S
