@@ -5,11 +5,15 @@ Creates one full carrier profile plus test brokers.
 
 Usage (run from repo root):
     cd api
-    uv run python ../scripts/seed_dev.py
+    SEED_OWNER_EMAIL=you@example.com SEED_OWNER_PASSWORD='...' uv run python ../scripts/seed_dev.py
+
+Both variables are optional. Without SEED_OWNER_EMAIL the owner is
+owner@example.com; without SEED_OWNER_PASSWORD a random password is generated
+and printed once. No real address or password lives in this file.
 
 What it creates:
   - 1 Carrier:  Get It Trucking LLC
-  - 1 User:     olitamratoli@gmail.com (owner/dispatcher)
+  - 1 User:     SEED_OWNER_EMAIL (owner/dispatcher)
   - 5 Drivers:  full profiles, CDL, status, language
   - 5 Trucks:   mixed trailer types, plate states, ELD
   - 5 Brokers:  realistic brokerage companies with primary contact
@@ -21,6 +25,7 @@ To add a NEW carrier company, change CARRIER_NAME below and re-run.
 
 import asyncio
 import os
+import secrets
 import sys
 from datetime import date, datetime, timezone
 from typing import Any
@@ -42,7 +47,7 @@ from src.db.models import (
 # ─────────────────────────────────────────────
 
 CARRIER_NAME = "Get It Trucking LLC"
-OWNER_EMAIL  = "olitamratoli@gmail.com"
+OWNER_EMAIL  = os.environ.get("SEED_OWNER_EMAIL", "owner@example.com")
 
 CARRIER: dict[str, Any] = {
     "name":              "Get It Trucking LLC",
@@ -63,10 +68,12 @@ CARRIER: dict[str, Any] = {
     "country":           "US",
 }
 
-OWNER_PASSWORD = "OlinkDispatch2026!"  # default dev password — change after first login
+# Dev login password. Read from the environment so no password is committed.
+OWNER_PASSWORD_FROM_ENV = bool(os.environ.get("SEED_OWNER_PASSWORD"))
+OWNER_PASSWORD = os.environ.get("SEED_OWNER_PASSWORD") or secrets.token_urlsafe(12)
 
 OWNER_USER: dict[str, Any] = {
-    "email":     "olitamratoli@gmail.com",
+    "email":     OWNER_EMAIL,
     "full_name": "Oli Tamrat",
     "phone":     "+12027515309",
 }
@@ -307,6 +314,7 @@ async def seed(session: AsyncSession) -> None:
         print(f"✓ Created carrier: {carrier.name}  (id={carrier.id})")
 
     # ── Owner user ────────────────────────────────────────────────────────────
+    password_written = False
     existing_user = await session.execute(
         select(User).where(User.email == OWNER_EMAIL)
     )
@@ -314,6 +322,7 @@ async def seed(session: AsyncSession) -> None:
 
     if user is None:
         user = User(**OWNER_USER, is_active=True, hashed_password=hash_password(OWNER_PASSWORD))
+        password_written = True
         session.add(user)
         await session.flush()
         print(f"✓ Created user: {user.email}  (id={user.id})")
@@ -321,6 +330,7 @@ async def seed(session: AsyncSession) -> None:
         # Ensure password is set even on re-run
         if not user.hashed_password:
             user.hashed_password = hash_password(OWNER_PASSWORD)
+            password_written = True
             print(f"✓ Set password for existing user '{OWNER_EMAIL}'")
         else:
             print(f"✓ User '{OWNER_EMAIL}' already exists (id={user.id})")
@@ -388,8 +398,13 @@ async def seed(session: AsyncSession) -> None:
     print("\n✅ Seed complete!")
     print(f"   Carrier ID:  {carrier.id}")
     print(f"   Login email: {OWNER_EMAIL}")
-    print(f"   Password:    {OWNER_PASSWORD}")
-    print(f"\n   Login → POST /auth/token  (form: username={OWNER_EMAIL} password={OWNER_PASSWORD})")
+    if not password_written:
+        print("   Password:    unchanged (this user already had one)")
+    elif OWNER_PASSWORD_FROM_ENV:
+        print("   Password:    the value of SEED_OWNER_PASSWORD")
+    else:
+        print(f"   Password:    {OWNER_PASSWORD}  (generated; set SEED_OWNER_PASSWORD to choose one)")
+    print(f"\n   Login → POST /auth/token  (form: username={OWNER_EMAIL} password=<the password above>)")
     print(f"\n   Next step → connect Gmail:")
     print(f"   https://olink-dispatch-api-nrbngyuukq-ue.a.run.app/gmail/auth?carrier_id={carrier.id}")
 

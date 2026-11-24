@@ -20,118 +20,118 @@ export SA=olink-dispatch-api@olink-dispatch.iam.gserviceaccount.com
 
 ## STEP 1 — Push all secrets to Secret Manager
 
-Run each command. If a secret already exists, the command updates it.
+Export each value in your shell first (from your password manager, never from this repo), then run each command. If a secret already exists, the command updates it. Never paste real values into this file.
 
 ```bash
 # Database
-echo -n "postgresql://postgres.gbjbfpgktxiubjbcsyul:Ncr\$uck\$@2026\!@aws-1-us-east-1.pooler.supabase.com:6543/postgres" \
+echo -n "$DATABASE_URL" \
   | gcloud secrets create olink-dispatch-database-url --data-file=- 2>/dev/null \
-  || echo -n "postgresql://postgres.gbjbfpgktxiubjbcsyul:Ncr\$uck\$@2026\!@aws-1-us-east-1.pooler.supabase.com:6543/postgres" \
+  || echo -n "$DATABASE_URL" \
   | gcloud secrets versions add olink-dispatch-database-url --data-file=-
 
-echo -n "postgresql://postgres:Ncr\$uck\$@2026\!@db.gbjbfpgktxiubjbcsyul.supabase.co:5432/postgres" \
+echo -n "$DATABASE_DIRECT_URL" \
   | gcloud secrets create olink-dispatch-database-direct-url --data-file=- 2>/dev/null \
-  || echo -n "postgresql://postgres:Ncr\$uck\$@2026\!@db.gbjbfpgktxiubjbcsyul.supabase.co:5432/postgres" \
+  || echo -n "$DATABASE_DIRECT_URL" \
   | gcloud secrets versions add olink-dispatch-database-direct-url --data-file=-
 
 # Google / Gemini
-echo -n "AQ.Ab8RN6K2mGAAmSOZSQ7vqUwJyYFsqWr7zEU5JPFbjwweTljsdg" \
+echo -n "$GEMINI_API_KEY" \
   | gcloud secrets create olink-dispatch-gemini-api-key --data-file=- 2>/dev/null \
-  || echo -n "AQ.Ab8RN6K2mGAAmSOZSQ7vqUwJyYFsqWr7zEU5JPFbjwweTljsdg" \
+  || echo -n "$GEMINI_API_KEY" \
   | gcloud secrets versions add olink-dispatch-gemini-api-key --data-file=-
 
-echo -n "AIzaSyCj9nQyvSbFjpIwib64Rui1bFjvLEW_z5Q" \
+echo -n "$MAPS_API_KEY" \
   | gcloud secrets create olink-dispatch-maps-api-key --data-file=- 2>/dev/null \
-  || echo -n "AIzaSyCj9nQyvSbFjpIwib64Rui1bFjvLEW_z5Q" \
+  || echo -n "$MAPS_API_KEY" \
   | gcloud secrets versions add olink-dispatch-maps-api-key --data-file=-
 
 # Gmail OAuth
-echo -n "77787515848-nh93unntjppbq2m1gsmkhvkr0ki4fpq7.apps.googleusercontent.com" \
+echo -n "$GMAIL_CLIENT_ID" \
   | gcloud secrets create olink-dispatch-gmail-client-id --data-file=- 2>/dev/null \
-  || echo -n "77787515848-nh93unntjppbq2m1gsmkhvkr0ki4fpq7.apps.googleusercontent.com" \
+  || echo -n "$GMAIL_CLIENT_ID" \
   | gcloud secrets versions add olink-dispatch-gmail-client-id --data-file=-
 
-echo -n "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" \
+echo -n "$GMAIL_CLIENT_SECRET" \
   | gcloud secrets create olink-dispatch-gmail-client-secret --data-file=- 2>/dev/null \
-  || echo -n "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" \
+  || echo -n "$GMAIL_CLIENT_SECRET" \
   | gcloud secrets versions add olink-dispatch-gmail-client-secret --data-file=-
 
 # JWT
-echo -n "rml1bDcUB_5FVqPr0LsnznCZeh3eQvNdaU4vBcTGkhhUsTixEUvnlpvJairHocm7" \
+echo -n "$JWT_SECRET" \
   | gcloud secrets create olink-dispatch-jwt-secret --data-file=- 2>/dev/null \
-  || echo -n "rml1bDcUB_5FVqPr0LsnznCZeh3eQvNdaU4vBcTGkhhUsTixEUvnlpvJairHocm7" \
+  || echo -n "$JWT_SECRET" \
   | gcloud secrets versions add olink-dispatch-jwt-secret --data-file=-
 
 # Cron secret (for watch renewal)
-echo -n "mXBfhkZ-bFOG6bu7-DxpARwPL-Eg0N0RvOH8Lk9mC7E" \
+echo -n "$CRON_SECRET" \
   | gcloud secrets create olink-dispatch-cron-secret --data-file=- 2>/dev/null \
-  || echo -n "mXBfhkZ-bFOG6bu7-DxpARwPL-Eg0N0RvOH8Lk9mC7E" \
+  || echo -n "$CRON_SECRET" \
   | gcloud secrets versions add olink-dispatch-cron-secret --data-file=-
 
 # Resend (email notifications to operator)
 # ⚠ Replace YOUR_RESEND_API_KEY with your key from resend.com
-echo -n "YOUR_RESEND_API_KEY" \
+echo -n "$RESEND_API_KEY" \
   | gcloud secrets create olink-dispatch-resend-api-key --data-file=- 2>/dev/null \
-  || echo -n "YOUR_RESEND_API_KEY" \
+  || echo -n "$RESEND_API_KEY" \
   | gcloud secrets versions add olink-dispatch-resend-api-key --data-file=-
 
 # Twilio
-echo -n "AC7b686a18aaaee21a2ad7bac79a4d2d4b" \
+echo -n "$TWILIO_ACCOUNT_SID" \
   | gcloud secrets create olink-dispatch-twilio-account-sid --data-file=- 2>/dev/null \
-  || echo -n "AC7b686a18aaaee21a2ad7bac79a4d2d4b" \
+  || echo -n "$TWILIO_ACCOUNT_SID" \
   | gcloud secrets versions add olink-dispatch-twilio-account-sid --data-file=-
 
-echo -n "a103621827f92b249a11c0f39453ea97" \
+echo -n "$TWILIO_AUTH_TOKEN" \
   | gcloud secrets create olink-dispatch-twilio-auth-token --data-file=- 2>/dev/null \
-  || echo -n "a103621827f92b249a11c0f39453ea97" \
+  || echo -n "$TWILIO_AUTH_TOKEN" \
   | gcloud secrets versions add olink-dispatch-twilio-auth-token --data-file=-
 
-echo -n "+18788678086" \
+echo -n "$TWILIO_PHONE_NUMBER" \
   | gcloud secrets create olink-dispatch-twilio-phone-number --data-file=- 2>/dev/null \
-  || echo -n "+18788678086" \
+  || echo -n "$TWILIO_PHONE_NUMBER" \
   | gcloud secrets versions add olink-dispatch-twilio-phone-number --data-file=-
 
-echo -n "MG449dcdcf69e8fc6b6294cf882ff014dd" \
+echo -n "$TWILIO_MESSAGING_SERVICE_SID" \
   | gcloud secrets create olink-dispatch-twilio-messaging-service-sid --data-file=- 2>/dev/null \
-  || echo -n "MG449dcdcf69e8fc6b6294cf882ff014dd" \
+  || echo -n "$TWILIO_MESSAGING_SERVICE_SID" \
   | gcloud secrets versions add olink-dispatch-twilio-messaging-service-sid --data-file=-
 
 # Operator contacts
-echo -n "olitamratoli@gmail.com" \
+echo -n "$OPERATOR_EMAIL" \
   | gcloud secrets create olink-dispatch-operator-email --data-file=- 2>/dev/null \
-  || echo -n "olitamratoli@gmail.com" \
+  || echo -n "$OPERATOR_EMAIL" \
   | gcloud secrets versions add olink-dispatch-operator-email --data-file=-
 
-echo -n "kassaget75@gmail.com" \
+echo -n "$OPERATOR_NOTIFY_CC" \
   | gcloud secrets create olink-dispatch-operator-notify-cc --data-file=- 2>/dev/null \
-  || echo -n "kassaget75@gmail.com" \
+  || echo -n "$OPERATOR_NOTIFY_CC" \
   | gcloud secrets versions add olink-dispatch-operator-notify-cc --data-file=-
 
 # Ezlogz ELD
-echo -n "UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ" \
+echo -n "$EZLOGZ_APP_KEY" \
   | gcloud secrets create olink-dispatch-ezlogz-app-key --data-file=- 2>/dev/null \
-  || echo -n "UY7UzJAsWp-4uPBzpMa8yQKlX6rUOJ" \
+  || echo -n "$EZLOGZ_APP_KEY" \
   | gcloud secrets versions add olink-dispatch-ezlogz-app-key --data-file=-
 
-echo -n "59215" \
+echo -n "$EZLOGZ_APP_ID" \
   | gcloud secrets create olink-dispatch-ezlogz-app-id --data-file=- 2>/dev/null \
-  || echo -n "59215" \
+  || echo -n "$EZLOGZ_APP_ID" \
   | gcloud secrets versions add olink-dispatch-ezlogz-app-id --data-file=-
 
 # Supabase
-echo -n "https://gbjbfpgktxiubjbcsyul.supabase.co" \
+echo -n "$SUPABASE_URL" \
   | gcloud secrets create olink-dispatch-supabase-url --data-file=- 2>/dev/null \
-  || echo -n "https://gbjbfpgktxiubjbcsyul.supabase.co" \
+  || echo -n "$SUPABASE_URL" \
   | gcloud secrets versions add olink-dispatch-supabase-url --data-file=-
 
-echo -n "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdiamJmcGdrdHhpdWJqYmNzeXVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxMjkwMTcsImV4cCI6MjA5NDcwNTAxN30.242sVrfiwX-sMv3ZWevQLoym1UWwjXnXb6i-W965T5s" \
+echo -n "$SUPABASE_ANON_KEY" \
   | gcloud secrets create olink-dispatch-supabase-anon-key --data-file=- 2>/dev/null \
-  || echo -n "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdiamJmcGdrdHhpdWJqYmNzeXVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxMjkwMTcsImV4cCI6MjA5NDcwNTAxN30.242sVrfiwX-sMv3ZWevQLoym1UWwjXnXb6i-W965T5s" \
+  || echo -n "$SUPABASE_ANON_KEY" \
   | gcloud secrets versions add olink-dispatch-supabase-anon-key --data-file=-
 
-echo -n "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdiamJmcGdrdHhpdWJqYmNzeXVsIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3OTEyOTAxNywiZXhwIjoyMDk0NzA1MDE3fQ.bvg0oAE46qU1Jpo-E-cyG32P1xjLoYH_nifipC9CXXI" \
+echo -n "$SUPABASE_SERVICE_ROLE_KEY" \
   | gcloud secrets create olink-dispatch-supabase-service-role-key --data-file=- 2>/dev/null \
-  || echo -n "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdiamJmcGdrdHhpdWJqYmNzeXVsIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3OTEyOTAxNywiZXhwIjoyMDk0NzA1MDE3fQ.bvg0oAE46qU1Jpo-E-cyG32P1xjLoYH_nifipC9CXXI" \
+  || echo -n "$SUPABASE_SERVICE_ROLE_KEY" \
   | gcloud secrets versions add olink-dispatch-supabase-service-role-key --data-file=-
 ```
 
@@ -218,12 +218,12 @@ Get a JWT first (from the dashboard login), then:
 ```bash
 # Get JWT
 TOKEN=$(curl -s -X POST "${CLOUD_RUN_URL}/auth/token" \
-  -d "username=olitamratoli@gmail.com&password=<YOUR_OPERATOR_PASSWORD>" \
+  -d "username=$OPERATOR_EMAIL&password=<YOUR_OPERATOR_PASSWORD>" \
   -H "Content-Type: application/x-www-form-urlencoded" | jq -r .access_token)
 
 # Renew all watches
 curl -s -X POST "${CLOUD_RUN_URL}/gmail/watch/renew-all" \
-  -H "X-Cron-Secret: mXBfhkZ-bFOG6bu7-DxpARwPL-Eg0N0RvOH8Lk9mC7E" \
+  -H "X-Cron-Secret: ${CRON_SECRET}" \
   | jq .
 
 echo "✅ Gmail watch renewed — good for 7 more days"
@@ -252,7 +252,7 @@ gcloud scheduler jobs create http olink-gmail-watch-renewal \
   --schedule="0 6 */6 * *" \
   --uri="${CLOUD_RUN_URL}/gmail/watch/renew-all" \
   --http-method=POST \
-  --headers="X-Cron-Secret=mXBfhkZ-bFOG6bu7-DxpARwPL-Eg0N0RvOH8Lk9mC7E,Content-Type=application/json" \
+  --headers="X-Cron-Secret=${CRON_SECRET},Content-Type=application/json" \
   --message-body="{}" \
   --oidc-service-account-email="olink-scheduler-sa@${PROJECT_ID}.iam.gserviceaccount.com" \
   --oidc-token-audience="${CLOUD_RUN_URL}"
@@ -286,8 +286,8 @@ curl -s "${CLOUD_RUN_URL}/operator/approvals" \
 ## STEP 8 — Connect Get It Trucking Gmail (after custom domain is live)
 
 ```bash
-# Open this URL in a browser (must be logged in as olitamratoli@gmail.com)
-echo "${CLOUD_RUN_URL}/gmail/auth?carrier_id=<GET_IT_TRUCKING_CARRIER_ID>&email=olitamratoli@gmail.com"
+# Open this URL in a browser (must be logged in as $OPERATOR_EMAIL)
+echo "${CLOUD_RUN_URL}/gmail/auth?carrier_id=<GET_IT_TRUCKING_CARRIER_ID>&email=${OPERATOR_EMAIL}"
 
 # After OAuth, start the watch:
 GET_IT_CARRIER_ID="<paste carrier UUID here>"
