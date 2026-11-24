@@ -31,6 +31,7 @@ appId: us.olinkgo.driver
     index: 0
     optional: true
 - inputText: "000000"
+# Signed in once the tab bar shows.
 - extendedWaitUntil:
-    visible: "(?s).*ODF-.*"
+    visible: "(?s).*Account.*"
     timeout: 45000
