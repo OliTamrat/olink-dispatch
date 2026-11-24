@@ -57,6 +57,8 @@ jobs:
           UPDATE drivers SET email = replace(email, 'getittrucking.com', 'demo.olinkgo.us');
           UPDATE loads SET load_number = replace(load_number, 'GIT-', 'ODF-');
           UPDATE driver_settlements SET carrier_name = 'Olink Demo Freight';
+          UPDATE drivers SET cdl_number = 'DEMO-' || upper(substr(md5(id::text), 1, 6));
+          UPDATE trucks SET unit_number = replace(unit_number, 'GIT-', 'ODF-'), vin = NULL, plate = NULL, trailer_tag = NULL;
           SQL
           # A throwaway password for this run only.
           PASS="Demo-$(openssl rand -hex 8)"
@@ -78,6 +80,15 @@ jobs:
           PY
           nohup uv run uvicorn src.main:app --port 8000 > ../api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          # A few made-up fuel fill-ups for the demo driver, so the Fuel tab
+          # isn't empty. The local API accepts 000000 outside production.
+          curl -sf -X POST localhost:8000/driver/auth/send-code -H 'Content-Type: application/json' -d "{\"phone\":\"$DEMO_PHONE\"}" >/dev/null
+          DT=$(curl -sf -X POST localhost:8000/driver/auth/verify -H 'Content-Type: application/json' -d "{\"phone\":\"$DEMO_PHONE\",\"code\":\"000000\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+          for F in "2026-11-24 112.6 3.69 Love's #412" "2026-11-21 98.4 3.74 Pilot #388" "2026-11-18 104.1 3.71 TA #201"; do
+            set -- $F
+            curl -sf -X POST localhost:8000/driver/fuel-entries -H "Authorization: Bearer $DT" -H 'Content-Type: application/json' \
+              -d "{\"date\":\"$1\",\"gallons\":$2,\"price_per_gallon\":$3,\"station\":\"$4 $5\",\"fleet_card\":true}" >/dev/null || echo "fuel seed failed"
+          done
       - name: Newest Xcode
         run: |
           X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
@@ -143,14 +154,14 @@ jobs:
           cp ~/.maestro/tests/*/signin.png $D/00-signin.png 2>/dev/null || true
           sleep 8; shot 01-map
           T "30%,96%"; shot 02-inbox
-          M -e TEXT="(?s).*Check call.*" .github/maestro/open.yaml || echo "FAIL dispatch open thread" >> $R; shot 03-thread
+          M -e TEXT="(?s).*Jacksonville to Columbia.*" .github/maestro/open.yaml || echo "FAIL dispatch open thread" >> $R; shot 03-thread
           M .github/maestro/back.yaml || true
           T "50%,96%"; shot 04-loads
           M -e TEXT="(?s).*ODF-.*" .github/maestro/open.yaml || echo "FAIL dispatch open load" >> $R; shot 05-load-detail
           M .github/maestro/back.yaml || true
           T "70%,96%"; shot 06-fleet
           T "90%,96%"; shot 07-business
-          M -e SEG="Payroll" .github/maestro/segment.yaml || echo "FAIL dispatch open payroll" >> $R; shot 08-payroll
+          M -e TEXT="(?s).*Payroll & settlements.*" .github/maestro/open.yaml || echo "FAIL dispatch open payroll" >> $R; shot 08-payroll
           xcrun simctl terminate "$SIM" $APP_ID || true
       - name: Driver run
         if: always()
