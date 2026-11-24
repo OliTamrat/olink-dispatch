@@ -17,9 +17,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - name: Daily demo refresh state before traffic (read-only)
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          uv sync --frozen -q
+          uv run python ../.github/scripts/demo_daily_check.py before
       - name: App Review sign-ins and wording (demo tenant only)
         run: python3 -I .github/scripts/review_check.py
-      - uses: astral-sh/setup-uv@v3
+      - name: Daily demo refresh state after traffic (read-only)
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          sleep 45
+          uv run python ../.github/scripts/demo_daily_check.py after
       - name: Location purge preview (read-only transaction)
         working-directory: api
         env:
