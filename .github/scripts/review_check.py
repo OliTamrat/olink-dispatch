@@ -54,6 +54,12 @@ if t:
     items = drivers if isinstance(drivers, list) else (drivers or {}).get("items", drivers)
     names = [d.get("full_name") for d in items] if isinstance(items, list) else items
     print("dispatch drivers:", s, names)
+    s, loads = call("GET", "/operator/loads", t)
+    loads = loads.get("items", loads.get("loads", loads)) if isinstance(loads, dict) else loads
+    if isinstance(loads, list):
+        print("dispatch loads:", s, [(x.get("load_number"), x.get("status"), (x.get("delivery_time") or "")[:10]) for x in loads])
+    else:
+        print("dispatch loads:", s, str(loads)[:300])
     for o, d in [("Atlanta, GA", "Charlotte, NC"), ("Honolulu, HI", "Atlanta, GA")]:
         s, r = call("GET", f"/operator/route?origin={q(o)}&destination={q(d)}", t)
         if isinstance(r, dict):
@@ -70,5 +76,32 @@ t = tok.get("access_token") if isinstance(tok, dict) else None
 if t:
     s, me = call("GET", "/driver/me", t)
     print("driver me:", s, me.get("full_name") if isinstance(me, dict) else me)
-    s, b = call("GET", "/driver/brief", t)
-    print("driver brief:", s, json.dumps(b)[:700])
+    s, b = call("GET", "/driver/brief?refresh=true", t)
+    print("driver brief:", s, b.get("text") if isinstance(b, dict) else b,
+          [p.get("text") for p in (b.get("points") or [])] if isinstance(b, dict) else "")
+
+    def brief_load(x):
+        if not isinstance(x, dict):
+            return x
+        return {k: x.get(k) for k in ("load_number", "status", "pickup_location",
+                "delivery_location", "pickup_time", "delivery_time") if k in x}
+
+    s, cur = call("GET", "/driver/load", t)
+    print("driver current load:", s, brief_load(cur.get("load", cur) if isinstance(cur, dict) else cur))
+    for path in ("/driver/loads/active", "/driver/loads/history"):
+        s, rows = call("GET", path, t)
+        rows = rows.get("items", rows.get("loads", rows)) if isinstance(rows, dict) else rows
+        print(path + ":", s, [brief_load(r) for r in rows] if isinstance(rows, list) else rows)
+    s, pay = call("GET", "/driver/settlements", t)
+    pay = pay.get("items", pay.get("settlements", pay)) if isinstance(pay, dict) else pay
+    if isinstance(pay, list):
+        print("driver pay statements:", s, [{k: r.get(k) for k in ("period_start", "period_end",
+              "net_pay", "status", "driver_name")} for r in pay])
+    else:
+        print("driver pay statements:", s, str(pay)[:300])
+    s, fuel = call("GET", "/driver/fuel-entries", t)
+    fuel = fuel.get("items", fuel.get("entries", fuel)) if isinstance(fuel, dict) else fuel
+    if isinstance(fuel, list):
+        print("driver fuel:", s, [(r.get("transacted_at") or r.get("date"), r.get("location_city") or r.get("city")) for r in fuel])
+    else:
+        print("driver fuel:", s, str(fuel)[:300])
