@@ -1,4 +1,4 @@
 appId: ${APP_ID}
 ---
 # Fails if the screen shows an error state instead of content.
-- assertNotVisible: "(?i).*(something went wrong|couldn.t load|could not load|network error|request failed|try again later).*"
+- assertNotVisible: "(?is).*(something went wrong|couldn.t load|could not load|network error|request failed|try again later).*"

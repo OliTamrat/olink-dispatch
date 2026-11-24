@@ -137,15 +137,15 @@ jobs:
           if M -e EMAIL="$DEMO_EMAIL" -e PASS="$DEMO_PASS" .github/maestro/dispatch-login.yaml; then
             echo "PASS dispatch sign-in" >> $R
           else
-            echo "FAIL dispatch sign-in" >> $R; exit 1
+            echo "FAIL dispatch sign-in" >> $R; mkdir -p store-assets/raw/debug; xcrun simctl io "$SIM" screenshot store-assets/raw/debug/dispatch-signin-fail.png; cp ~/.maestro/tests/*/*.png store-assets/raw/debug/ 2>/dev/null; exit 1
           fi
           cp ~/.maestro/tests/*/signin.png $D/00-signin.png 2>/dev/null || true
           sleep 8; shot 01-map
           T "30%,96%"; shot 02-inbox
-          M -e TEXT="Check call.*" .github/maestro/open.yaml || echo "FAIL dispatch open thread" >> $R; shot 03-thread
+          M -e TEXT="(?s).*Check call.*" .github/maestro/open.yaml || echo "FAIL dispatch open thread" >> $R; shot 03-thread
           M .github/maestro/back.yaml || true
           T "50%,96%"; shot 04-loads
-          M -e TEXT="ODF-.*" .github/maestro/open.yaml || echo "FAIL dispatch open load" >> $R; shot 05-load-detail
+          M -e TEXT="(?s).*ODF-.*" .github/maestro/open.yaml || echo "FAIL dispatch open load" >> $R; shot 05-load-detail
           M .github/maestro/back.yaml || true
           T "70%,96%"; shot 06-fleet
           T "90%,96%"; shot 07-business
@@ -166,13 +166,13 @@ jobs:
           if M -e PHONE="$DEMO_PHONE" .github/maestro/driver-login.yaml; then
             echo "PASS driver sign-in" >> $R
           else
-            echo "FAIL driver sign-in" >> $R; exit 1
+            echo "FAIL driver sign-in" >> $R; mkdir -p store-assets/raw/debug; xcrun simctl io "$SIM" screenshot store-assets/raw/debug/driver-signin-fail.png; exit 1
           fi
           cp ~/.maestro/tests/*/signin.png $D/00-signin.png 2>/dev/null || true
           sleep 8; shot 01-home
           M .github/maestro/scroll.yaml || true; shot 02-home-more
           T "30%,96%"; shot 03-loads
-          M -e TEXT="ODF-.*" .github/maestro/open.yaml || echo "FAIL driver open load" >> $R; shot 04-load-detail
+          M -e TEXT="(?s).*ODF-.*" .github/maestro/open.yaml || echo "FAIL driver open load" >> $R; shot 04-load-detail
           M .github/maestro/back.yaml || true
           T "50%,96%"; shot 05-fuel
           T "70%,96%"; shot 06-pay
@@ -182,7 +182,7 @@ jobs:
         run: |
           mkdir -p store-assets/raw/debug
           xcrun simctl io "$SIM" screenshot store-assets/raw/debug/failure.png || true
-          grep -E "ERROR|Traceback|Error|500 Internal" api.log | tail -60 > store-assets/raw/debug/api-errors.log 2>/dev/null || true
+          tail -120 api.log > store-assets/raw/debug/api-errors.log 2>/dev/null || true
           find ~/.maestro/tests -name "*.png" -exec cp {} store-assets/raw/debug/ \; 2>/dev/null || true
       - name: API errors seen during the run
         if: always()

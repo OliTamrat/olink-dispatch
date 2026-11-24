@@ -32,5 +32,5 @@ appId: us.olinkgo.driver
     optional: true
 - inputText: "000000"
 - extendedWaitUntil:
-    visible: "ODF-.*"
+    visible: "(?s).*ODF-.*"
     timeout: 45000
