@@ -1,0 +1,36 @@
+name: EAS submit iOS builds (one-off)
+
+# Uploads finished EAS iOS builds to App Store Connect (TestFlight) using the
+# credentials already stored in Expo. Uploading does not submit for review.
+on:
+  push:
+    branches: ['ops/eas-submit-**']
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: driver
+            build: 553526a9-0e61-4eab-8993-cbc695b0489b   # v1.4.0 build 15
+          - app: dispatch
+            build: 59cdc354-35a1-4d34-b514-8043fa7ceb43   # v1.4.0 build 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install workspace deps
+        working-directory: mobile
+        run: npm install
+      - name: Upload ${{ matrix.app }} build to App Store Connect
+        working-directory: mobile/apps/${{ matrix.app }}
+        run: eas submit --platform ios --id ${{ matrix.build }} --profile production --non-interactive --wait
