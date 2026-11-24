@@ -1,0 +1,20 @@
+PASS dispatch sign-in
+PASS dispatch 01-map
+PASS dispatch 02-inbox
+FAIL dispatch open thread
+PASS dispatch 03-thread
+PASS dispatch 04-loads
+PASS dispatch 05-load-detail
+PASS dispatch 06-fleet
+PASS dispatch 07-business
+FAIL dispatch open payroll
+PASS dispatch 08-payroll
+PASS driver sign-in
+PASS driver 01-home
+PASS driver 02-home-more
+PASS driver 03-loads
+PASS driver 04-load-detail
+PASS driver 05-fuel
+PASS driver 06-pay
+PASS driver 07-account
+No API 500s during the run
