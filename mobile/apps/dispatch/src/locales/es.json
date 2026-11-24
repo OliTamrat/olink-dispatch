@@ -152,7 +152,13 @@
     "title": "Negocio",
     "trial": "Prueba gratis",
     "runPayrollOther": "Otro periodo",
-    "allStatements": "Todos los estados de pago"
+    "allStatements": "Todos los estados de pago",
+    "helpLegal": "Ayuda y legal",
+    "help": "Ayuda y soporte",
+    "helpSub": "Guías y respuestas",
+    "contact": "Contactar a soporte",
+    "privacy": "Política de privacidad",
+    "privacySub": "Cómo tratamos tus datos"
   },
   "inbox": {
     "allClear": "Todo al día",

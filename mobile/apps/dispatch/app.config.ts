@@ -53,7 +53,35 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-status-bar',
-    'expo-secure-store',
+    // A dark launch screen, matching the app, instead of Expo's default white.
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash-icon.png',
+        resizeMode: 'contain',
+        backgroundColor: '#0A0B0E',
+      },
+    ],
+    // Expo's default purpose strings ("Allow $(PRODUCT_NAME) to access your
+    // ...") are a common App Review rejection. The secure store, the location
+    // module (pulled in by the map) and the image picker each add one, so each
+    // gets an accurate string here, even where the app never asks.
+    [
+      'expo-secure-store',
+      { faceIDPermission: 'Olink Dispatch keeps your sign-in in the iPhone Keychain. It does not use Face ID.' },
+    ],
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'Olink Dispatch shows your drivers on a map. It does not use the location of your own phone.',
+        locationAlwaysAndWhenInUsePermission:
+          'Olink Dispatch shows your drivers on a map. It does not use the location of your own phone.',
+        locationAlwaysPermission:
+          'Olink Dispatch shows your drivers on a map. It does not use the location of your own phone.',
+        motionUsagePermission: 'Olink Dispatch does not read motion or fitness data.',
+      },
+    ],
     'expo-font',
     'expo-sharing',
     [
@@ -74,6 +102,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           'Olink Dispatch uses your photos so you can attach rate confirmations, BOLs and PODs to a load.',
         cameraPermission:
           'Olink Dispatch uses the camera so you can photograph paperwork and attach it to a load.',
+        microphonePermission:
+          'Olink Dispatch does not record audio. The camera only takes photos of paperwork.',
       },
     ],
     ['@sentry/react-native', { organization: 'olink-fleet-production', project: 'olink-dispatch' }],
