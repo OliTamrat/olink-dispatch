@@ -575,8 +575,13 @@ async def build_driver_brief(
     inputs = DayInputs(
         first_name=(driver.full_name or "").split(" ")[0] or None,
         hour=local_hour(tz_name),
+        # Pickups still ahead today: a load already picked up doesn't count.
         pickups_today=sum(
-            1 for ld in loads if ld.pickup_time and lo <= as_naive_utc(ld.pickup_time) <= hi
+            1
+            for ld in loads
+            if ld.pickup_time
+            and next_stop_kind(ld.status) == "pickup"
+            and lo <= as_naive_utc(ld.pickup_time) <= hi
         ),
         queued=max(0, sum(1 for ld in loads if ld.status == "dispatched") - 1),
     )
