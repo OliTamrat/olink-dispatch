@@ -1,0 +1,6 @@
+appId: ${APP_ID}
+---
+- tapOn:
+    text: ${SEG}
+- waitForAnimationToEnd:
+    timeout: 8000

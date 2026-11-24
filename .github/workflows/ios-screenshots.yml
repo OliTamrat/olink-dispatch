@@ -1,0 +1,200 @@
+name: iOS store screenshots and simulator run (both apps)
+
+# Builds Olink Dispatch and Olink Driver for the iOS simulator, runs them
+# against a local API on the runner seeded with made-up demo data (never
+# production, never a customer's data), walks each main screen as a dispatcher
+# and as a driver, and captures it on a 6.9-inch iPhone (1320x2868) with
+# Apple's 9:41 status bar. Captures and a run report are committed back to
+# this branch under store-assets/raw/. Runs on push to ops/ios-shots-*.
+on:
+  push:
+    branches: ['ops/ios-shots-**']
+    paths-ignore: ['store-assets/**']
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      API_BASE_URL: http://localhost:8000
+      DATABASE_URL: postgresql+asyncpg://runner@localhost:5432/olink_demo
+      ENV: development
+      RUN_DAILY_JOBS: 'false'
+      DEMO_EMAIL: dispatch@demo.olinkgo.us
+      DEMO_PHONE: '+12025550201'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Demo API (Postgres + made-up carrier)
+        run: |
+          brew install postgresql@16 >/dev/null
+          brew services start postgresql@16
+          export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+          for i in $(seq 1 30); do pg_isready -h localhost && break; sleep 1; done
+          createdb -h localhost olink_demo
+          pipx install uv >/dev/null 2>&1 || brew install uv >/dev/null
+          cd api && uv sync --frozen
+          uv run alembic upgrade head
+          uv run python ../scripts/seed_dev.py
+          uv run python ../scripts/seed_weekly_loads.py
+          uv run python ../scripts/ops/seed_screenshots.py
+          # Swap every name, address and number the dev seed carries for
+          # obviously fictional ones before anything is captured.
+          psql -h localhost olink_demo -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE carriers SET name = 'Olink Demo Freight', mc_number = NULL, dot_number = NULL, ein = NULL,
+            address = '100 Demo Way, Atlanta, GA 30303', contact_email = 'dispatch@demo.olinkgo.us',
+            email_address = 'dispatch@demo.olinkgo.us', insurance_cert_url = NULL, w9_url = NULL;
+          UPDATE users SET full_name = 'Alex Morgan', email = 'dispatch@demo.olinkgo.us', phone = NULL
+            WHERE email = 'olitamratoli@gmail.com';
+          UPDATE drivers SET email = replace(email, 'getittrucking.com', 'demo.olinkgo.us');
+          UPDATE loads SET load_number = replace(load_number, 'GIT-', 'ODF-');
+          UPDATE driver_settlements SET carrier_name = 'Olink Demo Freight';
+          SQL
+          # A throwaway password for this run only.
+          PASS="Demo-$(openssl rand -hex 8)"
+          echo "::add-mask::$PASS"
+          echo "DEMO_PASS=$PASS" >> "$GITHUB_ENV"
+          DEMO_PASS="$PASS" uv run python - <<'PY'
+          import asyncio, os
+          from sqlalchemy import update
+          from sqlalchemy.ext.asyncio import create_async_engine
+          from src.auth.jwt import hash_password
+          from src.db.models import User
+          async def main() -> None:
+              eng = create_async_engine(os.environ["DATABASE_URL"])
+              async with eng.begin() as c:
+                  await c.execute(update(User).where(User.email == os.environ["DEMO_EMAIL"])
+                                  .values(hashed_password=hash_password(os.environ["DEMO_PASS"])))
+              await eng.dispose()
+          asyncio.run(main())
+          PY
+          nohup uv run uvicorn src.main:app --port 8000 > ../api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+      - name: Newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: Install workspace deps
+        working-directory: mobile
+        run: npm install
+      - name: Point the driver app at the local API (this branch only)
+        working-directory: mobile/apps/driver
+        run: |
+          sed -i '' "s#const API_URL = 'https://[^']*'#const API_URL = 'http://localhost:8000'#" lib/api.ts
+          grep -n "const API_URL" lib/api.ts
+      - name: Build both apps for the simulator (Release)
+        run: |
+          set -o pipefail
+          for APP in dispatch driver; do
+            (cd mobile/apps/$APP && npx expo prebuild --platform ios --clean)
+            cd mobile/apps/$APP/ios
+            WS=$(ls -d *.xcworkspace | head -1); SCHEME="${WS%.xcworkspace}"
+            echo "== $APP workspace=$WS scheme=$SCHEME"
+            xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+              -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+              -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO | tail -25
+            cd "$GITHUB_WORKSPACE"
+          done
+      - name: Boot a 6.9-inch iPhone
+        run: |
+          xcrun simctl list devices available | grep -E "iPhone" || true
+          LINE=$(xcrun simctl list devices available | grep -E "iPhone (17|16) Pro Max" | head -1)
+          DEV=$(echo "$LINE" | sed -E 's/^ *(.*) \(([-0-9A-F]+)\).*/\2/')
+          echo "Using $LINE"; echo "SIM=$DEV" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl status_bar "$DEV" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl location "$DEV" set 33.7490,-84.3880
+      - name: Install both apps
+        run: |
+          for APP in dispatch driver; do
+            P=$(find mobile/apps/$APP/ios/build/Build/Products/Release-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+            echo "$APP -> $P"; xcrun simctl install "$SIM" "$P"
+          done
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Dispatcher run
+        run: |
+          D=store-assets/raw/dispatch; mkdir -p $D; R=store-assets/raw/report.txt
+          export APP_ID=us.olinkgo.dispatch
+          M() { maestro --device "$SIM" test -e APP_ID=$APP_ID "$@"; }
+          shot() {
+            sleep 4; xcrun simctl io "$SIM" screenshot "$D/$1.png"
+            if M .github/maestro/check.yaml >/dev/null 2>&1; then echo "PASS dispatch $1" >> $R; else echo "FAIL dispatch $1 (error text on screen)" >> $R; fi
+          }
+          T() { M -e POINT="$1" .github/maestro/tab.yaml; }
+          if M -e EMAIL="$DEMO_EMAIL" -e PASS="$DEMO_PASS" .github/maestro/dispatch-login.yaml; then
+            echo "PASS dispatch sign-in" >> $R
+          else
+            echo "FAIL dispatch sign-in" >> $R; exit 1
+          fi
+          cp ~/.maestro/tests/*/signin.png $D/00-signin.png 2>/dev/null || true
+          sleep 8; shot 01-map
+          T "30%,96%"; shot 02-inbox
+          M -e TEXT="Check call.*" .github/maestro/open.yaml || echo "FAIL dispatch open thread" >> $R; shot 03-thread
+          M .github/maestro/back.yaml || true
+          T "50%,96%"; shot 04-loads
+          M -e TEXT="ODF-.*" .github/maestro/open.yaml || echo "FAIL dispatch open load" >> $R; shot 05-load-detail
+          M .github/maestro/back.yaml || true
+          T "70%,96%"; shot 06-fleet
+          T "90%,96%"; shot 07-business
+          M -e SEG="Payroll" .github/maestro/segment.yaml || echo "FAIL dispatch open payroll" >> $R; shot 08-payroll
+          xcrun simctl terminate "$SIM" $APP_ID || true
+      - name: Driver run
+        if: always()
+        run: |
+          D=store-assets/raw/driver; mkdir -p $D; R=store-assets/raw/report.txt
+          export APP_ID=us.olinkgo.driver
+          rm -rf ~/.maestro/tests/*
+          M() { maestro --device "$SIM" test -e APP_ID=$APP_ID "$@"; }
+          shot() {
+            sleep 4; xcrun simctl io "$SIM" screenshot "$D/$1.png"
+            if M .github/maestro/check.yaml >/dev/null 2>&1; then echo "PASS driver $1" >> $R; else echo "FAIL driver $1 (error text on screen)" >> $R; fi
+          }
+          T() { M -e POINT="$1" .github/maestro/tab.yaml; }
+          if M -e PHONE="$DEMO_PHONE" .github/maestro/driver-login.yaml; then
+            echo "PASS driver sign-in" >> $R
+          else
+            echo "FAIL driver sign-in" >> $R; exit 1
+          fi
+          cp ~/.maestro/tests/*/signin.png $D/00-signin.png 2>/dev/null || true
+          sleep 8; shot 01-home
+          M .github/maestro/scroll.yaml || true; shot 02-home-more
+          T "30%,96%"; shot 03-loads
+          M -e TEXT="ODF-.*" .github/maestro/open.yaml || echo "FAIL driver open load" >> $R; shot 04-load-detail
+          M .github/maestro/back.yaml || true
+          T "50%,96%"; shot 05-fuel
+          T "70%,96%"; shot 06-pay
+          T "90%,96%"; shot 07-account
+      - name: Debug on failure
+        if: failure()
+        run: |
+          mkdir -p store-assets/raw/debug
+          xcrun simctl io "$SIM" screenshot store-assets/raw/debug/failure.png || true
+          grep -E "ERROR|Traceback|Error|500 Internal" api.log | tail -60 > store-assets/raw/debug/api-errors.log 2>/dev/null || true
+          find ~/.maestro/tests -name "*.png" -exec cp {} store-assets/raw/debug/ \; 2>/dev/null || true
+      - name: API errors seen during the run
+        if: always()
+        run: |
+          grep -cE " 500 Internal" api.log > /dev/null 2>&1 && grep -E " 500 Internal" api.log | sort | uniq -c >> store-assets/raw/report.txt || echo "No API 500s during the run" >> store-assets/raw/report.txt
+          cat store-assets/raw/report.txt
+      - name: Commit captures to this branch
+        if: always()
+        run: |
+          git config user.name "Oli T. Oli"
+          git config user.email "120649391+OliTamrat@users.noreply.github.com"
+          git checkout -- mobile/apps/driver/lib/api.ts || true
+          git add -f store-assets/raw || true
+          git commit -m "ops: iOS simulator captures and run report" || exit 0
+          git push origin HEAD:${GITHUB_REF_NAME}

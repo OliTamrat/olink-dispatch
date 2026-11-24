@@ -1,0 +1,5 @@
+appId: ${APP_ID}
+---
+- scroll
+- waitForAnimationToEnd:
+    timeout: 4000
