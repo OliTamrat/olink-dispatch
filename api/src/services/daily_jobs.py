@@ -159,6 +159,54 @@ async def run_location_purge_once(
     return result
 
 
+# ── App Store review demo ────────────────────────────────────────────────────
+
+REVIEW_DEMO_REFRESH = "review_demo_refresh"
+
+
+async def run_review_demo_refresh_once(
+    db: AsyncSession, *, source: str, now: datetime | None = None
+) -> dict[str, Any] | None:
+    """Move the review demo's dates back to today, once per slot.
+
+    The demo's loads, pay statements, fuel fills and broker emails are dated
+    relative to when the seed last ran, so without a daily refresh a reviewer
+    sees deliveries from weeks ago. Only runs where the demo carrier already
+    exists; it never creates the demo tenant on an environment that lacks it.
+    Returns the seed's result, or None when skipped or already run.
+    """
+    from src.db.models import Carrier
+    from src.routes.cron_api import REVIEW_OPERATOR_EMAIL, _seed_review_tenant
+
+    exists = (await db.execute(
+        select(Carrier.id).where(Carrier.contact_email == REVIEW_OPERATOR_EMAIL)
+    )).first()
+    if not exists:
+        return None
+    now = now or utcnow()
+    slot = current_slot(now)
+    if not await claim(db, REVIEW_DEMO_REFRESH, slot, source):
+        return None
+    try:
+        result = await _seed_review_tenant(db)
+    except Exception:
+        await db.rollback()
+        await db.execute(
+            delete(CronRun).where(CronRun.job == REVIEW_DEMO_REFRESH, CronRun.slot == slot)
+        )
+        await db.commit()
+        raise
+    summary = {"created": len(result["created"]), "refreshed": len(result["refreshed"])}
+    await db.execute(
+        update(CronRun)
+        .where(CronRun.job == REVIEW_DEMO_REFRESH, CronRun.slot == slot)
+        .values(finished_at=utcnow(), result=summary)
+    )
+    await db.commit()
+    log.info("review_demo_refreshed", source=source, slot=slot.isoformat(), **summary)
+    return result
+
+
 # ── Request-driven trigger ───────────────────────────────────────────────────
 
 _done_slot: date | None = None      # slot this server copy knows is finished
@@ -180,6 +228,7 @@ async def _run_in_background(slot: date) -> None:
             await run_subscription_sweep_once(db, source="api")
             if settings.location_purge_enabled:
                 await run_location_purge_once(db, source="api")
+            await run_review_demo_refresh_once(db, source="api")
         _done_slot = slot  # ran it, or another copy / the workflow already had
     except Exception as e:  # noqa: BLE001 — background work must never surface
         _next_attempt = _time.monotonic() + RETRY_AFTER_S
