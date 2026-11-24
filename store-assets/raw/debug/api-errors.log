@@ -1,0 +1,120 @@
+2026-11-24 15:12:20 [info     ] request_completed              duration_ms=6 method=GET path=/operator/inbox status_code=200 trace_id=f710f2c3-d72e-4747-8e9f-10ed927d9c78
+INFO:     127.0.0.1:51501 - "GET /operator/approvals HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51502 - "GET /operator/inbox HTTP/1.1" 200 OK
+2026-11-24 15:12:20 [info     ] request_completed              duration_ms=8 method=GET path=/operator/drivers status_code=200 trace_id=ad6cf04b-4734-491f-b7bb-4ad3ce4e6014
+INFO:     127.0.0.1:51503 - "GET /operator/drivers HTTP/1.1" 200 OK
+2026-11-24 15:12:20 [info     ] request_started                method=GET path=/operator/carrier trace_id=8e425d3d-d652-448a-a95a-8bb01bed28d2
+2026-11-24 15:12:20 [info     ] request_completed              duration_ms=2 method=GET path=/operator/carrier status_code=200 trace_id=8e425d3d-d652-448a-a95a-8bb01bed28d2
+INFO:     127.0.0.1:51501 - "GET /operator/carrier HTTP/1.1" 200 OK
+2026-11-24 15:12:28 [info     ] request_started                method=GET path=/operator/approvals trace_id=2c8c3901-25d1-4d64-914a-4f07a449ced2
+2026-11-24 15:12:28 [info     ] request_started                method=GET path=/operator/inbox trace_id=6e7d9922-86d8-40a5-9a44-519fe70384ad
+2026-11-24 15:12:28 [info     ] request_started                method=GET path=/operator/drivers trace_id=e5d210a2-8aeb-4691-a15c-0a083709c502
+2026-11-24 15:12:28 [info     ] request_completed              duration_ms=9 method=GET path=/operator/approvals status_code=200 trace_id=2c8c3901-25d1-4d64-914a-4f07a449ced2
+INFO:     127.0.0.1:51591 - "GET /operator/approvals HTTP/1.1" 200 OK
+2026-11-24 15:12:28 [info     ] request_completed              duration_ms=7 method=GET path=/operator/inbox status_code=200 trace_id=6e7d9922-86d8-40a5-9a44-519fe70384ad
+INFO:     127.0.0.1:51593 - "GET /operator/inbox HTTP/1.1" 200 OK
+2026-11-24 15:12:28 [info     ] request_completed              duration_ms=7 method=GET path=/operator/drivers status_code=200 trace_id=e5d210a2-8aeb-4691-a15c-0a083709c502
+INFO:     127.0.0.1:51594 - "GET /operator/drivers HTTP/1.1" 200 OK
+2026-11-24 15:12:28 [info     ] request_started                method=GET path=/operator/carrier trace_id=e11a550b-0ad6-49ea-ae0f-e46b64519006
+2026-11-24 15:12:28 [info     ] request_completed              duration_ms=16 method=GET path=/operator/carrier status_code=200 trace_id=e11a550b-0ad6-49ea-ae0f-e46b64519006
+INFO:     127.0.0.1:51591 - "GET /operator/carrier HTTP/1.1" 200 OK
+2026-11-24 15:12:36 [info     ] request_started                method=GET path=/operator/approvals trace_id=d5e311f4-765c-4ba2-beb0-d272a3496cf3
+2026-11-24 15:12:36 [info     ] request_started                method=GET path=/operator/inbox trace_id=34c6e7aa-c210-4384-b8c8-c23ef755628f
+2026-11-24 15:12:36 [info     ] request_started                method=GET path=/operator/drivers trace_id=81caa83e-73e4-4631-87f9-577e98824ee5
+2026-11-24 15:12:36 [info     ] request_completed              duration_ms=5 method=GET path=/operator/drivers status_code=200 trace_id=81caa83e-73e4-4631-87f9-577e98824ee5
+2026-11-24 15:12:36 [info     ] request_completed              duration_ms=17 method=GET path=/operator/approvals status_code=200 trace_id=d5e311f4-765c-4ba2-beb0-d272a3496cf3
+2026-11-24 15:12:36 [info     ] request_completed              duration_ms=6 method=GET path=/operator/inbox status_code=200 trace_id=34c6e7aa-c210-4384-b8c8-c23ef755628f
+INFO:     127.0.0.1:51685 - "GET /operator/drivers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51683 - "GET /operator/approvals HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51684 - "GET /operator/inbox HTTP/1.1" 200 OK
+2026-11-24 15:12:36 [info     ] request_started                method=GET path=/operator/carrier trace_id=2499890e-74c5-4cf8-9895-e7da01091b57
+2026-11-24 15:12:36 [info     ] request_completed              duration_ms=3 method=GET path=/operator/carrier status_code=200 trace_id=2499890e-74c5-4cf8-9895-e7da01091b57
+INFO:     127.0.0.1:51683 - "GET /operator/carrier HTTP/1.1" 200 OK
+2026-11-24 15:12:40 [info     ] request_started                method=GET path=/operator/approvals trace_id=2b85d180-89dd-43e3-800a-f8d23e83309f
+2026-11-24 15:12:40 [info     ] request_completed              duration_ms=3 method=GET path=/operator/approvals status_code=200 trace_id=2b85d180-89dd-43e3-800a-f8d23e83309f
+INFO:     127.0.0.1:51683 - "GET /operator/approvals HTTP/1.1" 200 OK
+2026-11-24 15:12:44 [info     ] request_started                method=GET path=/operator/approvals trace_id=6014d979-2109-4238-9253-20c582189793
+2026-11-24 15:12:44 [info     ] request_started                method=GET path=/operator/inbox trace_id=d823cf4f-8811-4c8d-a9cc-7b282987c5f1
+2026-11-24 15:12:44 [info     ] request_started                method=GET path=/operator/drivers trace_id=02e91999-ff9d-4e31-bc96-0f0711e6c36a
+2026-11-24 15:12:44 [info     ] request_completed              duration_ms=24 method=GET path=/operator/approvals status_code=200 trace_id=6014d979-2109-4238-9253-20c582189793
+INFO:     127.0.0.1:51683 - "GET /operator/approvals HTTP/1.1" 200 OK
+2026-11-24 15:12:44 [info     ] request_completed              duration_ms=16 method=GET path=/operator/drivers status_code=200 trace_id=02e91999-ff9d-4e31-bc96-0f0711e6c36a
+2026-11-24 15:12:44 [info     ] request_completed              duration_ms=23 method=GET path=/operator/inbox status_code=200 trace_id=d823cf4f-8811-4c8d-a9cc-7b282987c5f1
+INFO:     127.0.0.1:51775 - "GET /operator/drivers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51774 - "GET /operator/inbox HTTP/1.1" 200 OK
+2026-11-24 15:12:44 [info     ] request_started                method=GET path=/operator/carrier trace_id=16b62eb1-7438-47c4-8516-75b8722315b6
+2026-11-24 15:12:44 [info     ] request_completed              duration_ms=11 method=GET path=/operator/carrier status_code=200 trace_id=16b62eb1-7438-47c4-8516-75b8722315b6
+INFO:     127.0.0.1:51683 - "GET /operator/carrier HTTP/1.1" 200 OK
+2026-11-24 15:12:52 [info     ] request_started                method=GET path=/operator/approvals trace_id=b22bfd42-32a8-42ac-b6bd-93fc476c1190
+2026-11-24 15:12:52 [info     ] request_started                method=GET path=/operator/inbox trace_id=78b9a93d-c392-44f6-9c92-594ad4fee9c0
+2026-11-24 15:12:52 [info     ] request_started                method=GET path=/operator/drivers trace_id=a942529e-2e45-4841-877a-24122d1256fa
+2026-11-24 15:12:52 [info     ] request_completed              duration_ms=21 method=GET path=/operator/drivers status_code=200 trace_id=a942529e-2e45-4841-877a-24122d1256fa
+2026-11-24 15:12:52 [info     ] request_completed              duration_ms=22 method=GET path=/operator/inbox status_code=200 trace_id=78b9a93d-c392-44f6-9c92-594ad4fee9c0
+2026-11-24 15:12:52 [info     ] request_completed              duration_ms=23 method=GET path=/operator/approvals status_code=200 trace_id=b22bfd42-32a8-42ac-b6bd-93fc476c1190
+INFO:     127.0.0.1:51852 - "GET /operator/drivers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51851 - "GET /operator/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51848 - "GET /operator/approvals HTTP/1.1" 200 OK
+2026-11-24 15:12:52 [info     ] request_started                method=GET path=/operator/carrier trace_id=24b9b852-3c3b-4bad-b145-7b09ca3e5c45
+2026-11-24 15:12:52 [info     ] request_completed              duration_ms=5 method=GET path=/operator/carrier status_code=200 trace_id=24b9b852-3c3b-4bad-b145-7b09ca3e5c45
+INFO:     127.0.0.1:51848 - "GET /operator/carrier HTTP/1.1" 200 OK
+2026-11-24 15:13:00 [info     ] request_started                method=GET path=/operator/approvals trace_id=d9fcede8-a538-42c3-bcea-1e16db9e4099
+2026-11-24 15:13:00 [info     ] request_started                method=GET path=/operator/inbox trace_id=25a6dcf4-5a45-41ef-84fd-e2f0624036b0
+2026-11-24 15:13:00 [info     ] request_started                method=GET path=/operator/drivers trace_id=8dd294d1-3ec9-4b62-afbc-711cef524127
+2026-11-24 15:13:00 [info     ] request_completed              duration_ms=4 method=GET path=/operator/inbox status_code=200 trace_id=25a6dcf4-5a45-41ef-84fd-e2f0624036b0
+2026-11-24 15:13:00 [info     ] request_completed              duration_ms=6 method=GET path=/operator/approvals status_code=200 trace_id=d9fcede8-a538-42c3-bcea-1e16db9e4099
+INFO:     127.0.0.1:52336 - "GET /operator/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52333 - "GET /operator/approvals HTTP/1.1" 200 OK
+2026-11-24 15:13:00 [info     ] request_completed              duration_ms=4 method=GET path=/operator/drivers status_code=200 trace_id=8dd294d1-3ec9-4b62-afbc-711cef524127
+INFO:     127.0.0.1:52337 - "GET /operator/drivers HTTP/1.1" 200 OK
+2026-11-24 15:13:00 [info     ] request_started                method=GET path=/operator/carrier trace_id=1302f48f-6b6d-43aa-8149-158148204b09
+2026-11-24 15:13:00 [info     ] request_completed              duration_ms=3 method=GET path=/operator/carrier status_code=200 trace_id=1302f48f-6b6d-43aa-8149-158148204b09
+INFO:     127.0.0.1:52333 - "GET /operator/carrier HTTP/1.1" 200 OK
+2026-11-24 15:13:21 [info     ] request_started                method=POST path=/driver/auth/send-code trace_id=2a2a4b03-6458-4ddb-8ea7-9e637d63e1b0
+2026-11-24 15:13:21 [error    ] driver_otp_send_failed         phone=+12025550201 trace_id=2a2a4b03-6458-4ddb-8ea7-9e637d63e1b0
+Traceback (most recent call last):
+  File "/Users/runner/work/olink-dispatch/olink-dispatch/api/src/routes/driver_api.py", line 160, in send_code
+    .verifications.create(to=phone, channel="sms")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/work/olink-dispatch/olink-dispatch/api/.venv/lib/python3.12/site-packages/twilio/rest/verify/v2/service/verification.py", line 582, in create
+    payload, _, _ = self._create(
+                    ^^^^^^^^^^^^^
+  File "/Users/runner/work/olink-dispatch/olink-dispatch/api/.venv/lib/python3.12/site-packages/twilio/rest/verify/v2/service/verification.py", line 533, in _create
+    return self._version.create_with_response_info(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/work/olink-dispatch/olink-dispatch/api/.venv/lib/python3.12/site-packages/twilio/base/version.py", line 864, in create_with_response_info
+    payload = self._parse_create(method, uri, response)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/runner/work/olink-dispatch/olink-dispatch/api/.venv/lib/python3.12/site-packages/twilio/base/version.py", line 778, in _parse_create
+    raise self.exception(method, uri, response, "Unable to create record")
+twilio.base.exceptions.TwilioRestException: HTTP 404 error: Unable to create record: The requested resource /v2/Services//Verifications was not found
+2026-11-24 15:13:21 [info     ] request_completed              duration_ms=405 method=POST path=/driver/auth/send-code status_code=200 trace_id=2a2a4b03-6458-4ddb-8ea7-9e637d63e1b0
+INFO:     127.0.0.1:52522 - "POST /driver/auth/send-code HTTP/1.1" 200 OK
+2026-11-24 15:13:26 [info     ] request_started                method=POST path=/driver/auth/verify trace_id=7098b592-ec2d-437c-ad65-6520d727f8c4
+2026-11-24 15:13:26 [info     ] driver_login                   driver_id=a00cd865-3cec-45aa-972c-4656cedbfea8 trace_id=7098b592-ec2d-437c-ad65-6520d727f8c4
+2026-11-24 15:13:26 [info     ] request_completed              duration_ms=12 method=POST path=/driver/auth/verify status_code=200 trace_id=7098b592-ec2d-437c-ad65-6520d727f8c4
+INFO:     127.0.0.1:52522 - "POST /driver/auth/verify HTTP/1.1" 200 OK
+2026-11-24 15:13:27 [info     ] request_started                method=GET path=/driver/load trace_id=80426557-a653-474c-904c-d3c69b8128bc
+2026-11-24 15:13:27 [info     ] request_started                method=GET path=/driver/me trace_id=80fb5ec1-abe6-4a11-abda-6d6e4f33b3c9
+2026-11-24 15:13:27 [info     ] request_started                method=GET path=/driver/hos trace_id=5e58ea91-022a-4272-abdb-9ec3a3a20766
+2026-11-24 15:13:27 [info     ] request_started                method=GET path=/driver/carrier trace_id=1ac613bd-222c-41b0-9830-17e1ec53e40f
+2026-11-24 15:13:27 [info     ] request_started                method=POST path=/driver/location trace_id=e1aad322-7daf-4f9a-9b44-24837a4e9189
+2026-11-24 15:13:27 [info     ] request_completed              duration_ms=102 method=GET path=/driver/hos status_code=200 trace_id=5e58ea91-022a-4272-abdb-9ec3a3a20766
+2026-11-24 15:13:27 [info     ] request_completed              duration_ms=129 method=GET path=/driver/me status_code=200 trace_id=80fb5ec1-abe6-4a11-abda-6d6e4f33b3c9
+INFO:     127.0.0.1:52576 - "GET /driver/hos HTTP/1.1" 200 OK
+2026-11-24 15:13:27 [info     ] request_completed              duration_ms=137 method=GET path=/driver/load status_code=200 trace_id=80426557-a653-474c-904c-d3c69b8128bc
+INFO:     127.0.0.1:52575 - "GET /driver/me HTTP/1.1" 200 OK
+2026-11-24 15:13:27 [info     ] request_completed              duration_ms=94 method=GET path=/driver/carrier status_code=200 trace_id=1ac613bd-222c-41b0-9830-17e1ec53e40f
+INFO:     127.0.0.1:52522 - "GET /driver/load HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52577 - "GET /driver/carrier HTTP/1.1" 200 OK
+2026-11-24 15:13:27 [info     ] driver_location_updated        driver_id=a00cd865-3cec-45aa-972c-4656cedbfea8 lat=33.749 lng=-84.388 trace_id=e1aad322-7daf-4f9a-9b44-24837a4e9189
+2026-11-24 15:13:27 [info     ] request_completed              duration_ms=164 method=POST path=/driver/location status_code=200 trace_id=e1aad322-7daf-4f9a-9b44-24837a4e9189
+INFO:     127.0.0.1:52578 - "POST /driver/location HTTP/1.1" 200 OK
+2026-11-24 15:13:27 [info     ] request_started                method=GET path=/driver/load/next-stop trace_id=f2bd4ef7-1acc-4bdc-aed7-4a50bbca26af
+2026-11-24 15:13:27 [info     ] request_started                method=GET path=/driver/load/f5c9b99e-4bfd-41c6-8f12-91f5c85cb16e/documents trace_id=ea07f2e6-f984-4c59-bc73-db32759504ed
+2026-11-24 15:13:27 [info     ] request_completed              duration_ms=45 method=GET path=/driver/load/next-stop status_code=200 trace_id=f2bd4ef7-1acc-4bdc-aed7-4a50bbca26af
+INFO:     127.0.0.1:52522 - "GET /driver/load/next-stop?lat=33.749&lng=-84.388 HTTP/1.1" 200 OK
+2026-11-24 15:13:27 [info     ] request_completed              duration_ms=52 method=GET path=/driver/load/f5c9b99e-4bfd-41c6-8f12-91f5c85cb16e/documents status_code=200 trace_id=ea07f2e6-f984-4c59-bc73-db32759504ed
+INFO:     127.0.0.1:52575 - "GET /driver/load/f5c9b99e-4bfd-41c6-8f12-91f5c85cb16e/documents HTTP/1.1" 200 OK
+2026-11-24 15:13:57 [info     ] request_started                method=GET path=/driver/load trace_id=22ae8ef4-ee9e-4ee4-b39a-f263a6efbc87
+2026-11-24 15:13:57 [info     ] request_completed              duration_ms=7 method=GET path=/driver/load status_code=200 trace_id=22ae8ef4-ee9e-4ee4-b39a-f263a6efbc87
+INFO:     127.0.0.1:52886 - "GET /driver/load HTTP/1.1" 200 OK
