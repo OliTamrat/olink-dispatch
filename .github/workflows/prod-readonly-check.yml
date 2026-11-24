@@ -1,0 +1,29 @@
+name: Prod read-only check
+
+# One-off, read-only checks against production before the App Store submission:
+#   1. App Review demo sign-ins for both apps (demo tenant only) and the two
+#      wording fixes from #50.
+#   2. A preview of what the 90-day location purge would delete. The query runs
+#      in a READ ONLY transaction and is rolled back; nothing is changed.
+on:
+  push:
+    branches: ['ops/prod-readonly-**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: App Review sign-ins and wording (demo tenant only)
+        run: python3 -I .github/scripts/review_check.py
+      - uses: astral-sh/setup-uv@v3
+      - name: Location purge preview (read-only transaction)
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          uv sync --frozen -q
+          uv run python ../.github/scripts/purge_preview.py
