@@ -354,3 +354,11 @@ async def test_brief_and_hos_work_on_timestamptz_columns(
     assert r.status_code == 200, r.text
     assert "Baltimore, MD" in r.json()["text"]
     assert (await client.get("/driver/hos", headers=h)).status_code == 200
+
+
+def test_headline_names_the_delivery_once_the_pickup_is_done() -> None:
+    """A driver in transit to the delivery must not be told of a pickup."""
+    i = day_inputs(next_kind="delivery", next_city="Charlotte, NC", pickups_today=1)
+    text = template_day_headline(build_day_facts(i, "en"), i)
+    assert "pickup" not in text.lower()
+    assert text == "Good morning, Ayele. Next delivery: Charlotte, NC."
