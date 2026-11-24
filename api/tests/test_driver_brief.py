@@ -11,11 +11,11 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.jwt import create_access_token
-from src.db.models import Carrier, CronRun, DeviceToken, Driver, Load
+from src.db.models import Carrier, CronRun, DeviceToken, Driver, EldEvent, Load
 from src.integrations import weather
 from src.integrations.weather import Alert, parse_alerts
 from src.middleware import ratelimit
@@ -319,3 +319,38 @@ async def test_morning_push_once_per_day_and_only_when_on(db_session: AsyncSessi
     assert "Ayele" in sent[0]["body"]
     jobs = (await db_session.execute(select(CronRun.job))).scalars().all()
     assert f"driver_brief:{on.id}" in jobs and f"driver_brief:{off.id}" not in jobs
+
+
+@pytest.mark.asyncio
+@requires_postgres
+async def test_brief_and_hos_work_on_timestamptz_columns(
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Production's migrations made these columns TIMESTAMPTZ, so asyncpg reads
+    them back timezone-aware. The test schema comes from the naive models and
+    hid a 500 on the driver's Home brief and HOS whenever a pickup time or an
+    ELD reading existed. Recreate production's column types here."""
+    for table, column in (("loads", "pickup_time"), ("loads", "delivery_time"),
+                          ("eld_events", "event_at")):
+        await db_session.execute(text(
+            f"ALTER TABLE {table} ALTER COLUMN {column} TYPE timestamptz"
+        ))
+    await db_session.commit()
+    carrier, d = await _seed(db_session)
+    carrier.eld_provider_name = "motive"
+    db_session.add(EldEvent(carrier_id=carrier.id, driver_id=d.id, event_type="duty_status",
+                            payload={}, event_at=datetime.now() - timedelta(minutes=5)))
+    await db_session.commit()
+    monkeypatch.setattr(driver_api, "gemini_model", None)
+
+    async def no_alerts(points: list[tuple[float, float]], limit: int = 2) -> list[Alert]:
+        return []
+
+    monkeypatch.setattr(weather, "alerts_along", no_alerts)
+    h = {"Authorization": "Bearer " + create_access_token(
+        user_id=d.id, carrier_id=carrier.id, role="driver")}
+
+    r = await client.get("/driver/brief?lang=en", headers=h)
+    assert r.status_code == 200, r.text
+    assert "Baltimore, MD" in r.json()["text"]
+    assert (await client.get("/driver/hos", headers=h)).status_code == 200

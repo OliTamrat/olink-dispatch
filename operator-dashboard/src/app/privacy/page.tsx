@@ -33,7 +33,7 @@ export default function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className="text-[15.5px] text-gray-400 mb-12">
-          Last updated: June 21, 2026
+          Last updated: November 24, 2026
         </p>
 
         <div className="space-y-10 text-[16.5px] text-gray-600 leading-relaxed">
@@ -83,22 +83,28 @@ export default function PrivacyPage() {
             <h3 className="text-[17px] font-semibold text-gray-800 mt-5 mb-2">2.3 Driver Location Data</h3>
             <p>
               When drivers use the Olink Driver app, we collect GPS location data to provide real-time
-              fleet tracking. Location data is collected only when the app is active or when background
-              location permission is granted. Drivers can disable location sharing at any time through
-              app settings.
+              fleet tracking. Location is collected only while the app is open and the driver has granted
+              location permission. The app does not collect location in the background. Drivers can turn
+              location sharing off at any time in the app or in their phone&apos;s settings.
             </p>
 
             <h3 className="text-[17px] font-semibold text-gray-800 mt-5 mb-2">2.4 Load and Financial Data</h3>
             <p>
               We store load details (origin, destination, rates, dates, commodity information),
               driver settlement records, fuel transaction data, and documents (rate confirmations,
-              bills of lading) that you upload or that are extracted from broker communications.
+              bills of lading) that you upload or that are extracted from broker communications. In the
+              mobile apps, this includes photos you choose to take or attach, such as proof of delivery,
+              bills of lading and fuel receipts. The apps only use the camera or photo library when you
+              ask them to.
             </p>
 
             <h3 className="text-[17px] font-semibold text-gray-800 mt-5 mb-2">2.5 Usage and Technical Data</h3>
             <p>
               We collect standard technical data including IP addresses, browser type, device information,
-              and usage patterns to maintain and improve our Service.
+              and usage patterns to maintain and improve our Service. The mobile apps send crash reports
+              and diagnostics (device model, operating system and app version) so we can fix problems,
+              and register a push notification token so we can send you notifications. We do not use
+              advertising identifiers and we do not track you across other companies&apos; apps or websites.
             </p>
           </section>
 
@@ -154,7 +160,7 @@ export default function PrivacyPage() {
             <h2 className="text-[22px] font-bold text-gray-900 mb-3">6. Data Sharing</h2>
             <p>We do not sell your personal information. We share data only in these circumstances:</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
-              <li><strong>Service providers</strong> — Google Cloud (hosting, AI), Supabase (database), Twilio (SMS), Resend (email notifications) — only as necessary to operate the Service</li>
+              <li><strong>Service providers</strong> — Google Cloud (hosting, AI), Google Maps Platform (routes and arrival times), Supabase (database), Twilio (SMS), Resend (email notifications), Expo (mobile push notifications), Sentry (crash reporting) and Stripe (subscription billing) — only as necessary to operate the Service</li>
               <li><strong>At your direction</strong> — When you approve sending an email reply to a broker, we send it via your Gmail account</li>
               <li><strong>Legal requirements</strong> — When required by law, subpoena, or government request</li>
             </ul>
@@ -170,6 +176,8 @@ export default function PrivacyPage() {
             </p>
             <p className="mt-3">
               You may request deletion of your account and associated data at any time by contacting us.
+              Drivers can also request deletion in the Olink Driver app, under Account → Settings → Delete
+              Account.
             </p>
           </section>
 

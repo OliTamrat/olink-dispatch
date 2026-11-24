@@ -117,3 +117,112 @@ async def test_cron_endpoint_reports_already_ran(
     r2 = await client.post("/cron/subscriptions/expire-check", headers=h)
     assert r1.status_code == 200 and r1.json()["expired"] == 2 and "already_ran" not in r1.json()
     assert r2.status_code == 200 and r2.json()["already_ran"] is True and r2.json()["expired"] == 2
+
+
+# ── Location history retention (90 days, as the driver app promises) ────────
+
+
+@pytest.mark.asyncio
+@requires_postgres
+async def test_location_purge_deletes_only_history_older_than_90_days(
+    db_session: AsyncSession,
+) -> None:
+    from datetime import timedelta
+
+    from src.db.models import Carrier, Driver, DriverCurrentLocation, DriverLocation
+    from src.services.daily_jobs import LOCATION_PURGE, run_location_purge_once
+
+    carrier = Carrier(name="Retention Test Freight")
+    db_session.add(carrier)
+    await db_session.flush()
+    driver = Driver(carrier_id=carrier.id, full_name="Retention Driver", phone="+14105550190")
+    db_session.add(driver)
+    await db_session.flush()
+
+    now = datetime(2026, 11, 24, 14, 0)
+    ages = {"old": 120, "just_over": 91, "just_under": 89, "fresh": 1}
+    for days in ages.values():
+        db_session.add(DriverLocation(
+            driver_id=driver.id, lat=39.0, lng=-77.0, source="pwa",
+            recorded_at=now - timedelta(days=days),
+        ))
+    db_session.add(DriverCurrentLocation(
+        driver_id=driver.id, carrier_id=carrier.id, lat=39.0, lng=-77.0, source="pwa",
+        recorded_at=now - timedelta(days=200),
+    ))
+    await db_session.commit()
+
+    result = await run_location_purge_once(db_session, source="api", now=now)
+    assert result is not None and result["deleted"] == 2
+
+    left = (await db_session.execute(select(DriverLocation.recorded_at))).scalars().all()
+    assert sorted((now - t).days for t in left) == [1, 89]
+    # The driver's latest position is not history and is never purged.
+    assert (await db_session.execute(select(DriverCurrentLocation))).scalar_one() is not None
+
+    # Once per slot; the run is recorded in cron_runs and the audit log.
+    assert await run_location_purge_once(db_session, source="cron", now=now) is None
+    row = (await db_session.execute(
+        select(CronRun).where(CronRun.job == LOCATION_PURGE)
+    )).scalar_one()
+    assert row.finished_at is not None and row.result["deleted"] == 2
+    audit = (await db_session.execute(
+        select(AuditLog).where(AuditLog.action == "location_history_purged")
+    )).scalar_one()
+    assert audit.log_metadata["deleted"] == 2
+
+
+@pytest.mark.asyncio
+@requires_postgres
+async def test_failed_location_purge_releases_its_claim(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.services.daily_jobs import run_location_purge_once
+
+    real_execute = db_session.execute
+    calls = {"n": 0}
+
+    async def flaky_execute(*args: Any, **kwargs: Any) -> Any:
+        calls["n"] += 1
+        if calls["n"] == 2:  # the DELETE, after the claim insert
+            raise RuntimeError("db hiccup")
+        return await real_execute(*args, **kwargs)
+
+    monkeypatch.setattr(db_session, "execute", flaky_execute)
+    with pytest.raises(RuntimeError):
+        await run_location_purge_once(db_session, source="api", now=datetime(2026, 11, 24, 14, 0))
+    monkeypatch.setattr(db_session, "execute", real_execute)
+    assert (await db_session.execute(select(CronRun))).first() is None  # free to retry
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("enabled", [False, True])
+async def test_background_run_purges_only_when_enabled(
+    monkeypatch: pytest.MonkeyPatch, enabled: bool
+) -> None:
+    """The purge deletes history for good, so it stays off until switched on."""
+    from contextlib import asynccontextmanager
+
+    from src.config import settings
+    from src.db import session as db_session_module
+
+    calls: list[str] = []
+
+    async def sweep(db: object, *, source: str) -> None:
+        calls.append("sweep")
+
+    async def purge(db: object, *, source: str) -> None:
+        calls.append("purge")
+
+    @asynccontextmanager
+    async def fake_session():  # type: ignore[no-untyped-def]
+        yield object()
+
+    monkeypatch.setattr(daily_jobs, "run_subscription_sweep_once", sweep)
+    monkeypatch.setattr(daily_jobs, "run_location_purge_once", purge)
+    monkeypatch.setattr(db_session_module, "AsyncSessionLocal", fake_session)
+    monkeypatch.setattr(settings, "location_purge_enabled", enabled)
+
+    await daily_jobs._run_in_background(date(2026, 11, 24))
+
+    assert calls == (["sweep", "purge"] if enabled else ["sweep"])

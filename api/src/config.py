@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     # The API runs its own daily jobs (subscription sweep, ADR-0018) off incoming
     # requests. Tests turn this off so requests never start background work.
     run_daily_jobs: bool = True
+    # Deletes driver location history older than 90 days (ADR-0021). Off until
+    # the owner decides: the first run removes pilot history and can't be undone.
+    location_purge_enabled: bool = False
     resend_api_key: str = ""  # Resend API key — resend.com
     resend_from_email: str = "dispatch@olinkgo.us"  # verified sender domain in Resend
 

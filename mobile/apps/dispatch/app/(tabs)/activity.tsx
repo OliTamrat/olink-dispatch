@@ -10,7 +10,7 @@ import * as Haptics from 'expo-haptics';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import {
-  Wallet, Settings, LogOut, ChevronLeft, ChevronRight, Search, Receipt, TruckIcon, Briefcase, Download, Printer, Share2, Send, FileText, CreditCard, RefreshCw,
+  Wallet, Settings, LogOut, ChevronLeft, ChevronRight, Search, Receipt, TruckIcon, Briefcase, Download, Printer, Share2, Send, FileText, CreditCard, RefreshCw, LifeBuoy, Shield, Mail,
 } from 'lucide-react-native';
 import StatusBadge from '../../src/components/StatusBadge';
 import StaffPayStubs from '../../src/components/StaffPayStubs';
@@ -30,6 +30,10 @@ import type { Stats, Settlement, CarrierProfile, UserProfile, Driver, Subscripti
 import { driverSettlementStatement, type SettlementForStatement } from '../../src/lib/payStatement';
 
 type Section = 'hub' | 'settlements' | 'settings';
+
+const HELP_URL = 'https://olinkgo.us/help';
+const PRIVACY_URL = 'https://olinkgo.us/privacy';
+const SUPPORT_EMAIL = 'support@olinkgo.us';
 
 const usd = (n: number) => money(n, { cents: true });
 
@@ -316,6 +320,15 @@ export default function BusinessScreen() {
                 <Panel>
                   <ListRow leading={<IconTile icon={Settings} />} title={t('business.settings', 'Settings')} subtitle={t('business.settingsSub', 'Company, Gmail, language, account')} chevron onPress={() => go('settings')} />
                   <ListRow leading={<IconTile icon={CreditCard} />} title={t('business.billing', 'Plan & billing')} subtitle={sub?.plan?.name || (sub?.tier === 'trial' ? t('business.trial', 'Free trial') : t('business.billingSub', 'Your plan'))} chevron onPress={() => go('settings')} />
+                </Panel>
+              </View>
+              {/* App Review (5.1.1(i)) wants the privacy policy reachable inside the app. */}
+              <View>
+                <SectionLabel style={{ marginTop: 0 }}>{t('business.helpLegal', 'Help & legal')}</SectionLabel>
+                <Panel>
+                  <ListRow leading={<IconTile icon={LifeBuoy} />} title={t('business.help', 'Help & support')} subtitle={t('business.helpSub', 'Guides and answers')} chevron onPress={() => Linking.openURL(HELP_URL)} />
+                  <ListRow leading={<IconTile icon={Mail} />} title={t('business.contact', 'Contact support')} subtitle={SUPPORT_EMAIL} chevron onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} />
+                  <ListRow leading={<IconTile icon={Shield} />} title={t('business.privacy', 'Privacy policy')} subtitle={t('business.privacySub', 'How we handle your data')} chevron onPress={() => Linking.openURL(PRIVACY_URL)} />
                 </Panel>
               </View>
               <Button label={t('business.signOut', 'Sign out')} variant="danger" icon={LogOut} onPress={handleLogout} style={{ marginTop: 6 }} />

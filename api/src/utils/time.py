@@ -12,15 +12,34 @@ saves, and the operator's fuel-card lookup all broke this way. Use `utcnow()`
 for anything written to or compared against a datetime column.
 """
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime, timezone
+from typing import overload
 from zoneinfo import ZoneInfo
 
-__all__ = ["local_hour", "local_today", "utcnow"]
+__all__ = ["as_naive_utc", "local_hour", "local_today", "utcnow"]
 
 
 def utcnow() -> datetime:
     """Current UTC time as a naive datetime, matching the ORM's columns."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+@overload
+def as_naive_utc(value: datetime) -> datetime: ...
+@overload
+def as_naive_utc(value: None) -> None: ...
+def as_naive_utc(value: datetime | None) -> datetime | None:
+    """A value read back from the database, as a naive UTC datetime.
+
+    The reverse of the problem above: the migrations made many columns
+    TIMESTAMPTZ, so asyncpg hands them back timezone-aware even though the
+    model says naive. Comparing one with `utcnow()` or a `naive_range` raises
+    TypeError. Run a read value through this before comparing it in Python.
+    Naive values pass through unchanged.
+    """
+    if value is None or value.tzinfo is None:
+        return value
+    return value.astimezone(UTC).replace(tzinfo=None)
 
 
 def local_today(tz_name: str | None) -> date:

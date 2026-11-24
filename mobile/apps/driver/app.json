@@ -72,11 +72,19 @@
           "backgroundColor": "#0A0B0E"
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Olink Driver keeps your sign-in in the iPhone Keychain. It does not use Face ID."
+        }
+      ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Olink Driver shares your location with your dispatcher while the app is open, so they can assign loads and give brokers accurate arrival times."
+          "locationWhenInUsePermission": "Olink Driver shares your location with your dispatcher while the app is open, so they can assign loads and give brokers accurate arrival times.",
+          "locationAlwaysAndWhenInUsePermission": "Olink Driver shares your location with your dispatcher only while the app is open. It does not track you in the background.",
+          "locationAlwaysPermission": "Olink Driver shares your location with your dispatcher only while the app is open. It does not track you in the background.",
+          "motionUsagePermission": "Olink Driver does not read motion or fitness data."
         }
       ],
       [
@@ -89,7 +97,9 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Olink Driver uses the camera to photograph proof of delivery, BOLs, fuel receipts and to scan fuel card barcodes."
+          "cameraPermission": "Olink Driver uses the camera to photograph proof of delivery, BOLs, fuel receipts and to scan fuel card barcodes.",
+          "microphonePermission": "Olink Driver does not record audio. The camera takes photos of documents and scans fuel card barcodes only.",
+          "recordAudioAndroid": false
         }
       ],
       [
@@ -103,7 +113,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Olink Driver uses your photos so you can attach proof of delivery, BOLs and receipts to a load.",
-          "cameraPermission": false
+          "cameraPermission": false,
+          "microphonePermission": "Olink Driver does not record audio. The camera takes photos of documents and scans fuel card barcodes only."
         }
       ]
     ],

@@ -183,7 +183,13 @@
     "billingSub": "Your plan",
     "signOut": "Sign out",
     "runPayrollOther": "Other period",
-    "allStatements": "All statements"
+    "allStatements": "All statements",
+    "helpLegal": "Help & legal",
+    "help": "Help & support",
+    "helpSub": "Guides and answers",
+    "contact": "Contact support",
+    "privacy": "Privacy policy",
+    "privacySub": "How we handle your data"
   },
   "status": {
     "available": "Available",

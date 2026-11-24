@@ -26,3 +26,4 @@ ADR naming what they supersede.
 | 0018 | 7-day free trial: reminder 2 days out, locked when it ends |
 | 0019 | Web dashboard in English and Spanish, checked in CI |
 | 0020 | The mobile apps are built for the phone, not copied from the dashboard |
+| 0021 | Driver location history is deleted after 90 days |
