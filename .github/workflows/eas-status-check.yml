@@ -1,0 +1,45 @@
+name: EAS build status (read only)
+
+# One-off, read only: wait for the Driver 1.4.0 (16) EAS build and print its
+# status and its App Store Connect submission's status. Changes nothing.
+on:
+  push:
+    branches: ['ops/prod-readonly-eas16**']
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Wait for the build to finish
+        working-directory: mobile/apps/driver
+        run: |
+          for i in $(seq 1 80); do
+            eas build:view b8d4e032-a619-4985-a0d8-a20a4f36c30b --json > build.json 2>/dev/null || true
+            st=$(jq -r '.status // "unknown"' build.json)
+            echo "$(date -u +%H:%M:%S) build status: $st"
+            case "$st" in FINISHED|ERRORED|CANCELED) break ;; esac
+            sleep 60
+          done
+          jq '{status, platform, appVersion, appBuildVersion, createdAt, completedAt, error}' build.json
+      - name: Submission status
+        working-directory: mobile/apps/driver
+        run: |
+          eas --help | grep -i submi || true
+          for i in $(seq 1 30); do
+            out=$(eas build:view b8d4e032-a619-4985-a0d8-a20a4f36c30b --json 2>/dev/null | jq -c '.submissions // empty' || true)
+            echo "$(date -u +%H:%M:%S) submissions: ${out:-none listed}"
+            echo "$out" | grep -qiE 'FINISHED|ERRORED|CANCELED' && break
+            sleep 60
+          done
