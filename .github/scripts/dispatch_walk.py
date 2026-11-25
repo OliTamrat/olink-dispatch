@@ -140,6 +140,10 @@ for row in loads:
                  destination=ld.get("delivery_location") or "")
         print("   route:", json.dumps(rt)[:200])
 get("/operator/loads/search/results", token)
+rt = get("/operator/route", token, origin="Baltimore, MD", destination="Columbus, OH")
+print("   route Baltimore->Columbus:", json.dumps(rt)[:300])
+if not (isinstance(rt, dict) and (rt.get("totalMiles") or rt.get("route"))):
+    problems.append("route preview Baltimore->Columbus returned no route")
 
 # Fleet tab
 trucks = get("/operator/trucks", token) or []
