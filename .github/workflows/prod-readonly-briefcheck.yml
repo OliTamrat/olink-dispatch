@@ -1,0 +1,18 @@
+name: Prod read-only reviewer check
+
+# One-off, read only: sign in as both review accounts and rebuild the driver's
+# cached brief. Changes no data.
+on:
+  push:
+    branches: ['ops/prod-readonly-briefcheck**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reviewer sign-ins and brief
+        run: python3 -I .github/scripts/review_check.py
