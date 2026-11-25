@@ -383,7 +383,9 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
         created.append("truck:second")
 
     # ----------------------------------------------------------------- loads
-    # The in_transit load drives the Driver Home tab; delivered ones fill history.
+    # The in_transit load drives the Driver Home tab; once it is delivered the
+    # dispatched one is next, so a reviewer can do a pickup and a delivery.
+    # Delivered ones fill history.
     load_specs = [
         {
             "suffix": "1001", "status": "in_transit",
@@ -392,6 +394,18 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
             "pickup_days": -1, "delivery_days": 1, "rate": "2850.00",
             "commodity": "Palletized Dry Goods", "weight_lbs": 24500, "miles": 412,
             "instructions": "Dock 14. Check in at the guard shack with the PU number.",
+            # The app works on the most recently updated active load, so this
+            # one must be newer than the queued load below.
+            "updated_minutes_ago": 0,
+        },
+        {
+            "suffix": "1003", "status": "dispatched",
+            "broker_name": "Atlantic Logistics Group",
+            "pickup_location": "Columbus, OH", "delivery_location": "Louisville, KY",
+            "pickup_days": 1, "delivery_days": 2, "rate": "1180.00",
+            "commodity": "Paper Products", "weight_lbs": 22600, "miles": 210,
+            "instructions": "Live load. Bring two load bars.",
+            "updated_minutes_ago": 5,
         },
         {
             "suffix": "0994", "status": "delivered",
@@ -433,6 +447,8 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
             load.assigned_truck_id = truck.id
             load.pickup_time = now + timedelta(days=spec["pickup_days"])
             load.delivery_time = now + timedelta(days=spec["delivery_days"])
+            if "updated_minutes_ago" in spec:
+                load.updated_at = now - timedelta(minutes=spec["updated_minutes_ago"])
             refreshed.append("load:" + load_number)
             continue
         db.add(
@@ -455,6 +471,11 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
                 pickup_number="PU" + spec["suffix"],
                 delivery_number="DL" + spec["suffix"],
                 driver_instructions=spec["instructions"],
+                **(
+                    {"updated_at": now - timedelta(minutes=spec["updated_minutes_ago"])}
+                    if "updated_minutes_ago" in spec
+                    else {}
+                ),
             )
         )
         created.append("load:" + load_number)
