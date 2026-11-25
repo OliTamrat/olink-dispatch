@@ -7,11 +7,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { CheckCircle2 } from 'lucide-react-native'
+import { toast } from '@/components/Toast'
 import { useTranslation } from 'react-i18next'
 import { verifyOtp, requestOtp, registerPushToken } from '@/lib/api'
 import { registerForPushNotifications } from '@/lib/notifications'
 
 const CODE_LENGTH = 6
+const RESEND_WAIT_S = 30
 
 export default function OtpScreen() {
   const { t } = useTranslation()
@@ -23,10 +25,26 @@ export default function OtpScreen() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [verified, setVerified] = useState(false)
+  const [resendIn, setResendIn] = useState(RESEND_WAIT_S)
   const inputRef = useRef<TextInput>(null)
 
   useEffect(() => { setTimeout(() => inputRef.current?.focus(), 300) }, [])
-  useEffect(() => { if (code.length === CODE_LENGTH && !loading) handleVerify() }, [code])
+  useEffect(() => { if (code.length === CODE_LENGTH && !loading && !verified) handleVerify() }, [code])
+  useEffect(() => {
+    if (resendIn <= 0) return
+    const id = setTimeout(() => setResendIn((n) => n - 1), 1000)
+    return () => clearTimeout(id)
+  }, [resendIn])
+
+  async function handleResend() {
+    setResendIn(RESEND_WAIT_S)
+    try {
+      await requestOtp(phone || '')
+      toast.info(t('auth.codeResent', 'We sent a new code.'))
+    } catch (e: any) {
+      setError(e?.response?.data?.detail || t('auth.sendFailed'))
+    }
+  }
 
   async function handleVerify() {
     setError(null)
@@ -38,9 +56,10 @@ export default function OtpScreen() {
       // Register push token after successful login
       registerForPushNotifications().then(token => { if (token) registerPushToken(token) }).catch(() => {})
       setTimeout(() => router.replace('/(tabs)'), 600)
-    } catch {
+    } catch (e: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      setError(t('auth.invalidCode'))
+      // A 429 says to wait; anything else means the code was not accepted.
+      setError(e?.response?.status === 429 ? e.response.data?.detail || t('auth.tooManyTries') : t('auth.invalidCode'))
       setCode('')
     } finally {
       setLoading(false)
@@ -56,7 +75,8 @@ export default function OtpScreen() {
           <Text style={styles.title}>{t('auth.enterCode')}</Text>
           <Text style={styles.subtitle}>{t('auth.sentTo', 'Sent to {{phone}}', { phone })}</Text>
 
-          <Pressable accessibilityRole="button" accessibilityLabel={t('auth.enterCode')} onPress={() => inputRef.current?.focus()} style={styles.codeRow}>
+          <View style={styles.codeWrap}>
+          <Pressable accessible={false} onPress={() => inputRef.current?.focus()} style={styles.codeRow}>
             {Array.from({ length: CODE_LENGTH }).map((_, i) => {
               const active = !verified && code.length === i
               return (
@@ -67,6 +87,9 @@ export default function OtpScreen() {
             })}
           </Pressable>
 
+          {/* The real field covers the six boxes, so tapping a box taps the field.
+              A zero-size hidden field could not take focus on some devices, which
+              left App Review on this screen with no way to type the code. */}
           <TextInput
             ref={inputRef}
             value={code}
@@ -74,8 +97,14 @@ export default function OtpScreen() {
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             autoComplete="sms-otp"
-            style={{ position: 'absolute', opacity: 0 }}
+            autoFocus
+            maxLength={CODE_LENGTH + 2}
+            caretHidden
+            accessibilityLabel={t('auth.enterCode')}
+            editable={!verified}
+            style={styles.codeInput}
           />
+          </View>
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {verified ? (
@@ -85,11 +114,23 @@ export default function OtpScreen() {
             </View>
           ) : null}
 
+          {!verified ? (
+            <Button
+              size="lg"
+              label={t('auth.verifyCode', 'Verify')}
+              loading={loading}
+              disabled={code.length < CODE_LENGTH}
+              onPress={handleVerify}
+              style={{ marginTop: 8 }}
+            />
+          ) : null}
+
           <Button
             variant="ghost"
-            label={t('auth.resendCode')}
-            onPress={() => requestOtp(phone || '')}
-            style={{ marginTop: 32, alignSelf: 'center', paddingHorizontal: 24 }}
+            label={resendIn > 0 ? t('auth.resendIn', 'Resend code in {{s}}s', { s: resendIn }) : t('auth.resendCode')}
+            disabled={resendIn > 0 || verified}
+            onPress={handleResend}
+            style={{ marginTop: 24, alignSelf: 'center', paddingHorizontal: 24 }}
           />
         </View>
       </KeyboardAvoidingView>
@@ -101,7 +142,9 @@ const styles = StyleSheet.create({
   inner: { flex: 1, paddingHorizontal: 24 },
   title: { fontFamily: fonts.display, fontSize: 38, lineHeight: 42, color: colors.textPrimary, marginTop: 6 },
   subtitle: { fontSize: textSize.body, color: colors.textMuted, marginTop: 8, marginBottom: 30 },
-  codeRow: { flexDirection: 'row', gap: 8, justifyContent: 'space-between', marginBottom: 20 },
+  codeWrap: { marginBottom: 20 },
+  codeRow: { flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
+  codeInput: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, color: 'transparent', backgroundColor: 'transparent', fontSize: 1, opacity: 0.02 },
   codeBox: { flex: 1, maxWidth: 54, height: 62, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
   codeBoxActive: { borderWidth: 1.5, borderColor: colors.accent },
   codeBoxDone: { borderColor: 'rgba(95,207,155,0.5)', backgroundColor: colors.successSoft },

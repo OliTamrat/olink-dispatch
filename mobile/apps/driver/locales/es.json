@@ -30,7 +30,11 @@
     "heroTitle": "Tus cargas, tu ruta,",
     "sendFailed": "No se pudo enviar el código. Revisa el número e inténtalo de nuevo.",
     "stepVerify": "Verifica tu número",
-    "sessionExpired": "Tu sesión expiró. Ingresa tu número de teléfono para entrar de nuevo."
+    "sessionExpired": "Tu sesión expiró. Ingresa tu número de teléfono para entrar de nuevo.",
+    "verifyCode": "Verificar",
+    "resendIn": "Reenviar código en {{s}} s",
+    "codeResent": "Enviamos un código nuevo.",
+    "tooManyTries": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
   },
   "home": {
     "gpsActive": "GPS activo",
