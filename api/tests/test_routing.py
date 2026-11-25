@@ -186,3 +186,34 @@ def test_provider_reports_which_service_will_serve(
     monkeypatch.setattr(routing.settings, "ors_api_key", "")
     monkeypatch.setattr(routing.settings, "trimble_api_key", "t")
     assert routing.routing_provider() == "Trimble PC*MILER"
+
+
+@pytest.mark.asyncio
+async def test_calls_the_current_ors_host(
+    monkeypatch: pytest.MonkeyPatch, ors_key: None
+) -> None:
+    """api.openrouteservice.org was removed on 2026-11-24; every call there fails."""
+    urls: list[str] = []
+
+    class _Recording(_FakeClient):
+        async def get(self, url: str, **kwargs: Any) -> _FakeResponse:
+            urls.append(url)
+            return await super().get(url, **kwargs)
+
+        async def post(self, url: str, **kwargs: Any) -> _FakeResponse:
+            urls.append(url)
+            return await super().post(url, **kwargs)
+
+    client = _Recording(
+        geocode=_geocode_payload(-76.6, 39.3, "Baltimore", "MD"),
+        directions={"routes": [{"summary": {"distance": 420.0, "duration": 25200}}]},
+    )
+    _install_client(monkeypatch, client)
+    route = await routing.get_truck_route("Baltimore, MD", "Columbus, OH")
+    assert route is not None
+    assert urls == [
+        "https://api.heigit.org/pelias/v1/search",
+        "https://api.heigit.org/pelias/v1/search",
+        "https://api.heigit.org/openrouteservice/v2/directions/driving-hgv",
+    ]
+    assert all("openrouteservice.org" not in u for u in urls)

@@ -61,8 +61,10 @@ async def test_rerun_moves_dates_to_today_and_resets_reviewer_changes(
         row.driver_name = "App Review"
     for thread in (await db.execute(select(EmailThread))).scalars():
         thread.last_message_at -= OLD
+        thread.created_at -= OLD
         thread.status = "approved"
     for approval in (await db.execute(select(ApprovalQueue))).scalars():
+        approval.created_at -= OLD
         approval.decision = "approve"
         approval.decided_at = utcnow()
     await db.commit()
@@ -106,8 +108,11 @@ async def test_rerun_moves_dates_to_today_and_resets_reviewer_changes(
     )).scalar_one()
     assert offer.status == "awaiting_approval"
     assert _near(offer.last_message_at, now - timedelta(hours=3))
+    # The inbox shows "3h ago" from created_at, not "81d ago".
+    assert _near(offer.created_at, now - timedelta(hours=3))
     approval = (await db.execute(select(ApprovalQueue))).scalar_one()
     assert approval.decision is None and approval.decided_at is None
+    assert _near(approval.created_at, now - timedelta(hours=3))
 
 
 @requires_postgres

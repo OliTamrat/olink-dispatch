@@ -1,6 +1,8 @@
 """The Olink brief must never say a number it was not given (ADR-0020)."""
 
 import asyncio
+
+import pytest
 from typing import Any
 
 from src.services.brief import (
@@ -95,3 +97,30 @@ def test_quiet_period_template() -> None:
     f = build_facts(s, 0, 0, 0, "en")
     assert template_headline(f) == "No deliveries this week yet. 4 loads on the road."
     assert headline_is_grounded(template_headline(f), f)
+
+
+@pytest.mark.parametrize(
+    ("road", "lang", "expected"),
+    [
+        (1, "en", "No deliveries this week yet. 1 load on the road."),
+        (0, "en", "No deliveries this week yet. No loads on the road."),
+        (1, "es", "Sin entregas esta semana todavía. 1 carga en camino."),
+        (3, "es", "Sin entregas esta semana todavía. 3 cargas en camino."),
+    ],
+)
+def test_quiet_period_counts_read_naturally(road: int, lang: str, expected: str) -> None:
+    s = summary(
+        current={"gross": 0.0, "loads": 0, "miles": 0, "rate_per_mile": None},
+        change={"gross": None, "loads": 0, "rate_per_mile": None},
+        needs_driver=0,
+    )
+    s["on_the_road"] = road
+    f = build_facts(s, 0, 0, 0, lang)
+    assert template_headline(f) == expected
+    assert headline_is_grounded(template_headline(f), f)
+
+
+def test_one_delivery_is_singular() -> None:
+    s = summary(current={"gross": 1425.0, "loads": 1, "miles": 300, "rate_per_mile": None})
+    f = build_facts(s, 0, 0, 0, "en")
+    assert template_headline(f).startswith("1 delivery this week, ")
