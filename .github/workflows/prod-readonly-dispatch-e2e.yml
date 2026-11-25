@@ -1,0 +1,19 @@
+name: Prod read-only Dispatch review walkthrough
+
+# One-off, read only: sign in as the Dispatch App Review account (demo carrier
+# only) and load every screen's data the way the app does. Only GET requests
+# after sign-in; nothing is created, sent or changed. Public pages are fetched too.
+on:
+  push:
+    branches: ['ops/prod-readonly-dispatch-e2e**']
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Walk every Dispatch screen as App Review
+        run: python3 -I .github/scripts/dispatch_walk.py
