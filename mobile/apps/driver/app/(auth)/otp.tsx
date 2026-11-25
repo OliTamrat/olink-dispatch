@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: textSize.body, color: colors.textMuted, marginTop: 8, marginBottom: 30 },
   codeWrap: { marginBottom: 20 },
   codeRow: { flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
-  codeInput: { ...StyleSheet.absoluteFillObject, color: 'transparent', backgroundColor: 'transparent', fontSize: 1, opacity: 0.02 },
+  codeInput: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, color: 'transparent', backgroundColor: 'transparent', fontSize: 1, opacity: 0.02 },
   codeBox: { flex: 1, maxWidth: 54, height: 62, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
   codeBoxActive: { borderWidth: 1.5, borderColor: colors.accent },
   codeBoxDone: { borderColor: 'rgba(95,207,155,0.5)', backgroundColor: colors.successSoft },
