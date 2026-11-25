@@ -49,6 +49,14 @@ class RateLimit:
         self.seconds = seconds
 
     async def __call__(self, request: Request) -> None:
+        await self.hit(request)
+
+    async def hit(self, request: Request) -> None:
+        """Count one call from this caller; 429 once the window is full.
+
+        Called directly (not as a dependency) by an endpoint that must look at
+        the request body before deciding whether a call counts.
+        """
         key = f"{self.name}:{_client_ip(request)}"
         now = time.monotonic()
         started, count = _BUCKETS[key]

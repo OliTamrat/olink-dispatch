@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -116,6 +116,18 @@ def _coerce_platform(platform: str | None) -> str | None:
 # ---------------------------------------------------------------------------
 
 
+# App Store / Play review sign-in for the demo carrier ("Olink Demo Freight").
+# No text message is sent for this number and this code always works for it.
+REVIEW_PHONE = "+15005550006"
+REVIEW_CODE = "482926"
+
+# send-code is counted only for real numbers (each one bills a Twilio SMS).
+# The review number sends nothing, and app reviewers often share one office IP,
+# so their taps must never lock each other out. verify stays limited for every
+# number, the review one included, so its code cannot be guessed.
+_SEND_LIMIT = RateLimit("otp_send", times=5, seconds=300)
+
+
 def _normalize_phone(raw: str) -> str:
     """Normalize a US phone number to E.164 (+1XXXXXXXXXX).
 
@@ -130,13 +142,10 @@ def _normalize_phone(raw: str) -> str:
     return raw if raw.startswith("+") else f"+{digits}"
 
 
-@router.post(
-    "/auth/send-code",
-    # Each call bills a Twilio Verify SMS to an unauthenticated caller.
-    dependencies=[Depends(RateLimit("otp_send", times=5, seconds=300))],
-)
+@router.post("/auth/send-code")
 async def send_code(
     body: SendCodeRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, bool]:
     """Send a 6-digit OTP SMS to the driver's registered phone number.
@@ -145,14 +154,16 @@ async def send_code(
     (prevents enumeration). Normalizes US phone numbers to E.164 before lookup.
     """
     phone = _normalize_phone(body.phone.strip())
-    result = await db.execute(select(Driver).where(Driver.phone == phone))
-    driver = result.scalar_one_or_none()
 
     # App Store review: skip Twilio for the demo phone (no real SMS needed)
-    REVIEW_PHONE = "+15005550006"
     if phone == REVIEW_PHONE:
         log.info("review_otp_skipped", phone=phone)
         return {"sent": True}
+
+    # Each counted call bills a Twilio Verify SMS to an unauthenticated caller.
+    await _SEND_LIMIT.hit(request)
+    result = await db.execute(select(Driver).where(Driver.phone == phone))
+    driver = result.scalar_one_or_none()
 
     if driver:
         try:
@@ -176,19 +187,19 @@ async def verify_code(
 ) -> dict[str, Any]:
     """Verify OTP via Twilio Verify and return a signed driver JWT."""
     phone = _normalize_phone(body.phone.strip())
+    # A pasted code can carry spaces or a dash ("123 456"); codes are digits only.
+    code = "".join(c for c in body.code if c.isdigit())
 
     # Dev bypass: code 000000 skips Twilio Verify in non-production environments
-    is_dev_bypass = settings.env != "production" and body.code == "000000"
+    is_dev_bypass = settings.env != "production" and code == "000000"
 
     # App Store review bypass: fixed demo phone + code for Apple/Google reviewers
-    REVIEW_PHONE = "+15005550006"
-    REVIEW_CODE = "482926"
-    is_review_bypass = phone == REVIEW_PHONE and body.code == REVIEW_CODE
+    is_review_bypass = phone == REVIEW_PHONE and code == REVIEW_CODE
 
     if not is_dev_bypass and not is_review_bypass:
         try:
             check = _twilio().verify.v2.services(settings.twilio_verify_service_sid) \
-                .verification_checks.create(to=phone, code=body.code)
+                .verification_checks.create(to=phone, code=code)
         except Exception:
             raise HTTPException(status_code=400, detail="Invalid or expired code")
         if check.status != "approved":
