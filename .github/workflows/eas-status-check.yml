@@ -23,9 +23,9 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Build 16 now (read only, one look)
-        working-directory: mobile/apps/driver
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          eas build:view b8d4e032-a619-4985-a0d8-a20a4f36c30b --json > build.json 2>err.txt || cat err.txt
-          jq '{status, platform, appVersion, appBuildVersion, createdAt, enqueuedAt, provisioningStartedAt, workerStartedAt, completedAt, error, priority, queuePosition, estimatedWaitTimeLeftSeconds, submissions: (.submissions // null)}' build.json || head -c 2000 build.json
-          echo "--- recent iOS builds"
-          eas build:list --platform ios --limit 4 --json --non-interactive 2>/dev/null | jq -c '.[] | {id, status, appBuildVersion, createdAt, completedAt, error: (.error.message // null)}' || true
+          q='query($id: ID!) { builds { byId(buildId: $id) { id status platform appVersion appBuildVersion createdAt updatedAt completedAt queuePosition estimatedWaitTimeLeftSeconds error { errorCode message } submissions { id status createdAt updatedAt error { errorCode message } } } } }'
+          jq -n --arg q "$q" '{query: $q, variables: {id: "b8d4e032-a619-4985-a0d8-a20a4f36c30b"}}' > req.json
+          curl -sS https://api.expo.dev/graphql -H "Authorization: Bearer $EXPO_TOKEN" -H 'Content-Type: application/json' -d @req.json | jq .
