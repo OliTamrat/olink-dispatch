@@ -3,9 +3,11 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.auth.jwt import create_access_token
 from src.db.models import (
     ApprovalQueue,
     Carrier,
@@ -75,7 +77,7 @@ async def test_rerun_moves_dates_to_today_and_resets_reviewer_changes(
 
     assert second["carrier_id"] == carrier_id
     assert second["created"] == []
-    assert len(second["refreshed"]) == 13  # 5 loads, 2 settlements, 4 fuel, 2 threads
+    assert len(second["refreshed"]) == 14  # 6 loads, 2 settlements, 4 fuel, 2 threads
     for model, n in counts.items():
         assert await _count(db, model) == n, model.__name__
 
@@ -87,6 +89,11 @@ async def test_rerun_moves_dates_to_today_and_resets_reviewer_changes(
     assert _near(loads["REV-1001"].delivery_time, now + timedelta(days=1))
     assert loads["REV-0994"].status == "delivered"
     assert _near(loads["REV-0994"].delivery_time, now - timedelta(days=8))
+    # After delivering REV-1001 the reviewer has REV-1003 to pick up.
+    assert loads["REV-1003"].status == "dispatched"
+    assert loads["REV-1003"].assigned_driver_id == driver.id
+    assert _near(loads["REV-1003"].pickup_time, now + timedelta(days=1))
+    assert loads["REV-1001"].updated_at > loads["REV-1003"].updated_at
     assert loads["REV-1002"].status == "offered"
     assert loads["REV-1002"].assigned_driver_id is None
     assert _near(loads["REV-1002"].pickup_time, now + timedelta(days=2))
@@ -154,3 +161,35 @@ async def test_daily_refresh_needs_the_demo_carrier_and_runs_once(
     result = await run_review_demo_refresh_once(db, source="test")
     assert result is not None and result["created"] == []
     assert await run_review_demo_refresh_once(db, source="test") is None
+
+
+@requires_postgres
+async def test_reviewer_can_deliver_then_pick_up_and_deliver_again(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """The driver flow Apple sees: finish the load on the road, then run the next."""
+    await _seed_review_tenant(db_session)
+    driver = (await db_session.execute(
+        select(Driver).where(Driver.phone == REVIEW_PHONE)
+    )).scalar_one()
+    token = create_access_token(user_id=driver.id, carrier_id=driver.carrier_id, role="driver")
+    h = {"Authorization": f"Bearer {token}"}
+
+    async def tap(step: str) -> str | None:
+        r = await client.post("/driver/load/status", json={"driver_status": step}, headers=h)
+        assert r.status_code == 200, r.text
+        return r.json().get("load_status")
+
+    active = (await client.get("/driver/loads/active", headers=h)).json()
+    assert [(x["load_number"], x["status"]) for x in active] == [
+        ("REV-1001", "in_transit"), ("REV-1003", "dispatched"),
+    ]
+    assert (await client.get("/driver/load", headers=h)).json()["load"]["load_number"] == "REV-1001"
+
+    assert await tap("at_delivery") == "at_delivery"
+    assert await tap("empty") == "delivered"
+    assert (await client.get("/driver/load", headers=h)).json()["load"]["load_number"] == "REV-1003"
+    for step, status in (("at_pickup", "at_pickup"), ("loaded", "picked_up"),
+                         ("at_delivery", "at_delivery"), ("empty", "delivered")):
+        assert await tap(step) == status
+    assert (await client.get("/driver/loads/active", headers=h)).json() == []
