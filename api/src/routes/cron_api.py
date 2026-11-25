@@ -772,6 +772,9 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
                 continue  # REV- ids are ours, but never touch another tenant's row.
             old_thread.status = spec["status"]
             old_thread.last_message_at = sent_at
+            # The inbox shows how long ago a thread and its draft arrived from
+            # created_at, so move it too, or the demo reads as months old.
+            old_thread.created_at = sent_at
             msgs = await db.execute(
                 select(EmailMessage).where(
                     EmailMessage.thread_id == old_thread.id,
@@ -785,6 +788,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
                 select(ApprovalQueue).where(ApprovalQueue.thread_id == old_thread.id)
             )
             for approval in approvals.scalars().all():
+                approval.created_at = sent_at
                 approval.decision = None
                 approval.decided_at = None
                 approval.decided_by = None
@@ -799,6 +803,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
             classifier_confidence=spec["confidence"],
             status=spec["status"],
             last_message_at=sent_at,
+            created_at=sent_at,
         )
         db.add(thread)
         await db.flush()
@@ -822,6 +827,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
                     draft_reply=spec["draft"],
                     action_summary=spec["action_summary"],
                     context_json={"load_number": offered_number, "rate": 1425.00},
+                    created_at=sent_at,
                 )
             )
             created.append("approval:" + provider_id)

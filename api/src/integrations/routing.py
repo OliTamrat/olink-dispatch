@@ -30,7 +30,11 @@ from src.integrations.trimble import get_truck_route as _trimble_route
 
 log = structlog.get_logger()
 
-ORS_BASE = "https://api.openrouteservice.org"
+# OpenRouteService moved its API to api.heigit.org and removed the old
+# api.openrouteservice.org host on 2026-11-24; the old host now refuses every
+# call, so the route preview failed for every address. Same key, same services.
+ORS_GEOCODE_URL = "https://api.heigit.org/pelias/v1/search"
+ORS_DIRECTIONS_URL = "https://api.heigit.org/openrouteservice/v2/directions/driving-hgv"
 _TIMEOUT = httpx.Timeout(20.0)
 
 # A standard US tractor + 53' dry van, in the metric units ORS expects.
@@ -63,7 +67,7 @@ async def _ors_geocode(
     """Resolve a free-text address to coordinates via ORS (Pelias)."""
     try:
         resp = await client.get(
-            f"{ORS_BASE}/geocode/search",
+            ORS_GEOCODE_URL,
             params={"api_key": key, "text": address, "size": 1},
         )
         if resp.status_code != 200:
@@ -98,7 +102,7 @@ async def _ors_route(
 
         try:
             resp = await client.post(
-                f"{ORS_BASE}/v2/directions/driving-hgv",
+                ORS_DIRECTIONS_URL,
                 headers={"Authorization": key, "Content-Type": "application/json"},
                 json={
                     "coordinates": [

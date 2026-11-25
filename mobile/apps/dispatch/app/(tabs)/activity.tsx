@@ -429,7 +429,9 @@ export default function BusinessScreen() {
                     <InfoRow label={sub.status === 'past_due' ? 'Expired' : 'Renews'} value={sub.current_period_end ? new Date(sub.current_period_end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'} />
                     {sub.days_remaining != null && sub.status === 'active' ? <InfoRow label="Days left" value={String(sub.days_remaining)} /> : null}
                   </Panel>
-                  {sub.plan ? (
+                  {/* Prices and checkout show only once online billing is live. A disabled
+                      button and a "being finalized" note read as an unfinished feature. */}
+                  {sub.plan && sub.billing_enabled ? (
                     <View style={s.billing}>
                       <Segmented
                         value={billingInterval}
@@ -442,16 +444,16 @@ export default function BusinessScreen() {
                       </Text>
                     </View>
                   ) : null}
-                  <Button
-                    style={{ marginTop: 12 }}
-                    size="lg"
-                    icon={sub.needs_renewal ? RefreshCw : CreditCard}
-                    label={checkoutBusy ? 'Opening checkout…' : sub.needs_renewal ? 'Renew subscription' : sub.tier === 'trial' ? 'Choose a plan' : 'Manage billing'}
-                    loading={checkoutBusy}
-                    disabled={!sub.billing_enabled}
-                    onPress={handleCheckout}
-                  />
-                  {!sub.billing_enabled ? <Text style={s.note}>Online billing is being finalized. Contact support to activate a plan.</Text> : null}
+                  {sub.billing_enabled ? (
+                    <Button
+                      style={{ marginTop: 12 }}
+                      size="lg"
+                      icon={sub.needs_renewal ? RefreshCw : CreditCard}
+                      label={checkoutBusy ? 'Opening checkout…' : sub.needs_renewal ? 'Renew subscription' : sub.tier === 'trial' ? 'Choose a plan' : 'Manage billing'}
+                      loading={checkoutBusy}
+                      onPress={handleCheckout}
+                    />
+                  ) : null}
                 </>
               ) : null}
 
@@ -638,7 +640,6 @@ const s = StyleSheet.create({
   billing: { marginTop: 12, gap: 10 },
   price: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary },
   priceUnit: { fontFamily: undefined, fontSize: 14, color: colors.textMuted },
-  note: { fontSize: 13, color: colors.textMuted, marginTop: 8, textAlign: 'center' },
   netRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 4, paddingTop: 16 },
   netLabel: { fontSize: 15, color: colors.textMuted },
   netValue: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, fontVariant: ['lining-nums'] },

@@ -174,15 +174,25 @@ def template_headline(f: Facts) -> str:
     g = f.figures
     es = f.lang == "es"
     if g["loads"] == "0":
-        return (
-            f"Sin entregas {g['period']} todavía. {g['on_the_road']} cargas en camino."
-            if es
-            else f"No deliveries {g['period']} yet. {g['on_the_road']} loads on the road."
+        road = g["on_the_road"]
+        if es:
+            moving = (
+                "Ninguna carga en camino." if road == "0"
+                else "1 carga en camino." if road == "1"
+                else f"{road} cargas en camino."
+            )
+            return f"Sin entregas {g['period']} todavía. {moving}"
+        moving = (
+            "No loads on the road." if road == "0"
+            else "1 load on the road." if road == "1"
+            else f"{road} loads on the road."
         )
+        return f"No deliveries {g['period']} yet. {moving}"
+    one = g["loads"] == "1"
     head = (
-        f"{g['loads']} entregas {g['period']}, {g['gross']} en bruto"
+        f"{g['loads']} {'entrega' if one else 'entregas'} {g['period']}, {g['gross']} en bruto"
         if es
-        else f"{g['loads']} deliveries {g['period']}, {g['gross']} gross"
+        else f"{g['loads']} {'delivery' if one else 'deliveries'} {g['period']}, {g['gross']} gross"
     )
     if "gross_change" in g:
         head += (
