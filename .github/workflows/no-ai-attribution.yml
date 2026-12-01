@@ -1,0 +1,48 @@
+name: No AI attribution
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  authorship:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Some tools append a "Generated with/by ..." footer when they open or
+      # edit a pull request. Remove it here so nobody has to delete it by hand.
+      # The edit uses the workflow token, so it doesn't start another run.
+      - name: Remove AI attribution from the description
+        continue-on-error: true
+        run: |
+          body=$(gh api "repos/$REPO/pulls/$PR" --jq '.body // ""')
+          if printf '%s\n' "$body" | sh .githooks/check-attribution.sh text 2>/dev/null; then
+            echo "The description is clean."
+            exit 0
+          fi
+          clean=$(printf '%s\n' "$body" | sh .githooks/check-attribution.sh strip)
+          gh api -X PATCH "repos/$REPO/pulls/$PR" -f body="$clean" --silent
+          echo "Removed AI attribution lines from the description."
+      # Commit messages can't be fixed after the fact, so these always fail.
+      - name: Commits in this pull request
+        if: always()
+        run: sh .githooks/check-attribution.sh range "origin/$BASE_REF" "$HEAD_SHA"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # Read the title and description as they are now, not as the event
+      # carried them, so a re-run sees the cleaned text.
+      - name: Pull request title and description
+        if: always()
+        run: |
+          gh api "repos/$REPO/pulls/$PR" --jq '.title, (.body // "")' | sh .githooks/check-attribution.sh text

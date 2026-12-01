@@ -1,0 +1,25 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "env": {
+    "GIT_AUTHOR_NAME": "Oli T. Oli",
+    "GIT_AUTHOR_EMAIL": "120649391+OliTamrat@users.noreply.github.com",
+    "GIT_COMMITTER_NAME": "Oli T. Oli",
+    "GIT_COMMITTER_EMAIL": "120649391+OliTamrat@users.noreply.github.com"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ \"$CLAUDE_CODE_REMOTE\" = \"true\" ]; then git config core.hooksPath .githooks; git config user.name 'Oli T. Oli'; git config user.email '120649391+OliTamrat@users.noreply.github.com'; fi; exit 0"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Rejects a commit whose message carries AI attribution or whose author or
+# committer is an AI tool. Turned on with: git config core.hooksPath .githooks
+exec sh "$(git rev-parse --show-toplevel)/.githooks/check-attribution.sh" message "$1"
