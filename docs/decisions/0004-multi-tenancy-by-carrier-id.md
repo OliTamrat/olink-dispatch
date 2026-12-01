@@ -16,4 +16,4 @@ Same doctrine later applied to bank-assist (`bank_id`). Migration 0021
 hardened this further.
 
 ## References
-`api/tests/test_multitenancy.py`, CLAUDE.md workflow rule 4.
+`api/tests/test_multitenancy.py`, AGENTS.md workflow rule 4.

@@ -1,6 +1,6 @@
 # ADR-0016 — One pay statement template everywhere; tax IDs stored as last four only
 
-**Status:** accepted · **Date:** 2026-09-30 · **Supersedes:** the "three settlement PDFs kept in sync stylistically" rule in CLAUDE.md
+**Status:** accepted · **Date:** 2026-09-30 · **Supersedes:** the "three settlement PDFs kept in sync stylistically" rule in AGENTS.md
 
 ## Context
 Pay documents were drawn by four separate HTML templates: web driver

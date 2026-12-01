@@ -1,6 +1,6 @@
 # Onboarding a carrier
 
-The live status tables for the current tenants are in CLAUDE.md (they
+The live status tables for the current tenants are in AGENTS.md (they
 change weekly and belong in the briefing, not here). The stable sequence:
 
 1. **Account** — self-serve `/register` (creates Carrier + User + JWT,

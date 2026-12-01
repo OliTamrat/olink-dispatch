@@ -2,7 +2,7 @@
 
 ## API (Cloud Run)
 
-The exact deploy command lives in `CLAUDE.md` ("Cloud Run" block) and
+The exact deploy command lives in `AGENTS.md` ("Cloud Run" block) and
 `GO_LIVE_TASK.md`; this page carries the three mistakes that cost real
 debugging time:
 

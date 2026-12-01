@@ -20,4 +20,4 @@ overrides via `carriers.auto_reply_intents` resolved by
   set — the doc cannot drift from the frozenset.
 
 ## References
-`src/agents/classifier.py`, CLAUDE.md workflow rule 6.
+`src/agents/classifier.py`, AGENTS.md workflow rule 6.

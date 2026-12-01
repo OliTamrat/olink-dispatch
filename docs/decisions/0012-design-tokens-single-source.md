@@ -16,4 +16,4 @@ Fleet-wide restyling is a token-file change. The rule is foundational —
 regressing it re-scatters the literals the codemod just collected.
 
 ## References
-CLAUDE.md mobile design-system rules.
+AGENTS.md mobile design-system rules.

@@ -16,4 +16,4 @@ The same pattern was adopted in gada-global-5k's registration webhook —
 claim-inside-the-transaction is the fleet standard for payment webhooks.
 
 ## References
-`src/routes/` Stripe webhook, CLAUDE.md billing gotcha.
+`src/routes/` Stripe webhook, AGENTS.md billing gotcha.

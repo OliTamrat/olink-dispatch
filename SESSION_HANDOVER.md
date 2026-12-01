@@ -116,7 +116,7 @@ on the branch only. Until the API is deployed + migrated, the live web feed show
 git fetch origin claude/olink-dispatch-status-tue00b
 git checkout claude/olink-dispatch-status-tue00b
 git pull
-# read: SESSION_HANDOVER.md (this file) + DEPLOY.md + CLAUDE.md
+# read: SESSION_HANDOVER.md (this file) + DEPLOY.md + AGENTS.md
 ```
 
 Suggested first move: do the 3 secrets + `eas init`, trigger the API deploy,

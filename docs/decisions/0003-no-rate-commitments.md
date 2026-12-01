@@ -19,4 +19,4 @@ LoadAgent v2's rate-analysis cards inform that person rather than replace
 them.
 
 ## References
-CLAUDE.md workflow rule 7, approval queue v2.
+AGENTS.md workflow rule 7, approval queue v2.

@@ -1,6 +1,6 @@
 # ADR-0018 — 7-day free trial: reminder 2 days out, account locked when it ends
 
-**Status:** accepted · **Date:** 2026-10-09 · **Supersedes:** the "trial never expires" known gap in CLAUDE.md's billing notes
+**Status:** accepted · **Date:** 2026-10-09 · **Supersedes:** the "trial never expires" known gap in AGENTS.md's billing notes
 
 ## Context
 Self-serve sign-ups started on `tier='trial'` with `period_end=NULL` and

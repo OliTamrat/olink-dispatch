@@ -22,5 +22,5 @@ side, the inbox just goes quiet. That silence is why this runbook exists.
 2. Then check for a **Pub/Sub retry storm**: if `last_history_id` fails to
    persist, Pub/Sub retries all old history ids at once, saturating the DB
    pool and surfacing as auth 500s elsewhere. The fix that resolved it was
-   casting the JSONB write (`CAST(:oauth AS jsonb)`) — see CLAUDE.md
+   casting the JSONB write (`CAST(:oauth AS jsonb)`) — see AGENTS.md
    gotchas before inventing a new diagnosis.

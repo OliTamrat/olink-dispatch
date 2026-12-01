@@ -2,7 +2,7 @@
 
 The machinery is built end-to-end and deliberately inert (ADR-0008). The
 authoritative, ordered checklist — including the trial-expiry gap and the
-verification steps — is maintained in **CLAUDE.md → the
+verification steps — is maintained in **AGENTS.md → the
 "Subscription / billing" gotcha → "REMAINING WORK"**; do not duplicate the
 step list here, it is still changing. What belongs here is the shape and
 the invariants:

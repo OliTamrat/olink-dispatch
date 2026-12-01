@@ -18,4 +18,4 @@ pilot runs untouched. The flip is the go-live act
 (`runbooks/billing-go-live.md`), not a deploy.
 
 ## References
-`src/auth/deps.py: require_active_subscription`, CLAUDE.md billing gotcha.
+`src/auth/deps.py: require_active_subscription`, AGENTS.md billing gotcha.

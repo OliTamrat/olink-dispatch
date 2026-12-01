@@ -13,8 +13,8 @@ Both apps build on Expo SDK 56. Never downgrade. New native deps go in via
 
 ## Consequences
 Commit `b4b6991` is the source of truth for the dependency set. The
-CLAUDE.md warning exists because this regression is attractive to
+AGENTS.md warning exists because this regression is attractive to
 automated tooling reading the stale scaffold.
 
 ## References
-CLAUDE.md Phase B ("SDK PIN — DO NOT DOWNGRADE").
+AGENTS.md Phase B ("SDK PIN — DO NOT DOWNGRADE").

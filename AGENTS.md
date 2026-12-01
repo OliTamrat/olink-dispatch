@@ -1,4 +1,4 @@
-# Claude Code Context — olink-dispatch
+# olink-dispatch — Repo Context
 
 ## Authorship (every commit, PR and document)
 

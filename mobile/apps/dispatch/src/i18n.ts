@@ -1,6 +1,6 @@
 /**
  * i18n — English + Spanish, mirroring the driver app's setup.
- * Dispatchers are often Spanish-speaking (see CLAUDE.md localization scope).
+ * Dispatchers are often Spanish-speaking (see AGENTS.md localization scope).
  * Language preference persists in SecureStore. Untranslated keys fall back
  * to English, so screens can be migrated to t() incrementally.
  */

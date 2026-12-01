@@ -19,4 +19,4 @@ Motive/Samsara integration (Phase D) will add ELD GPS as a second source.
   rather than a nice-to-have.
 
 ## References
-CLAUDE.md "Resolved decisions 2026-07", `docs/integrations/eld.md`.
+AGENTS.md "Resolved decisions 2026-07", `docs/integrations/eld.md`.

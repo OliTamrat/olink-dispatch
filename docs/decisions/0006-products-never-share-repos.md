@@ -10,12 +10,12 @@ credentials, and knowledge that cannot be scoped.
 ## Decision
 One product, one repo. Bank Assist's PR #12 was closed unmerged and the
 product moved to `olink-bank-assist`. Patterns are copied between repos
-(the reuse map in CLAUDE.md); code never is.
+(the reuse map in AGENTS.md); code never is.
 
 ## Consequences
 The OKM portal aggregates knowledge across repos precisely because the
 repos stay separate.
 
 ## References
-CLAUDE.md reuse map; bank-assist CLAUDE.md ("this repo is the product's
+AGENTS.md reuse map; bank-assist AGENTS.md ("this repo is the product's
 only home").

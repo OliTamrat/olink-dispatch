@@ -3,7 +3,7 @@
 **Status:** accepted · **Date:** 2026-10-09
 
 ## Context
-CLAUDE.md's localization scope says the operator dashboard is English +
+AGENTS.md's localization scope says the operator dashboard is English +
 Spanish (dispatchers are often Spanish-speaking). The driver app and the
 dispatch app were translated; the web dashboard, where dispatchers spend the
 day, was English only.

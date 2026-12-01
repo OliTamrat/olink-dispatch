@@ -16,8 +16,8 @@ Three rules keep this tree true:
 2. **Decisions are append-only.** `decisions/` holds ADRs — dated, numbered,
    superseded but never edited — so the record shows what we believed and
    when.
-3. **CLAUDE.md remains the agent briefing** — current phase, gotchas,
-   operational quick-reference. Durable knowledge graduates here; CLAUDE.md
+3. **AGENTS.md remains the agent briefing** — current phase, gotchas,
+   operational quick-reference. Durable knowledge graduates here; AGENTS.md
    points rather than duplicates.
 
 ## Map

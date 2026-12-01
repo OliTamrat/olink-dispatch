@@ -594,7 +594,7 @@ olink-dispatch/
 |
 +-- infra/                         Cloud Run + Pub/Sub setup docs
 +-- scripts/                       Seed data utilities
-+-- CLAUDE.md                      AI assistant context
++-- AGENTS.md                      AI assistant context
 +-- HANDOVER.md                    Full architecture handover document
 ```
 

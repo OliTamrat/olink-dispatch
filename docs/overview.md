@@ -31,6 +31,6 @@ integration test (ADR-0004).
   bundle ids `us.olinkgo.driver` / `us.olinkgo.dispatch` (ADR-0011)
 - **Domain:** olinkgo.us
 
-`CLAUDE.md` carries the live operational state (current phase, tenant
+`AGENTS.md` carries the live operational state (current phase, tenant
 onboarding status, deploy details) — it is the briefing, this page is the
 orientation.

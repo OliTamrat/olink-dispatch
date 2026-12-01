@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * English + Spanish for the operator dashboard (CLAUDE.md: dispatchers are
+ * English + Spanish for the operator dashboard (AGENTS.md: dispatchers are
  * often Spanish-speaking).
  *
  * The English text IS the key: `t('Good evening')`. Spanish lives in

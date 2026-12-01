@@ -1,7 +1,7 @@
 # Driver app redesign (Olink Driver) — build plan
 
 Owner: driver-app agent · Reviewer: Oli · Rules: ADR-0017 (Blue Hour),
-ADR-0020 (phone-first, AI grounding), CLAUDE.md. Sibling plan:
+ADR-0020 (phone-first, AI grounding), AGENTS.md. Sibling plan:
 `dispatch-app-redesign.md` (built in parallel by another agent).
 
 ## Who it is for

@@ -19,4 +19,4 @@ Reactivation requires a real payment. Support "comps" are a deliberate,
 audited backend action.
 
 ## References
-CLAUDE.md billing gotcha (security invariants 1–2), `src/services/billing.py`.
+AGENTS.md billing gotcha (security invariants 1–2), `src/services/billing.py`.

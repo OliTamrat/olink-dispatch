@@ -1,7 +1,7 @@
 # Dispatch app redesign (Olink Dispatch) — build plan
 
 Owner: dispatch-app agent (main session) · Reviewer: Oli · Rules: ADR-0017,
-ADR-0020, CLAUDE.md. Approved mockup: claude.ai artifact "Olink Dispatch
+ADR-0020, AGENTS.md. Approved mockup: claude.ai artifact "Olink Dispatch
 mobile redesign" (6 screens, 2026-10-11). Sibling plan:
 `driver-app-redesign.md`.
 

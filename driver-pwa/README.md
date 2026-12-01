@@ -19,4 +19,4 @@ npx create-next-app@14 . --typescript --tailwind --app --src-dir
 - Geolocation on iOS Safari requires HTTPS. Use Vercel preview URLs for testing.
 - Local dev needs `mkcert` for HTTPS: `mkcert -install && mkcert localhost`
 - Service worker caches the shell for offline use; status updates queue locally.
-- English + Spanish only (see CLAUDE.md for localization scope).
+- English + Spanish only (see AGENTS.md for localization scope).

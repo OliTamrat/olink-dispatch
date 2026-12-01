@@ -17,4 +17,4 @@ The pressure of a lapsed subscription lands on the dispatcher's tools,
 where the buyer is — never on safety-adjacent driver workflows.
 
 ## References
-CLAUDE.md billing gotcha ("left open on purpose").
+AGENTS.md billing gotcha ("left open on purpose").

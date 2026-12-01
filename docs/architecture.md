@@ -13,7 +13,7 @@ Leaflet + Google Distance Matrix for maps.
 Note the contrast with bank-assist (sync/psycopg2, ADR-0003 there): this
 repo predates that lesson and runs asyncpg — its pgBouncer workarounds
 (`statement_cache_size=0`, no SAVEPOINTs, str(uuid) for TEXT params) are
-documented as gotchas in CLAUDE.md and must not regress.
+documented as gotchas in AGENTS.md and must not regress.
 
 ## The email pipeline (the heart of the product)
 

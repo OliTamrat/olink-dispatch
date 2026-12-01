@@ -16,7 +16,7 @@ from src.agents.classifier import DEFAULT_AUTO_REPLY_INTENTS
 from src.services.plans import PLANS
 
 ROOT = Path(__file__).resolve().parent.parent.parent  # repo root
-CLAUDE = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+CLAUDE = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
 DOCS = ROOT / "docs"
 
 
@@ -44,10 +44,10 @@ def test_the_allowlist_adr_names_exactly_the_codes_default_set() -> None:
 
 
 def test_claude_md_states_the_same_allowlist_as_the_code() -> None:
-    """Workflow rule 6 in CLAUDE.md names the auto-send intents inline."""
+    """Workflow rule 6 in AGENTS.md names the auto-send intents inline."""
     for intent in DEFAULT_AUTO_REPLY_INTENTS:
         assert intent in CLAUDE, (
-            f"code auto-sends '{intent}' but CLAUDE.md's allowlist rule does "
+            f"code auto-sends '{intent}' but AGENTS.md's allowlist rule does "
             "not mention it — update workflow rule 6"
         )
 
@@ -61,7 +61,7 @@ def test_every_price_claimed_in_the_docs_is_a_price_plans_py_charges() -> None:
     real = {
         p["name"]: (p["monthly_price"], p["yearly_price"]) for p in PLANS
     }
-    sources = [("CLAUDE.md", CLAUDE)] + [
+    sources = [("AGENTS.md", CLAUDE)] + [
         (str(p.relative_to(ROOT)), p.read_text(encoding="utf-8"))
         for p in DOCS.rglob("*.md")
     ]

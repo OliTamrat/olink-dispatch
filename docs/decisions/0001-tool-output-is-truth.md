@@ -18,4 +18,4 @@ doctrine was later ported to bank-assist as its "never invents a number"
 eval gate, making it the fleet-wide agent rule.
 
 ## References
-`src/agents/` prompts, CLAUDE.md workflow rule 5.
+`src/agents/` prompts, AGENTS.md workflow rule 5.
