@@ -34,7 +34,7 @@ export const CHAPTERS = [
 
 /* route on the fleet-map capture, in its own pixels: Atlanta to Charlotte on I-85 */
 const ROUTE = 'M650 568 C 664 564, 676 556, 688 548 S 712 535, 727 528'
-const ZOOM = { x: 688, y: 548, s: 3.1 }
+const ZOOM = { x: 688, y: 548, s: 2.2 }
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const seg = (p: number, a: number, b: number) => clamp((p - a) / (b - a))
@@ -109,7 +109,7 @@ export default function Haul() {
       Object.assign(D.style, { left: `${Tr.x}px`, top: `${Tr.y}px`, width: `${Tr.w}px`, height: `${Tr.h}px` })
       Object.assign(Wn.style, { left: `${W.x}px`, top: `${W.y}px`, width: `${W.w}px`, height: `${W.h}px` })
       if (phones.current) {
-        phones.current.style.height = `${Math.min(wh * 0.92, vh - top - 30)}px`
+        phones.current.style.height = `${Math.min(wh * 0.92, vh - top - vh * 0.085 - 64)}px` // clear the odometer and the road
       }
       if (route.current) len = route.current.getTotalLength()
     }
@@ -174,7 +174,11 @@ export default function Haul() {
         phones.current.style.opacity = String(f)
       }
 
-      if (odo.current) odo.current.textContent = String(Math.round(245 * seg(p, 0.05, 0.97))).padStart(3, '0')
+      if (odo.current) {
+        // same clock as the route rail: the whole page is the 245 mile trip
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+        odo.current.textContent = String(Math.round(245 * Math.min(1, Math.max(0, window.scrollY / max)))).padStart(3, '0')
+      }
 
       let c = -1
       for (let i = 0; i < CHAPTERS.length; i++) if (p >= CHAPTERS[i].at) c = i

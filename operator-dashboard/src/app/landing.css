@@ -236,13 +236,13 @@
 .hl-kicker { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 600; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
 .hl-kicker::before { content: ''; width: 26px; height: 3px; background: var(--gold); }
 .hl-h1 {
-  margin: 20px 0 22px; font-family: var(--disp); font-weight: 900; color: #fff;
-  font-size: clamp(46px, 6.6vw, 108px); line-height: 0.93; letter-spacing: -0.04em;
+  margin: clamp(12px, 2vh, 20px) 0 clamp(12px, 2.2vh, 22px); font-family: var(--disp); font-weight: 900; color: #fff;
+  font-size: clamp(42px, min(6.6vw, 9.4vh), 108px); line-height: 0.93; letter-spacing: -0.04em;
   text-shadow: 0 6px 40px rgba(0, 0, 0, 0.5); text-wrap: balance;
 }
 .hl-h1 span { color: var(--gold); }
 .hl-lede { max-width: 36em; font-size: clamp(16.5px, 1.3vw, 19px); color: rgba(246, 244, 238, 0.82); text-wrap: pretty; }
-.hl-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.hl-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(18px, 3.4vh, 30px); }
 .hl-fine { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 13.5px; color: rgba(246, 244, 238, 0.62); }
 .hl-fine svg { color: var(--gold); }
 
@@ -340,7 +340,7 @@
 .hl-phones .ld-phone + .ld-phone { margin-bottom: 6%; }
 
 /* chapter captions, film-style, under the top bar */
-.hl.cine .hl-caps { display: block; position: absolute; z-index: 8; left: max(var(--pad), calc((100vw - var(--wrap)) / 2)); right: 260px; top: 108px; height: 56px; }
+.hl.cine .hl-caps { display: block; position: absolute; z-index: 8; left: max(var(--pad), calc((100vw - var(--wrap)) / 2)); right: 260px; top: 108px; height: 56px; opacity: calc(1 - var(--copy)); }
 .hl-cap { position: absolute; inset: 0 auto auto 0; max-width: 100%; display: flex; align-items: center; gap: 14px; opacity: 0; transform: translateY(8px); transition: opacity 0.45s var(--out), transform 0.45s var(--out); }
 .hl-cap.on { opacity: 1; transform: none; }
 .hl-cap .n, .hl-sheet .n {
@@ -353,7 +353,7 @@
 .hl-cap span { font-size: 14px; color: rgba(246, 244, 238, 0.66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .hl.cine .hl-odo {
-  display: grid; justify-items: end; gap: 2px; position: absolute; z-index: 8; top: 110px;
+  display: grid; justify-items: end; gap: 2px; position: absolute; z-index: 8; top: 110px; opacity: calc(1 - var(--copy));
   right: max(var(--pad), calc((100vw - var(--wrap)) / 2));
 }
 .hl-odo .lab { font-family: var(--mono); font-weight: 500; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255, 255, 255, 0.45); }
