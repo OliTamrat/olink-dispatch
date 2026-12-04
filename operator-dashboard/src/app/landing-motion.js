@@ -305,12 +305,14 @@ export function initLanding() {
   addEventListener('resize',onScroll);
   onScroll();
   
-  var win=$('#win');
-  if(win){win.addEventListener('pointermove',function(e){
-    var r=win.getBoundingClientRect();
-    win.style.setProperty('--mx',(e.clientX-r.left)+'px');
-    win.style.setProperty('--my',(e.clientY-r.top)+'px');
-  })}
+  /* the rim light on the demo window and on every card follows the pointer */
+  $$('#win, .card').forEach(function(el){
+    el.addEventListener('pointermove',function(e){
+      var r=el.getBoundingClientRect();
+      el.style.setProperty('--mx',(e.clientX-r.left)+'px');
+      el.style.setProperty('--my',(e.clientY-r.top)+'px');
+    });
+  });
   
   /* ══ dashboard demo ══ */
   var VIEWS=['inbox','approvals','fleet','pay'],current='inbox',autoTimer=null,userTook=false;
