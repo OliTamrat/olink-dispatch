@@ -279,7 +279,7 @@ export default function LandingClient() {
           <p className="rv" style={sv({'--d':'100ms'})}>An AI that writes to brokers in your name has to be held to your record. These checks run on every email, whether you are watching or not.</p>
         </div>
         <div className="guard-row">
-          <div className="gstat rv"><div className="gstat-n">6</div><div className="gstat-l">Intents</div><p>Every inbound email is sorted into one of six. Anything that fits none stays with you.</p></div>
+          <div className="gstat rv"><div className="gstat-n">5</div><div className="gstat-l">Known intents</div><p>Info request, load offer, rate confirmation, check call and document request. Anything else waits for you.</p></div>
           <div className="gstat rv" style={sv({'--d':'80ms'})}><div className="gstat-n">85<small>%</small></div><div className="gstat-l">Confidence gate</div><p>The default bar for a reply to send itself. Below it, the email goes to your queue.</p></div>
           <div className="gstat rv" style={sv({'--d':'160ms'})}><div className="gstat-n">3</div><div className="gstat-l">Sender checks</div><p>SPF, DKIM and DMARC are read on every message, so a spoofed broker is easy to spot.</p></div>
           <div className="gstat rv" style={sv({'--d':'240ms'})}><div className="gstat-n">7</div><div className="gstat-l">Facts verified</div><p>MC, DOT, EIN, phone, dollar amount, date and link. One mismatch and the draft is held.</p></div>

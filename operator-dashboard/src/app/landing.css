@@ -1015,7 +1015,9 @@ h1 .acc{font-weight:600}
   .fitem-n{color:var(--ember-3);opacity:.7}
   .fitem.on .fitem-n{opacity:1}
   .fitem-t{font-size:15.5px}
+  .fitem{row-gap:0}
   .fitem-bar{margin-top:14px;border-radius:2px}
+  .fitem:not(.on) .fitem-bar{margin-top:0;height:0}
   @media(hover:hover){.fitem:not(.on):hover{border-color:var(--n-line2);transform:translateX(3px)}}
 }
 
@@ -1056,11 +1058,10 @@ h1 .acc{font-weight:600}
 .seat:last-child{border-bottom:1px solid var(--h-line2)}
 .seat-n{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.16em;color:var(--ember)}
 .seat-t{text-transform:uppercase;font-weight:700;font-size:clamp(36px,6vw,104px);line-height:.92;letter-spacing:-.045em;
-  color:var(--h-ink);transition:color .4s var(--out),-webkit-text-stroke-color .4s var(--out)}
+  color:var(--h-ink);transition:color .4s var(--out)}
 .seat-d{font-size:14.5px;color:var(--h-ink2);line-height:1.62;max-width:44ch}
 @media(hover:hover) and (pointer:fine){
-  .seat-t{color:transparent;-webkit-text-stroke:1.3px var(--h-ink3)}
-  .seat:hover .seat-t{color:var(--ember);-webkit-text-stroke-color:transparent;font-style:italic}
+  .seat:hover .seat-t{color:var(--ember);font-style:italic}
 }
 @media(max-width:760px){
   .seat{grid-template-columns:1fr;gap:8px}
