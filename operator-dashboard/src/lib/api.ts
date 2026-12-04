@@ -16,7 +16,9 @@ function errorText(err: unknown, status: number): string {
   return `Request failed (error ${status}).`
 }
 
+import { demoFixture } from './demo-fixtures'
 async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
+  return demoFixture(path, opts) as T
   const isFormData = opts.body instanceof FormData
   const res = await fetch(`${BASE}${path}`, {
     ...opts,

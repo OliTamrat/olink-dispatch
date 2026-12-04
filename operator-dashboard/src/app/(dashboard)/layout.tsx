@@ -36,10 +36,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const sidebarW = isMobile ? 0 : (collapsed ? 60 : 220)
 
   useEffect(() => {
-    if (!localStorage.getItem('olink_token')) {
-      router.replace('/login')
-      return
-    }
     setAuthed(true)
 
     // Fetch nav badge counts
