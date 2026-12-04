@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowRight, Check, ChevronLeft, ChevronRight, FileText, Languages,
+  ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, FileText, Languages,
   ScrollText, Sunrise, Truck, Users, Wallet, PlugZap, Navigation,
 } from 'lucide-react'
-import LiveBoard from './_landing/live-board'
+import Haul from './_landing/haul'
 import Pipeline from './_landing/pipeline'
 import RouteRail, { type Stop } from './_landing/route-rail'
 import './landing.css'
@@ -17,22 +17,33 @@ const DEMO = 'mailto:support@olinkgo.us?subject=Olink%20Dispatch%20demo'
 
 const STOPS: Stop[] = [
   { id: 'top', label: 'Pickup · Atlanta' },
+  { id: 'dashboard', label: 'The dashboard' },
   { id: 'how', label: 'How an email moves' },
   { id: 'rule', label: 'What sends itself' },
   { id: 'apps', label: 'The apps' },
   { id: 'office', label: 'The back office' },
   { id: 'trust', label: 'Built to be trusted' },
   { id: 'pricing', label: 'Pricing' },
+  { id: 'company', label: 'Olink Technologies' },
   { id: 'faq', label: 'Questions' },
 ]
 
 const NAV_LINKS = [
+  { href: '#dashboard', label: 'Dashboard' },
   { href: '#how', label: 'How it works' },
-  { href: '#rule', label: 'What sends itself' },
   { href: '#apps', label: 'Apps' },
   { href: '#pricing', label: 'Pricing' },
-  { href: '#faq', label: 'Questions' },
+  { href: '#company', label: 'Company' },
 ]
+
+const TOUR = [
+  { key: 'home', tab: 'Home', src: '/landing/web-home.webp', b: 'Home.', p: 'Loads in flight, drivers on the road and the one thing that needs you today.' },
+  { key: 'approvals', tab: 'Approvals', src: '/landing/web-approvals.webp', b: 'Approvals.', p: 'A load offer with the lane rate analysis and the drafted reply beside it. Only your tap sends it.' },
+  { key: 'loads', tab: 'Loads', src: '/landing/web-loads.webp', b: 'Loads.', p: 'Every load with its route, driver, broker, rate and status, booked to delivered.' },
+  { key: 'map', tab: 'Fleet map', src: '/landing/web-map.webp', b: 'Fleet map.', p: 'Every truck on the map, placed by the driver’s phone GPS.' },
+]
+
+const COMPANY = 'https://olink-technologies.vercel.app'
 
 type Shot = { src: string; b: string; s: string }
 const SHOTS: Record<'dispatch' | 'driver', Shot[]> = {
@@ -134,10 +145,16 @@ export default function LandingClient() {
   const [app, setApp] = useState<'dispatch' | 'driver'>('dispatch')
   const [yearly, setYearly] = useState(false)
   const [edge, setEdge] = useState({ start: true, end: false })
+  const [tour, setTour] = useState(0)
+  const [inHero, setInHero] = useState(true)
 
-  /* nav background once the page moves */
+  /* nav background once the page moves; the route rail waits until the haul is over */
   useEffect(() => {
-    const on = () => setSolid(window.scrollY > 8)
+    const on = () => {
+      setSolid(window.scrollY > 8)
+      const h = document.getElementById('top')
+      setInHero(!!h && window.scrollY < h.offsetHeight - window.innerHeight * 0.6)
+    }
     on()
     window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
@@ -186,7 +203,7 @@ export default function LandingClient() {
   const close = () => setMenu(false)
 
   return (
-    <div className="ld" ref={root}>
+    <div className={`ld${inHero ? ' in-hero' : ''}`} ref={root}>
       <a className="ld-skip" href="#main">Skip to content</a>
 
       {/* ── nav ── */}
@@ -229,35 +246,45 @@ export default function LandingClient() {
       <RouteRail stops={STOPS} hidden={menu} />
 
       <main className="ld-main" id="main">
-        {/* ── hero ── */}
-        <section className="ld-hero" id="top">
-          <div className="ld-wrap ld-hero-grid">
-            <div>
-              <span className="ld-eyebrow rv">AI dispatch for small US trucking fleets</span>
-              <h1 className="ld-h1 rv" style={sv({ '--d': '60ms' })}>
-                Every broker email read, sorted and <em>drafted</em>.
-              </h1>
-              <p className="ld-lede rv" style={sv({ '--d': '120ms' })}>
-                Olink works your Gmail like a sharp dispatcher. It skips the junk, checks who really sent each
-                email, answers routine check calls and paperwork, and lines up load offers for your yes. Drivers,
-                loads, documents and settlements run on the same board.
-              </p>
-              <div className="ld-hero-acts rv" style={sv({ '--d': '180ms' })}>
-                <a className="ld-btn pri" href="/register">Start your free trial <ArrowRight size={17} /></a>
-                <a className="ld-btn sec" href={DEMO}>Book a demo</a>
+        <Haul />
+
+        {/* ── the dashboard ── */}
+        <section className="ld-sec flush" id="dashboard">
+          <div className="ld-wrap">
+            <div className="ld-head split">
+              <div>
+                <span className="ld-eyebrow rv" data-exit="2">The dashboard</span>
+                <h2 className="ld-h2 rv" style={sv({ '--d': '60ms' })}>The whole operation, <em>on one screen</em>.</h2>
               </div>
-              <p className="ld-hero-fine rv" style={sv({ '--d': '220ms' })}>Seven days free. No card to start.</p>
-              <div className="ld-proof rv" style={sv({ '--d': '260ms' })}>
-                <span><Check size={15} strokeWidth={2.4} />Load offers always wait for you</span>
-                <span><Check size={15} strokeWidth={2.4} />Every AI action in the audit log</span>
-                <span><Check size={15} strokeWidth={2.4} />English and Spanish</span>
+              <p className="ld-lede rv" style={sv({ '--d': '120ms' })}>
+                This is the real web dashboard at dispatch.olinkgo.us, shown with a demo company. Inbox, approvals,
+                loads, drivers and pay share one board, so nobody has to ask where a truck is.
+              </p>
+            </div>
+            <div className="ld-tour-tabs rv" role="tablist" aria-label="Dashboard screens">
+              {TOUR.map((t, i) => (
+                <button key={t.key} role="tab" aria-selected={tour === i} aria-controls="ld-tour" onClick={() => setTour(i)}>
+                  <small>0{i + 1}</small>{t.tab}
+                </button>
+              ))}
+            </div>
+            <div className="ld-tour-frame rv" id="ld-tour" role="tabpanel" aria-label={TOUR[tour].tab}>
+              <div className="ld-tour-scroll">
+                <div className="ld-tour-inner">
+                  <div className="hl-chrome"><i /><i /><i /><span className="url">dispatch.olinkgo.us</span></div>
+                  <div className="ld-tour-view">
+                    {TOUR.map((t, i) => (
+                      <img key={t.key} className={i === tour ? 'on' : ''} src={t.src} width={1389} height={868} loading="lazy" decoding="async"
+                        alt={i === tour ? `Olink Dispatch web dashboard, ${t.tab}` : ''} aria-hidden={i !== tour} />
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="ld-visual rv" style={sv({ '--d': '160ms' })}>
-              <LiveBoard />
-              <div className="ld-phone">
-                <img src="/landing/dispatch-map.webp" width={660} height={1434} alt="Olink Dispatch iPhone app: the live map of a demo fleet" fetchPriority="high" />
-              </div>
+            <span className="ld-swipe">Swipe across to see the whole screen</span>
+            <div className="ld-tour-cap">
+              <p aria-live="polite"><b>{TOUR[tour].b}</b>{TOUR[tour].p}</p>
+              <a className="ld-btn sec" href="/register">Try it on your fleet <ArrowRight size={17} /></a>
             </div>
           </div>
         </section>
@@ -267,7 +294,7 @@ export default function LandingClient() {
           <div className="ld-wrap">
             <div className="ld-head split">
               <div>
-                <span className="ld-eyebrow rv">How an email moves</span>
+                <span className="ld-eyebrow rv" data-exit="3">How an email moves</span>
                 <h2 className="ld-h2 rv" style={sv({ '--d': '60ms' })}>Five checks between a broker’s email and <em>your reply</em>.</h2>
               </div>
               <p className="ld-lede rv" style={sv({ '--d': '120ms' })}>
@@ -283,7 +310,7 @@ export default function LandingClient() {
           <div className="ld-wrap">
             <div className="ld-head split">
               <div>
-                <span className="ld-eyebrow rv">What sends itself</span>
+                <span className="ld-eyebrow rv" data-exit="4">What sends itself</span>
                 <h2 className="ld-h2 rv" style={sv({ '--d': '60ms' })}>Routine replies go out. <em>Money waits for you.</em></h2>
               </div>
               <p className="ld-lede rv" style={sv({ '--d': '120ms' })}>
@@ -321,7 +348,7 @@ export default function LandingClient() {
           <div className="ld-wrap">
             <div className="ld-head split">
               <div>
-                <span className="ld-eyebrow rv">The apps</span>
+                <span className="ld-eyebrow rv" data-exit="5">The apps</span>
                 <h2 className="ld-h2 rv" style={sv({ '--d': '60ms' })}>One system, from the office <em>to the cab</em>.</h2>
               </div>
               <p className="ld-lede rv" style={sv({ '--d': '120ms' })}>
@@ -351,7 +378,7 @@ export default function LandingClient() {
             </div>
             <div className="ld-apps-note rv">
               {app === 'dispatch' ? (
-                <span><b>Dispatchers</b> work from the web dashboard at <a href="https://dispatch.olinkgo.us">dispatch.olinkgo.us</a> or the iPhone app.</span>
+                <span><b>Dispatchers</b> work from the web dashboard at <a href="https://dispatch.olinkgo.us">dispatch.olinkgo.us</a>.</span>
               ) : (
                 <span><b>Drivers</b> open the app in their phone browser at <a href="https://driver.olinkgo.us">driver.olinkgo.us</a>. No app store needed.</span>
               )}
@@ -365,7 +392,7 @@ export default function LandingClient() {
           <div className="ld-wrap">
             <div className="ld-head split">
               <div>
-                <span className="ld-eyebrow rv">The back office</span>
+                <span className="ld-eyebrow rv" data-exit="6">The back office</span>
                 <h2 className="ld-h2 rv" style={sv({ '--d': '60ms' })}>The paperwork after the load, <em>done on the same board</em>.</h2>
               </div>
               <p className="ld-lede rv" style={sv({ '--d': '120ms' })}>
@@ -422,7 +449,7 @@ export default function LandingClient() {
           <div className="ld-wrap">
             <div className="ld-head split">
               <div>
-                <span className="ld-eyebrow rv">Built to be trusted</span>
+                <span className="ld-eyebrow rv" data-exit="7">Built to be trusted</span>
                 <h2 className="ld-h2 rv" style={sv({ '--d': '60ms' })}>An assistant you can leave <em>alone with your inbox</em>.</h2>
               </div>
               <p className="ld-lede rv" style={sv({ '--d': '120ms' })}>
@@ -439,7 +466,7 @@ export default function LandingClient() {
                 ['Everything is written down', 'Each AI action lands in the audit log: what came in, what Olink decided and what went out.'],
               ].map(([h, p], i) => (
                 <div className="ld-tr rv" key={h} style={sv({ '--d': `${(i % 3) * 70}ms` })}>
-                  <span className="ix">0{i + 1}</span>
+                  <span className="ix">{i + 1}</span>
                   <h3>{h}</h3>
                   <p>{p}</p>
                 </div>
@@ -453,7 +480,7 @@ export default function LandingClient() {
           <div className="ld-wrap">
             <div className="ld-head split">
               <div>
-                <span className="ld-eyebrow rv">Pricing</span>
+                <span className="ld-eyebrow rv" data-exit="8">Pricing</span>
                 <h2 className="ld-h2 rv" style={sv({ '--d': '60ms' })}>Priced by fleet size. <em>Seven days free.</em></h2>
               </div>
               <p className="ld-lede rv" style={sv({ '--d': '120ms' })}>
@@ -497,14 +524,48 @@ export default function LandingClient() {
           </div>
         </section>
 
+        {/* ── the company ── */}
+        <section className="ld-sec" id="company">
+          <div className="ld-wrap">
+            <div className="ld-head">
+              <span className="ld-eyebrow rv" data-exit="9">The company behind it</span>
+            </div>
+            <div className="ld-co rv">
+              <div className="decal">
+                <span className="by">Built and run by</span>
+                <p className="name">Olink<span>Technologies</span></p>
+                <div className="tag"><span>Maryland, USA</span><span>Founder-led</span><span>Software company</span></div>
+                <p className="story">
+                  Olink Dispatch was built in the field first, sitting with dispatchers, then architected to run in production
+                  from day one. <b>We build what we sell, and we run it.</b>
+                </p>
+                <p className="sig"><b>Oli Tamrat</b>, Founder and CEO. A certified cloud architect on Microsoft Azure and AWS who leads the design and engineering of every Olink product.</p>
+                <div className="acts">
+                  <a className="ld-btn dark" href={COMPANY} target="_blank" rel="noopener">Visit Olink Technologies <ArrowUpRight size={17} /></a>
+                  <a className="ld-btn line" href="mailto:info@olinkgo.us">info@olinkgo.us</a>
+                </div>
+              </div>
+              <div className="pr">
+                {[
+                  ['AI is accountable', 'Agents show their work, and a person approves anything that matters. Every decision is logged.'],
+                  ['Safety is designed in', 'Safety shapes the product, not a settings page. In Dispatch, money and promises always wait for your yes.'],
+                  ['Local by default', 'The user’s language, the user’s rules, the user’s data kept where it belongs.'],
+                ].map(([h, p], i) => (
+                  <div key={h}><i>0{i + 1}</i><h3>{h}</h3><p>{p}</p></div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* ── faq ── */}
         <section className="ld-sec" id="faq">
           <div className="ld-wrap ld-faq">
             <div className="ld-head" style={{ marginBottom: 0, alignContent: 'start' }}>
-              <span className="ld-eyebrow rv">Questions</span>
+              <span className="ld-eyebrow rv" data-exit="10">Questions</span>
               <h2 className="ld-h2 rv" style={sv({ '--d': '60ms' })}>What owners ask <em>first</em>.</h2>
               <p className="ld-lede rv" style={sv({ '--d': '120ms' })}>
-                Something else? Write to <a href="mailto:support@olinkgo.us" style={{ color: 'var(--lilac)' }}>support@olinkgo.us</a> or read the <a href="/help" style={{ color: 'var(--lilac)' }}>help centre</a>.
+                Something else? Write to <a href="mailto:support@olinkgo.us">support@olinkgo.us</a> or read the <a href="/help">help centre</a>.
               </p>
             </div>
             <div>
@@ -519,16 +580,17 @@ export default function LandingClient() {
         </section>
 
         {/* ── closing ── */}
-        <section className="ld-sec" style={{ borderTop: 0, paddingTop: 0 }}>
+        <section className="ld-sec flush" style={{ paddingTop: 0 }}>
           <div className="ld-wrap">
             <div className="ld-cta rv">
-              <span className="ld-eyebrow">Delivered</span>
-              <h2 className="ld-h2" style={{ marginTop: 18 }}>Hand Olink the inbox. <em>Keep the yes.</em></h2>
+              <span className="ld-eyebrow">Delivered · Charlotte, NC</span>
+              <h2 className="ld-h2">Hand Olink the inbox. <em>Keep the yes.</em></h2>
               <p className="ld-lede">Connect Gmail, add your carrier details and invite your drivers. Seven days free, no card to start.</p>
-              <div className="ld-hero-acts">
+              <div className="ld-cta-acts">
                 <a className="ld-btn pri" href="/register">Start your free trial <ArrowRight size={17} /></a>
                 <a className="ld-btn sec" href={DEMO}>Book a demo</a>
               </div>
+              <i className="tape" aria-hidden="true" />
             </div>
           </div>
         </section>
@@ -541,10 +603,12 @@ export default function LandingClient() {
             <div className="ld-foot-brand">
               <a className="ld-brand" href="#top"><span className="ld-mark"><Truck size={16} strokeWidth={2.1} /></span>Olink Dispatch</a>
               <p>AI dispatch for small US trucking fleets. Reads the broker inbox, drafts the replies, tracks the drivers and runs the settlements.</p>
+              <p>Built and run by <a href={COMPANY} target="_blank" rel="noopener">Olink Technologies</a>, Maryland, USA.</p>
             </div>
             <div>
               <h4>Product</h4>
               <ul>
+                <li><a href="#dashboard">Dashboard</a></li>
                 <li><a href="#how">How it works</a></li>
                 <li><a href="#rule">What sends itself</a></li>
                 <li><a href="#apps">Apps</a></li>
@@ -570,8 +634,8 @@ export default function LandingClient() {
             </div>
           </div>
           <div className="ld-foot-bar">
-            <span>&copy; 2026 Olink Technologies · olinkgo.us</span>
-            <span>Load ODF-24187 · Atlanta → Charlotte · 245 mi</span>
+            <span>&copy; 2026 Olink Technologies · Maryland, USA</span>
+            <span className="mono">ODF-24187 · ATL → CLT · 245 MI · DELIVERED</span>
           </div>
         </div>
       </footer>
