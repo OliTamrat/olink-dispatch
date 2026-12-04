@@ -229,7 +229,7 @@
 /* the opening copy */
 .hl-copy {
   position: absolute; z-index: 4; left: max(var(--pad), calc((100vw - var(--wrap)) / 2)); bottom: calc(8.5vh + clamp(36px, 7vh, 80px));
-  width: min(720px, calc(100% - var(--pad) * 2));
+  width: min(1000px, calc(100% - var(--pad) * 2));
   opacity: var(--copy); transform: translateY(calc((1 - var(--copy)) * -48px));
 }
 .hl-stage.past .hl-copy { visibility: hidden; }

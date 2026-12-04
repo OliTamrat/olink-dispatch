@@ -95,7 +95,7 @@ export default function Haul() {
       const th = tw * (TRAILER.vh / TRAILER.vw)
       const ty = vh - vh * 0.085 - th // the rig's top edge, wheels on the road
       const tx = (vw - tw) / 2
-      const top = 68 + 96
+      const top = 68 + 116 // under the captions and the odometer
       const bottom = 64
       const ww = Math.min(1200, vw - 120, ((vh - top - bottom - CHROME) * IMG.w) / IMG.h)
       const wh = (ww * IMG.h) / IMG.w + CHROME
