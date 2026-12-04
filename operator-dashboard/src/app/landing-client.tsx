@@ -381,8 +381,8 @@ export default function LandingClient() {
           </div>
       
           <div className="card price-card rv" style={sv({'--d':'100ms'})}>
-            <span className="pc-tier" id="tier-name">Starter</span>
-            <div className="pc-amt"><span className="pc-cur">$</span><span className="pc-num" id="price-amt">99</span></div>
+            <span className="card-k" id="tier-name">Starter</span>
+            <div className="pc-amt"><span className="pc-cur">$</span><span className="card-n" id="price-amt">99</span></div>
             <div className="pc-per">per month · billed monthly</div>
             <div>
               <div className="slider-top">
@@ -427,11 +427,9 @@ export default function LandingClient() {
             <h2>Everything worth <em className="acc">asking first.</em></h2>
             <p>Still unsure? Reply to the trial email and a person answers — there is no chatbot on the other end.</p>
           </div>
-          <div>
+          <div className="qa-list">
             <div className="card card--paper qa rv"><span className="card-k">01</span><h3>Will Olink ever accept a load or commit to a rate?</h3><p>Never — it is a hard rule in the system. Olink will not accept a rate, commit to a pickup date, or sign a document without your explicit approval. Every load offer goes to your queue first.</p></div>
             <div className="card card--paper qa rv" style={sv({'--d':'70ms'})}><span className="card-k">02</span><h3>Do my drivers need to download an app?</h3><p>No. You text them a link and it opens in their phone browser. Native apps for iOS and Android exist for drivers who want them, but nothing is required to get started this week.</p></div>
-          </div>
-          <div>
             <div className="card card--paper qa rv" style={sv({'--d':'140ms'})}><span className="card-k">03</span><h3>How long does setup take?</h3><p>About an hour. You authorize Gmail in one click, add your carrier details once — MC, DOT, insurance — and invite your drivers. There are no forwarding rules to maintain and no IT work.</p></div>
             <div className="card card--paper qa rv" style={sv({'--d':'210ms'})}><span className="card-k">04</span><h3>What happens to emails it cannot classify?</h3><p>They stay in your inbox untouched and are flagged in the dashboard. Olink never guesses. Anything outside the five known intents waits for a human, and every decision lands in the audit log either way.</p></div>
             <div className="card card--paper qa rv" style={sv({'--d':'280ms'})}><span className="card-k">05</span><h3>What stops it from making something up?</h3><p>Two checks. A reply only sends itself when the classifier clears your confidence bar, 85% unless you change it. Then every MC, DOT, phone number, dollar amount, date and link in the draft is matched against your carrier record. If either check fails, the email waits in your queue.</p></div>

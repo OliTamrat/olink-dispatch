@@ -136,7 +136,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
   background:
     linear-gradient(180deg,rgba(10,8,6,.28) 0%,rgba(10,8,6,.6) 44%,rgba(10,8,6,.95) 100%),
     radial-gradient(90% 60% at 100% 0%,rgba(184,80,31,.28),transparent 64%),
-    var(--photo) var(--photo-pos,center)/cover no-repeat;
+    var(--photo) var(--photo-pos,center)/var(--photo-size,cover) no-repeat;
   filter:saturate(.88);
 }
 
@@ -568,7 +568,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
     white-space:nowrap;scroll-snap-align:start}
   .fitem::before,.fitem::after{display:none}
   .fitem.on{background:rgba(184,80,31,.16);border-color:rgba(184,80,31,.62);box-shadow:none}
-  .fitem .card-k{border:0;padding:0;margin:0}
+  .fitem .card-k{border:0;padding:0;margin:0;align-self:center}
   .fitem-t{font-size:13.5px}
   .fitem-d,.fitem-bar{display:none}
   .frail-note{display:block;min-height:2.9em;font-size:13.5px;line-height:1.62;color:var(--n-ink3);margin:14px 0 15px}
@@ -801,6 +801,11 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 .seats-head .chap{margin-bottom:20px}
 .seat-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 .seat{justify-content:space-between;min-height:clamp(400px,36vw,540px)}
+/* the three seats come from one drone pass, so each is framed at its own distance:
+   close on the convoy, along the road, then the whole landscape */
+.seat:nth-child(1){--photo-size:auto 200%;--photo-pos:46% 88%}
+.seat:nth-child(2){--photo-size:auto 150%;--photo-pos:58% 60%}
+.seat:nth-child(3){--photo-size:cover;--photo-pos:8% 40%}
 .seat .seat-t{text-transform:uppercase;font-weight:700;font-size:clamp(34px,3.7vw,66px);line-height:.92;letter-spacing:-.045em;
   color:var(--n-ink);margin-bottom:14px;transition:color .4s var(--out)}
 @media(hover:hover) and (pointer:fine){
@@ -830,11 +835,9 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(-
 .price-card{--card-p:clamp(26px,3vw,40px);--card-bg:#14100c;--card-line:#2c241b;
   --card-wash:radial-gradient(120% 70% at 100% 0%,rgba(184,80,31,.3),transparent 60%);
   box-shadow:0 34px 70px -30px rgba(40,24,10,.7)}
-.pc-tier{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--ember-3);display:block;margin-bottom:14px}
-/* $ aligned to the cap height of the figure */
-.pc-amt{display:flex;align-items:flex-start;gap:5px;font-weight:600;line-height:1;color:var(--n-ink)}
+/* the price uses the card's own chip and figure; $ sits at the figure's cap height */
+.pc-amt{display:flex;align-items:flex-start;gap:5px;font-weight:600;line-height:1;margin-top:18px}
 .pc-cur{font-size:clamp(18px,1.9vw,26px);margin-top:.22em;color:var(--n-ink3)}
-.pc-num{font-size:clamp(46px,5.6vw,76px);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
 .pc-per{font-size:13px;color:var(--n-ink3);margin:10px 0 30px}
 .slider-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
 .slider-lbl{font-size:12.5px;color:var(--n-ink2)}
@@ -896,19 +899,24 @@ blockquote span{color:var(--ember);font-style:italic}
   .who{margin-top:22px;padding-top:18px;max-width:none}
 }
 
-/* ── QUESTIONS — the heading, then two columns of paper cards ── */
+/* ── QUESTIONS — the heading, then the cards in rows of two; the last one runs the full width ── */
 .faq{padding:clamp(76px,11vh,138px) var(--pad) clamp(76px,11vh,138px) var(--edge);border-top:1px solid var(--h-line)}
-.faq-grid{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,3.4vw,64px)}
+.faq-grid{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,2fr);gap:clamp(24px,3.4vw,64px);align-items:start}
+.faq-side{position:sticky;top:110px}
 .faq-side .chap{margin-bottom:20px}
 .faq-side p{font-size:13.5px;color:var(--h-ink3);margin-top:18px;max-width:30ch}
-.qa{--card-p:clamp(20px,1.8vw,26px);margin-bottom:var(--gap)}
+.qa-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.qa{--card-p:clamp(20px,1.8vw,26px)}
+.qa:last-child:nth-child(odd){grid-column:1/-1}
+.qa:last-child:nth-child(odd) p{max-width:72ch}
 .qa h3{margin:14px 0 10px}
 .qa p{font-size:13.5px;color:var(--h-ink2);line-height:1.72}
 @media(max-width:1080px){
-  .faq-grid{grid-template-columns:1fr 1fr}
+  .faq-grid{grid-template-columns:1fr}
+  .faq-side{position:static}
 }
 @media(max-width:760px){
-  .faq-grid{grid-template-columns:1fr}
+  .qa-list{grid-template-columns:1fr}
 }
 
 /* ── CTA — a hard edge back into night ── */
