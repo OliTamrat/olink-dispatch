@@ -110,9 +110,9 @@ export default function LandingClient() {
         </div>
         <div className="hero-in">
           <span className="chap">Olink Dispatch</span>
-          <h1 data-split>Automate your dispatch. Win every load.</h1>
+          <h1><span className="h1-l" data-split>Automate your dispatch.</span><em className="acc" data-split>Win every load.</em></h1>
           <div className="hero-foot">
-            <p>Olink reads every broker email, drafts a professional reply in seconds, and queues load offers for your review — so nothing arrives at midnight that has to be answered at midnight.</p>
+            <p>Olink reads every broker email the moment it lands, answers the routine ones from your verified carrier record, and puts every load offer in front of you with the reply already written. Nothing that arrives at midnight has to be answered at midnight.</p>
             <div className="hero-live">
               <a className="pill hero-pill" href="/register">Start free trial<i>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
@@ -135,7 +135,7 @@ export default function LandingClient() {
                 <path className="spark" d="M2 4 L11 9 L20 6 L29 15 L38 19 L50 22"/>
               </svg>
             </div>
-            <div className="lcell-l">Average reply time</div>
+            <div className="lcell-l"><span className="lcell-i">01</span>Average reply time</div>
             <div className="lcell-s">From the moment a broker email lands to a draft being ready.</div>
           </div>
           <div className="lcell rv" style={sv({'--d':'90ms'})}>
@@ -146,7 +146,7 @@ export default function LandingClient() {
                 <circle className="ringfg" cx="16" cy="16" r="14"/>
               </svg>
             </div>
-            <div className="lcell-l">Emails logged</div>
+            <div className="lcell-l"><span className="lcell-i">02</span>Emails logged</div>
             <div className="lcell-s">Every inbound message classified and written to the audit trail.</div>
           </div>
           <div className="lcell rv" style={sv({'--d':'180ms'})}>
@@ -159,7 +159,7 @@ export default function LandingClient() {
                 <rect x="47" y="9" width="5" height="10" rx="1.5"/>
               </svg>
             </div>
-            <div className="lcell-l">Inbox monitoring</div>
+            <div className="lcell-l"><span className="lcell-i">03</span>Inbox monitoring</div>
             <div className="lcell-s">Gmail push, not polling. Nothing waits for a cron job to notice it.</div>
           </div>
           <div className="lcell rv" style={sv({'--d':'270ms'})}>
@@ -170,27 +170,36 @@ export default function LandingClient() {
                 <path className="shield" d="M9.5 16 L13 19.5 L19 12.5" style={sv({strokeDasharray:'40', strokeDashoffset:'40'})}/>
               </svg>
             </div>
-            <div className="lcell-l">Missed load offers</div>
+            <div className="lcell-l"><span className="lcell-i">04</span>Missed load offers</div>
             <div className="lcell-s">Offers never auto-send. They queue until you approve them.</div>
           </div>
         </div>
       </section>
       
+      <section className="mark" aria-label="Olink Dispatch">
+        <div className="mark-meta">
+          <span>Olink Dispatch</span>
+          <span>AI dispatch for small US fleets</span>
+          <span>by Olink Technologies</span>
+        </div>
+        <div className="mark-word" aria-hidden="true"><span data-par="0.05">Dispatch</span></div>
+      </section>
+
       <section className="prod" id="c3">
         <div className="prod-top">
           <div className="rv">
             <span className="chap">The product</span>
-            <h2>Not a screenshot. The actual thing.</h2>
+            <h2>Not a screenshot. <em className="acc">The actual thing.</em></h2>
           </div>
           <p className="rv" style={sv({'--d':'100ms'})}>Everything below runs in your browser right now. Click a broker email and watch it get classified, approve a load, follow the fleet, run a settlement.</p>
         </div>
       
         <div className="prod-stage">
           <nav className="frail" id="frail" aria-label="Product areas">
-            <button className="fitem on" data-v="inbox"><span className="fitem-n">01</span><span><span className="fitem-t">AI Email Auto-Reply</span><span className="fitem-d"><span>Gemini classifies every broker email and drafts a reply from your verified carrier data only.</span></span></span><span className="fitem-bar"><i></i></span></button>
-            <button className="fitem" data-v="approvals"><span className="fitem-n">02</span><span><span className="fitem-t">Approval Queue</span><span className="fitem-d"><span>Every load offer waits for your sign-off. Approve, edit or reject — nothing sends without you.</span></span></span><span className="fitem-bar"><i></i></span></button>
-            <button className="fitem" data-v="fleet"><span className="fitem-n">03</span><span><span className="fitem-t">Live Fleet Map</span><span className="fitem-d"><span>GPS pings straight from the driver app. Assign loads and advance status from the map.</span></span></span><span className="fitem-bar"><i></i></span></button>
-            <button className="fitem" data-v="pay"><span className="fitem-n">04</span><span><span className="fitem-t">Settlements</span><span className="fitem-d"><span>Completed loads pull into payroll automatically, with fuel and dispatch fee deducted.</span></span></span><span className="fitem-bar"><i></i></span></button>
+            <button className="fitem on" data-v="inbox"><span className="fitem-n">01</span><span><span className="fitem-t">AI Email Auto-Reply</span><span className="fitem-d"><span>Every broker email is sorted by intent the moment it lands. Routine questions get a reply built only from your carrier record, and every MC, DOT, phone number and dollar figure in it is checked against that record before it can send.</span></span></span><span className="fitem-bar"><i></i></span></button>
+            <button className="fitem" data-v="approvals"><span className="fitem-n">02</span><span><span className="fitem-t">Approval Queue</span><span className="fitem-d"><span>Load offers and rate confirmations land here with the reply already written. Approve it, edit it or turn it down. Anything that commits a rate or a date waits for you.</span></span></span><span className="fitem-bar"><i></i></span></button>
+            <button className="fitem" data-v="fleet"><span className="fitem-n">03</span><span><span className="fitem-t">Live Fleet Map</span><span className="fitem-d"><span>Positions come straight from the driver app, so you see every truck without a check call. Assign the next load and move its status from the same screen.</span></span></span><span className="fitem-bar"><i></i></span></button>
+            <button className="fitem" data-v="pay"><span className="fitem-n">04</span><span><span className="fitem-t">Settlements</span><span className="fitem-d"><span>Delivered loads roll into each driver&rsquo;s weekly settlement, with fuel and the dispatch fee deducted, ready for you to review and pay.</span></span></span><span className="fitem-bar"><i></i></span></button>
           </nav>
           <p className="frail-note" id="frail-note" aria-live="polite"></p>
       
@@ -261,6 +270,22 @@ export default function LandingClient() {
         </div>
       </section>
       
+      <section className="guard">
+        <div className="guard-top">
+          <div className="rv">
+            <span className="chap">Under the hood</span>
+            <h2>Guardrails, <em className="acc">built in.</em></h2>
+          </div>
+          <p className="rv" style={sv({'--d':'100ms'})}>An AI that writes to brokers in your name has to be held to your record. These checks run on every email, whether you are watching or not.</p>
+        </div>
+        <div className="guard-row">
+          <div className="gstat rv"><div className="gstat-n">6</div><div className="gstat-l">Intents</div><p>Every inbound email is sorted into one of six. Anything that fits none stays with you.</p></div>
+          <div className="gstat rv" style={sv({'--d':'80ms'})}><div className="gstat-n">85<small>%</small></div><div className="gstat-l">Confidence gate</div><p>The default bar for a reply to send itself. Below it, the email goes to your queue.</p></div>
+          <div className="gstat rv" style={sv({'--d':'160ms'})}><div className="gstat-n">3</div><div className="gstat-l">Sender checks</div><p>SPF, DKIM and DMARC are read on every message, so a spoofed broker is easy to spot.</p></div>
+          <div className="gstat rv" style={sv({'--d':'240ms'})}><div className="gstat-n">7</div><div className="gstat-l">Facts verified</div><p>MC, DOT, EIN, phone, dollar amount, date and link. One mismatch and the draft is held.</p></div>
+        </div>
+      </section>
+
       <div className="pin-outer" id="c4">
         <div className="pin">
           <div className="pin-img" data-par="0.1"></div>
@@ -268,7 +293,7 @@ export default function LandingClient() {
           <div className="pin-in">
             <div className="pin-l">
               <span className="chap">How it runs</span>
-              <h2>Three steps, then it runs without you.</h2>
+              <h2>Three steps, <em className="acc">then it runs without you.</em></h2>
               <p>No forwarding rules, no IT work, no dispatcher salary. You authorize Gmail once and Olink starts reading the inbox the same minute.</p>
             </div>
             <div className="psteps" id="psteps">
@@ -290,7 +315,7 @@ export default function LandingClient() {
         <div className="split-head">
           <div className="rv">
             <span className="chap">The rule</span>
-            <h2>What sends itself, and what always waits.</h2>
+            <h2>What sends itself, <em className="acc">and what always waits.</em></h2>
           </div>
           <p className="rv" style={sv({'--d':'100ms'})}>This is the line the whole product is built on. Olink will never accept a rate or commit to a date on your behalf. The split below is enforced in the system, not a setting you have to remember to turn on.</p>
         </div>
@@ -307,7 +332,7 @@ export default function LandingClient() {
               <span className="echip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Check calls</span>
               <span className="echip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Document requests</span>
             </div>
-            <p className="exit-note">No money, no promise. Drawn only from verified carrier data &mdash; MC, DOT, insurance, availability. The model cannot invent a field that is not in the record.</p>
+            <p className="exit-note">No money, no promise. Drawn only from your carrier record: MC, DOT, insurance, availability. If a draft carries a number the record does not, it is held for you instead.</p>
           </div>
       
           <div className="exit ex-hold rv" style={sv({'--d':'150ms'})} id="ex-hold">
@@ -322,11 +347,23 @@ export default function LandingClient() {
         </div>
         </section>
       
+      <section className="seats">
+        <div className="seats-head rv">
+          <span className="chap">Who it serves</span>
+          <h2>One system, <em className="acc">every seat in the cab.</em></h2>
+        </div>
+        <div className="seat-list">
+          <div className="seat rv"><span className="seat-n">01</span><h3 className="seat-t">Dispatcher</h3><p className="seat-d">The web console and the dispatch app. Inbox, approval queue and fleet map in one place, on a desk or on the road.</p></div>
+          <div className="seat rv" style={sv({'--d':'70ms'})}><span className="seat-n">02</span><h3 className="seat-t">Driver</h3><p className="seat-d">Loads, status updates and location from the driver app on iPhone and Android, or a link you text them that opens in the browser.</p></div>
+          <div className="seat rv" style={sv({'--d':'140ms'})}><span className="seat-n">03</span><h3 className="seat-t">Owner</h3><p className="seat-d">Weekly settlements, stored documents and a full audit trail of every action the AI took on your behalf.</p></div>
+        </div>
+      </section>
+
       <section className="cost" id="c6">
         <div className="cost-grid">
           <div className="cost-l rv">
             <span className="chap">What it costs</span>
-            <h2>Starts at $99. Grows when you do.</h2>
+            <h2>Starts at $99. <em className="acc">Grows when you do.</em></h2>
             <p>Everything is included at every size &mdash; the only thing that changes is how many drivers you run. Move the slider to find your number.</p>
             <div className="ctable">
               <div className="ctr"><span>AI inbox monitoring</span><b>included</b></div>
@@ -383,16 +420,17 @@ export default function LandingClient() {
         <div className="faq-grid">
           <div className="faq-side rv">
             <span className="chap">Questions</span>
-            <h2>Everything worth asking first.</h2>
+            <h2>Everything worth <em className="acc">asking first.</em></h2>
             <p>Still unsure? Reply to the trial email and a person answers — there is no chatbot on the other end.</p>
           </div>
           <div>
-            <div className="qa rv"><h3>Will Olink ever accept a load or commit to a rate?</h3><p>Never — it is a hard rule in the system. Olink will not accept a rate, commit to a pickup date, or sign a document without your explicit approval. Every load offer goes to your queue first.</p></div>
-            <div className="qa rv" style={sv({'--d':'70ms'})}><h3>Do my drivers need to download an app?</h3><p>No. You text them a link and it opens in their phone browser. Native apps for iOS and Android exist for drivers who want them, but nothing is required to get started this week.</p></div>
+            <div className="qa rv"><span className="qa-n">01</span><h3>Will Olink ever accept a load or commit to a rate?</h3><p>Never — it is a hard rule in the system. Olink will not accept a rate, commit to a pickup date, or sign a document without your explicit approval. Every load offer goes to your queue first.</p></div>
+            <div className="qa rv" style={sv({'--d':'70ms'})}><span className="qa-n">02</span><h3>Do my drivers need to download an app?</h3><p>No. You text them a link and it opens in their phone browser. Native apps for iOS and Android exist for drivers who want them, but nothing is required to get started this week.</p></div>
           </div>
           <div>
-            <div className="qa rv" style={sv({'--d':'140ms'})}><h3>How long does setup take?</h3><p>About an hour. You authorize Gmail in one click, add your carrier details once — MC, DOT, insurance — and invite your drivers. There are no forwarding rules to maintain and no IT work.</p></div>
-            <div className="qa rv" style={sv({'--d':'210ms'})}><h3>What happens to emails it cannot classify?</h3><p>They stay in your inbox untouched and are flagged in the dashboard. Olink never guesses. Anything outside the five known intents waits for a human, and every decision lands in the audit log either way.</p></div>
+            <div className="qa rv" style={sv({'--d':'140ms'})}><span className="qa-n">03</span><h3>How long does setup take?</h3><p>About an hour. You authorize Gmail in one click, add your carrier details once — MC, DOT, insurance — and invite your drivers. There are no forwarding rules to maintain and no IT work.</p></div>
+            <div className="qa rv" style={sv({'--d':'210ms'})}><span className="qa-n">04</span><h3>What happens to emails it cannot classify?</h3><p>They stay in your inbox untouched and are flagged in the dashboard. Olink never guesses. Anything outside the five known intents waits for a human, and every decision lands in the audit log either way.</p></div>
+            <div className="qa rv" style={sv({'--d':'280ms'})}><span className="qa-n">05</span><h3>What stops it from making something up?</h3><p>Two checks. A reply only sends itself when the classifier clears your confidence bar, 85% unless you change it. Then every MC, DOT, phone number, dollar amount, date and link in the draft is matched against your carrier record. If either check fails, the email waits in your queue.</p></div>
           </div>
         </div>
       </section>
@@ -406,7 +444,7 @@ export default function LandingClient() {
         <div className="cta-in">
           <div>
             <span className="chap rv">Begin</span>
-            <h2 className="rv" style={sv({'--d':'60ms'})}>Stop replying at midnight.</h2>
+            <h2 className="rv" style={sv({'--d':'60ms'})}>Stop replying <em className="acc">at midnight.</em></h2>
             <p className="rv" style={sv({'--d':'120ms'})}>Seven days free. No setup fee, no card, no contract. Your inbox is monitored within the hour.</p>
             <div className="rv" style={sv({'--d':'180ms'})}>
               <a href="/register" className="pill">Start free trial<i>
@@ -455,6 +493,7 @@ export default function LandingClient() {
             </ul>
           </div>
         </div>
+        <div className="f-word" aria-hidden="true">Olink</div>
         <div className="f-bar">
           <span>&copy; 2026 Olink Technologies &middot; olinkgo.us</span>
           <span className="f-end"><i></i> End of route &middot; mile 620</span>
