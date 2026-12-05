@@ -33,7 +33,7 @@ export default function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className="text-[15.5px] text-gray-400 mb-12">
-          Last updated: November 24, 2026
+          Last updated: December 5, 2026
         </p>
 
         <div className="space-y-10 text-[16.5px] text-gray-600 leading-relaxed">
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-6 mt-2 space-y-1">
               <li><strong>Email messages</strong> — We read incoming emails to your connected dispatch inbox to classify broker communications (load offers, rate confirmations, document requests, check calls) and draft professional replies.</li>
               <li><strong>Email metadata</strong> — Subject lines, sender addresses, timestamps, and thread identifiers to organize email conversations.</li>
-              <li><strong>Email sending</strong> — We send email replies from your connected Gmail address on your behalf, only after you approve each reply in the approval queue.</li>
+              <li><strong>Email sending</strong> — We send email replies from your connected Gmail address on your behalf. Replies to routine messages (information requests, check calls and document requests) can send on their own, but only when the classifier is at least as confident as the level you set (85% unless you change it) and every MC, DOT, EIN, phone number, dollar amount, date and link in the reply matches your carrier record. Load offers, rate confirmations and anything we cannot classify are never sent until you approve the reply in the approval queue.</li>
             </ul>
             <p className="mt-3">
               <strong>We do not:</strong>
@@ -161,7 +161,7 @@ export default function PrivacyPage() {
             <p>We do not sell your personal information. We share data only in these circumstances:</p>
             <ul className="list-disc pl-6 mt-2 space-y-1">
               <li><strong>Service providers</strong> — Google Cloud (hosting, AI), Google Maps Platform (routes and arrival times), Supabase (database), Twilio (SMS), Resend (email notifications), Expo (mobile push notifications), Sentry (crash reporting) and Stripe (subscription billing) — only as necessary to operate the Service</li>
-              <li><strong>At your direction</strong> — When you approve sending an email reply to a broker, we send it via your Gmail account</li>
+              <li><strong>At your direction</strong> — We send email replies to brokers through your Gmail account: routine replies under the rules in section 2.2, and every other reply only after you approve it</li>
               <li><strong>Legal requirements</strong> — When required by law, subpoena, or government request</li>
             </ul>
           </section>
