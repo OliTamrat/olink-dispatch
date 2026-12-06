@@ -27,7 +27,7 @@ const CHANNELS = [
   {
     icon: LifeBuoy,
     title: 'Operator dashboard',
-    body: 'Sign in to manage drivers, loads, approvals and settlements, or start your seven-day trial.',
+    body: 'Sign in to manage drivers, loads, approvals and settlements, or start your fourteen-day trial.',
     href: 'https://dispatch.olinkgo.us',
     label: 'Open dashboard',
     primary: false,
@@ -142,7 +142,7 @@ export default function SupportPage() {
             <h2 className="text-[22px] font-bold text-gray-900 mb-3">Still stuck?</h2>
             <p>Write to us with the carrier name on the account and what you were trying to do:</p>
             <div className="mt-3 bg-white border border-gray-200 rounded-lg p-5">
-              <p className="font-semibold text-gray-900">Olink Technologies PLC</p>
+              <p className="font-semibold text-gray-900">Olink Technologies LLC</p>
               <p className="mt-1">Website: <a href="https://olinkgo.us" className="legal-link">olinkgo.us</a></p>
               <p>Email: <a href="mailto:support@olinkgo.us" className="legal-link">support@olinkgo.us</a></p>
               <p>Phone: <a href="tel:+12022945648" className="legal-link">+1 (202) 294-5648</a></p>
@@ -155,7 +155,7 @@ export default function SupportPage() {
       {/* Footer */}
       <footer className="border-t border-gray-200 bg-white">
         <div className="max-w-3xl mx-auto px-6 py-6 text-center text-[13.5px] text-gray-400">
-          &copy; 2026 Olink Technologies PLC. All rights reserved. &nbsp;&middot;&nbsp;{' '}
+          &copy; 2026 Olink Technologies LLC. All rights reserved. &nbsp;&middot;&nbsp;{' '}
           <Link href="/privacy" className="legal-link">Privacy</Link>
         </div>
       </footer>
