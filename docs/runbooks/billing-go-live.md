@@ -17,7 +17,7 @@ the invariants:
    `olink-dispatch-cron-secret`). `.github/workflows/subscription-cron.yml`
    then runs the sweep daily; run it once by hand (Actions → Subscription
    sweep → Run workflow) and check it answers HTTP 200.
-4. Trial is decided (ADR-0018): 14 days, reminder 2 days out, locked at the
+4. Trial is decided (ADR-0018): 7 days, reminder 2 days out, locked at the
    end. Only carriers created after migration 0031 is deployed get it.
 5. Verify on a **test carrier first**: register a fresh account, set its
    `subscription_current_period_end` to the past, run the sweep, and check a
