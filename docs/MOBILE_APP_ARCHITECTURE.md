@@ -4,7 +4,7 @@
 
 ---
 
-**Prepared by:** Olink Technologies PLC
+**Prepared by:** Olink Technologies LLC
 **Date:** June 21, 2026
 **Status:** Architecture Plan — Awaiting Approval
 
