@@ -334,7 +334,7 @@ export default function LandingClient() {
               <div className="ctr"><span>Driver app, iOS and Android</span><b>included</b></div>
               <div className="ctr"><span>Payroll and settlements</span><b>included</b></div>
               <div className="ctr"><span>Setup fee</span><b>$0</b></div>
-              <div className="ctr"><span>seven</span><b>none</b></div>
+              <div className="ctr"><span>Contract</span><b>none</b></div>
               <div className="ctr tot"><span>First seven days</span><b>free</b></div>
             </div>
           </div>
