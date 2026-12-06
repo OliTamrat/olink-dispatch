@@ -27,7 +27,7 @@ const CHANNELS = [
   {
     icon: LifeBuoy,
     title: 'Operator dashboard',
-    body: 'Sign in to manage drivers, loads, approvals and settlements, or start your fourteen-day trial.',
+    body: 'Sign in to manage drivers, loads, approvals and settlements, or start your seven-day trial.',
     href: 'https://dispatch.olinkgo.us',
     label: 'Open dashboard',
     primary: false,
