@@ -25,7 +25,7 @@ advertised prices, ADR numbering) are enforced by
 
 ## What this project is
 
-**Olink Dispatch** — a multi-agent dispatch assistant for small US trucking fleets, built by Olink Technologies PLC. Reads broker emails, auto-replies for info requests, drafts replies for load offers, tracks drivers via PWA + SMS.
+**Olink Dispatch** — a multi-agent dispatch assistant for small US trucking fleets, built by Olink Technologies LLC. Reads broker emails, auto-replies for info requests, drafts replies for load offers, tracks drivers via PWA + SMS.
 
 **Pilot tenant:** Nehm Trucking (validates the MVP). After validation, Olink Dispatch ships as a multi-tenant SaaS.
 **Second tenant (blocked):** Get It Trucking — awaiting custom domain for Gmail OAuth.
