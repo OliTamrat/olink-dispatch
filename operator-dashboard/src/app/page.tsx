@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import LandingClient from './landing-client'
 
 const DESC =
-  'Olink Dispatch reads every broker email, drafts the reply in seconds, and queues load offers for your approval. AI dispatch for small US trucking fleets. Seven days free.'
+  'Olink Dispatch reads every broker email, drafts the reply in seconds, and queues load offers for your approval. AI dispatch for small US trucking fleets. Fourteen days free.'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://olinkgo.us'),
