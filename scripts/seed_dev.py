@@ -75,7 +75,7 @@ OWNER_PASSWORD = os.environ.get("SEED_OWNER_PASSWORD") or secrets.token_urlsafe(
 OWNER_USER: dict[str, Any] = {
     "email":     OWNER_EMAIL,
     "full_name": "Oli Tamrat",
-    "phone":     "+12027515309",
+    "phone":     "+12022945648",
 }
 
 DRIVERS: list[dict[str, Any]] = [
