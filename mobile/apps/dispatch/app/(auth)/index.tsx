@@ -100,7 +100,7 @@ export default function LoginScreen() {
             <Button size="lg" label="Sign In" loading={loading} onPress={handleLogin} style={{ marginTop: 22 }} />
           </View>
 
-          <Text style={s.footer}>Olink Technologies PLC · v{Constants.expoConfig?.version ?? '?'}</Text>
+          <Text style={s.footer}>Olink Technologies LLC · v{Constants.expoConfig?.version ?? '?'}</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

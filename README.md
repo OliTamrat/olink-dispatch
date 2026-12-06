@@ -16,7 +16,7 @@
 
 **Olink Dispatch** is an AI-powered dispatch management platform purpose-built for small-to-mid-size US trucking carriers (1-50 trucks). It replaces the manual, error-prone workflow of reading broker emails, extracting load details, negotiating rates, tracking drivers, and managing settlements with an intelligent multi-agent system that handles the entire dispatch lifecycle.
 
-Built by **[Olink Technologies PLC](https://olinkgo.us)**.
+Built by **[Olink Technologies LLC](https://olinkgo.us)**.
 
 ---
 
@@ -752,6 +752,6 @@ searchable portal at [`olink-knowledge`](https://github.com/OliTamrat/olink-know
 
 ## License
 
-Proprietary. Copyright 2026 Olink Technologies PLC. All rights reserved.
+Proprietary. Copyright 2026 Olink Technologies LLC. All rights reserved.
 
 For inquiries: [olinkgo.us](https://olinkgo.us)

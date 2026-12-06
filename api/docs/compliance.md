@@ -12,7 +12,7 @@ Olink Dispatch sends outbound SMS to drivers for:
 
 | Field               | Value                                              |
 |---------------------|----------------------------------------------------|
-| Brand               | Olink Technologies PLC                             |
+| Brand               | Olink Technologies LLC |
 | Campaign Use Case   | Fleet management — outbound SMS to employed/contracted drivers for load assignment notifications, location check-ins, and delivery confirmations |
 | Campaign Type       | Dispatch notifications + driver location requests  |
 | Brand SID           | _PENDING_                                          |
@@ -23,7 +23,7 @@ Olink Dispatch sends outbound SMS to drivers for:
 ### How to Register
 
 1. Go to Twilio Console > Messaging > Trust Hub > A2P 10DLC
-2. Register the brand (Olink Technologies PLC)
+2. Register the brand (Olink Technologies LLC)
 3. Create a campaign with use case "Fleet Management"
 4. Associate the Messaging Service SID with the campaign
 5. Record Brand SID and Campaign SID in `.env` as `TWILIO_BRAND_SID` and `TWILIO_CAMPAIGN_SID`

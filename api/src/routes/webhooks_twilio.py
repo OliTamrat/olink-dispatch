@@ -172,7 +172,7 @@ async def twilio_sms(
     if body_stripped == "HELP":
         log.info("sms_help_requested", from_number=From)
         return _twiml_reply(
-            "Olink Dispatch by Olink Technologies PLC. "
+            "Olink Dispatch by Olink Technologies LLC. "
             "For help, contact your dispatcher or visit https://olinkgo.us. "
             "Text STOP to unsubscribe."
         )
