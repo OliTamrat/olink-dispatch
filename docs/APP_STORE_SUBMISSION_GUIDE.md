@@ -48,7 +48,7 @@ fetched from our Cloud Run API).
 CONTACT FOR REVIEW QUESTIONS:
   Name: Oli Tamrat
   Email: support@olinkgo.us
-  Phone: +1 (202) 751-5309
+  Phone: +1 (202) 294-5648
 ```
 
 ### Olink Driver — Review Notes
@@ -59,7 +59,7 @@ carriers that use the Olink Dispatch platform. It requires a driver
 account linked to a carrier.
 
 DEMO ACCOUNT (Driver):
-  Phone: +12027515309
+  Phone: +12022945648
   (An OTP code will be sent via SMS — contact us if needed)
 
   Alternative: Use the operator account to view the platform:
@@ -80,7 +80,7 @@ with the carrier's dispatch dashboard when enabled.
 CONTACT FOR REVIEW QUESTIONS:
   Name: Oli Tamrat
   Email: support@olinkgo.us
-  Phone: +1 (202) 751-5309
+  Phone: +1 (202) 294-5648
 ```
 
 ---
@@ -392,7 +392,7 @@ Olink Driver keeps you connected to your carrier without the paperwork.
 
 - [ ] API health: `curl https://olink-dispatch-api-77787515848.us-east1.run.app/health` returns 200
 - [ ] Demo login works: `nehmtrucking@gmail.com` / `NehimDispatch2026!`
-- [ ] Driver OTP works: +12027515309 receives SMS
+- [ ] Driver OTP works: +12022945648 receives SMS
 - [ ] Privacy policy live: https://olinkgo.us/privacy
 - [ ] Support page live: https://olinkgo.us/support
 - [ ] Push notifications work on physical device
