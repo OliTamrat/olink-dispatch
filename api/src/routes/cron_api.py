@@ -237,7 +237,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
             mc_number="MC-000000",
             dot_number="0000000",
             contact_email=REVIEW_OPERATOR_EMAIL,
-            contact_phone="+12027515309",
+            contact_phone="+12022945648",
             address="1 Demo Way, Baltimore, MD 21201",
             subscription_tier="trial",
             # Never let a billing cron lock a reviewer out mid-review.
@@ -259,7 +259,7 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
         user = User(
             email=REVIEW_OPERATOR_EMAIL,
             full_name="App Review",
-            phone="+12027515309",
+            phone="+12022945648",
             hashed_password=hash_password(REVIEW_OPERATOR_PASSWORD),
             is_active=True,
         )

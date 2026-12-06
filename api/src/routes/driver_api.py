@@ -131,7 +131,7 @@ _SEND_LIMIT = RateLimit("otp_send", times=5, seconds=300)
 def _normalize_phone(raw: str) -> str:
     """Normalize a US phone number to E.164 (+1XXXXXXXXXX).
 
-    Handles: 2027515309, 202-751-5309, (202) 751-5309, +12027515309, 12027515309
+    Handles: 2022945648, 202-294-5648, (202) 294-5648, +12022945648, 12022945648
     """
     digits = "".join(c for c in raw if c.isdigit())
     if len(digits) == 10:
