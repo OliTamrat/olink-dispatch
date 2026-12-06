@@ -20,8 +20,8 @@ const CHANNELS = [
     icon: Phone,
     title: 'Phone',
     body: 'Call or text during business hours, Monday to Friday, 9am–6pm Eastern.',
-    href: 'tel:+12027515309',
-    label: '+1 (202) 751-5309',
+    href: 'tel:+12022945648',
+    label: '+1 (202) 294-5648',
     primary: false,
   },
   {
@@ -145,7 +145,7 @@ export default function SupportPage() {
               <p className="font-semibold text-gray-900">Olink Technologies PLC</p>
               <p className="mt-1">Website: <a href="https://olinkgo.us" className="legal-link">olinkgo.us</a></p>
               <p>Email: <a href="mailto:support@olinkgo.us" className="legal-link">support@olinkgo.us</a></p>
-              <p>Phone: <a href="tel:+12027515309" className="legal-link">+1 (202) 751-5309</a></p>
+              <p>Phone: <a href="tel:+12022945648" className="legal-link">+1 (202) 294-5648</a></p>
             </div>
           </section>
 
