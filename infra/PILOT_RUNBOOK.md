@@ -310,13 +310,7 @@ curl -s -X POST "${CLOUD_RUN_URL}/operator/drivers/<DRIVER_UUID>/invite" \
   -d '{}' | jq .
 ```
 
-**Nehim drivers to invite:**
-| Driver | Phone | Truck |
-|--------|-------|-------|
-| Mesfin Tebbeno | +1 (717) 330-3104 | 180 |
-| Getu Michael | +1 (301) 258-9700 | 1012 |
-| Ayele Kassaye | +1 (202) 945-8518 | 1616 |
-| Sisay Beyene | +1 (202) 345-1588 | 124 |
+**Nehim drivers to invite:** the pilot drivers' names, phone numbers and trucks are kept privately by Olink, outside the repo. Look them up there before sending invites.
 
 ---
 

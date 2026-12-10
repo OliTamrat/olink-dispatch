@@ -155,7 +155,7 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 | Step | Status | Notes |
 |---|---|---|
 | Account created | ✅ | Carrier record in DB |
-| Operator dashboard access | ✅ | `nehmtrucking@gmail.com` / `NehimDispatch2026!` |
+| Operator dashboard access | ✅ | Owner login is kept privately by Olink, never in the repo |
 | Loads seeded | ✅ | 16 loads total (May 2026), active in dashboard |
 | Gmail connected | ✅ | `nehm332@gmail.com`, auto-renews every 6 days |
 | Load assignment | ✅ | Operators can assign drivers; status advances to dispatched |

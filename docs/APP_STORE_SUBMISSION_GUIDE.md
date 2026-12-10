@@ -32,8 +32,8 @@ Olink Dispatch is a B2B dispatch management tool for US trucking fleet
 operators. It requires a carrier account to function.
 
 DEMO ACCOUNT (Operator):
-  Email: nehmtrucking@gmail.com
-  Password: NehimDispatch2026!
+  Email: <demo operator email, kept privately by Olink>
+  Password: <demo operator password, kept privately by Olink>
 
 After login you will see:
   - Command tab: dashboard with fleet map, KPI cards, approval queue
@@ -63,8 +63,8 @@ DEMO ACCOUNT (Driver):
   (An OTP code will be sent via SMS — contact us if needed)
 
   Alternative: Use the operator account to view the platform:
-  Email: nehmtrucking@gmail.com
-  Password: NehimDispatch2026!
+  Email: <demo operator email, kept privately by Olink>
+  Password: <demo operator password, kept privately by Olink>
   (Log in at https://dispatch.olinkgo.us to see the operator side)
 
 After login you will see:
@@ -391,7 +391,7 @@ Olink Driver keeps you connected to your carrier without the paperwork.
 ### Before Submitting (verify these work)
 
 - [ ] API health: `curl https://olink-dispatch-api-77787515848.us-east1.run.app/health` returns 200
-- [ ] Demo login works: `nehmtrucking@gmail.com` / `NehimDispatch2026!`
+- [ ] Demo login works (use the demo operator login kept privately by Olink; enter it only in App Store Connect / Play Console)
 - [ ] Driver OTP works: +12022945648 receives SMS
 - [ ] Privacy policy live: https://olinkgo.us/privacy
 - [ ] Support page live: https://olinkgo.us/support

@@ -3,7 +3,8 @@
 Run AFTER seed_nehim.py:
     .venv\\Scripts\\python.exe scripts\\seed_operator_user.py
 
-Override default password:
+Requires the login in the environment (never commit it):
+    set NEHIM_OPERATOR_EMAIL=owner@example.com
     set NEHIM_OPERATOR_PASSWORD=YourSecurePassword
 """
 
@@ -16,9 +17,9 @@ import psycopg2
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-OPERATOR_EMAIL = "nehmtrucking@gmail.com"
+OPERATOR_EMAIL = os.getenv("NEHIM_OPERATOR_EMAIL", "")
 OPERATOR_NAME = "Ayele (Nehim Trucking)"
-INITIAL_PASSWORD = os.getenv("NEHIM_OPERATOR_PASSWORD", "NehimDispatch2026!")
+INITIAL_PASSWORD = os.getenv("NEHIM_OPERATOR_PASSWORD", "")
 
 
 def get_db_url() -> str:
@@ -29,6 +30,10 @@ def get_db_url() -> str:
 
 
 def seed() -> None:
+    if not OPERATOR_EMAIL or not INITIAL_PASSWORD:
+        print("ERROR: set NEHIM_OPERATOR_EMAIL and NEHIM_OPERATOR_PASSWORD first.")
+        sys.exit(1)
+
     db_url = get_db_url()
     conn = psycopg2.connect(db_url, connect_timeout=15)
     conn.autocommit = False
@@ -72,7 +77,7 @@ def seed() -> None:
     print()
     print("  POST /auth/token")
     print("    username=" + OPERATOR_EMAIL)
-    print("    password=" + INITIAL_PASSWORD)
+    print("    password=<value of NEHIM_OPERATOR_PASSWORD>")
     print()
     print("  IMPORTANT: Change the password after first login.")
     conn.close()
