@@ -33,3 +33,6 @@ Thumbs.db
 
 # Generated store listing images (scripts/store_screenshots.py)
 store-assets/
+
+# Private pilot roster (kept outside the repo; never commit)
+nehim_roster*.json

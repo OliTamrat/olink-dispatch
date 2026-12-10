@@ -1,4 +1,4 @@
-"""Seed script -- creates the Nehim Trucking operator user (Ayele) for JWT login.
+"""Seed script -- creates the Nehim Trucking operator user (the owner) for JWT login.
 
 Run AFTER seed_nehim.py:
     .venv\\Scripts\\python.exe scripts\\seed_operator_user.py
@@ -6,6 +6,8 @@ Run AFTER seed_nehim.py:
 Requires the login in the environment (never commit it):
     set NEHIM_OPERATOR_EMAIL=owner@example.com
     set NEHIM_OPERATOR_PASSWORD=YourSecurePassword
+    set NEHIM_OPERATOR_NAME=Owner name
+    set NEHIM_OPERATOR_PHONE=+1...
 """
 
 import os
@@ -18,8 +20,9 @@ import psycopg2
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 OPERATOR_EMAIL = os.getenv("NEHIM_OPERATOR_EMAIL", "")
-OPERATOR_NAME = "Ayele (Nehim Trucking)"
+OPERATOR_NAME = os.getenv("NEHIM_OPERATOR_NAME", "Owner (Nehim Trucking)")
 INITIAL_PASSWORD = os.getenv("NEHIM_OPERATOR_PASSWORD", "")
+OPERATOR_PHONE = os.getenv("NEHIM_OPERATOR_PHONE") or None
 
 
 def get_db_url() -> str:
@@ -61,7 +64,7 @@ def seed() -> None:
     cur.execute("""
         INSERT INTO users (id, email, full_name, phone, hashed_password, is_active)
         VALUES (%s, %s, %s, %s, %s, %s)
-    """, (user_id, OPERATOR_EMAIL, OPERATOR_NAME, "+12029458518", hashed, True))
+    """, (user_id, OPERATOR_EMAIL, OPERATOR_NAME, OPERATOR_PHONE, hashed, True))
 
     role_id = str(uuid.uuid4())
     cur.execute("""
