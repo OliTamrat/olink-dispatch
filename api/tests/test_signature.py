@@ -53,9 +53,9 @@ def test_mc_and_dot_share_a_line_because_brokers_check_both() -> None:
 # --------------------------------------------------------------------------- #
 
 def test_e164_is_rendered_the_way_a_broker_reads_it() -> None:
-    assert format_phone("+12029458518") == "(202) 945-8518"
-    assert format_phone("2029458518") == "(202) 945-8518"
-    assert format_phone("202-945-8518") == "(202) 945-8518"
+    assert format_phone("+12025550161") == "(202) 555-0161"
+    assert format_phone("2025550161") == "(202) 555-0161"
+    assert format_phone("202-555-0161") == "(202) 555-0161"
 
 
 def test_a_number_that_is_not_us_ten_digits_is_passed_through_unmangled() -> None:
@@ -79,7 +79,7 @@ def test_model_signoff_is_removed() -> None:
         "Best regards,\n"
         "Nehm Trucking Dispatch\n"
         "MC# MC-1219813\n"
-        "+12029458518"
+        "+12025550161"
     )
     body = strip_model_signature(text)
     assert body.endswith("for our review.")
@@ -106,12 +106,12 @@ def test_text_without_a_signoff_is_returned_whole() -> None:
 
 def test_signature_is_byte_identical_across_calls() -> None:
     """The whole point: one carrier, one signature, every email."""
-    a = build_signature("Nehm Trucking", "MC-1219813", "3596118", "+12029458518")
-    b = build_signature("Nehm Trucking", "MC-1219813", "3596118", "+12029458518")
+    a = build_signature("Nehm Trucking", "MC-1219813", "3596118", "+12025550161")
+    b = build_signature("Nehm Trucking", "MC-1219813", "3596118", "+12025550161")
     assert a == b
     assert a == (
         "Best regards,\n"
         "Nehm Trucking Dispatch\n"
         "MC# 1219813 | DOT# 3596118\n"
-        "(202) 945-8518"
+        "(202) 555-0161"
     )
