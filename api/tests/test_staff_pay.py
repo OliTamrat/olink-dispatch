@@ -141,7 +141,7 @@ async def test_dispatcher_commission_setup_stub_and_privacy(
     await db_session.flush()
     owner = await _user(db_session, carrier, "owner", "Ayele")
     maria = await _user(db_session, carrier, "dispatcher", "Maria")
-    driver = Driver(carrier_id=carrier.id, full_name="Mesfin", phone="+12025550101")
+    driver = Driver(carrier_id=carrier.id, full_name="Marcus", phone="+12025550101")
     db_session.add(driver)
     await db_session.commit()
 

@@ -36,7 +36,7 @@ async def test_driver_can_request_deletion_from_the_app(
     carrier = Carrier(name="Nehim Trucking", contact_email="nehmtrucking@gmail.com")
     db_session.add(carrier)
     await db_session.flush()
-    driver = Driver(carrier_id=carrier.id, full_name="Mesfin Tebbeno", phone="+17173303104")
+    driver = Driver(carrier_id=carrier.id, full_name="Marcus Reed", phone="+12025550147")
     db_session.add(driver)
     await db_session.commit()
 
@@ -70,7 +70,7 @@ async def test_driver_can_request_deletion_from_the_app(
     assert row.entity_id == str(driver.id) and row.carrier_id == carrier.id
     assert row.log_metadata == {"reason": "Leaving the company"}
     assert sent and sent[0]["carrier_email"] == "nehmtrucking@gmail.com"
-    assert sent[0]["driver_name"] == "Mesfin Tebbeno"
+    assert sent[0]["driver_name"] == "Marcus Reed"
 
 
 @pytest.mark.asyncio
@@ -111,13 +111,13 @@ async def test_request_email_reaches_support_ops_and_carrier(
     ok = await account_deletion.send_deletion_request_email(
         carrier_email="carrier@example.com",
         carrier_name="Nehim Trucking",
-        driver_name="<Mesfin>",
-        driver_phone="+17173303104",
+        driver_name="<Marcus>",
+        driver_phone="+12025550147",
         driver_id="d-1",
         requested_at="October 05, 2026 17:00 UTC",
         reason="leaving & moving",
     )
     assert ok
     assert captured["to"] == ["support@olinkgo.us", "ops@example.com", "carrier@example.com"]
-    assert "&lt;Mesfin&gt;" in captured["html"] and "<Mesfin>" not in captured["html"]
+    assert "&lt;Marcus&gt;" in captured["html"] and "<Marcus>" not in captured["html"]
     assert "leaving &amp; moving" in captured["html"]

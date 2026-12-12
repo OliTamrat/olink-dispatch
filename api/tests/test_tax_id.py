@@ -42,7 +42,7 @@ async def _setup(db: AsyncSession) -> tuple[Carrier, User, Driver]:
     carrier = Carrier(
         name="Nehim Trucking",
         address="12215 Braxfield Ct #6, Rockville, MD 20852",
-        contact_phone="+12029458518",
+        contact_phone="+12025550161",
         contact_email="nehmtrucking@gmail.com",
         mc_number="MC-1219813",
         dot_number="3596118",
@@ -57,7 +57,7 @@ async def _setup(db: AsyncSession) -> tuple[Carrier, User, Driver]:
     db.add(owner)
     await db.flush()
     db.add(UserRole(user_id=owner.id, carrier_id=carrier.id, role="owner"))
-    driver = Driver(carrier_id=carrier.id, full_name="Mesfin Tebbeno", phone="+17173303104")
+    driver = Driver(carrier_id=carrier.id, full_name="Marcus Reed", phone="+12025550147")
     db.add(driver)
     await db.commit()
     return carrier, owner, driver
@@ -127,7 +127,7 @@ async def test_driver_tax_id_reaches_settlements_and_driver_app(
     assert company == {
         "name": "Nehim Trucking",
         "address": "12215 Braxfield Ct #6, Rockville, MD 20852",
-        "phone": "+12029458518",
+        "phone": "+12025550161",
         "email": "nehmtrucking@gmail.com",
         "mc_number": "MC-1219813",
         "dot_number": "3596118",
