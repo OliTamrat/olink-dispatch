@@ -44,6 +44,7 @@ from src.db.models import (
     Truck,
 )
 from src.db.session import get_db
+from src.routes.load_changes_api import deliveries_left, stamp_stop_times, stops_out, stored_stops
 from src.integrations import maps, storage, weather
 from src.services.account_deletion import DELETION_WINDOW_DAYS, send_deletion_request_email
 from src.services.driver_pay import PayLoad, naive_range, pay_summary, summarize_week, week_bounds
@@ -1261,6 +1262,17 @@ async def update_load_status(
         await db.commit()
         return {"ok": True, "updated": False, "reason": "no active load"}
 
+    # Record the time at the stop (detention is billed from these). On a load
+    # with more drops, "empty" at one of them isn't the end of the load: the
+    # truck is back on the road to the next drop.
+    try:
+        async with db.begin_nested():
+            await stamp_stop_times(db, load, load_status)
+            if load_status == "delivered" and deliveries_left(await stored_stops(db, load)) > 0:
+                load_status = "in_transit"
+    except Exception as e:  # noqa: BLE001 — a stop time must never block the tap
+        log.warning("driver_stop_time_failed", load_id=str(load.id), error=str(e))
+
     old_status = load.status
     load.status = load_status
     await db.commit()
@@ -1268,6 +1280,11 @@ async def update_load_status(
              driver_id=str(driver.id), load_id=str(load.id),
              old=old_status, new=load_status)
     return {"ok": True, "updated": True, "load_id": str(load.id), "load_status": load_status}
+
+
+async def _driver_stops(db: AsyncSession, load: Load) -> list[dict[str, Any]]:
+    """Every stop of the load, in order, as the driver sees it (no money)."""
+    return stops_out(load, await stored_stops(db, load))
 
 
 def _serialize_load(load: Load) -> dict[str, Any]:
@@ -1364,7 +1381,7 @@ async def get_load_by_id(
     if not load:
         raise HTTPException(status_code=404, detail="Load not found")
 
-    return {"load": _serialize_load(load)}
+    return {"load": {**_serialize_load(load), "stops": await _driver_stops(db, load)}}
 
 
 # ---------------------------------------------------------------------------
@@ -1392,7 +1409,7 @@ async def get_current_load(
     if not load:
         return {"load": None}
 
-    return {"load": _serialize_load(load)}
+    return {"load": {**_serialize_load(load), "stops": await _driver_stops(db, load)}}
 
 
 # ---------------------------------------------------------------------------
@@ -1431,6 +1448,14 @@ async def get_next_stop(
     address = load.pickup_location if kind == "pickup" else load.delivery_location
     when = load.pickup_time if kind == "pickup" else load.delivery_time
     at_stop = is_at_stop(load.status)
+    # A load with stops written down: the next one is the first the truck
+    # hasn't left yet, which may be a second pickup or a middle drop.
+    open_stop = next((s for s in await stored_stops(db, load) if s.departed_at is None), None)
+    if open_stop is not None:
+        kind = open_stop.kind
+        address = open_stop.location
+        when = open_stop.appt_start
+        at_stop = open_stop.arrived_at is not None
 
     origin: tuple[float, float] | None = (lat, lng) if lat is not None and lng is not None else None
     if origin is None:

@@ -61,6 +61,7 @@ from src.integrations.routing import get_truck_route, routing_provider
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
 from src.routes.fleet_api import driver_fleet_fields, truck_out
+from src.routes.load_changes_api import load_detail
 from src.services.tax_id import TaxId, masked
 from src.services.brief import build_facts, to_payload, write_headline
 from src.services.load_summary import PERIODS, LoadRow, Period, summarize
@@ -1075,46 +1076,19 @@ async def get_load(
     current: CurrentUser,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """Return a single load with full detail."""
+    """Return a single load with full detail, its stops and its charges."""
     _, carrier_id = current
+    try:
+        load_uuid = uuid.UUID(load_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail="Load not found") from e
     result = await db.execute(
-        select(Load).where(Load.id == uuid.UUID(load_id), Load.carrier_id == carrier_id)
+        select(Load).where(Load.id == load_uuid, Load.carrier_id == carrier_id)
     )
     load = result.scalar_one_or_none()
     if not load:
         raise HTTPException(status_code=404, detail="Load not found")
-
-    driver_name = None
-    if load.assigned_driver_id:
-        dr = await db.execute(select(Driver).where(Driver.id == load.assigned_driver_id))
-        d = dr.scalar_one_or_none()
-        driver_name = d.full_name if d else None
-
-    return {
-        "id": str(load.id),
-        "load_number": load.load_number,
-        "status": load.status,
-        "broker_name": load.broker_name,
-        "broker_email": load.broker_email,
-        "pickup_location": load.pickup_location,
-        "pickup_time": load.pickup_time.isoformat() if load.pickup_time else None,
-        "delivery_location": load.delivery_location,
-        "delivery_time": load.delivery_time.isoformat() if load.delivery_time else None,
-        "rate": float(load.rate) if load.rate else None,
-        "commodity": load.commodity,
-        "weight_lbs": load.weight_lbs,
-        "equipment_type": load.equipment_type,
-        "miles": load.miles,
-        "pickup_number": load.pickup_number,
-        "delivery_number": load.delivery_number,
-        "temperature_f": load.temperature_f,
-        "driver_instructions": load.driver_instructions,
-        "special_requirements": load.special_requirements,
-        "driver_name": driver_name,
-        "driver_id": str(load.assigned_driver_id) if load.assigned_driver_id else None,
-        "created_at": load.created_at.isoformat(),
-        "updated_at": load.updated_at.isoformat(),
-    }
+    return await load_detail(db, load)
 
 
 # ---------------------------------------------------------------------------

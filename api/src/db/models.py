@@ -497,6 +497,19 @@ class Load(Base):
     dispatched_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Accessorial charges (migration 0036). Detention is worked out from the
+    # stops' arrival and departure times unless detention_amount is typed in.
+    detention_rate: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    detention_free_hours: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    detention_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    lumper_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    lumper_paid_by: Mapped[str | None] = mapped_column(Text)  # driver|carrier|broker|shipper
+    tonu_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    cancelled_at: Mapped[datetime | None] = mapped_column()
+    cancel_reason: Mapped[str | None] = mapped_column(Text)
+    cancelled_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now()
@@ -512,6 +525,39 @@ class Load(Base):
     invoices: Mapped[list["Invoice"]] = relationship(back_populates="load")
     rate_confirmations: Mapped[list["RateConfirmation"]] = relationship(back_populates="load")
     documents: Mapped[list["LoadDocument"]] = relationship(back_populates="load", cascade="all, delete-orphan")
+    stops: Mapped[list["LoadStop"]] = relationship(
+        back_populates="load", cascade="all, delete-orphan", order_by="LoadStop.seq"
+    )
+
+
+class LoadStop(Base):
+    """One pickup or delivery of a load, in order (migration 0036)."""
+
+    __tablename__ = "load_stops"
+    __table_args__ = (
+        CheckConstraint("kind IN ('pickup','delivery')", name="ck_load_stop_kind"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    load_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("loads.id", ondelete="CASCADE"), nullable=False
+    )
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    location: Mapped[str] = mapped_column(Text, nullable=False)
+    appt_start: Mapped[datetime | None] = mapped_column()
+    appt_end: Mapped[datetime | None] = mapped_column()
+    reference: Mapped[str | None] = mapped_column(Text)
+    contact_phone: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    arrived_at: Mapped[datetime | None] = mapped_column()
+    departed_at: Mapped[datetime | None] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    load: Mapped["Load"] = relationship(back_populates="stops")
 
 
 class LoadDocument(Base):

@@ -69,6 +69,16 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     # Loads and drivers
     ("POST", "/operator/loads"): OPS,
     ("PATCH", "/operator/loads/{load_id}/assign"): OPS_AND_DRIVERS,
+    # Changing a load after booking (src/routes/load_changes_api.py). Recording
+    # times at a stop and moving the step are day-to-day driver-desk work;
+    # the charges are money, billed to the broker.
+    ("PATCH", "/operator/loads/{load_id}"): OPS,
+    ("POST", "/operator/loads/{load_id}/cancel"): OPS,
+    ("POST", "/operator/loads/{load_id}/reopen"): OPS,
+    ("POST", "/operator/loads/{load_id}/status"): OPS_AND_DRIVERS,
+    ("PUT", "/operator/loads/{load_id}/stops"): OPS,
+    ("PATCH", "/operator/loads/{load_id}/stops/{stop_id}"): OPS_AND_DRIVERS,
+    ("PUT", "/operator/loads/{load_id}/charges"): MONEY,
     ("POST", "/operator/drivers/{driver_id}/invite"): OPS_AND_DRIVERS,
     ("PATCH", "/operator/drivers/{driver_id}/tax-id"): MONEY,
     # Fleet: drivers, trucks, trailers (src/routes/fleet_api.py). Changing a

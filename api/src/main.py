@@ -17,6 +17,7 @@ from src.routes import (
     gmail_oauth,
     gmail_watch,
     ifta_api,
+    load_changes_api,
     operator_api,
     sse_api,
     staff_pay_api,
@@ -95,6 +96,7 @@ app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
 app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
 app.include_router(team_api.router, prefix="/operator", tags=["team"])
 app.include_router(fleet_api.router, prefix="/operator", tags=["fleet"])
+app.include_router(load_changes_api.router, prefix="/operator", tags=["loads"])
 app.include_router(staff_pay_api.router, prefix="/operator", tags=["staff-pay"])
 app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
 app.include_router(eld_api.router, prefix="/operator", tags=["eld"])
