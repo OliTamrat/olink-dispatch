@@ -15,7 +15,10 @@ async def get_truck_info(
     driver_id: str | None = None,
 ) -> dict[str, Any]:
     """Return truck info by unit number or assigned driver. Always filters by carrier_id."""
-    stmt = select(Truck).where(Truck.carrier_id == carrier_id)  # type: ignore[arg-type]
+    stmt = select(Truck).where(
+        Truck.carrier_id == carrier_id,  # type: ignore[arg-type]
+        Truck.archived_at.is_(None),
+    )
     if unit_number:
         stmt = stmt.where(Truck.unit_number == unit_number)
     elif driver_id:

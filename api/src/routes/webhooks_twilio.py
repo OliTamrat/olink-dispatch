@@ -191,7 +191,8 @@ async def twilio_sms(
         select(Driver).where(
             text("regexp_replace(phone, '[^0-9]', '', 'g') LIKE :pat").bindparams(
                 pat=f"%{last10}"
-            )
+            ),
+            Driver.archived_at.is_(None),
         )
     )
     driver = result.scalars().first()

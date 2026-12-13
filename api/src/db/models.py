@@ -281,6 +281,15 @@ class Driver(Base):
     sms_opted_out: Mapped[bool] = mapped_column(Boolean, server_default="false")
     sms_opted_out_at: Mapped[datetime | None] = mapped_column()
 
+    # Fleet management (migration 0035). Removing a driver archives the row so
+    # their loads, pay and fuel history stay intact; archived drivers can't sign in.
+    archived_at: Mapped[datetime | None] = mapped_column()
+    archived_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    medical_card_expiry: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
+
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     carrier: Mapped["Carrier"] = relationship(back_populates="drivers")
@@ -325,11 +334,51 @@ class Truck(Base):
     current_driver_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("drivers.id")
     )
+    # Fleet management (migration 0035)
+    archived_at: Mapped[datetime | None] = mapped_column()
+    registration_expiry: Mapped[date | None] = mapped_column(Date)
+    inspection_due: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     carrier: Mapped["Carrier"] = relationship(back_populates="trucks")
     current_driver: Mapped["Driver | None"] = relationship(foreign_keys=[current_driver_id])
     eld_events: Mapped[list["EldEvent"]] = relationship(back_populates="truck")
+
+
+class Trailer(Base):
+    """A trailer, hooked to a truck or parked (migration 0035)."""
+
+    __tablename__ = "trailers"
+    __table_args__ = (
+        CheckConstraint(
+            "trailer_type IN ('dry_van','reefer','flatbed','step_deck','other')",
+            name="ck_trailer_type",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    unit_number: Mapped[str] = mapped_column(Text, nullable=False)
+    trailer_type: Mapped[str | None] = mapped_column(Text)
+    length_ft: Mapped[int | None] = mapped_column(Integer)
+    vin: Mapped[str | None] = mapped_column(Text)
+    plate: Mapped[str | None] = mapped_column(Text)
+    plate_state: Mapped[str | None] = mapped_column(Text)
+    year: Mapped[int | None] = mapped_column(Integer)
+    make: Mapped[str | None] = mapped_column(Text)
+    registration_expiry: Mapped[date | None] = mapped_column(Date)
+    inspection_due: Mapped[date | None] = mapped_column(Date)
+    current_truck_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("trucks.id", ondelete="SET NULL")
+    )
+    notes: Mapped[str | None] = mapped_column(Text)
+    archived_at: Mapped[datetime | None] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    current_truck: Mapped["Truck | None"] = relationship(foreign_keys=[current_truck_id])
 
 
 # =========================================================================== #

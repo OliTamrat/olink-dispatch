@@ -13,6 +13,7 @@ from src.routes import (
     cron_api,
     driver_api,
     eld_api,
+    fleet_api,
     gmail_oauth,
     gmail_watch,
     ifta_api,
@@ -93,6 +94,7 @@ app.include_router(gmail_watch.router, prefix="/gmail", tags=["gmail-watch"])
 app.include_router(driver_api.router, prefix="/driver", tags=["driver"])
 app.include_router(operator_api.router, prefix="/operator", tags=["operator"])
 app.include_router(team_api.router, prefix="/operator", tags=["team"])
+app.include_router(fleet_api.router, prefix="/operator", tags=["fleet"])
 app.include_router(staff_pay_api.router, prefix="/operator", tags=["staff-pay"])
 app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
 app.include_router(eld_api.router, prefix="/operator", tags=["eld"])

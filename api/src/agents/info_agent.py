@@ -103,6 +103,7 @@ async def _get_available_trucks(
         select(Truck).where(
             Truck.carrier_id == uuid.UUID(carrier_id),  # type: ignore[arg-type]
             Truck.current_driver_id.is_(None),
+            Truck.archived_at.is_(None),
         )
     )
     trucks = result.scalars().all()

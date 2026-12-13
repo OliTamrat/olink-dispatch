@@ -60,6 +60,7 @@ from src.integrations import storage, stripe_client
 from src.integrations.routing import get_truck_route, routing_provider
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
+from src.routes.fleet_api import driver_fleet_fields, truck_out
 from src.services.tax_id import TaxId, masked
 from src.services.brief import build_facts, to_payload, write_headline
 from src.services.load_summary import PERIODS, LoadRow, Period, summarize
@@ -264,16 +265,24 @@ async def register_operator_push_token(
 async def list_drivers(
     current: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    include_archived: bool = Query(False),
 ) -> list[dict[str, Any]]:
-    """Return all drivers for a carrier with their last known location."""
+    """Return the carrier's drivers with their last known location.
+
+    Removed (archived) drivers are left out unless include_archived is set; the
+    dashboard shows them in a "Removed" group so they can be restored.
+    """
     _, carrier_uuid = current
 
-    result = await db.execute(
+    stmt = (
         select(Driver, DriverCurrentLocation)
         .outerjoin(DriverCurrentLocation, Driver.id == DriverCurrentLocation.driver_id)
         .where(Driver.carrier_id == carrier_uuid)
         .order_by(Driver.full_name)
     )
+    if not include_archived:
+        stmt = stmt.where(Driver.archived_at.is_(None))
+    result = await db.execute(stmt)
     rows = result.all()
 
     return [
@@ -297,6 +306,7 @@ async def list_drivers(
             "load_status": loc.load_status if loc else None,
             "last_ping": loc.recorded_at.isoformat() if loc else None,
             "gps_source": loc.source if loc else None,
+            **driver_fleet_fields(d),
         }
         for d, loc in rows
     ]
@@ -1004,6 +1014,8 @@ async def create_load(
         driver = dr.scalar_one_or_none()
         if not driver:
             raise HTTPException(status_code=404, detail="Driver not found")
+        if driver.archived_at is not None:
+            raise HTTPException(status_code=400, detail="That driver has been removed.")
         load.assigned_driver_id = driver_uuid
         load.status = "dispatched"
 
@@ -1113,12 +1125,14 @@ async def get_load(
 async def list_trucks(
     current: CurrentUser,
     db: AsyncSession = Depends(get_db),
+    include_archived: bool = Query(False),
 ) -> list[dict[str, Any]]:
-    """Return all trucks for this carrier."""
+    """Return the carrier's trucks; removed ones only with include_archived."""
     _, carrier_id = current
-    result = await db.execute(
-        select(Truck).where(Truck.carrier_id == carrier_id).order_by(Truck.unit_number)
-    )
+    stmt = select(Truck).where(Truck.carrier_id == carrier_id).order_by(Truck.unit_number)
+    if not include_archived:
+        stmt = stmt.where(Truck.archived_at.is_(None))
+    result = await db.execute(stmt)
     trucks = result.scalars().all()
 
     driver_ids = {t.current_driver_id for t in trucks if t.current_driver_id}
@@ -1130,20 +1144,8 @@ async def list_trucks(
 
     return [
         {
-            "id": str(t.id),
-            "unit_number": t.unit_number,
-            "year": t.year,
-            "make": t.make,
-            "model": t.model,
-            "vin": t.vin,
-            "plate": t.plate,
-            "plate_state": t.plate_state,
+            **truck_out(t, driver_map.get(t.current_driver_id) if t.current_driver_id else None),
             "trailer_tag": t.trailer_tag,
-            "trailer_type": t.trailer_type,
-            "gross_weight_lbs": t.gross_weight_lbs,
-            "eld_provider": t.eld_provider,
-            "current_driver_name": driver_map.get(t.current_driver_id) if t.current_driver_id else None,
-            "current_driver_id": str(t.current_driver_id) if t.current_driver_id else None,
         }
         for t in trucks
     ]
@@ -1339,7 +1341,9 @@ async def fleet_hos(
     eld_connected = bool(carrier and getattr(carrier, "eld_provider_name", None))
 
     drivers_result = await db.execute(
-        select(Driver).where(Driver.carrier_id == carrier_uuid).order_by(Driver.full_name)
+        select(Driver)
+        .where(Driver.carrier_id == carrier_uuid, Driver.archived_at.is_(None))
+        .order_by(Driver.full_name)
     )
     drivers = drivers_result.scalars().all()
     if not drivers:
@@ -2036,7 +2040,7 @@ async def get_stats(
     # Drivers
     d_result = await db.execute(
         select(Driver.status, func.count())
-        .where(Driver.carrier_id == carrier_uuid)
+        .where(Driver.carrier_id == carrier_uuid, Driver.archived_at.is_(None))
         .group_by(Driver.status)
     )
     driver_rows = d_result.all()
@@ -2126,6 +2130,8 @@ async def assign_load(
         driver = dr.scalar_one_or_none()
         if not driver:
             raise HTTPException(status_code=404, detail="Driver not found")
+        if driver.archived_at is not None:
+            raise HTTPException(status_code=400, detail="That driver has been removed.")
         load.assigned_driver_id = driver_uuid
         if load.status in ("offered", "booked"):
             load.status = "dispatched"

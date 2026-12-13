@@ -115,6 +115,7 @@ async def _check_driver_availability(
         select(Driver).where(
             Driver.carrier_id == carrier_uuid,
             Driver.status == "available",
+            Driver.archived_at.is_(None),
         )
     )
     available = list(result.scalars().all())

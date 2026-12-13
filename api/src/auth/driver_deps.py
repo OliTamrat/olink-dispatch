@@ -51,7 +51,8 @@ async def get_current_driver(
         select(Driver).where(Driver.id == driver_uuid, Driver.carrier_id == carrier_uuid)
     )
     driver = result.scalar_one_or_none()
-    if driver is None:
+    # A driver the carrier removed is signed out the same way.
+    if driver is None or driver.archived_at is not None:
         raise exc
 
     return driver, carrier_uuid

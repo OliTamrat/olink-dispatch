@@ -162,7 +162,10 @@ async def send_code(
 
     # Each counted call bills a Twilio Verify SMS to an unauthenticated caller.
     await _SEND_LIMIT.hit(request)
-    result = await db.execute(select(Driver).where(Driver.phone == phone))
+    # Removed (archived) drivers keep their row but can't sign in.
+    result = await db.execute(
+        select(Driver).where(Driver.phone == phone, Driver.archived_at.is_(None))
+    )
     driver = result.scalar_one_or_none()
 
     if driver:
@@ -205,7 +208,9 @@ async def verify_code(
         if check.status != "approved":
             raise HTTPException(status_code=400, detail="Invalid or expired code")
 
-    result = await db.execute(select(Driver).where(Driver.phone == phone))
+    result = await db.execute(
+        select(Driver).where(Driver.phone == phone, Driver.archived_at.is_(None))
+    )
     driver = result.scalar_one_or_none()
     if not driver:
         raise HTTPException(status_code=404, detail="Driver not found")

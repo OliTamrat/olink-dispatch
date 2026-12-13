@@ -67,6 +67,7 @@ async def run_driver_briefs(
                     select(Driver).where(
                         Driver.carrier_id == carrier.id,
                         Driver.status != "off_duty",
+                        Driver.archived_at.is_(None),
                         exists().where(
                             DeviceToken.driver_id == Driver.id,
                             DeviceToken.carrier_id == carrier.id,

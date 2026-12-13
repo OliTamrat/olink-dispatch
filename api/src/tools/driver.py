@@ -15,7 +15,10 @@ async def get_driver_info(
     name: str | None = None,
 ) -> dict[str, Any]:
     """Return driver info by ID or name. Always filters by carrier_id."""
-    stmt = select(Driver).where(Driver.carrier_id == carrier_id)  # type: ignore[arg-type]
+    stmt = select(Driver).where(
+        Driver.carrier_id == carrier_id,  # type: ignore[arg-type]
+        Driver.archived_at.is_(None),
+    )
     if driver_id:
         stmt = stmt.where(Driver.id == driver_id)  # type: ignore[arg-type]
     elif name:
@@ -50,6 +53,7 @@ async def find_available_drivers(
         select(Driver)
         .where(Driver.carrier_id == carrier_id)  # type: ignore[arg-type]
         .where(Driver.status == "available")
+        .where(Driver.archived_at.is_(None))
     )
     result = await db.execute(stmt)
     drivers = result.scalars().all()
