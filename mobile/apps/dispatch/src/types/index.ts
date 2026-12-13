@@ -92,6 +92,8 @@ export interface Load {
   cancel_reason?: string | null;
   /** The live (not void) invoice, on the single-load fetch only. */
   invoice?: InvoiceBrief | null;
+  /** The saved broker behind the load, on the single-load fetch only. */
+  broker?: LoadBroker | null;
 }
 
 export type StopKind = 'pickup' | 'delivery';
@@ -319,4 +321,120 @@ export interface InvoiceList {
   invoices: Invoice[];
   totals: Record<'draft' | 'open' | 'overdue' | 'factored' | 'disputed' | 'paid_30d', number>;
   counts: Record<'draft' | 'open' | 'overdue' | 'factored' | 'disputed' | 'paid_30d', number>;
+}
+
+/* Brokers (api/src/routes/brokers_api.py). */
+export type FmcsaStatus = 'ok' | 'warning' | 'bad' | 'not_found' | 'error' | 'not_configured';
+export type BrokerVerification = 'pending' | 'verified' | 'blocked';
+
+export interface BrokerFmcsa {
+  status: FmcsaStatus;
+  reasons: string[];
+  searched: string | null;
+  legal_name: string | null;
+  dot_number: string | null;
+  mc_number: string | null;
+  allowed_to_operate: boolean | null;
+  /** A active, I inactive, N none. */
+  broker_authority: string | null;
+  bond_on_file: boolean | null;
+  city: string | null;
+  state: string | null;
+  checked_at: string | null;
+}
+
+export interface BrokerStats {
+  loads: number;
+  open_loads: number;
+  revenue: number;
+  last_load_at: string | null;
+  paid_invoices: number;
+  /** Paid invoices only; null until one is paid. */
+  avg_days_to_pay: number | null;
+  owed: number;
+  overdue: number;
+}
+
+export interface Broker {
+  id: string;
+  company_name: string;
+  mc_number: string | null;
+  dot_number: string | null;
+  contact_name: string | null;
+  email: string | null;
+  phone: string | null;
+  billing_email: string | null;
+  billing_address: string | null;
+  payment_terms: number | null;
+  domains: string[];
+  is_preferred: boolean;
+  is_blocked: boolean;
+  block_reason: string | null;
+  verification_status: BrokerVerification;
+  verified_at: string | null;
+  notes: string | null;
+  fmcsa: BrokerFmcsa | null;
+  stats: BrokerStats;
+  load_ids?: string[];
+}
+
+export interface BrokerDetail extends Broker {
+  loads: {
+    id: string; load_number: string | null; status: string; rate: number | null;
+    pickup_location: string | null; delivery_location: string | null; created_at: string | null;
+    invoice_status: string | null; invoice_number: string | null;
+  }[];
+}
+
+/** A broker seen on loads that isn't saved yet. */
+export interface UnsavedBroker {
+  key: string;
+  company_name: string | null;
+  email: string | null;
+  load_ids: string[];
+  loads: number;
+  open_loads: number;
+  revenue: number;
+  last_load_at: string | null;
+}
+
+export interface BrokerList {
+  brokers: Broker[];
+  unsaved: UnsavedBroker[];
+  fmcsa_ready: boolean;
+}
+
+export interface BrokerInput {
+  company_name: string;
+  mc_number?: string | null;
+  dot_number?: string | null;
+  contact_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  billing_email?: string | null;
+  billing_address?: string | null;
+  payment_terms?: number | null;
+  domains?: string[];
+  is_preferred?: boolean;
+  notes?: string | null;
+  check_fmcsa?: boolean;
+}
+
+export type BrokerPatch = Partial<Omit<BrokerInput, 'check_fmcsa'>> & {
+  verification_status?: BrokerVerification;
+  block_reason?: string | null;
+};
+
+export interface LoadBroker {
+  id: string;
+  company_name: string;
+  mc_number: string | null;
+  payment_terms: number | null;
+  verification_status: BrokerVerification;
+  is_blocked: boolean;
+  block_reason: string | null;
+  is_preferred: boolean;
+  fmcsa_status: FmcsaStatus | null;
+  fmcsa_checked_at: string | null;
+  fmcsa_reasons: string[];
 }

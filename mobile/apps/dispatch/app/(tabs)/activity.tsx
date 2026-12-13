@@ -11,7 +11,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import {
   Wallet, Settings, LogOut, ChevronLeft, ChevronRight, ChevronDown, Search, Receipt, TruckIcon, Briefcase, Download, Printer, Share2, Send, FileText,
-  CreditCard, RefreshCw, LifeBuoy, Shield, Mail, Truck, IdCard, Activity, CheckCircle, BadgeDollarSign, Sparkles, MapPin, Package, UsersRound } from 'lucide-react-native';
+  CreditCard, RefreshCw, LifeBuoy, Shield, Mail, Truck, IdCard, Activity, CheckCircle, BadgeDollarSign, Sparkles, MapPin, Package, UsersRound, Handshake } from 'lucide-react-native';
 import StatusBadge from '../../src/components/StatusBadge';
 import StaffPayStubs from '../../src/components/StaffPayStubs';
 import PayrollWeek from '../../src/components/PayrollWeek';
@@ -713,6 +713,7 @@ export default function BusinessScreen() {
                   <ListRow leading={<IconTile icon={Receipt} />} title={t('v5more.bill.title', 'Billing')} subtitle={t('v5more.bill.rowSub', 'Delivered loads, ready to bill')} chevron onPress={() => go('billing')} />
                   <ListRow leading={<IconTile icon={Wallet} />} title={t('business.payrollRow', 'Payroll & settlements')} subtitle={t('business.payrollSub', 'Drivers and office staff')} chevron onPress={() => go('settlements')} />
                   <ListRow leading={<IconTile icon={Receipt} />} title={t('business.deductions', 'Recurring deductions')} subtitle={t('business.deductionsSub', 'Weekly charges on every settlement')} chevron onPress={() => router.push('/deductions')} />
+                  <ListRow leading={<IconTile icon={Handshake} />} title={t('broker.title', 'Brokers')} subtitle={t('broker.rowSub', 'FMCSA checks and how fast they pay')} chevron onPress={() => router.push('/brokers')} />
                 </Panel>
               </View>
               <View>

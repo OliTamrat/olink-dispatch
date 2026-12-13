@@ -22,6 +22,7 @@ import {
   ChargesSheet, StepSheet, CancelLoadSheet, fmtMoment,
 } from '../../src/components/LoadSheets';
 import { InvoiceCard, InvoiceSheet, MONEY_ROLES } from '../../src/components/InvoiceSheets';
+import { LoadBrokerCard } from '../../src/components/BrokerSheets';
 import { getTruckRoute, type TruckRoute } from '../../src/services/routing';
 import type { Load, Driver, LoadStop } from '../../src/types';
 
@@ -390,6 +391,13 @@ export default function LoadDetailScreen() {
           </>
         ) : routeError ? (
           <View style={{ marginTop: 22 }}><Notice>{routeError}</Notice></View>
+        ) : null}
+
+        {load.broker ? (
+          <>
+            <SectionLabel>{t('broker.one', 'Broker')}</SectionLabel>
+            <LoadBrokerCard broker={load.broker} onOpen={() => router.push({ pathname: '/brokers', params: { broker: load.broker!.id } })} />
+          </>
         ) : null}
 
         <SectionLabel>{t('v5more.load.details', 'Details')}</SectionLabel>

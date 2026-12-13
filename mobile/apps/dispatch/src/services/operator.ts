@@ -1,5 +1,10 @@
 import api from './api';
 import type {
+  Broker,
+  BrokerDetail,
+  BrokerInput,
+  BrokerList,
+  BrokerPatch,
   Stats,
   Load,
   Invoice,
@@ -84,6 +89,17 @@ export const setStopTimes = (id: string, stopId: string, body: { arrived_at?: st
   api.patch<Load>(`/operator/loads/${id}/stops/${stopId}`, body).then((r) => r.data);
 export const setLoadCharges = (id: string, body: LoadChargesInput) =>
   api.put<Load>(`/operator/loads/${id}/charges`, body).then((r) => r.data);
+
+/* Brokers (api/src/routes/brokers_api.py). */
+export const getBrokers = () => api.get<BrokerList>('/operator/brokers').then((r) => r.data);
+export const getBroker = (id: string) => api.get<BrokerDetail>(`/operator/brokers/${id}`).then((r) => r.data);
+export const createBroker = (body: BrokerInput) => api.post<Broker>('/operator/brokers', body).then((r) => r.data);
+export const editBroker = (id: string, body: BrokerPatch) =>
+  api.patch<Broker>(`/operator/brokers/${id}`, body).then((r) => r.data);
+export const deleteBroker = (id: string) =>
+  api.delete<{ deleted: boolean; id: string }>(`/operator/brokers/${id}`).then((r) => r.data);
+/** Run the FMCSA check again and keep the answer on the broker. */
+export const checkBroker = (id: string) => api.post<Broker>(`/operator/brokers/${id}/check`, {}).then((r) => r.data);
 
 /* Invoices (api/src/routes/invoices_api.py). */
 export const getInvoices = () => api.get<InvoiceList>('/operator/invoices').then((r) => r.data);
