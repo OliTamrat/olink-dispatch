@@ -4,11 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
-import { Check, AlertTriangle, ChevronLeft } from 'lucide-react-native';
+import { Check, AlertTriangle } from 'lucide-react-native';
 import Text from '../../src/components/AppText';
 import { colors, fonts } from '../../src/constants/theme';
-import { Screen, Button, EmptyState, GUTTER } from '../../src/components/ui';
-import { ListSkeleton } from '../../src/components/LoadingSkeleton';
+import { Screen, BackBar, Button, EmptyState, SectionLabel, Panel, InfoRow, GUTTER } from '../../src/components/ui';
+import { ListSkeleton, ErrorRetry } from '../../src/components/ListKit';
+import StatusBadge from '../../src/components/StatusBadge';
 import { toast } from '../../src/components/Toast';
 import { getApprovals, approveItem, rejectItem, editDraft, counterOffer } from '../../src/services/operator';
 import { readSummary, intentLabel, cleanSubject } from '../../src/lib/approvalText';
@@ -30,6 +31,7 @@ export default function ApprovalScreen() {
   const { t } = useTranslation();
   const [item, setItem] = useState<ApprovalItem | null>(null);
   const [missing, setMissing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [countering, setCountering] = useState(false);
@@ -40,9 +42,9 @@ export default function ApprovalScreen() {
   const load = useCallback(async () => {
     try {
       const found = (await getApprovals()).find((a) => a.id === id) ?? null;
-      setItem(found); setMissing(!found);
+      setItem(found); setMissing(!found); setFailed(false);
       if (found) setDraft(found.draft_reply ?? '');
-    } catch { setMissing(true); }
+    } catch { setFailed(true); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
@@ -58,10 +60,12 @@ export default function ApprovalScreen() {
     return (
       <Screen>
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER }}>
-          <Back label={t('inbox.title', 'Inbox')} onPress={() => router.back()} />
-          {missing
-            ? <EmptyState icon={Check} title={t('approval.gone', 'Already handled')} body={t('approval.goneBody', 'This draft was sent or rejected, maybe from another device.')} />
-            : <ListSkeleton count={3} />}
+          <BackBar label={t('inbox.title', 'Inbox')} />
+          {failed
+            ? <ErrorRetry message={t('v5more.approval.loadFailed', 'Could not load this draft.')} onRetry={() => { setFailed(false); load(); }} />
+            : missing
+              ? <EmptyState icon={Check} title={t('approval.gone', 'Already handled')} body={t('approval.goneBody', 'This draft was sent or rejected, maybe from another device.')} />
+              : <View style={{ marginTop: 16, gap: 12 }}><ListSkeleton count={2} /><ListSkeleton count={3} /></View>}
         </View>
       </Screen>
     );
@@ -96,14 +100,12 @@ export default function ApprovalScreen() {
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 24, gap: 18 }}>
-          <Back label={t('inbox.title', 'Inbox')} onPress={() => router.back()} />
+          <BackBar label={t('inbox.title', 'Inbox')} />
 
           <View style={{ gap: 10 }}>
             <View style={s.chips}>
-              <Text style={[s.chip, { color: item.intent === 'load_offer' ? colors.accent : colors.info, backgroundColor: item.intent === 'load_offer' ? colors.accentSoft : 'rgba(142,200,221,0.14)' }]}>
-                {intentLabel(item.intent, t)}
-              </Text>
-              <Text style={[s.chip, { color: colors.textSecondary, backgroundColor: colors.card }]}>{t('approval.ago', '{{time}} ago', { time: timeAgo(item.created_at) })}</Text>
+              <StatusBadge status={item.intent} label={intentLabel(item.intent, t)} color={item.intent === 'load_offer' ? colors.accent : colors.info} />
+              <StatusBadge status="age" label={t('approval.ago', '{{time}} ago', { time: timeAgo(item.created_at) })} color={colors.textMuted} />
             </View>
             <Text style={s.title}>{cleanSubject(item.subject, t)}</Text>
             <Text style={s.from}>{item.broker_email}</Text>
@@ -119,6 +121,15 @@ export default function ApprovalScreen() {
             </View>
           ))}
           {notes.map((n, i) => <Text key={i} style={s.note}>{n}</Text>)}
+
+          <View>
+            <SectionLabel style={{ marginTop: 0 }}>{t('v5more.approval.about', 'About this email')}</SectionLabel>
+            <Panel>
+              <InfoRow label={t('v5more.approval.from', 'From')} value={item.broker_email} />
+              <InfoRow label={t('v5more.approval.type', 'Type')} value={intentLabel(item.intent, t)} />
+              <InfoRow label={t('v5more.approval.received', 'Received')} value={new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} />
+            </Panel>
+          </View>
 
           <View style={{ gap: 8 }}>
             <View style={s.labelRow}>
@@ -184,28 +195,16 @@ export default function ApprovalScreen() {
   );
 }
 
-function Back({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={s.back} hitSlop={6}>
-      <ChevronLeft size={24} color={colors.accent} />
-      <Text style={s.backText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const s = StyleSheet.create({
-  back: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 44, alignSelf: 'flex-start' },
-  backText: { fontSize: 17, fontWeight: '600', color: colors.accent },
   chips: { flexDirection: 'row', gap: 8 },
-  chip: { fontSize: 14, fontWeight: '600', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 11, overflow: 'hidden' },
-  title: { fontSize: 26, fontWeight: '700', lineHeight: 32, color: colors.textPrimary },
+  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 33, color: colors.textPrimary, letterSpacing: -0.4 },
   from: { fontSize: 16, color: colors.textSecondary },
-  flag: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: 'rgba(232,194,106,0.35)' },
+  flag: { flexDirection: 'row', gap: 12, padding: 14, borderRadius: 14, backgroundColor: colors.warningSoft, borderWidth: 0.5, borderColor: colors.warningSoft },
   flagText: { flex: 1, fontSize: 15, lineHeight: 21, color: colors.textBody },
   note: { fontSize: 15, lineHeight: 21, color: colors.textSecondary },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   label: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textMuted },
-  draft: { padding: 16, borderRadius: 16, backgroundColor: colors.card, borderWidth: 0.5, borderColor: colors.border, fontSize: 17, lineHeight: 25, color: colors.textBody },
+  draft: { padding: 16, borderRadius: 16, backgroundColor: colors.panel, borderWidth: 0.5, borderColor: colors.border, fontSize: 17, lineHeight: 25, color: colors.textBody },
   draftInput: { minHeight: 200, textAlignVertical: 'top', borderColor: colors.accentLine },
   link: { fontSize: 16, fontWeight: '600', color: colors.accent },
   counterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 0.5, borderColor: colors.accentLine, borderRadius: 14, paddingLeft: 14, paddingRight: 6, height: 60 },

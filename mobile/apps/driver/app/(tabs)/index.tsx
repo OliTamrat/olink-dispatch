@@ -1,7 +1,7 @@
 import { toast } from '../../components/Toast';
 import { textSize, leading, colors, touch } from '../../lib/theme';
 import { Eyebrow, Panel, ListRow, SectionLabel, Button, Notice } from '../../components/ui';
-import HosClocks, { HosLine } from '../../components/HosClocks';
+import HosClocks, { HosLine, HosStrip } from '../../components/HosClocks';
 import LoadFacts from '../../components/LoadFacts';
 import SlideToConfirm from '../../components/SlideToConfirm';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
@@ -13,7 +13,7 @@ import MapView, { Marker, Polyline } from 'react-native-maps'
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import * as Location from 'expo-location'
 import * as Haptics from 'expo-haptics'
-import { Navigation, Power, LocateFixed, Layers, Phone, Camera, CheckCircle2, Plus, ChevronRight } from 'lucide-react-native'
+import { Navigation, Power, LocateFixed, Layers, Phone, Camera, CheckCircle2, Plus, ChevronRight, FileText } from 'lucide-react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { useTranslation } from 'react-i18next'
 import {
@@ -21,7 +21,7 @@ import {
   getNextStop, getLoadDocuments, uploadLoadDocument,
   type DriverLoad, type Hos, type NextStop, type LoadDocument, type DriverDocType,
 } from '@/lib/api'
-import { STATUS_META, STATUS_ACTION } from '@/lib/loadStatus'
+import { STATUS_META, STATUS_ACTION, PIPELINE, getPipelineIndex } from '@/lib/loadStatus'
 import { cacheCurrentLoad, getCachedCurrentLoad } from '@/lib/cache'
 import { cityLine, durationText, milesText, appointmentTime } from '@/lib/stops'
 import { usePendingStatus, UNDO_MS, type Pending } from '@/lib/pendingStatus'
@@ -222,6 +222,9 @@ export default function HomeScreen() {
   const stopAddress = load ? (stopKind === 'pickup' ? load.pickup_location : load.delivery_location) : null
   const stopTime = load ? (stopKind === 'pickup' ? load.pickup_time : load.delivery_time) : null
   const atStop = status === 'at_pickup' || status === 'at_delivery'
+  // The hours strip floats over the map only with a real ELD reading.
+  const showStrip = !!hos && hos.source === 'eld' && hos.drive_remaining_min !== null
+  const step = status ? getPipelineIndex(status) : -1
   const delivered = status === 'delivered'
 
   // Driving mode: while the truck moves, the sheet locks to a peek with the
@@ -321,6 +324,8 @@ export default function HomeScreen() {
       </MapView>
 
       <View style={[s.topBar, { top: insets.top + 8 }]}>
+        {showStrip ? <HosStrip hos={hos} /> : null}
+        <View style={s.badges}>
         <View style={s.badge}>
           <View style={[s.dot, { backgroundColor: location ? colors.success : colors.warning }]} />
           <Text style={s.badgeText}>{location ? t('home.gpsActive') : t('home.locating')}</Text>
@@ -329,9 +334,10 @@ export default function HomeScreen() {
           <View style={[s.dot, { backgroundColor: load ? colors.accent : driverOnline ? colors.success : colors.textMuted }]} />
           <Text style={s.badgeText}>{load ? t('home.onLoad') : driverOnline ? t('home.online') : t('home.offline')}</Text>
         </View>
+        </View>
       </View>
 
-      <View style={[s.mapControls, { top: insets.top + 64 }]}>
+      <View style={[s.mapControls, { top: insets.top + (showStrip ? 122 : 64) }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('home.recenter', 'Recenter map on my location')}
@@ -420,6 +426,16 @@ export default function HomeScreen() {
                   </Eyebrow>
                   <Text style={s.stopTitle} numberOfLines={1}>{cityLine(stopAddress)}</Text>
                   <Text style={s.eta} numberOfLines={2}>{etaParts.join(' · ')}</Text>
+                  {step >= 0 ? (
+                    <View
+                      style={s.prog}
+                      accessible
+                      accessibilityRole="progressbar"
+                      accessibilityLabel={t('v5.drive.step', 'Step {{n}} of {{total}}: {{status}}', { n: step + 1, total: PIPELINE.length, status: STATUS_META[status ?? '']?.label ?? '' })}
+                    >
+                      {PIPELINE.map((st, i) => <View key={st} style={[s.progSeg, i <= step && s.progSegOn]} />)}
+                    </View>
+                  ) : null}
                   {/* No POD yet at the delivery: offer it before the slide, never block it. */}
                   {status === 'at_delivery' && !hasDoc('pod') ? (
                     <Button
@@ -450,16 +466,25 @@ export default function HomeScreen() {
                   {stopRow('delivery')}
                 </Panel>
 
-                {dispatchPhone || load.broker_phone ? (
-                  <View style={s.calls}>
-                    {dispatchPhone ? (
-                      <Button variant="secondary" icon={Phone} label={t('home.callDispatch', 'Call dispatch')} onPress={() => callNumber(dispatchPhone)} style={{ flex: 1 }} />
-                    ) : null}
-                    {load.broker_phone ? (
-                      <Button variant="secondary" icon={Phone} label={t('home.callBroker', 'Call broker')} onPress={() => callNumber(load.broker_phone!)} style={{ flex: 1 }} />
-                    ) : null}
-                  </View>
-                ) : null}
+                {/* One-thumb tiles: the calls a driver makes and the load's papers. */}
+                <View style={s.tiles}>
+                  {dispatchPhone ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('home.callDispatch', 'Call dispatch')} onPress={() => callNumber(dispatchPhone)} style={({ pressed }) => [s.tile, pressed && { opacity: 0.75 }]}>
+                      <Phone size={22} color={colors.textPrimary} />
+                      <Text style={s.tileText} numberOfLines={2}>{t('home.callDispatch', 'Call dispatch')}</Text>
+                    </Pressable>
+                  ) : null}
+                  {load.broker_phone ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={t('home.callBroker', 'Call broker')} onPress={() => callNumber(load.broker_phone!)} style={({ pressed }) => [s.tile, pressed && { opacity: 0.75 }]}>
+                      <Phone size={22} color={colors.textPrimary} />
+                      <Text style={s.tileText} numberOfLines={2}>{t('home.callBroker', 'Call broker')}</Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('v5.drive.loadPapers', 'Load papers')} onPress={() => router.push(`/load/${load.id}`)} style={({ pressed }) => [s.tile, pressed && { opacity: 0.75 }]}>
+                    <FileText size={22} color={colors.textPrimary} />
+                    <Text style={s.tileText} numberOfLines={2}>{t('v5.drive.loadPapers', 'Load papers')}</Text>
+                  </Pressable>
+                </View>
 
                 <SectionLabel>{t('hos.title', 'Hours of Service')}</SectionLabel>
                 <HosLine hos={hos} />
@@ -518,12 +543,13 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   // No zIndex on the floating map parts: the sheet is drawn after them, so a
   // raised sheet covers them instead of the buttons sitting on its content.
-  topBar: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(10,11,14,0.84)', paddingHorizontal: 14, minHeight: touch.min - 4, borderRadius: 999, borderWidth: 0.5, borderColor: colors.border },
+  topBar: { position: 'absolute', left: 12, right: 12, gap: 8 },
+  badges: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.tabSurface, paddingHorizontal: 14, minHeight: touch.min - 4, borderRadius: 999, borderWidth: 0.5, borderColor: colors.border },
   dot: { width: 8, height: 8, borderRadius: 4 },
   badgeText: { fontSize: textSize.secondary, color: colors.textBody, fontWeight: '500' },
   mapControls: { position: 'absolute', right: 16, gap: 10 },
-  mapBtn: { width: touch.action, height: touch.action, borderRadius: touch.action / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(10,11,14,0.84)', borderWidth: 0.5, borderColor: colors.border },
+  mapBtn: { width: touch.action, height: touch.action, borderRadius: touch.action / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tabSurface, borderWidth: 0.5, borderColor: colors.border },
   sheetBackground: { backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 0.5, borderColor: colors.border },
   sheetHandle: { backgroundColor: colors.textTertiary, width: 40, height: 4, borderRadius: 2 },
   sheetScroll: { paddingHorizontal: 20, paddingTop: 2 },
@@ -540,7 +566,12 @@ const s = StyleSheet.create({
   drivingNote: { fontSize: textSize.secondary, lineHeight: leading.secondary, color: colors.textMuted, marginTop: 10, textAlign: 'center' },
   address: { fontSize: textSize.secondary, lineHeight: leading.secondary, color: colors.textMuted },
   roundBtn: { width: touch.action, height: touch.action, borderRadius: touch.action / 2, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  calls: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  tiles: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  tile: { flex: 1, minHeight: 68, borderRadius: 18, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6 },
+  tileText: { fontSize: textSize.min, fontWeight: '600', color: colors.textSecondary, textAlign: 'center' },
+  prog: { flexDirection: 'row', gap: 4, marginTop: 10 },
+  progSeg: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border },
+  progSegOn: { backgroundColor: colors.accent },
 
   docs: { flexDirection: 'row', gap: 8 },
   docChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: touch.action, borderRadius: 12, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft },

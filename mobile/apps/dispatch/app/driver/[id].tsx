@@ -1,31 +1,92 @@
 import { toast } from '../../src/components/Toast';
 import { colors, fonts } from '../../src/constants/theme';
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, Linking, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, ScrollView, Linking, RefreshControl } from 'react-native';
 import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
-import { Phone, MessageSquare, Send, UserX } from 'lucide-react-native';
-import StatusBadge from '../../src/components/StatusBadge';
-import { Screen, BackBar, Avatar, Button, SectionLabel, Panel, InfoRow, EmptyState, GUTTER } from '../../src/components/ui';
-import { timeAgo } from '../../src/lib/format';
-import { getDrivers, inviteDriver } from '../../src/services/operator';
-import type { Driver } from '../../src/types';
+import { Phone, MessageSquare, Send, UserX, Truck } from 'lucide-react-native';
+import StatusBadge, { statusLabel } from '../../src/components/StatusBadge';
+import { Screen, BackBar, Avatar, Button, SectionLabel, Panel, InfoRow, ListRow, IconTile, Notice, EmptyState, GUTTER } from '../../src/components/ui';
+import { ErrorRetry, ListSkeleton, cityOf } from '../../src/components/ListKit';
+import { money, shortDate } from '../../src/lib/format';
+import { getDrivers, getLoads, getFleetHos, inviteDriver, type FleetHos } from '../../src/services/operator';
+import type { Driver, Load } from '../../src/types';
 
-const RING: Record<string, string> = { available: colors.success, on_load: colors.accent, off_duty: colors.border };
+/** Load statuses that mean the truck is out on a load right now. */
+const ROAD = ['dispatched', 'at_pickup', 'picked_up', 'in_transit', 'at_delivery'];
+/** A GPS fix older than this gets an "old GPS" mark. */
+const OLD_GPS_MIN = 60;
+/** Not seen for this long and not on a load: out of contact, not available. */
+const OUT_OF_CONTACT_MIN = 12 * 60;
 
-/** A driver's profile: who they are, how to reach them, CDL, and where they are. */
+type StateKey = 'on_load' | 'available' | 'off_duty' | 'out_of_contact' | 'no_position';
+const STATE_COLOR: Record<StateKey, string> = {
+  on_load: colors.accent, available: colors.success, off_duty: colors.textMuted, out_of_contact: colors.warning, no_position: colors.textMuted,
+};
+
+const minutesAgo = (iso: string | null | undefined) => {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? null : Math.max(0, Math.floor((Date.now() - ms) / 60000));
+};
+const ago = (min: number) => (min < 60 ? `${min}m` : min < 48 * 60 ? `${Math.floor(min / 60)}h` : `${Math.floor(min / 1440)}d`);
+const laneOf = (l: Load) => `${cityOf(l.pickup_location)} → ${cityOf(l.delivery_location)}`;
+const hm = (min: number | null) => (min == null ? '—' : `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`);
+const dayOf = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`);
+
+/**
+ * What a driver is really doing, from the facts held (same order of truth as
+ * the web console): a load on the road wins, then whether we can see them at
+ * all, then the ELD duty status, then the stored status word.
+ */
+function stateOf(d: Driver, loads: Load[], hos: FleetHos | null) {
+  const gpsMin = minutesAgo(d.last_ping);
+  const current = loads.find((l) => l.driver_id === d.id && ROAD.includes(l.status)) ?? null;
+  const eld = hos && hos.source === 'eld' ? hos.duty_status : null;
+  let key: StateKey;
+  if (current || d.status === 'on_load') key = 'on_load';
+  else if (gpsMin === null) key = 'no_position';
+  else if (gpsMin > OUT_OF_CONTACT_MIN && !(eld === 'driving' || eld === 'on_duty')) key = 'out_of_contact';
+  else if (eld === 'off_duty' || eld === 'sleeper' || d.status === 'off_duty') key = 'off_duty';
+  else key = 'available';
+  return { key, gpsMin, oldGps: gpsMin !== null && gpsMin > OLD_GPS_MIN, current, eld };
+}
+
+/** A driver's profile: what they are doing now, their load, how to reach them, CDL and position. */
 export default function DriverDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { t } = useTranslation();
   const [driver, setDriver] = useState<Driver | null>(null);
+  const [loads, setLoads] = useState<Load[]>([]);
+  const [hos, setHos] = useState<FleetHos | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const loaded = useRef(false);
 
-  useEffect(() => {
-    getDrivers().then((all) => setDriver(all.find((d) => d.id === id) || null)).catch(() => {}).finally(() => setLoading(false));
+  const fetchData = useCallback(async () => {
+    try {
+      const [all, ls] = await Promise.all([getDrivers(), getLoads().catch(() => null)]);
+      setDriver(all.find((d) => d.id === id) || null);
+      if (ls) setLoads(ls);
+      loaded.current = true;
+      setFailed(false); setStale(false);
+    } catch {
+      if (loaded.current) setStale(true); else setFailed(true);
+    } finally { setLoading(false); }
+    // Hours come from a connected ELD or not at all; never block the screen on them.
+    getFleetHos().then((h) => setHos(h.find((x) => x.driver_id === id) ?? null)).catch(() => {});
   }, [id]);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+  const onRefresh = async () => { setRefreshing(true); await fetchData(); setRefreshing(false); };
 
   const handleInvite = async () => {
     if (!driver) return;
@@ -33,69 +94,137 @@ export default function DriverDetailScreen() {
     try {
       await inviteDriver(driver.id);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.success(`App invite sent to ${driver.full_name}.`);
-    } catch { toast.error('Could not send the invite. Try again.'); }
+      toast.success(t('v5more.driver.invited', { name: driver.full_name, defaultValue: 'App invite sent to {{name}}.' }));
+    } catch { toast.error(t('v5more.driver.inviteFailed', 'Could not send the invite. Try again.')); }
     finally { setInviting(false); }
   };
 
-  if (loading) {
-    return <Screen><View style={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER }}><BackBar /><ActivityIndicator color={colors.accent} style={{ marginTop: 80 }} /></View></Screen>;
-  }
+  const wrap = (body: React.ReactNode) => (
+    <Screen><View style={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER }}><BackBar label={t('v5more.driver.back', 'Driver')} />{body}</View></Screen>
+  );
+  if (loading) return wrap(<View style={{ marginTop: 16 }}><ListSkeleton count={4} /></View>);
+  if (failed) return wrap(<ErrorRetry message={t('v5more.driver.loadFailed', 'Could not load this driver.')} onRetry={() => { setLoading(true); fetchData(); }} />);
   if (!driver) {
-    return (
-      <Screen>
-        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER }}>
-          <BackBar />
-          <EmptyState icon={UserX} title="Driver not found" body="They may have been removed from the fleet." />
-        </View>
-      </Screen>
-    );
+    return wrap(<EmptyState icon={UserX} title={t('v5more.driver.notFound', 'Driver not found')} body={t('v5more.driver.notFoundBody', 'They may have been removed from the fleet.')} />);
   }
 
-  const status = driver.status || 'off_duty';
+  const st = stateOf(driver, loads, hos);
+  const stateLabel = {
+    on_load: t('v5more.driverState.on_load', 'On a load'),
+    available: t('v5more.driverState.available', 'Available'),
+    off_duty: t('v5more.driverState.off_duty', 'Off duty'),
+    out_of_contact: t('v5more.driverState.out_of_contact', 'Out of contact'),
+    no_position: t('v5more.driverState.no_position', 'No position on file'),
+  }[st.key];
+  const dutyLabel = st.eld === 'driving' ? t('v5more.duty.driving', 'Driving')
+    : st.eld === 'on_duty' ? t('v5more.duty.on_duty', 'On duty')
+    : st.eld === 'sleeper' ? t('v5more.duty.sleeper', 'Sleeper')
+    : st.eld === 'off_duty' ? t('v5more.duty.off_duty', 'Off duty') : null;
   const hasGPS = driver.lat != null && driver.lng != null;
+  const eldOn = !!hos && hos.source === 'eld';
+  const theirs = loads.filter((l) => l.driver_id === driver.id);
+  const recent = theirs
+    .filter((l) => l.id !== st.current?.id)
+    .sort((a, b) => (b.delivery_time ?? b.created_at).localeCompare(a.delivery_time ?? a.created_at))
+    .slice(0, 5);
+  const delivered = theirs.filter((l) => l.status === 'delivered');
+  const cdlDays = driver.cdl_expiry ? Math.ceil((dayOf(driver.cdl_expiry).getTime() - Date.now()) / 86400000) : null;
+  const cdlText = driver.cdl_expiry ? dayOf(driver.cdl_expiry).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+  const agoText = st.gpsMin === null ? '—' : t('v5more.driver.agoShort', { time: ago(st.gpsMin), defaultValue: '{{time}} ago' });
+  const gpsText = st.gpsMin === null ? t('v5more.driver.noGps', 'No GPS yet') : t('v5more.driver.gpsAgo', { time: ago(st.gpsMin), defaultValue: 'GPS {{time}} ago' });
+
+  const loadRow = (l: Load) => (
+    <ListRow
+      key={l.id}
+      leading={<IconTile icon={Truck} />}
+      title={laneOf(l)}
+      trailing={l.rate ? money(l.rate) : undefined}
+      subtitle={[l.broker_name, shortDate(l.status === 'delivered' ? l.delivery_time : l.pickup_time)].filter(Boolean).join(' · ') || (l.load_number ?? '')}
+      trailingSub={<StatusBadge status={l.status} />}
+      chevron
+      accessibilityLabel={laneOf(l)}
+      onPress={() => router.push(`/load/${l.id}`)}
+    />
+  );
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }} showsVerticalScrollIndicator={false}>
-        <BackBar label="Driver" />
+      <ScrollView
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 60 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
+        showsVerticalScrollIndicator={false}
+      >
+        <BackBar label={t('v5more.driver.back', 'Driver')} />
+        {stale ? <Notice>{t('v5more.common.stale', 'Can’t reach the server. Showing the last data.')}</Notice> : null}
         <View style={s.hero}>
-          <Avatar name={driver.full_name} size={72} ring={RING[status] ?? colors.border} />
+          <Avatar name={driver.full_name} size={72} ring={STATE_COLOR[st.key]} />
           <Text style={s.name}>{driver.full_name}</Text>
           <View style={s.metaRow}>
-            <StatusBadge status={status} />
-            {driver.last_ping ? <Text style={s.meta}>GPS {timeAgo(driver.last_ping)} ago</Text> : <Text style={s.meta}>No GPS yet</Text>}
+            <StatusBadge status={st.key} label={stateLabel} color={STATE_COLOR[st.key]} />
+            <Text style={[s.meta, st.oldGps && { color: colors.warning }]}>{gpsText}</Text>
           </View>
         </View>
 
         <View style={s.actions}>
-          {driver.phone ? <Button label="Call" variant="secondary" icon={Phone} style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${driver.phone}`)} /> : null}
-          {driver.phone ? <Button label="Text" variant="secondary" icon={MessageSquare} style={{ flex: 1 }} onPress={() => Linking.openURL(`sms:${driver.phone}`)} /> : null}
-          <Button label="Send app invite" variant="ghost" icon={Send} style={{ flex: 1.6 }} loading={inviting} onPress={handleInvite} />
+          {driver.phone ? <Button label={t('v5more.driver.call', 'Call')} variant="secondary" icon={Phone} style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${driver.phone}`)} /> : null}
+          {driver.phone ? <Button label={t('v5more.driver.text', 'Text')} variant="secondary" icon={MessageSquare} style={{ flex: 1 }} onPress={() => Linking.openURL(`sms:${driver.phone}`)} /> : null}
+          <Button label={t('v5more.driver.invite', 'Send app invite')} variant="ghost" icon={Send} style={{ flex: 1.6 }} loading={inviting} onPress={handleInvite} />
         </View>
 
-        <SectionLabel>Contact</SectionLabel>
+        <SectionLabel>{t('v5more.driver.now', 'Right now')}</SectionLabel>
         <Panel>
-          <InfoRow label="Phone" value={driver.phone || '—'} />
-          <InfoRow label="Email" value={driver.email || '—'} />
-          <InfoRow label="Language" value={driver.preferred_language === 'es' ? 'Español' : 'English'} />
+          {st.current ? loadRow(st.current) : (
+            <InfoRow label={t('v5more.driver.currentLoad', 'Current load')} value={t('v5more.driver.noCurrent', 'Not on a load')} valueColor={colors.textMuted} />
+          )}
+          <InfoRow label={t('v5more.driver.state', 'State')} value={stateLabel} valueColor={STATE_COLOR[st.key]} />
+          <InfoRow label={t('v5more.driver.lastGps', 'Last GPS')} value={agoText} valueColor={st.oldGps ? colors.warning : undefined} />
+          {dutyLabel ? <InfoRow label={t('v5more.driver.duty', 'ELD duty')} value={dutyLabel} /> : null}
+          {eldOn ? <InfoRow label={t('v5more.driver.driveLeft', 'Drive time left')} value={hm(hos!.drive_remaining_min)} mono /> : null}
+          {eldOn ? <InfoRow label={t('v5more.driver.shiftLeft', 'Shift time left')} value={hm(hos!.shift_remaining_min)} mono /> : null}
+          {driver.status && driver.status !== st.key ? <InfoRow label={t('v5more.driver.stored', 'Status on file')} value={statusLabel(driver.status)} valueColor={colors.textMuted} /> : null}
+        </Panel>
+        {st.key === 'out_of_contact' ? <Text style={s.foot}>{t('v5more.driver.outNote', 'No GPS for over 12 hours and not on a load. Check in before you send them a load.')}</Text> : null}
+        {!eldOn ? <Text style={s.foot}>{t('v5more.driver.noEld', 'Hours of service show here once an ELD is connected for this driver.')}</Text> : null}
+
+        <SectionLabel>{t('v5more.driver.loads', 'Loads')}</SectionLabel>
+        {recent.length ? (
+          <Panel>{recent.map(loadRow)}</Panel>
+        ) : (
+          <Panel><EmptyState icon={Truck} title={t('v5more.driver.noLoads', 'No other loads yet')} body={t('v5more.driver.noLoadsBody', 'Loads assigned to this driver show up here.')} /></Panel>
+        )}
+        {theirs.length ? (
+          <Text style={s.foot}>{t('v5more.driver.loadTotals', { n: theirs.length, d: delivered.length, defaultValue: '{{n}} on file · {{d}} delivered' })}</Text>
+        ) : null}
+
+        <SectionLabel>{t('v5more.driver.contact', 'Contact')}</SectionLabel>
+        <Panel>
+          <InfoRow label={t('v5more.driver.phone', 'Phone')} value={driver.phone || '—'} />
+          <InfoRow label={t('v5more.driver.email', 'Email')} value={driver.email || '—'} />
+          <InfoRow label={t('v5more.driver.language', 'Language')} value={driver.preferred_language === 'es' ? 'Español' : 'English'} />
         </Panel>
 
-        <SectionLabel>License and ELD</SectionLabel>
+        <SectionLabel>{t('v5more.driver.license', 'License and ELD')}</SectionLabel>
         <Panel>
-          <InfoRow label="CDL" value={driver.cdl_number || '—'} mono />
-          <InfoRow label="State" value={driver.cdl_state || '—'} />
-          <InfoRow label="Expires" value={driver.cdl_expiry || '—'} />
-          <InfoRow label="ELD" value={driver.eld_provider || 'Phone GPS'} />
+          <InfoRow label={t('v5more.driver.cdl', 'CDL')} value={driver.cdl_number || '—'} mono />
+          <InfoRow label={t('v5more.driver.cdlState', 'State')} value={driver.cdl_state || '—'} />
+          <InfoRow
+            label={t('v5more.driver.expires', 'Expires')}
+            value={cdlDays !== null && cdlDays <= 90
+              ? (cdlDays < 0
+                ? t('v5more.driver.expired', { date: cdlText, defaultValue: '{{date}} · expired' })
+                : t('v5more.driver.expiresIn', { date: cdlText, n: cdlDays, defaultValue: '{{date}} · {{n}} days' }))
+              : cdlText}
+            valueColor={cdlDays !== null && cdlDays <= 30 ? colors.error : cdlDays !== null && cdlDays <= 90 ? colors.warning : undefined}
+          />
+          <InfoRow label={t('v5more.driver.eld', 'ELD')} value={driver.eld_provider || t('v5more.driver.phoneGps', 'Phone GPS')} />
         </Panel>
 
         {hasGPS ? (
           <>
-            <SectionLabel>Location</SectionLabel>
+            <SectionLabel>{t('v5more.driver.location', 'Location')}</SectionLabel>
             <Panel>
-              {driver.load_status ? <InfoRow label="Load" value={driver.load_status.replace(/_/g, ' ')} valueColor={colors.info} /> : null}
-              <InfoRow label="Position" value={`${driver.lat!.toFixed(4)}, ${driver.lng!.toFixed(4)}`} mono />
-              <InfoRow label="Last update" value={driver.last_ping ? `${timeAgo(driver.last_ping)} ago` : '—'} />
+              <InfoRow label={t('v5more.driver.position', 'Position')} value={`${driver.lat!.toFixed(4)}, ${driver.lng!.toFixed(4)}`} mono />
+              <InfoRow label={t('v5more.driver.lastUpdate', 'Last update')} value={agoText} valueColor={st.oldGps ? colors.warning : undefined} />
             </Panel>
           </>
         ) : null}
@@ -110,4 +239,5 @@ const s = StyleSheet.create({
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   meta: { fontSize: 13.5, color: colors.textMuted },
   actions: { flexDirection: 'row', gap: 8 },
+  foot: { fontSize: 13, color: colors.textTertiary, marginTop: 8, paddingHorizontal: 4, lineHeight: 17 },
 });

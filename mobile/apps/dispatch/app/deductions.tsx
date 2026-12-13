@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, ActivityIndicator, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, StyleSheet, ScrollView, Pressable, KeyboardAvoidingView, Platform, Alert, RefreshControl } from 'react-native';
 import Text from '../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -7,7 +7,8 @@ import { Plus, Trash2, Receipt, Check } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import { colors, fonts } from '../src/constants/theme';
-import { Screen, BackBar, PageHeader, SectionLabel, Panel, Field, Chips, Button, EmptyState, GUTTER } from '../src/components/ui';
+import { Screen, BackBar, PageHeader, SectionLabel, Panel, Field, Chips, Button, Notice, GUTTER } from '../src/components/ui';
+import { Toolbar, GroupHeader, EmptyState, ErrorRetry, ListSkeleton, matches } from '../src/components/ListKit';
 import { money } from '../src/lib/format';
 import { toast } from '../src/components/Toast';
 import {
@@ -31,6 +32,14 @@ export default function DeductionsScreen() {
   const [rows, setRows] = useState<RecurringDeduction[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const loaded = useRef(false);
+  const [q, setQ] = useState('');
+  const [chip, setChip] = useState<'all' | 'active' | 'paused'>('all');
+  const [who, setWho] = useState('');
+  const [sort, setSort] = useState<'name' | 'amount'>('name');
   const [busy, setBusy] = useState<string | null>(null);
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
@@ -41,14 +50,40 @@ export default function DeductionsScreen() {
       const [d, drv] = await Promise.all([getRecurringDeductions(), getDrivers()]);
       setRows(d);
       setDrivers(drv);
+      loaded.current = true;
+      setFailed(false); setStale(false);
     } catch {
-      toast.error(t('deductions.loadFailed', 'Could not load deductions'));
+      if (loaded.current) setStale(true); else setFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
+  const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
+
+  const scopeName = useCallback((r: RecurringDeduction) => (r.scope === 'driver'
+    ? (drivers.find((d) => d.id === r.driver_id)?.full_name ?? t('deductions.oneDriver', 'One driver'))
+    : t('deductions.allDrivers', 'All drivers')), [drivers, t]);
+
+  // Everything but the chip, so the chip counts answer "how many of these are active?".
+  const narrowed = useMemo(() => rows.filter((r) =>
+    (!who || (who === '__all' ? r.scope !== 'driver' : r.driver_id === who)) && matches(q, r.label, scopeName(r)),
+  ), [rows, who, q, scopeName]);
+  const counts = { all: narrowed.length, active: narrowed.filter((r) => r.active).length, paused: narrowed.filter((r) => !r.active).length };
+  const shown = useMemo(() => narrowed
+    .filter((r) => chip === 'all' || (chip === 'active' ? r.active : !r.active))
+    .sort((a, b) => (sort === 'amount' ? b.amount - a.amount : a.label.localeCompare(b.label))), [narrowed, chip, sort]);
+  // Grouped by who the charge applies to: everyone first, then each driver.
+  const groups = useMemo(() => {
+    const m = new Map<string, RecurringDeduction[]>();
+    for (const r of shown) {
+      const k = r.scope === 'driver' ? (r.driver_id ?? '?') : '__all';
+      m.set(k, [...(m.get(k) ?? []), r]);
+    }
+    return Array.from(m.entries()).sort(([a], [b]) => (a === '__all' ? -1 : b === '__all' ? 1 : 0));
+  }, [shown]);
+  const clearAll = () => { setQ(''); setChip('all'); setWho(''); };
 
   const total = rows.filter((r) => r.active).reduce((sum, r) => sum + r.amount, 0);
 
@@ -104,7 +139,11 @@ export default function DeductionsScreen() {
   return (
     <Screen>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
+        >
           <BackBar label={t('deductions.backLabel', 'Settings')} />
           <PageHeader
             title={t('deductions.title', 'Recurring Deductions')}
@@ -112,54 +151,96 @@ export default function DeductionsScreen() {
               'Fixed weekly charges recovered from every settlement. The dispatch fee comes off gross first at each driver’s own rate, then actual fleet-card fuel, then these. Anything not listed here is not deducted.')}
           />
 
+          {stale ? <Notice>{t('v5more.common.stale', 'Can’t reach the server. Showing the last data.')}</Notice> : null}
           {loading ? (
-            <ActivityIndicator color={colors.accent} style={{ marginTop: 32 }} />
+            <ListSkeleton count={3} />
+          ) : failed ? (
+            <ErrorRetry message={t('deductions.loadFailed', 'Could not load deductions')} onRetry={() => { setLoading(true); load(); }} />
           ) : rows.length === 0 ? (
             <Panel>
               <EmptyState icon={Receipt} title={t('deductions.emptyTitle', 'No recurring deductions yet')} body={t('deductions.emptyBody', 'Settlements will apply only the dispatch fee and fuel until you add some.')} />
             </Panel>
           ) : (
             <>
-              <Panel>
-                {rows.map((row) => {
-                  const drv = drivers.find((d) => d.id === row.driver_id);
-                  return (
-                    <View key={row.id} style={s.row}>
-                      <Pressable
-                        onPress={() => handleToggle(row)}
-                        disabled={busy === row.id}
-                        accessibilityRole="switch"
-                        accessibilityState={{ checked: row.active }}
-                        accessibilityLabel={row.label}
-                        hitSlop={8}
-                        style={[s.check, row.active && s.checkOn]}
-                      >
-                        {row.active ? <Check size={13} color={colors.accentInk} /> : null}
-                      </Pressable>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={[s.rowLabel, !row.active && s.off]} numberOfLines={1}>{row.label}</Text>
-                        <Text style={s.rowScope}>
-                          {row.scope === 'driver' ? (drv?.full_name ?? t('deductions.oneDriver', 'One driver')) : t('deductions.allDrivers', 'All drivers')}
-                        </Text>
+              <Toolbar
+                search={{ value: q, onChange: setQ, placeholder: t('v5more.deductions.search', 'Search charges') }}
+                chips={{
+                  value: chip,
+                  onChange: (k) => setChip(k as typeof chip),
+                  items: [
+                    { key: 'all', label: t('v5more.common.all', 'All'), count: counts.all },
+                    { key: 'active', label: t('v5more.deductions.active', 'Active'), count: counts.active },
+                    { key: 'paused', label: t('v5more.deductions.paused', 'Paused'), count: counts.paused },
+                  ],
+                }}
+                filters={[{
+                  key: 'who', label: t('deductions.appliesTo', 'Applies to'), value: who, onChange: setWho,
+                  options: [
+                    { value: '', label: t('v5more.deductions.anyone', 'Any charge') },
+                    { value: '__all', label: t('deductions.allDrivers', 'All drivers') },
+                    ...drivers.filter((d) => rows.some((r) => r.driver_id === d.id)).map((d) => ({ value: d.id, label: d.full_name })),
+                  ],
+                }]}
+                sort={{
+                  value: sort, onChange: (v) => setSort(v as typeof sort),
+                  options: [{ value: 'name', label: t('v5more.deductions.sortName', 'Name') }, { value: 'amount', label: t('v5more.deductions.sortAmount', 'Largest amount') }],
+                }}
+                onClear={clearAll}
+                shown={shown.length}
+                total={rows.length}
+              />
+              {shown.length === 0 ? (
+                <Panel>
+                  <EmptyState
+                    icon={Receipt}
+                    title={t('v5more.common.noMatch', 'Nothing matches')}
+                    body={t('v5more.common.noMatchBody', 'Try another search or clear the filters.')}
+                    action={<Button label={t('list.clearFilters', 'Clear filters')} variant="secondary" onPress={clearAll} style={{ marginTop: 10 }} />}
+                  />
+                </Panel>
+              ) : groups.map(([k, list]) => (
+                <View key={k}>
+                  <GroupHeader label={k === '__all' ? t('deductions.allDrivers', 'All drivers') : scopeName(list[0])} count={list.length} />
+                  <Panel>
+                    {list.map((row) => (
+                      <View key={row.id} style={s.row}>
+                        <Pressable
+                          onPress={() => handleToggle(row)}
+                          disabled={busy === row.id}
+                          accessibilityRole="switch"
+                          accessibilityState={{ checked: row.active }}
+                          accessibilityLabel={row.label}
+                          hitSlop={8}
+                          style={[s.check, row.active && s.checkOn]}
+                        >
+                          {row.active ? <Check size={13} color={colors.accentInk} /> : null}
+                        </Pressable>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={[s.rowLabel, !row.active && s.off]} numberOfLines={1}>{row.label}</Text>
+                          <Text style={s.rowScope}>
+                            {row.active ? t('v5more.deductions.weekly', 'Every settlement') : t('v5more.deductions.pausedNote', 'Paused, not deducted')}
+                          </Text>
+                        </View>
+                        <Text style={[s.rowAmount, !row.active && s.off]}>{money(row.amount, { cents: true })}</Text>
+                        <Pressable
+                          onPress={() => handleDelete(row)}
+                          disabled={busy === row.id}
+                          hitSlop={10}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('deductions.remove', 'Remove {{label}}', { label: row.label })}
+                        >
+                          <Trash2 size={16} color={colors.textTertiary} />
+                        </Pressable>
                       </View>
-                      <Text style={[s.rowAmount, !row.active && s.off]}>{money(row.amount, { cents: true })}</Text>
-                      <Pressable
-                        onPress={() => handleDelete(row)}
-                        disabled={busy === row.id}
-                        hitSlop={10}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('deductions.remove', 'Remove {{label}}', { label: row.label })}
-                      >
-                        <Trash2 size={16} color={colors.textTertiary} />
-                      </Pressable>
-                    </View>
-                  );
-                })}
-              </Panel>
+                    ))}
+                  </Panel>
+                </View>
+              ))}
               <View style={s.total}>
                 <Text style={s.totalLabel}>{t('deductions.total', 'Total per settlement')}</Text>
                 <Text style={s.totalValue}>{money(total, { cents: true })}</Text>
               </View>
+              <Text style={s.hint}>{t('v5more.deductions.totalNote', 'Active charges for all drivers, plus each driver’s own, come off that driver’s settlement.')}</Text>
             </>
           )}
 

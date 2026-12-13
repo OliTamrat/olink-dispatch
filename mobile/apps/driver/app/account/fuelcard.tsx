@@ -1,5 +1,5 @@
 import { textSize, colors, fonts } from '../../lib/theme';
-import { Screen, BackBar, PageHeader, IconButton, SectionLabel, Panel, ListRow, IconTile, Field, Chips, Button, Sheet, EmptyState, GUTTER } from '../../components/ui';
+import { Screen, BackBar, PageHeader, IconButton, Panel, ListRow, IconTile, Field, Chips, Button, Sheet, EmptyState, GUTTER } from '../../components/ui';
 import { useState, useEffect } from 'react'
 import { View, StyleSheet, Pressable, ScrollView, Alert } from 'react-native';
 import Text from '../../components/AppText';
@@ -10,6 +10,7 @@ import * as SecureStore from 'expo-secure-store'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useTranslation } from 'react-i18next'
 import { CreditCard, ScanLine, Trash2, Plus, Check } from 'lucide-react-native'
+import { GroupHeader } from '@/components/ListKit'
 
 const CARD_KEY = 'olink_fuel_cards'
 
@@ -90,7 +91,7 @@ export default function FuelCardScreen() {
           right={<IconButton icon={Plus} label={t('fuelcard.addFuelCard')} onPress={() => setShowAdd(true)} />}
         />
 
-        <SectionLabel style={{ marginTop: 0 }}>{t('fuelcard.yourFuelCards')}</SectionLabel>
+        <GroupHeader first label={t('fuelcard.yourFuelCards')} count={cards.length} />
         {cards.length === 0 ? (
           <Panel>
             <EmptyState

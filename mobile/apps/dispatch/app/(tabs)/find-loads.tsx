@@ -1,11 +1,13 @@
 import { toast } from '../../src/components/Toast';
 import { colors, fonts } from '../../src/constants/theme';
 import {
-  Screen, BackBar, PageHeader, Segmented, Chips, Panel, ListRow, InfoRow, StatRow, SectionLabel, Button, Field, Sheet, EmptyState, GUTTER,
+  Screen, BackBar, PageHeader, Segmented, Chips, Panel, ListRow, InfoRow, StatRow, SectionLabel, Button, Field, Sheet, Notice, GUTTER,
 } from '../../src/components/ui';
+import { Toolbar, GroupHeader, EmptyState, ErrorRetry, ListSkeleton, optionsFrom, matches } from '../../src/components/ListKit';
 import { money } from '../../src/lib/format';
-import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, TextInput, Pressable, Linking, Animated, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { View, StyleSheet, ScrollView, TextInput, Pressable, Linking, Animated, KeyboardAvoidingView, Platform, RefreshControl } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -33,38 +35,28 @@ const ZIP_TO_CITY: Record<string, string> = Object.fromEntries(
 );
 
 type SearchMode = 'ai' | 'market';
-type SortMode = 'price_high' | 'price_low' | 'transit';
+type SortMode = 'price_high' | 'price_low' | 'transit' | 'pickup';
+type TierChip = 'all' | 'firm' | 'indicative';
+
+/** "Dec 14" for a YYYY-MM-DD date. */
+const day = (d: string | null | undefined) => (d ? new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—');
 
 const EQUIPMENT_TYPES = ['Van', 'Reefer', 'Flatbed', 'Step Deck', 'Power Only'];
 const STATES = Object.keys(STATE_DATA);
 
-// Shimmer skeleton
-function SearchSkeleton() {
-  const opacity = useRef(new Animated.Value(0.3)).current;
-  useEffect(() => {
-    const anim = Animated.loop(Animated.sequence([
-      Animated.timing(opacity, { toValue: 0.8, duration: 700, useNativeDriver: true }),
-      Animated.timing(opacity, { toValue: 0.3, duration: 700, useNativeDriver: true }),
-    ]));
-    anim.start();
-    return () => anim.stop();
-  }, []);
+/** Placeholder rows while quotes come back, with a line saying what is happening. */
+function SearchSkeleton({ label }: { label: string }) {
   return (
-    <View style={{ gap: 10, marginTop: 12 }}>
-      {[1, 2, 3].map((i) => (
-        <Animated.View key={i} style={{ backgroundColor: colors.panel, borderWidth: 0.5, borderColor: colors.border, borderRadius: 16, height: 76, opacity }} />
-      ))}
-      <View style={{ alignItems: 'center', marginTop: 8 }}>
-        <Animated.View style={{ opacity }}>
-          <Text style={{ fontSize: 14, color: colors.textTertiary }}>Searching across multiple destinations...</Text>
-        </Animated.View>
-      </View>
+    <View style={{ gap: 10, marginTop: 18 }}>
+      <ListSkeleton count={4} />
+      <Text style={{ fontSize: 14, color: colors.textTertiary, textAlign: 'center' }}>{label}</Text>
     </View>
   );
 }
 
 export default function FindLoadsScreen() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const [mode, setMode] = useState<SearchMode>('ai');
   const [sortMode, setSortMode] = useState<SortMode>('price_high');
 
@@ -92,6 +84,14 @@ export default function FindLoadsScreen() {
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState('');
   const [showDetail, setShowDetail] = useState<WarpQuote | null>(null);
+  const [lastRun, setLastRun] = useState<'ai' | 'market' | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Narrowing the quotes that came back
+  const [q, setQ] = useState('');
+  const [tier, setTier] = useState<TierChip>('all');
+  const [vehicle, setVehicle] = useState('');
+  const [dest, setDest] = useState('');
 
   // Favorites & Recent
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -128,16 +128,45 @@ export default function FindLoadsScreen() {
     Animated.timing(confettiAnim, { toValue: 1, duration: 1500, useNativeDriver: true }).start();
   };
 
-  // Sort results
-  const sortedResults = [...results].sort((a, b) => {
-    if (sortMode === 'price_high') return b.price_usd - a.price_usd;
-    if (sortMode === 'price_low') return a.price_usd - b.price_usd;
-    return a.transit_days - b.transit_days;
-  });
+  const getCityName = (zip: string) => ZIP_TO_CITY[zip] || zip;
 
-  // Stats
-  const avgRate = results.length > 0 ? results.reduce((s, r) => s + r.price_usd, 0) / results.length : 0;
-  const bestRate = results.length > 0 ? Math.max(...results.map((r) => r.price_usd)) : 0;
+  // Everything but the tier chip, so the chip counts and the numbers above agree.
+  const narrowed = useMemo(() => results.filter((r) =>
+    (!vehicle || r.vehicle === vehicle) &&
+    (!dest || getCityName(r.dest_zip) === dest) &&
+    matches(q, getCityName(r.origin_zip), getCityName(r.dest_zip), r.origin_zip, r.dest_zip, r.vehicle),
+  ), [results, vehicle, dest, q]);
+  const tierCounts = {
+    all: narrowed.length,
+    firm: narrowed.filter((r) => r.quote_tier === 'firm').length,
+    indicative: narrowed.filter((r) => r.quote_tier !== 'firm').length,
+  };
+
+  // Sort results
+  const sortedResults = useMemo(() => narrowed
+    .filter((r) => tier === 'all' || (tier === 'firm' ? r.quote_tier === 'firm' : r.quote_tier !== 'firm'))
+    .sort((a, b) => {
+      if (sortMode === 'price_high') return b.price_usd - a.price_usd;
+      if (sortMode === 'price_low') return a.price_usd - b.price_usd;
+      if (sortMode === 'pickup') return a.pickup_date.localeCompare(b.pickup_date) || b.price_usd - a.price_usd;
+      return a.transit_days - b.transit_days;
+    }), [narrowed, tier, sortMode]);
+
+  // Grouped by where the load goes; groups follow the sort (best first by default).
+  const groups = useMemo(() => {
+    const m = new Map<string, WarpQuote[]>();
+    for (const r of sortedResults) {
+      const k = getCityName(r.dest_zip);
+      m.set(k, [...(m.get(k) ?? []), r]);
+    }
+    return Array.from(m.entries());
+  }, [sortedResults]);
+  const bestId = sortMode === 'price_high' ? sortedResults[0]?.quote_id : undefined;
+
+  // Stats (over what the filters show, so they match the chips)
+  const avgRate = narrowed.length > 0 ? narrowed.reduce((sum, r) => sum + r.price_usd, 0) / narrowed.length : 0;
+  const bestRate = narrowed.length > 0 ? Math.max(...narrowed.map((r) => r.price_usd)) : 0;
+  const clearFilters = () => { setQ(''); setTier('all'); setVehicle(''); setDest(''); };
 
   // AI Search handler
   const handleAISearch = async () => {
@@ -163,7 +192,7 @@ export default function FindLoadsScreen() {
         }
       }
 
-      if (!oZip) { setError('Select an origin state or mention it (e.g. "from MD to OH").'); setSearching(false); return; }
+      if (!oZip) { setError(t('v5more.find.needOrigin', 'Select an origin state or mention it (e.g. "from MD to OH").')); setSearching(false); return; }
 
       const searchLabel = `${originState || '?'} → ${destState || 'Any'}`;
       saveRecentSearch(searchLabel);
@@ -185,6 +214,8 @@ export default function FindLoadsScreen() {
       });
 
       setResults(filtered);
+      setLastRun('ai');
+      clearFilters();
       setAiParsed({ origin: originState || oZip, destination: destState || 'Any direction' });
       setSearched(true);
 
@@ -193,23 +224,26 @@ export default function FindLoadsScreen() {
         if (filtered.some((q) => q.price_usd > 2000)) triggerGreatRate();
       }
     } catch {
-      setError('Search failed. Please try again.');
+      setLastRun('ai');
+      setError(t('v5more.find.failed', 'Search failed. Please try again.'));
     } finally { setSearching(false); }
   };
 
   // Market rate search
   const handleWarpSearch = async () => {
-    if (!originZip.trim()) { toast.error('Enter an origin zip code.'); return; }
-    if (!/^\d{5}$/.test(originZip.trim())) { toast.error('Origin zip must be 5 digits.'); return; }
-    if (destZip.trim() && !/^\d{5}$/.test(destZip.trim())) { toast.error('Destination zip must be 5 digits.'); return; }
+    if (!originZip.trim()) { toast.error(t('v5more.find.needZip', 'Enter an origin zip code.')); return; }
+    if (!/^\d{5}$/.test(originZip.trim())) { toast.error(t('v5more.find.zip5', 'Origin zip must be 5 digits.')); return; }
+    if (destZip.trim() && !/^\d{5}$/.test(destZip.trim())) { toast.error(t('v5more.find.destZip5', 'Destination zip must be 5 digits.')); return; }
     setSearching(true); setSearched(false); setError('');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     try {
       const quotes = await getMultiModeQuotes(originZip.trim(), destZip.trim() || undefined, pickupDate);
-      setResults(quotes); setSearched(true);
+      setResults(quotes); setSearched(true); setLastRun('market'); setAiParsed(null);
+      clearFilters();
       if (quotes.length > 0) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch {
-      toast.error('Failed to fetch rates.');
+      setLastRun('market');
+      setError(t('v5more.find.ratesFailed', 'Could not fetch rates. Try again.'));
     } finally { setSearching(false); }
   };
 
@@ -220,11 +254,16 @@ export default function FindLoadsScreen() {
       setCompareItems([...compareItems, q]);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } else {
-      toast.info('Max 3: ' + 'You can compare up to 3 quotes.');
+      toast.info(t('v5more.find.max3', 'You can compare up to 3 quotes.'));
     }
   };
 
-  const getCityName = (zip: string) => ZIP_TO_CITY[zip] || zip;
+  const rerun = () => (lastRun === 'market' ? handleWarpSearch() : handleAISearch());
+  const onRefresh = async () => {
+    if (!lastRun) return;
+    setRefreshing(true);
+    try { await rerun(); } finally { setRefreshing(false); }
+  };
 
   const fav = aiParsed ? `${aiParsed.origin}→${aiParsed.destination}` : '';
   const isPicked = (id: string) => !!compareItems.find((c) => c.quote_id === id);
@@ -232,14 +271,19 @@ export default function FindLoadsScreen() {
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-          <BackBar label="Home" />
-          <PageHeader eyebrow="Load board" title="Find loads" subtitle="Ask in plain words, or check live market rates for a lane." />
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 120 }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={lastRun ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} /> : undefined}
+        >
+          <BackBar label={t('v5more.find.back', 'Business')} />
+          <PageHeader eyebrow={t('v5more.find.eyebrow', 'Load board')} title={t('v5more.find.title', 'Find loads')} subtitle={t('v5more.find.subtitle', 'Ask in plain words, or check live market rates for a lane.')} />
           <Segmented
             style={{ marginBottom: 16 }}
             value={mode}
             onChange={setMode}
-            options={[{ key: 'ai', label: 'AI search', icon: Sparkles }, { key: 'market', label: 'Market rates', icon: DollarSign }]}
+            options={[{ key: 'ai', label: t('v5more.find.ai', 'AI search'), icon: Sparkles }, { key: 'market', label: t('v5more.find.market', 'Market rates'), icon: DollarSign }]}
           />
 
           {mode === 'ai' ? (
@@ -248,19 +292,19 @@ export default function FindLoadsScreen() {
                 <Sparkles size={16} color={colors.accent} />
                 <TextInput
                   style={s.askInput}
-                  placeholder="Dry van from MD to OH this week"
+                  placeholder={t('v5more.find.askPlaceholder', 'Dry van from MD to OH this week')}
                   placeholderTextColor={colors.textTertiary}
                   value={nlQuery}
                   onChangeText={setNlQuery}
                   onSubmitEditing={handleAISearch}
                   returnKeyType="search"
-                  accessibilityLabel="Describe the load you want"
+                  accessibilityLabel={t('v5more.find.askLabel', 'Describe the load you want')}
                 />
               </View>
 
               {recentSearches.length > 0 && !searched ? (
                 <>
-                  <SectionLabel>Recent</SectionLabel>
+                  <SectionLabel>{t('v5more.find.recent', 'Recent')}</SectionLabel>
                   <Chips
                     value=""
                     onChange={(r) => {
@@ -275,24 +319,24 @@ export default function FindLoadsScreen() {
 
               <Pressable accessibilityRole="button" style={s.filterToggle} onPress={() => setShowFilters(!showFilters)}>
                 <SlidersHorizontal size={14} color={colors.accent} />
-                <Text style={s.filterToggleText}>{showFilters ? 'Hide filters' : 'Filters'}</Text>
+                <Text style={s.filterToggleText}>{showFilters ? t('v5more.find.hideFilters', 'Hide filters') : t('v5more.find.filters', 'Search filters')}</Text>
               </Pressable>
 
               {showFilters ? (
                 <Panel style={{ padding: 16, paddingTop: 6 }}>
-                  <Text style={s.label}>From</Text>
+                  <Text style={s.label}>{t('v5more.find.from', 'From')}</Text>
                   <Chips value={originState} onChange={(st) => setOriginState(originState === st ? '' : st)} options={STATES.map((st) => ({ key: st, label: st }))} />
-                  <Text style={s.label}>To</Text>
-                  <Chips value={destState || 'any'} onChange={(st) => setDestState(st === 'any' || destState === st ? '' : st)} options={[{ key: 'any', label: 'Anywhere' }, ...STATES.map((st) => ({ key: st, label: st }))]} />
-                  <Text style={s.label}>Equipment</Text>
+                  <Text style={s.label}>{t('v5more.find.to', 'To')}</Text>
+                  <Chips value={destState || 'any'} onChange={(st) => setDestState(st === 'any' || destState === st ? '' : st)} options={[{ key: 'any', label: t('v5more.find.anywhere', 'Anywhere') }, ...STATES.map((st) => ({ key: st, label: st }))]} />
+                  <Text style={s.label}>{t('v5more.find.equipment', 'Equipment')}</Text>
                   <Chips value={equipment} onChange={(eq) => setEquipment(equipment === eq ? '' : eq)} options={EQUIPMENT_TYPES.map((eq) => ({ key: eq, label: eq }))} />
                   <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <Field style={{ flex: 1 }} label="Minimum rate" prefix="$" placeholder="1000" keyboardType="number-pad" value={minRate} onChangeText={setMinRate} />
-                    <Field style={{ flex: 1 }} label="Minimum per mile" prefix="$" placeholder="2.50" keyboardType="decimal-pad" value={minRPM} onChangeText={setMinRPM} />
+                    <Field style={{ flex: 1 }} label={t('v5more.find.minRate', 'Minimum rate')} prefix="$" placeholder="1000" keyboardType="number-pad" value={minRate} onChangeText={setMinRate} />
+                    <Field style={{ flex: 1 }} label={t('v5more.find.minRpm', 'Minimum per mile')} prefix="$" placeholder="2.50" keyboardType="decimal-pad" value={minRPM} onChangeText={setMinRPM} />
                   </View>
                   {favorites.length ? (
                     <>
-                      <Text style={s.label}>Saved lanes</Text>
+                      <Text style={s.label}>{t('v5more.find.saved', 'Saved lanes')}</Text>
                       <Chips
                         value=""
                         onChange={(f) => {
@@ -307,26 +351,43 @@ export default function FindLoadsScreen() {
                 </Panel>
               ) : null}
 
-              <Button size="lg" icon={Sparkles} label="Search with AI" loading={searching} onPress={handleAISearch} style={{ marginTop: 14 }} />
-              {error ? <Text style={s.error}>{error}</Text> : null}
+              <Button size="lg" icon={Sparkles} label={t('v5more.find.searchAi', 'Search with AI')} loading={searching} onPress={handleAISearch} style={{ marginTop: 14 }} />
+              {error && !lastRun ? <Text style={s.error}>{error}</Text> : null}
             </>
           ) : (
             <Panel style={{ padding: 16, paddingTop: 4 }}>
-              <Field label="Origin ZIP" placeholder="20866" value={originZip} onChangeText={setOriginZip} keyboardType="number-pad" maxLength={5} />
-              <Field label="Destination ZIP (optional)" placeholder="Any direction" value={destZip} onChangeText={setDestZip} keyboardType="number-pad" maxLength={5} />
-              <Field label="Pickup date" placeholder="YYYY-MM-DD" value={pickupDate} onChangeText={setPickupDate} />
-              <Button size="lg" icon={Search} label="Get live rates" loading={searching} onPress={handleWarpSearch} style={{ marginTop: 16 }} />
+              <Field label={t('v5more.find.originZip', 'Origin ZIP')} placeholder="20866" value={originZip} onChangeText={setOriginZip} keyboardType="number-pad" maxLength={5} />
+              <Field label={t('v5more.find.destZip', 'Destination ZIP (optional)')} placeholder={t('v5more.find.anyDirection', 'Any direction')} value={destZip} onChangeText={setDestZip} keyboardType="number-pad" maxLength={5} />
+              <Field label={t('v5more.find.pickupDate', 'Pickup date')} placeholder="YYYY-MM-DD" value={pickupDate} onChangeText={setPickupDate} />
+              <Button size="lg" icon={Search} label={t('v5more.find.getRates', 'Get live rates')} loading={searching} onPress={handleWarpSearch} style={{ marginTop: 16 }} />
             </Panel>
           )}
 
-          {searching ? <SearchSkeleton /> : null}
+          {searching && !refreshing ? <SearchSkeleton label={t('v5more.find.searching', 'Searching across destinations…')} /> : null}
+
+          {!searching && !searched && !(error && lastRun) ? (
+            <Panel style={{ marginTop: 22 }}>
+              <EmptyState
+                icon={Search}
+                title={t('v5more.find.noneYet', 'No search yet')}
+                body={mode === 'ai'
+                  ? t('v5more.find.noneYetAi', 'Pick an origin state, or describe the lane, and quotes show up here.')
+                  : t('v5more.find.noneYetMarket', 'Enter an origin ZIP to see live market rates.')}
+              />
+            </Panel>
+          ) : null}
+
+          {!searching && error && lastRun && !results.length ? (
+            <ErrorRetry message={error} onRetry={rerun} />
+          ) : null}
 
           {searched && !searching ? (
             <>
+              {error && lastRun && results.length ? <View style={{ marginTop: 14 }}><Notice>{t('v5more.find.staleResults', 'That search failed. Showing the last results.')}</Notice></View> : null}
               {aiParsed && mode === 'ai' ? (
                 <View style={s.parsed}>
-                  <Text style={s.parsedText}>Searched {aiParsed.origin} → {aiParsed.destination}</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Save this lane" hitSlop={8} onPress={() => saveFavorite(fav)}>
+                  <Text style={s.parsedText}>{t('v5more.find.searched', { from: aiParsed.origin, to: aiParsed.destination, defaultValue: 'Searched {{from}} → {{to}}' })}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('v5more.find.saveLane', 'Save this lane')} hitSlop={8} onPress={() => saveFavorite(fav)}>
                     <Heart size={16} color={favorites.includes(fav) ? colors.accent : colors.textTertiary} fill={favorites.includes(fav) ? colors.accent : 'none'} />
                   </Pressable>
                 </View>
@@ -335,62 +396,107 @@ export default function FindLoadsScreen() {
               {results.length > 0 ? (
                 <View style={{ marginTop: 18 }}>
                   <StatRow items={[
-                    { value: results.length, label: 'quotes' },
-                    { value: money(bestRate), label: 'best', color: colors.success },
-                    { value: money(avgRate), label: 'average' },
+                    { value: narrowed.length, label: t('v5more.find.quotes', 'quotes') },
+                    { value: narrowed.length ? money(bestRate) : '—', label: t('v5more.find.best', 'best'), color: colors.success },
+                    { value: narrowed.length ? money(avgRate) : '—', label: t('v5more.find.average', 'average') },
                   ]} />
                 </View>
               ) : null}
 
-              {results.length > 1 ? (
+              {results.length > 0 ? (
                 <View style={s.sortRow}>
                   <View style={{ flex: 1 }}>
-                    <Chips
-                      value={sortMode}
-                      onChange={setSortMode}
-                      options={[{ key: 'price_high', label: 'Best rate' }, { key: 'price_low', label: 'Lowest' }, { key: 'transit', label: 'Fastest' }]}
+                    <Toolbar
+                      search={{ value: q, onChange: setQ, placeholder: t('v5more.find.searchQuotes', 'Search city, ZIP or vehicle') }}
+                      chips={{
+                        value: tier,
+                        onChange: (k) => setTier(k as TierChip),
+                        items: [
+                          { key: 'all', label: t('v5more.common.all', 'All'), count: tierCounts.all },
+                          { key: 'firm', label: t('v5more.find.firm', 'Firm'), count: tierCounts.firm },
+                          { key: 'indicative', label: t('v5more.find.indicative', 'Indicative'), count: tierCounts.indicative },
+                        ],
+                      }}
+                      filters={[
+                        { key: 'vehicle', label: t('v5more.find.vehicle', 'Vehicle'), value: vehicle, onChange: setVehicle, options: optionsFrom(results, (r) => r.vehicle, t('v5more.find.anyVehicle', 'Any vehicle')) },
+                        { key: 'dest', label: t('v5more.find.destination', 'Destination'), value: dest, onChange: setDest, options: optionsFrom(results, (r) => getCityName(r.dest_zip), t('v5more.find.anyDest', 'Anywhere')) },
+                      ]}
+                      sort={{
+                        value: sortMode,
+                        onChange: (v) => setSortMode(v as SortMode),
+                        options: [
+                          { value: 'price_high', label: t('v5more.find.sortBest', 'Best rate') },
+                          { value: 'price_low', label: t('v5more.find.sortLow', 'Lowest rate') },
+                          { value: 'transit', label: t('v5more.find.sortFast', 'Fastest transit') },
+                          { value: 'pickup', label: t('v5more.find.sortPickup', 'Soonest pickup') },
+                        ],
+                      }}
+                      onClear={clearFilters}
+                      shown={sortedResults.length}
+                      total={results.length}
                     />
                   </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: compareMode }}
-                    accessibilityLabel="Compare quotes"
-                    style={[s.compareToggle, compareMode && s.compareToggleOn]}
-                    onPress={() => { setCompareMode(!compareMode); if (compareMode) setCompareItems([]); Haptics.selectionAsync(); }}
-                  >
-                    <ArrowUpDown size={14} color={colors.accent} />
-                  </Pressable>
                 </View>
               ) : null}
 
-              {compareMode && compareItems.length >= 2 ? (
-                <Button label={`Compare ${compareItems.length} quotes`} variant="ghost" icon={ArrowUpDown} onPress={() => setShowCompare(true)} style={{ marginBottom: 12 }} />
+              {results.length > 1 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: compareMode }}
+                  accessibilityLabel={t('v5more.find.compare', 'Compare quotes')}
+                  style={[s.compareToggle, compareMode && s.compareToggleOn]}
+                  onPress={() => { setCompareMode(!compareMode); if (compareMode) setCompareItems([]); Haptics.selectionAsync(); }}
+                >
+                  <ArrowUpDown size={14} color={colors.accent} />
+                  <Text style={s.compareText}>{compareMode ? t('v5more.find.compareOn', 'Pick up to 3 to compare') : t('v5more.find.compare', 'Compare quotes')}</Text>
+                </Pressable>
               ) : null}
 
-              {sortedResults.length === 0 ? (
-                <EmptyState icon={Package} title="No loads found" body="Try a wider lane, another day, or fewer filters." />
-              ) : (
-                <Panel>
-                  {sortedResults.map((q, i) => (
-                    <ListRow
-                      key={q.quote_id}
-                      leading={compareMode ? (
-                        <View style={[s.pick, isPicked(q.quote_id) && s.pickOn]}>
-                          {isPicked(q.quote_id) ? <CheckCircle size={14} color={colors.accentInk} /> : null}
-                        </View>
-                      ) : undefined}
-                      title={`${getCityName(q.origin_zip)} → ${getCityName(q.dest_zip)}`}
-                      trailing={<Text style={[s.price, i === 0 && !compareMode && { color: colors.success }]}>{money(q.price_usd)}</Text>}
-                      subtitle={`${q.vehicle} · ${q.pickup_date} · ${q.transit_days}d transit`}
-                      trailingSub={i === 0 && !compareMode ? <Text style={s.best}>Best rate</Text> : undefined}
-                      onPress={() => (compareMode ? toggleCompare(q) : setShowDetail(q))}
-                    />
-                  ))}
+              {compareMode && compareItems.length >= 2 ? (
+                <Button label={t('v5more.find.compareN', { n: compareItems.length, defaultValue: 'Compare {{n}} quotes' })} variant="ghost" icon={ArrowUpDown} onPress={() => setShowCompare(true)} style={{ marginBottom: 12 }} />
+              ) : null}
+
+              {results.length === 0 ? (
+                <Panel style={{ marginTop: 18 }}>
+                  <EmptyState icon={Package} title={t('v5more.find.noLoads', 'No loads found')} body={t('v5more.find.noLoadsBody', 'Try a wider lane, another day, or fewer filters.')} />
                 </Panel>
-              )}
+              ) : sortedResults.length === 0 ? (
+                <Panel>
+                  <EmptyState
+                    icon={Package}
+                    title={t('v5more.common.noMatch', 'Nothing matches')}
+                    body={t('v5more.common.noMatchBody', 'Try another search or clear the filters.')}
+                    action={<Button label={t('list.clearFilters', 'Clear filters')} variant="secondary" onPress={clearFilters} style={{ marginTop: 10 }} />}
+                  />
+                </Panel>
+              ) : groups.map(([city, list]) => (
+                <View key={city}>
+                  <GroupHeader label={city} count={list.length} />
+                  <Panel>
+                    {list.map((qt) => (
+                      <ListRow
+                        key={qt.quote_id}
+                        leading={compareMode ? (
+                          <View style={[s.pick, isPicked(qt.quote_id) && s.pickOn]}>
+                            {isPicked(qt.quote_id) ? <CheckCircle size={14} color={colors.accentInk} /> : null}
+                          </View>
+                        ) : undefined}
+                        title={`${getCityName(qt.origin_zip)} → ${getCityName(qt.dest_zip)}`}
+                        trailing={<Text style={[s.price, qt.quote_id === bestId && !compareMode && { color: colors.success }]}>{money(qt.price_usd)}</Text>}
+                        subtitle={t('v5more.find.rowSub', { vehicle: qt.vehicle, date: day(qt.pickup_date), n: qt.transit_days, defaultValue: '{{vehicle}} · {{date}} · {{n}}d transit' })}
+                        trailingSub={qt.quote_id === bestId && !compareMode
+                          ? <Text style={s.best}>{t('v5more.find.sortBest', 'Best rate')}</Text>
+                          : <Text style={s.tier}>{qt.quote_tier === 'firm' ? t('v5more.find.firm', 'Firm') : t('v5more.find.indicative', 'Indicative')}</Text>}
+                        chevron={!compareMode}
+                        onPress={() => (compareMode ? toggleCompare(qt) : setShowDetail(qt))}
+                      />
+                    ))}
+                  </Panel>
+                </View>
+              ))}
 
               <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://www.wearewarp.com')} style={{ alignSelf: 'center', marginTop: 16 }}>
-                <Text style={s.powered}>Rates from Warp Freight</Text>
+                <Text style={s.powered}>{t('v5more.find.powered', 'Rates from Warp Freight')}</Text>
               </Pressable>
             </>
           ) : null}
@@ -401,7 +507,7 @@ export default function FindLoadsScreen() {
         pointerEvents="none"
         style={[s.toast, { opacity: confettiAnim, transform: [{ translateY: confettiAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}
       >
-        <Text style={s.toastText}>Good rates on this lane</Text>
+        <Text style={s.toastText}>{t('v5more.find.goodRates', 'Good rates on this lane')}</Text>
       </Animated.View>
 
       <Sheet
@@ -480,8 +586,10 @@ const s = StyleSheet.create({
   error: { fontSize: 14, color: colors.error, marginTop: 10, textAlign: 'center' },
   parsed: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingHorizontal: 4 },
   parsedText: { fontSize: 14.5, color: colors.textMuted },
-  sortRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18, marginBottom: 12 },
-  compareToggle: { width: 36, height: 36, borderRadius: 18, borderWidth: 0.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  sortRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18 },
+  compareToggle: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, marginBottom: 4 },
+  compareText: { fontSize: 14, color: colors.accent },
+  tier: { fontSize: 13, color: colors.textTertiary },
   compareToggleOn: { borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
   pick: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   pickOn: { backgroundColor: colors.accent, borderColor: colors.accent },

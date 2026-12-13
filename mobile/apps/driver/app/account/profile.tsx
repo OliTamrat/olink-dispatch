@@ -11,6 +11,7 @@ import * as ImagePicker from 'expo-image-picker'
 import { useTranslation } from 'react-i18next'
 import { Camera } from 'lucide-react-native'
 import { getDriverProfile, type DriverProfile } from '@/lib/api'
+import { ListSkeleton, ErrorRetry } from '@/components/ListKit'
 import { saveProfilePhoto, loadProfilePhoto } from '@/lib/photo'
 
 export default function ProfileScreen() {
@@ -19,8 +20,12 @@ export default function ProfileScreen() {
   const [profile, setProfile] = useState<DriverProfile | null>(null)
   const [photoUri, setPhotoUri] = useState<string | null>(null)
 
+  const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const fetchProfile = () => getDriverProfile().then(p => { if (p) setProfile(p); setFailed(!p); setLoaded(true) })
+
   useEffect(() => {
-    getDriverProfile().then(p => { if (p) setProfile(p) })
+    fetchProfile()
     loadProfilePhoto().then(uri => { if (uri) setPhotoUri(uri) })
   }, [])
 
@@ -62,7 +67,7 @@ export default function ProfileScreen() {
     ])
   }
 
-  const name = profile?.full_name || 'Driver'
+  const name = profile?.full_name || t('v5.me.driver', 'Driver')
 
   return (
     <Screen>
@@ -73,16 +78,18 @@ export default function ProfileScreen() {
             {photoUri ? <Image source={{ uri: photoUri }} style={s.photo} /> : <Avatar name={name} size={96} ring={colors.accentLine} />}
             <View style={s.camera}><Camera size={15} color={colors.accentInk} /></View>
           </Pressable>
-          <Text style={s.name}>{name}</Text>
-          <StatusBadge status={profile?.status || 'off_duty'} />
+          {loaded || profile ? <Text style={s.name}>{name}</Text> : <View style={s.nameSk} />}
+          {profile ? <StatusBadge status={profile.status || 'off_duty'} /> : null}
         </View>
 
+        {!loaded ? <ListSkeleton count={4} /> : failed && !profile ? <Panel><ErrorRetry onRetry={fetchProfile} /></Panel> : (
         <Panel>
           <InfoRow label={t('profile.phone')} value={profile?.phone || '—'} />
           <InfoRow label={t('profile.language')} value={profile?.preferred_language === 'es' ? t('profile.spanish') : t('profile.english')} />
           <InfoRow label={t('profile.cdl')} value={profile?.cdl_number ? `${profile.cdl_number}${profile.cdl_state ? ` · ${profile.cdl_state}` : ''}` : t('profile.notOnFile')} mono={!!profile?.cdl_number} />
           <InfoRow label={t('profile.truck')} value={profile?.truck_unit ? t('truck.unit', 'Unit {{unit}}', { unit: profile.truck_unit }) : t('profile.notAssigned')} />
         </Panel>
+        )}
         <Text style={s.hint}>{t('profile.contactDispatcher')}</Text>
       </ScrollView>
     </Screen>
@@ -94,5 +101,6 @@ const s = StyleSheet.create({
   photo: { width: 96, height: 96, borderRadius: 48, borderWidth: 1.5, borderColor: colors.accentLine },
   camera: { position: 'absolute', right: 0, bottom: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
   name: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, textAlign: 'center' },
+  nameSk: { height: 32, width: 180, borderRadius: 8, backgroundColor: colors.panel },
   hint: { fontSize: textSize.secondary, color: colors.textMuted, textAlign: 'center', marginTop: 14, lineHeight: leading.secondary },
 })

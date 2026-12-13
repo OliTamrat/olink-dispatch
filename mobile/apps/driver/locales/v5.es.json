@@ -1,0 +1,96 @@
+{
+  "v5": {
+    "list": {
+      "all": "Todas",
+      "anyTime": "Cualquier fecha",
+      "clearFilters": "Quitar filtros",
+      "clearSearch": "Borrar búsqueda",
+      "date": "Fecha",
+      "done": "Listo",
+      "errorBody": "Revisa tu señal e inténtalo de nuevo.",
+      "errorTitle": "No se pudo cargar",
+      "newest": "Más recientes primero",
+      "oldest": "Más antiguas primero",
+      "next7": "Próximos 7 días",
+      "past7": "Últimos 7 días",
+      "past30": "Últimos 30 días",
+      "past90": "Últimos 90 días",
+      "noMatches": "Nada coincide",
+      "noMatchesBody": "Prueba otra búsqueda o quita los filtros.",
+      "shown": "{{n}} en pantalla",
+      "shownOf": "{{shown}} de {{n}} en pantalla",
+      "sort": "Ordenar",
+      "sortFilter": "Ordenar y filtrar",
+      "stale": "No se pudo actualizar. Ves lo que tenías. Toca para reintentar.",
+      "tryAgain": "Reintentar"
+    },
+    "drive": {
+      "breakIn": "Descanso en {{time}}",
+      "driveLeft": "de manejo",
+      "loadPapers": "Papeles de la carga",
+      "step": "Paso {{n}} de {{total}}: {{status}}"
+    },
+    "loads": {
+      "anyBroker": "Cualquier bróker",
+      "broker": "Bróker",
+      "errorTitle": "No se pudieron cargar tus cargas",
+      "hideDelivered": "Ocultar cargas entregadas",
+      "search": "Busca ciudad, n.º de carga o bróker",
+      "showDelivered": "Ver cargas entregadas",
+      "showDeliveredMany": "Ver las {{n}} cargas entregadas",
+      "sortRate": "Tarifa más alta",
+      "sortRpm": "Tarifa por milla más alta",
+      "sortSoonest": "Lo próximo primero",
+      "subtitle": "{{now}} en curso · {{next}} siguientes · {{week}} entregadas esta semana",
+      "thisWeek": "{{n}} esta semana"
+    },
+    "load": {
+      "done": "Hecho",
+      "now": "Ahora",
+      "errorTitle": "No se pudo abrir esta carga",
+      "notFoundBody": "Puede que la hayan quitado o asignado a otro conductor.",
+      "openDoc": "Abrir {{doc}}",
+      "toLoads": "Volver a Cargas"
+    },
+    "fuel": {
+      "allFills": "Todas las cargas de combustible",
+      "anyStation": "Cualquier estación",
+      "errorTitle": "No se pudieron cargar tus cargas de combustible",
+      "noDate": "Sin fecha",
+      "search": "Busca estación o fecha",
+      "sortAmount": "Total más alto",
+      "sortPrice": "Más barato por galón",
+      "weekOf": "Semana del {{date}}"
+    },
+    "pay": {
+      "allStatements": "Todas las liquidaciones",
+      "errorTitle": "No se pudo cargar tu pago",
+      "loadsCount_one": "{{count}} carga",
+      "loadsCount_other": "{{count}} cargas",
+      "loadsCount": "{{count}} cargas",
+      "loadsHauled": "Cargas",
+      "noLines": "Esta liquidación no lista cargas.",
+      "noStatements": "Aún no hay liquidaciones",
+      "noStatementsBody": "Las liquidaciones de tu transportista aparecen aquí cuando emiten una.",
+      "search": "Busca fechas o una ciudad",
+      "sortNet": "Pago neto más alto",
+      "statement": "Liquidación",
+      "statements": "Liquidaciones",
+      "youGet": "Recibes"
+    },
+    "me": {
+      "cdl": "Licencia de conducir comercial",
+      "cdlMissing": "Aún no está registrada. Pide a tu despachador que la agregue.",
+      "docsHint": "La oficina ve las mismas fechas. Pide a tu despachador que corrija lo que esté mal.",
+      "documents": "Tus documentos",
+      "driver": "Conductor",
+      "expired": "Vencida",
+      "expiresSoon": "Vence pronto",
+      "goodUntil": "Válida hasta {{date}}",
+      "insuranceDocs": "Papeles",
+      "insuranceSub": "Fotos de tus papeles de seguro, guardadas en este teléfono",
+      "onFile": "Registrada",
+      "onPhoneCount": "{{n}} en este teléfono"
+    }
+  }
+}

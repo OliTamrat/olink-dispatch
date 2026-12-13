@@ -9,6 +9,7 @@ import * as Haptics from 'expo-haptics'
 import * as ImagePicker from 'expo-image-picker'
 import { useTranslation } from 'react-i18next'
 import { FileText, Plus } from 'lucide-react-native'
+import { GroupHeader } from '@/components/ListKit'
 
 interface DocItem { name: string; uploaded: boolean; uri?: string }
 
@@ -63,6 +64,12 @@ export default function InsuranceScreen() {
         {/* Nothing here is sent to the server yet: say so, rather than tell a
             driver their insurance is "uploaded" when only the phone has it. */}
         <Notice tone="info">{t('insurance.phoneOnly', 'Photos stay on this phone for now. Send them to your dispatcher by email or text.')}</Notice>
+        <GroupHeader
+          first
+          label={t('v5.me.insuranceDocs', 'Papers')}
+          count={docs.length}
+          trailing={t('v5.me.onPhoneCount', '{{n}} on this phone', { n: docs.filter((d) => d.uploaded).length })}
+        />
         <Panel>
           {docs.map((doc, i) => (
             <ListRow

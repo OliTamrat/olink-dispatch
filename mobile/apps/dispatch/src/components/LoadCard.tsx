@@ -4,53 +4,73 @@ import React from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import Text from './AppText';
 import StatusBadge from './StatusBadge';
+import { cityOf } from './ListKit';
 import i18n from '../i18n';
 import type { Load } from '../types';
+
+/** Statuses that mean the truck is out with the load (v5 "On the road"). */
+export const ROAD_STATUSES = ['dispatched', 'at_pickup', 'picked_up', 'in_transit', 'at_delivery'] as const;
+export const isOnRoad = (status: string | null | undefined) => (ROAD_STATUSES as readonly string[]).includes(status ?? '');
+
+/** "Dallas, TX → Memphis, TN", never a street address. */
+export function laneOf(load: Pick<Load, 'pickup_location' | 'delivery_location'>): string {
+  return `${cityOf(load.pickup_location)} → ${cityOf(load.delivery_location)}`;
+}
+
+/** Rate per mile when both the rate and the miles are known; otherwise null. */
+export function ratePerMile(load: Pick<Load, 'rate' | 'miles'>): number | null {
+  if (!load.rate || !load.miles || load.miles <= 0) return null;
+  return load.rate / load.miles;
+}
+
+/** "Dec 13" in the app's language. */
+export function shortDay(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString(i18n.language === 'es' ? 'es-US' : 'en-US', { month: 'short', day: 'numeric' });
+}
 
 interface LoadCardProps {
   load: Load;
   onPress?: () => void;
-  /** Position in the list, so the rows read as one panel with rounded ends. */
+  /**
+   * The row draws its own panel ends when it stands alone. Inside a Panel
+   * (the v5 lists), pass `inPanel` and the Panel draws the hairlines.
+   */
   first?: boolean;
   last?: boolean;
-  /** Only when the list mixes statuses — a section that already says "On the road" doesn't repeat it per row. */
+  inPanel?: boolean;
+  /** Show the status word; on the road it tells "at pickup" from "in transit". */
   showStatus?: boolean;
 }
 
-/** "Baltimore, MD 21230" → "Baltimore, MD"; a street address keeps its city and state. */
-function place(loc: string | null | undefined): string {
-  const parts = (loc ?? '').split(',').map((p) => p.trim()).filter(Boolean);
-  if (parts.length >= 3) return `${parts[parts.length - 2]}, ${parts[parts.length - 1].split(/\s+/)[0]}`;
-  if (parts.length === 2) return `${parts[0]}, ${parts[1].split(/\s+/)[0]}`;
-  return parts[0] || '?';
-}
-
 function when(load: Load): string | null {
-  const iso = load.status === 'delivered' ? load.delivery_time || load.pickup_time : load.pickup_time;
-  if (!iso) return null;
-  return new Date(iso).toLocaleDateString(i18n.language === 'es' ? 'es-US' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  return shortDay(load.status === 'delivered' ? load.delivery_time || load.pickup_time : load.pickup_time);
 }
 
 /**
- * One load in two lines (ADR-0020): where it goes and what it pays, then the
- * load number, who has it and the day. Broker and commodity live one tap deeper.
+ * One load (v5): the lane and what it pays, then the load number, who has it,
+ * the day and the rate per mile. Broker and commodity live one tap deeper.
  */
-function LoadCardInner({ load, onPress, first = true, last = true, showStatus }: LoadCardProps) {
+function LoadCardInner({ load, onPress, first = true, last = true, inPanel, showStatus }: LoadCardProps) {
   const day = when(load);
+  const rpm = ratePerMile(load);
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${laneOf(load)}${load.rate ? `, ${money(load.rate)}` : ''}`}
       style={({ pressed }) => [
-        s.row,
-        first && s.first,
-        last && s.last,
-        !first && s.divider,
+        inPanel ? s.rowBare : s.row,
+        !inPanel && first && s.first,
+        !inPanel && last && s.last,
+        !inPanel && !first && s.divider,
         pressed && onPress ? s.pressed : null,
       ]}
       onPress={onPress}
     >
       <View style={s.line}>
-        <Text style={s.route} numberOfLines={1}>{place(load.pickup_location)} → {place(load.delivery_location)}</Text>
+        <Text style={s.route} numberOfLines={1}>{laneOf(load)}</Text>
         {load.rate ? <Text style={s.rate}>{money(load.rate)}</Text> : null}
       </View>
       <View style={s.line}>
@@ -62,8 +82,9 @@ function LoadCardInner({ load, onPress, first = true, last = true, showStatus }:
             : <Text style={s.unassigned}>{i18n.t('loadsScreen.noDriver', 'No driver')}</Text>}
           {day ? `  ·  ${day}` : ''}
         </Text>
-        {showStatus ? <StatusBadge status={load.status} /> : null}
+        {rpm != null ? <Text style={s.rpm}>{i18n.t('v5tabs.loads.perMileShort', { v: money(rpm, { cents: true }), defaultValue: '{{v}}/mi' })}</Text> : null}
       </View>
+      {showStatus ? <StatusBadge status={load.status} /> : null}
     </Pressable>
   );
 }
@@ -78,6 +99,7 @@ const s = StyleSheet.create({
     paddingVertical: 14,
     gap: 5,
   },
+  rowBare: { paddingHorizontal: 16, paddingVertical: 14, gap: 5 },
   first: { borderTopWidth: 0.5, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   last: { borderBottomWidth: 0.5, borderBottomLeftRadius: 16, borderBottomRightRadius: 16 },
   divider: { borderTopWidth: 0.5, borderTopColor: colors.border },
@@ -89,6 +111,7 @@ const s = StyleSheet.create({
   number: { fontFamily: fonts.monoRegular, fontSize: 14.5, color: colors.textSecondary },
   driver: { color: colors.textBody, fontWeight: '500' },
   unassigned: { color: colors.warning, fontWeight: '600' },
+  rpm: { fontFamily: fonts.monoRegular, fontSize: 13.5, color: colors.textTertiary },
 });
 
 export default React.memo(LoadCardInner);

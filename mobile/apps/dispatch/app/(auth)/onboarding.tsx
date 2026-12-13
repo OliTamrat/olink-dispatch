@@ -1,5 +1,5 @@
 import { colors, fonts } from '../../src/constants/theme';
-import { Screen, Eyebrow, Button } from '../../src/components/ui';
+import { Screen, Eyebrow, Button, Panel } from '../../src/components/ui';
 import React, { useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, Dimensions, FlatList, Animated } from 'react-native';
 import Text from '../../src/components/AppText';
@@ -53,7 +53,7 @@ export default function OnboardingScreen() {
   return (
     <Screen style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <View style={s.topBar}>
-        <Eyebrow>Olink Dispatch</Eyebrow>
+        <Eyebrow>{t('v5more.auth.brand', 'Olink Dispatch')}</Eyebrow>
         {currentIndex < SLIDES.length - 1 ? (
           <Pressable accessibilityRole="button" onPress={handleComplete} hitSlop={10}>
             <Text style={s.skip}>{t('onboarding.skip')}</Text>
@@ -74,17 +74,17 @@ export default function OnboardingScreen() {
         renderItem={({ item, index }) => (
           <View style={[s.slide, { width: SCREEN_W }]}>
             <View style={s.iconTile}><item.icon size={26} color={colors.accent} strokeWidth={1.6} /></View>
-            <Eyebrow style={{ marginBottom: 10 }}>{`Step ${index + 1} of ${SLIDES.length}`}</Eyebrow>
+            <Eyebrow style={{ marginBottom: 10 }}>{t('v5more.onboarding.step', { i: index + 1, n: SLIDES.length, defaultValue: 'Step {{i}} of {{n}}' })}</Eyebrow>
             <Text style={s.title}>{item.title}</Text>
             <Text style={s.subtitle}>{item.subtitle}</Text>
-            <View style={s.features}>
+            <Panel>
               {item.features.map((feat: string, i: number) => (
-                <View key={i} style={[s.feature, i === item.features.length - 1 && s.featureLast]}>
+                <View key={i} style={s.feature}>
                   <Text style={s.featureNum}>{i + 1}</Text>
                   <Text style={s.featureText}>{feat}</Text>
                 </View>
               ))}
-            </View>
+            </Panel>
           </View>
         )}
       />
@@ -111,9 +111,7 @@ const s = StyleSheet.create({
   iconTile: { width: 56, height: 56, borderRadius: 16, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
   title: { fontFamily: fonts.display, fontSize: 38, lineHeight: 43, color: colors.textPrimary, letterSpacing: -0.3, marginBottom: 14 },
   subtitle: { fontSize: 17, color: colors.textMuted, lineHeight: 23, marginBottom: 26 },
-  features: {},
-  feature: { flexDirection: 'row', alignItems: 'baseline', gap: 14, paddingVertical: 13, borderTopWidth: 0.5, borderTopColor: colors.border },
-  featureLast: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  feature: { flexDirection: 'row', alignItems: 'baseline', gap: 14, paddingVertical: 13, paddingHorizontal: 16 },
   featureNum: { fontFamily: fonts.display, fontSize: 22, color: colors.accent, width: 18 },
   featureText: { flex: 1, fontSize: 16, color: colors.textBody, lineHeight: 21 },
   bottom: { paddingHorizontal: 24, paddingBottom: 12, gap: 22 },

@@ -1,0 +1,96 @@
+{
+  "v5": {
+    "list": {
+      "all": "All",
+      "anyTime": "Any time",
+      "clearFilters": "Clear filters",
+      "clearSearch": "Clear search",
+      "date": "Date",
+      "done": "Done",
+      "errorBody": "Check your signal and try again.",
+      "errorTitle": "Could not load this",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "next7": "Next 7 days",
+      "past7": "Last 7 days",
+      "past30": "Last 30 days",
+      "past90": "Last 90 days",
+      "noMatches": "Nothing matches",
+      "noMatchesBody": "Try another search or clear the filters.",
+      "shown": "{{n}} shown",
+      "shownOf": "{{shown}} of {{n}} shown",
+      "sort": "Sort",
+      "sortFilter": "Sort and filter",
+      "stale": "Could not refresh. Showing what you had. Tap to try again.",
+      "tryAgain": "Try again"
+    },
+    "drive": {
+      "breakIn": "Break in {{time}}",
+      "driveLeft": "drive left",
+      "loadPapers": "Load papers",
+      "step": "Step {{n}} of {{total}}: {{status}}"
+    },
+    "loads": {
+      "anyBroker": "Any broker",
+      "broker": "Broker",
+      "errorTitle": "Could not load your loads",
+      "hideDelivered": "Hide delivered loads",
+      "search": "Search city, load # or broker",
+      "showDelivered": "Show delivered loads",
+      "showDeliveredMany": "Show all {{n}} delivered loads",
+      "sortRate": "Highest rate",
+      "sortRpm": "Highest rate per mile",
+      "sortSoonest": "Next up first",
+      "subtitle": "{{now}} under way · {{next}} next · {{week}} delivered this week",
+      "thisWeek": "{{n}} this week"
+    },
+    "load": {
+      "done": "Done",
+      "now": "Now",
+      "errorTitle": "Could not open this load",
+      "notFoundBody": "It may have been removed or given to another driver.",
+      "openDoc": "Open {{doc}}",
+      "toLoads": "Back to Loads"
+    },
+    "fuel": {
+      "allFills": "All fill-ups",
+      "anyStation": "Any station",
+      "errorTitle": "Could not load your fill-ups",
+      "noDate": "No date",
+      "search": "Search station or date",
+      "sortAmount": "Biggest total",
+      "sortPrice": "Cheapest per gallon",
+      "weekOf": "Week of {{date}}"
+    },
+    "pay": {
+      "allStatements": "All statements",
+      "errorTitle": "Could not load your pay",
+      "loadsCount_one": "{{count}} load",
+      "loadsCount_other": "{{count}} loads",
+      "loadsCount": "{{count}} loads",
+      "loadsHauled": "Loads",
+      "noLines": "This statement lists no loads.",
+      "noStatements": "No pay statements yet",
+      "noStatementsBody": "Your carrier’s settlements show up here once they issue one.",
+      "search": "Search dates or a city",
+      "sortNet": "Highest net pay",
+      "statement": "Pay statement",
+      "statements": "Pay statements",
+      "youGet": "You get"
+    },
+    "me": {
+      "cdl": "Commercial driver’s license",
+      "cdlMissing": "Not on file yet. Ask your dispatcher to add it.",
+      "docsHint": "The office sees the same dates. Ask your dispatcher to change anything that is wrong.",
+      "documents": "Your documents",
+      "driver": "Driver",
+      "expired": "Expired",
+      "expiresSoon": "Expires soon",
+      "goodUntil": "Good until {{date}}",
+      "insuranceDocs": "Papers",
+      "insuranceSub": "Photos of your insurance papers, kept on this phone",
+      "onFile": "On file",
+      "onPhoneCount": "{{n}} on this phone"
+    }
+  }
+}

@@ -3,8 +3,8 @@
 import { tone } from '@/lib/palette'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { RefreshCw, CheckSquare, Archive, CornerUpRight, Search, Mail } from 'lucide-react'
-import { api, type Thread, type ThreadDetail } from '@/lib/api'
+import { RefreshCw, CheckSquare, Archive, CornerUpRight, Search, Mail, ChevronDown } from 'lucide-react'
+import { api, type Approval, type Thread, type ThreadDetail } from '@/lib/api'
 import SlideOut from '@/components/SlideOut'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, IntentTile, intentStyle, btn } from '@/components/ui'
 import { ListCard, Toolbar, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
@@ -26,6 +26,9 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
   classifying:       { label: 'Classifying',   color: tone.info },
   escalated:         { label: 'Escalated',     color: tone.error },
   rejected:          { label: 'Rejected',      color: tone.muted },
+  ignored:           { label: 'Ignored',       color: tone.muted },
+  approved:          { label: 'Approved',      color: tone.success },
+  sent:              { label: 'Sent',          color: tone.success },
 }
 
 function ThreadStatus({ status }: { status: string }) {
@@ -42,11 +45,22 @@ function intentLabel(intent: string | null): string {
   return t(INTENT_LABEL[normIntent(intent) ?? ''] ?? INTENT_LABEL.other) // i18n-ok: intent labels are in common.json
 }
 
+/** Only worth a word when the assistant wasn't sure; a sure read says nothing. */
 function confidenceText(value: number | null): { text: string; color: string } | null {
   if (value === null) return null
   const pct = Math.round(value * 100)
-  const color = pct >= 80 ? tone.muted : pct >= 60 ? tone.warning : tone.error
-  return { text: t('{pct}% sure', { pct }), color }
+  if (pct >= 80) return null
+  return { text: t('Unsure · {pct}%', { pct }), color: pct >= 60 ? tone.warning : tone.error }
+}
+
+/** Lane and rate for a load offer, from the assistant's read of it (pending reviews carry it). */
+function offerLine(a: Approval | undefined): string | null {
+  const d = a?.context?.load_data
+  if (!d) return null
+  const lane = d.origin_city && d.destination_city ? `${d.origin_city} → ${d.destination_city}` : (d.origin_city || d.destination_city || '')
+  const rate = typeof d.rate_usd === 'number' ? `$${Math.round(d.rate_usd).toLocaleString('en-US')}` : ''
+  const parts = [lane, rate, d.miles ? t('{n} mi', { n: Math.round(d.miles).toLocaleString('en-US') }) : ''].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
 }
 
 function ThreadSlideOut({ thread, onClose }: { thread: Thread; onClose: () => void }) {
@@ -167,7 +181,16 @@ function kindOf(th: Thread): Exclude<KindKey, 'all'> {
   return i && i in KIND_LABEL && i !== 'all' && i !== 'escalated' ? (i as Exclude<KindKey, 'all'>) : 'other'
 }
 
-type SortKey = 'newest' | 'oldest' | 'review' | 'broker' | 'confidence'
+type SortKey = 'priority' | 'newest' | 'oldest' | 'review' | 'broker' | 'confidence'
+
+/** Needs a person first, then load offers, then what the assistant handled. */
+function rankOf(th: Thread): 0 | 1 | 2 {
+  if (th.status === 'awaiting_approval' || th.status === 'escalated') return 0
+  if (normIntent(th.intent) === 'load_offer') return 1
+  return 2
+}
+const RANK_LABEL = ['Needs your review', 'Load offers', 'Handled by the assistant'] as const
+const RANK_COLOR = [tone.warning, tone.info, tone.muted] as const
 
 const ts = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() || 0 : 0)
 const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x }
@@ -205,13 +228,19 @@ export default function InboxPage() {
   const [status,      setStatus]      = useState('')
   const [broker,      setBroker]      = useState('')
   const [when,        setWhen]        = useState('')
-  const [sort,        setSort]        = useState<SortKey>('newest')
+  const [sort,        setSort]        = useState<SortKey>('priority')
+  const [showIgnored, setShowIgnored] = useState(false)
+  const [offers,      setOffers]      = useState<Record<string, Approval>>({})
   const [search,      setSearch]      = useState('')
   const [selected,    setSelected]    = useState<Set<string>>(new Set())
   const [openThread,  setOpenThread]  = useState<Thread | null>(null)
 
   function load() {
     setLoading(true)
+    // Pending reviews carry the assistant's read of the offer (lane, rate), keyed by thread.
+    api.approvals()
+      .then(list => setOffers(Object.fromEntries(list.filter(a => a.thread_id).map(a => [a.thread_id, a]))))
+      .catch(() => setOffers({}))
     api.inbox()
       .then(list => {
         setThreads(list); setFailed(false); setLoading(false)
@@ -223,8 +252,20 @@ export default function InboxPage() {
   }
   useEffect(load, [])
 
+  // Ignored mail (newsletters, anything that isn't freight) folds away unless asked for.
+  const wantIgnored = status === 'ignored'
+  const baseMatch = (th: Thread) =>
+    (!broker || th.broker_email === broker) &&
+    inWindow(th.created_at, when) &&
+    matches(search, th.subject, th.broker_email, brokerName(th.broker_email))
+  const ignored = useMemo(
+    () => wantIgnored ? [] : threads.filter(th => th.status === 'ignored' && baseMatch(th)).sort((a, b) => ts(b.created_at) - ts(a.created_at)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [threads, wantIgnored, broker, when, search])
+
   // Everything but the type chip, so each chip answers "how many of these are load offers?".
   const narrowed = useMemo(() => threads.filter(th =>
+    (wantIgnored || th.status !== 'ignored') &&
     (!status || th.status === status) &&
     (!broker || th.broker_email === broker) &&
     inWindow(th.created_at, when) &&
@@ -240,6 +281,7 @@ export default function InboxPage() {
   const visible = useMemo(() => {
     const out = narrowed.filter(th => kind === 'all' || kindOf(th) === kind)
     const by: Record<SortKey, (a: Thread, b: Thread) => number> = {
+      priority:   (a, b) => rankOf(a) - rankOf(b) || ts(b.created_at) - ts(a.created_at),
       newest:     (a, b) => ts(b.created_at) - ts(a.created_at),
       oldest:     (a, b) => (ts(a.created_at) || Infinity) - (ts(b.created_at) || Infinity),
       review:     (a, b) => Number(b.status === 'awaiting_approval') - Number(a.status === 'awaiting_approval') || ts(b.created_at) - ts(a.created_at),
@@ -273,7 +315,7 @@ export default function InboxPage() {
     .map(k => ({ key: k, label: t(KIND_LABEL[k]) /* i18n-ok: intent labels are in common.json */, count: kindCounts[k] ?? 0 }))
 
   function clearAll() {
-    setKind('all'); setStatus(''); setBroker(''); setWhen(''); setSearch('')
+    setKind('all'); setStatus(''); setBroker(''); setWhen(''); setSearch(''); setSort('priority')
   }
 
   function toggleSelect(id: string) {
@@ -282,8 +324,17 @@ export default function InboxPage() {
 
   // Day headers only when the order is by date.
   const byDate = sort === 'newest' || sort === 'oldest'
-  const rows: ({ kind: 'group'; key: string; label: string; n: number } | { kind: 'thread'; th: Thread })[] = []
-  if (byDate) {
+  const rows: ({ kind: 'group'; key: string; label: string; n: number; color?: string } | { kind: 'thread'; th: Thread })[] = []
+  if (sort === 'priority') {
+    const n = [0, 0, 0]
+    for (const th of visible) n[rankOf(th)]++
+    let last = -1
+    for (const th of visible) {
+      const r = rankOf(th)
+      if (r !== last) { rows.push({ kind: 'group', key: 'r' + r, label: t(RANK_LABEL[r]) /* i18n-ok: RANK_LABEL strings are in inbox.json */, n: n[r], color: RANK_COLOR[r] }); last = r }
+      rows.push({ kind: 'thread', th })
+    }
+  } else if (byDate) {
     const groups = visible.map(th => dayGroup(th.created_at))
     const n: Record<string, number> = {}
     for (const g of groups) n[g.key] = (n[g.key] ?? 0) + 1
@@ -331,6 +382,7 @@ export default function InboxPage() {
           { key: 'when', label: t('Received'), value: when, onChange: setWhen, options: whenOpts },
         ]}
         sort={{ value: sort, onChange: v => setSort(v as SortKey), options: [
+          { value: 'priority', label: t('Needs you first') },
           { value: 'newest', label: t('Newest first') },
           { value: 'oldest', label: t('Oldest first') },
           { value: 'review', label: t('Needs review first') },
@@ -350,7 +402,7 @@ export default function InboxPage() {
       )}
 
       <ListCard ariaLabel={t('Inbox')}>
-        {loading && threads.length === 0 ? <SkeletonRows n={7} /> : visible.length === 0 ? (
+        {loading && threads.length === 0 ? <SkeletonRows n={7} /> : visible.length === 0 && ignored.length === 0 ? (
           threads.length === 0
             ? <EmptyState icon={Mail} title={t('No emails yet')} body={t('Broker emails appear here once the assistant reads them.')} />
             : <EmptyState icon={Search} title={t('Nothing matches')} body={t('Try another type or clear the search.')} onClear={clearAll} />
@@ -362,12 +414,16 @@ export default function InboxPage() {
               ))}
             </div>
             <div>
+              {visible.length === 0 && (
+                <p className="px-5 py-6 text-[14.5px] text-t-subtle">{t('Nothing needs you here. Only ignored mail matches.')}</p>
+              )}
               {rows.map(r => r.kind === 'group'
-                ? <GroupHeader key={'g' + r.key} label={r.label} count={r.n} />
+                ? <GroupHeader key={'g' + r.key} label={r.label} count={r.n} color={r.color} />
                 : (
                   <ThreadRow
                     key={r.th.id}
                     th={r.th}
+                    offer={offers[r.th.id]}
                     byDate={byDate}
                     active={openThread?.id === r.th.id}
                     checked={selected.has(r.th.id)}
@@ -375,6 +431,33 @@ export default function InboxPage() {
                     onOpen={() => setOpenThread(r.th)}
                   />
                 ))}
+              {ignored.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowIgnored(v => !v)}
+                    aria-expanded={showIgnored}
+                    className="w-full flex items-center gap-2 px-4 md:px-5 py-3 border-t border-border bg-card/40 text-left hover:bg-raised/60 transition-colors"
+                  >
+                    <ChevronDown size={15} className={cn('text-t-subtle transition-transform', !showIgnored && '-rotate-90')} />
+                    <span className="eyebrow">{t('Ignored')}</span>
+                    <span className="font-mono text-[12px] text-t-subtle tabular-nums">{ignored.length}</span>
+                    <span className="ml-1 truncate text-[13.5px] text-t-subtle">{t('Newsletters and mail that isn’t freight')}</span>
+                  </button>
+                  {showIgnored && ignored.map(th => (
+                    <ThreadRow
+                      key={th.id}
+                      th={th}
+                      byDate={false}
+                      muted
+                      active={openThread?.id === th.id}
+                      checked={selected.has(th.id)}
+                      onToggle={() => toggleSelect(th.id)}
+                      onOpen={() => setOpenThread(th)}
+                    />
+                  ))}
+                </>
+              )}
             </div>
           </>
         )}
@@ -399,9 +482,10 @@ export default function InboxPage() {
 
 const COLS = 'grid-cols-[34px_minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_96px_136px]'
 
-function ThreadRow({ th, byDate, active, checked, onToggle, onOpen }: {
-  th: Thread; byDate: boolean; active: boolean; checked: boolean; onToggle: () => void; onOpen: () => void
+function ThreadRow({ th, byDate, offer, muted, active, checked, onToggle, onOpen }: {
+  th: Thread; byDate: boolean; offer?: Approval; muted?: boolean; active: boolean; checked: boolean; onToggle: () => void; onOpen: () => void
 }) {
+  const lane = offerLine(offer)
   const needsReview = th.status === 'awaiting_approval'
   const conf = confidenceText(th.confidence)
   const intent = normIntent(th.intent)
@@ -426,6 +510,7 @@ function ThreadRow({ th, byDate, active, checked, onToggle, onOpen }: {
       onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen() } }}
       className={cn(
         'group relative border-t border-border first:border-t-0 cursor-pointer transition-colors hover:bg-raised/70 focus:outline-none focus-visible:bg-raised',
+        muted && 'opacity-70',
         (active || checked) && 'bg-raised/70',
         active && 'shadow-[inset_2px_0_0_rgb(var(--accent))]',
       )}
@@ -441,6 +526,7 @@ function ThreadRow({ th, byDate, active, checked, onToggle, onOpen }: {
             </span>
             <span className="shrink-0 text-[13px] text-t-subtle tabular-nums">{when}</span>
           </div>
+          {lane && <p className="mt-0.5 truncate text-[14px] font-medium text-t-primary tabular-nums">{lane}</p>}
           <p className="mt-0.5 truncate text-[13.5px] text-t-subtle">
             <span className="capitalize">{brokerName(th.broker_email)}</span>
             <span className="mx-1.5 opacity-60">·</span>
@@ -458,7 +544,13 @@ function ThreadRow({ th, byDate, active, checked, onToggle, onOpen }: {
           <IntentTile intent={intent} size={30} />
           <div className="min-w-0">
             <p className={cn('truncate text-[15.5px] text-t-primary', needsReview ? 'font-semibold' : 'font-medium')}>{th.subject || t('(no subject)')}</p>
-            {conf && <p className="text-[13px] mt-0.5" style={{ color: conf.color }}>{conf.text}</p>}
+            {(lane || conf) && (
+              <p className="truncate text-[13.5px] mt-0.5">
+                {lane && <span className="font-medium text-t-muted tabular-nums">{lane}</span>}
+                {lane && conf && <span className="mx-1.5 text-t-subtle opacity-60">·</span>}
+                {conf && <span style={{ color: conf.color }}>{conf.text}</span>}
+              </p>
+            )}
           </div>
         </div>
         <div className="min-w-0">

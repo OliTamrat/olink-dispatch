@@ -44,5 +44,11 @@
   "Results": "Resultados",
   "None of the {n} results fit these filters.": "Ninguno de los {n} resultados coincide con estos filtros.",
   "Miles and per-mile rates from Warp Freight are estimates.": "Las millas y las tarifas por milla de Warp Freight son estimadas.",
-  "Warp Freight quotes carry no mileage, so miles and the per-mile rate are estimated from transit days.": "Las cotizaciones de Warp Freight no traen millaje, así que las millas y la tarifa por milla se estiman a partir de los días de tránsito."
+  "Warp Freight quotes carry no mileage, so miles and the per-mile rate are estimated from transit days.": "Las cotizaciones de Warp Freight no traen millaje, así que las millas y la tarifa por milla se estiman a partir de los días de tránsito.",
+  "Unsure · {pct}%": "Dudoso · {pct}%",
+  "Needs you first": "Lo que te necesita primero",
+  "Nothing needs you here. Only ignored mail matches.": "Aquí nada te necesita. Solo coincide correo ignorado.",
+  "Newsletters and mail that isn’t freight": "Boletines y correo que no es de carga",
+  "Needs your review": "Necesita tu revisión",
+  "Handled by the assistant": "Atendido por el asistente"
 }

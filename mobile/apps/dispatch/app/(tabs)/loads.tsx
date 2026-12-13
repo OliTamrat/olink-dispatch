@@ -1,20 +1,21 @@
 import { toast } from '../../src/components/Toast';
-import { colors, fonts } from '../../src/constants/theme';
+import { colors } from '../../src/constants/theme';
 import { useTranslation } from 'react-i18next';
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, Pressable, TextInput } from 'react-native';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { View, StyleSheet, ScrollView, RefreshControl, Pressable } from 'react-native';
 import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Search, Plus, X, Package, ChevronDown, ChevronUp } from 'lucide-react-native';
-import { Screen, PageHeader, IconButton, Segmented, EmptyState, Sheet, FormSection, Field, Button, GUTTER } from '../../src/components/ui';
+import { Plus, Package, SearchX } from 'lucide-react-native';
+import { Screen, PageHeader, IconButton, Segmented, Sheet, FormSection, Field, Button, Panel, Notice, GUTTER } from '../../src/components/ui';
+import { Toolbar, GroupHeader, EmptyState, ErrorRetry, ListSkeleton, optionsFrom, matches, inWindow } from '../../src/components/ListKit';
 import Insights from '../../src/components/LoadsInsights';
 import BriefCard from '../../src/components/BriefCard';
 import { money } from '../../src/lib/format';
-import LoadCard from '../../src/components/LoadCard';
-import { ListSkeleton } from '../../src/components/LoadingSkeleton';
-import ErrorRetry from '../../src/components/ErrorRetry';
+import LoadCard, { isOnRoad, laneOf, ratePerMile } from '../../src/components/LoadCard';
+import { statusColor } from '../../src/components/StatusBadge';
+import useLivePoll from '../../src/hooks/useLivePoll';
 import { getLoads, createLoad, getLoadsInsights, getBrief, type LoadsInsights, type Brief } from '../../src/services/operator';
 import type { Load } from '../../src/types';
 
@@ -28,6 +29,27 @@ const EQUIPMENT_TYPES = [
   { value: 'hotshot', label: 'Hotshot' },
 ];
 
+/** The status chips: "road" stands for every on-the-road status. */
+type Chip = 'all' | 'offered' | 'booked' | 'road' | 'delivered' | 'cancelled';
+const chipOf = (l: Load): Chip => (isOnRoad(l.status) ? 'road' : (['offered', 'booked', 'delivered', 'cancelled'].includes(l.status) ? l.status as Chip : 'all'));
+/** Groups, in the order a dispatcher reads them. */
+type Group = 'road' | 'needs' | 'booked' | 'offered' | 'delivered' | 'cancelled';
+const GROUPS: Group[] = ['road', 'needs', 'booked', 'offered', 'delivered', 'cancelled'];
+const groupOf = (l: Load): Group | null => {
+  if (isOnRoad(l.status)) return 'road';
+  if (l.status === 'booked') return l.driver_id ? 'booked' : 'needs';
+  if (l.status === 'offered' || l.status === 'delivered' || l.status === 'cancelled') return l.status;
+  return null;
+};
+const NO_DRIVER = '__none';
+/** In the "All" view, delivered and cancelled show this many before "Show all". */
+const FOLD = 5;
+
+const ts = (iso: string | null | undefined, fallback: number) => {
+  const n = iso ? new Date(iso).getTime() : NaN;
+  return Number.isNaN(n) ? fallback : n;
+};
+
 export default function LoadsScreen() {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -37,13 +59,20 @@ export default function LoadsScreen() {
   const [period, setPeriod] = useState<'today' | 'week' | 'month'>('week');
   const [insights, setInsights] = useState<LoadsInsights | null>(null);
   const [brief, setBrief] = useState<Brief | null>(null);
-  const [open, setOpen] = useState<'offered' | 'delivered' | null>(null);
-  const [search, setSearch] = useState('');
+  const [chip, setChip] = useState<Chip>('all');
+  const [q, setQ] = useState('');
+  const [driver, setDriver] = useState('');
+  const [broker, setBroker] = useState('');
+  const [lane, setLane] = useState('');
+  const [when, setWhen] = useState('');
+  const [sort, setSort] = useState('smart');
   const [refreshing, setRefreshing] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [stale, setStale] = useState(false);
+  const loaded = useRef(false);
   const [pickup, setPickup] = useState('');
   const [delivery, setDelivery] = useState('');
   const [rate, setRate] = useState('');
@@ -57,20 +86,24 @@ export default function LoadsScreen() {
   const [pickupNumber, setPickupNumber] = useState('');
   const [deliveryNumber, setDeliveryNumber] = useState('');
 
-  const ratePerMile = useMemo(() => {
+  const ratePerMileForm = useMemo(() => {
     const r = parseFloat(rate); const m = parseInt(miles, 10);
     if (!r || !m || m <= 0) return null;
     return (r / m).toFixed(2);
   }, [rate, miles]);
 
+  // A refresh that fails after a good load keeps the list and says it may be old.
   const fetchData = useCallback(async () => {
     try {
       setLoads(await getLoads());
-      setError(false);
+      loaded.current = true;
+      setError(false); setStale(false);
     } catch {
-      if (initialLoading) setError(true);
+      if (!loaded.current) setError(true); else setStale(true);
     } finally { setInitialLoading(false); }
   }, []);
+  useLivePoll(fetchData, 30000);
+
   // Figures come from the server per period; a failure just hides the card.
   useEffect(() => {
     let live = true;
@@ -81,8 +114,7 @@ export default function LoadsScreen() {
     return () => { live = false; };
   }, [period, i18n.language]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
-  // Home's "Create a load" opens this screen with the form already up.
+  // Command's "Create a load" opens this screen with the form already up.
   useEffect(() => { if (params.create) { setShowCreate(true); router.setParams({ create: undefined }); } }, [params.create]);
   const onRefresh = async () => {
     setRefreshing(true);
@@ -93,15 +125,6 @@ export default function LoadsScreen() {
     ]);
     setRefreshing(false);
   };
-
-  const filtered = useMemo(() => {
-    if (!search) return loads;
-    const s = search.toLowerCase();
-    return loads.filter((l) =>
-      l.pickup_location.toLowerCase().includes(s) || l.delivery_location.toLowerCase().includes(s) ||
-      l.broker_name?.toLowerCase().includes(s) || l.load_number?.toLowerCase().includes(s) || l.driver_name?.toLowerCase().includes(s)
-    );
-  }, [loads, search]);
 
   const handleCreate = async () => {
     if (!pickup.trim() || !delivery.trim()) { toast.error(t('loads.validation.locationsRequired')); return; }
@@ -139,41 +162,76 @@ export default function LoadsScreen() {
     } finally { setCreating(false); }
   };
 
-  const groups = useMemo(() => {
-    const byStatus = (st: string[]) => loads.filter((l) => st.includes(l.status));
-    return {
-      needsDriver: loads.filter((l) => l.status === 'booked' && !l.driver_id),
-      booked: loads.filter((l) => l.status === 'booked' && l.driver_id),
-      onRoad: byStatus(['dispatched', 'at_pickup', 'picked_up', 'in_transit', 'at_delivery']),
-      offered: byStatus(['offered']),
-      delivered: byStatus(['delivered']),
-    };
+  /* ── counts (all loads, so the chips and the header always agree) ── */
+  const counts = useMemo(() => {
+    const c: Record<Chip, number> = { all: loads.length, offered: 0, booked: 0, road: 0, delivered: 0, cancelled: 0 };
+    for (const l of loads) { const k = chipOf(l); if (k !== 'all') c[k] += 1; }
+    return c;
   }, [loads]);
+  const needsDriver = useMemo(() => loads.filter((l) => l.status === 'booked' && !l.driver_id).length, [loads]);
 
-  const list = (items: Load[], showStatus = false) => (
-    <View>
-      {items.map((item, i) => (
-        <LoadCard key={item.id} load={item} showStatus={showStatus} first={i === 0} last={i === items.length - 1} onPress={() => router.push(`/load/${item.id}`)} />
-      ))}
-    </View>
-  );
+  /* ── filter options from the loads themselves ── */
+  const driverOptions = useMemo(() => {
+    const o = optionsFrom(loads, (l) => l.driver_name, t('v5tabs.loads.allDrivers', 'All drivers'));
+    return [o[0], { value: NO_DRIVER, label: t('loadsScreen.noDriver', 'No driver') }, ...o.slice(1)];
+  }, [loads, t]);
+  const brokerOptions = useMemo(() => optionsFrom(loads, (l) => l.broker_name, t('v5tabs.loads.allBrokers', 'All brokers')), [loads, t]);
+  const laneOptions = useMemo(() => optionsFrom(loads, (l) => laneOf(l), t('v5tabs.loads.allLanes', 'All lanes')), [loads, t]);
 
-  const section = (key: string, label: string, items: Load[], tone?: string) => items.length ? (
-    <View key={key} style={{ marginTop: 22 }}>
-      <Text style={[s.section, tone ? { color: tone } : null]}>{label} · {items.length}</Text>
-      {list(items)}
-    </View>
-  ) : null;
+  const shown = useMemo(() => loads.filter((l) =>
+    (chip === 'all' || chipOf(l) === chip)
+    && (!driver || (driver === NO_DRIVER ? !l.driver_id : l.driver_name === driver))
+    && (!broker || l.broker_name === broker)
+    && (!lane || laneOf(l) === lane)
+    && inWindow(l.pickup_time, when)
+    && matches(q, laneOf(l), l.pickup_location, l.delivery_location, l.broker_name, l.load_number, l.driver_name, l.commodity),
+  ), [loads, chip, driver, broker, lane, when, q]);
 
-  const fold = (key: 'offered' | 'delivered', label: string, items: Load[]) => items.length ? (
-    <View key={key} style={{ marginTop: 14 }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === key }} onPress={() => { Haptics.selectionAsync(); setOpen(open === key ? null : key); }} style={({ pressed }) => [s.fold, pressed && { opacity: 0.8 }]}>
-        <Text style={s.foldText}>{label} · {items.length}</Text>
-        {open === key ? <ChevronUp size={20} color={colors.textTertiary} /> : <ChevronDown size={20} color={colors.textTertiary} />}
-      </Pressable>
-      {open === key ? <View style={{ marginTop: 10 }}>{list(items)}</View> : null}
-    </View>
-  ) : null;
+  const grouped = useMemo(() => {
+    const far = Number.MAX_SAFE_INTEGER;
+    const cmp = (g: Group) => (a: Load, b: Load) => {
+      switch (sort) {
+        case 'pickupSoon': return ts(a.pickup_time, far) - ts(b.pickup_time, far);
+        case 'pickupLate': return ts(b.pickup_time, 0) - ts(a.pickup_time, 0);
+        case 'rate': return (b.rate ?? -1) - (a.rate ?? -1);
+        case 'rpm': return (ratePerMile(b) ?? -1) - (ratePerMile(a) ?? -1);
+        case 'newest': return ts(b.created_at, 0) - ts(a.created_at, 0);
+        default:
+          // Delivered newest first; cancelled newest first; the rest by pickup soonest.
+          if (g === 'delivered') return ts(b.delivery_time || b.pickup_time, 0) - ts(a.delivery_time || a.pickup_time, 0);
+          if (g === 'cancelled') return ts(b.created_at, 0) - ts(a.created_at, 0);
+          return ts(a.pickup_time, far) - ts(b.pickup_time, far);
+      }
+    };
+    return GROUPS
+      .map((g) => ({ g, rows: shown.filter((l) => groupOf(l) === g).sort(cmp(g)) }))
+      .filter((x) => x.rows.length);
+  }, [shown, sort]);
+
+  const label: Record<Group, string> = {
+    road: t('loadsScreen.onRoad', 'On the road'),
+    needs: t('loadsScreen.needsDriver', 'Needs a driver'),
+    booked: t('loadsScreen.booked', 'Booked'),
+    offered: t('v5tabs.loads.groupOffered', 'Offered'),
+    delivered: t('loadsScreen.delivered', 'Delivered'),
+    cancelled: t('v5tabs.loads.groupCancelled', 'Cancelled'),
+  };
+  const tone: Record<Group, string> = {
+    road: colors.info, needs: colors.warning, booked: statusColor('booked'),
+    offered: statusColor('offered'), delivered: colors.success, cancelled: colors.textTertiary,
+  };
+
+  const clear = () => { setQ(''); setDriver(''); setBroker(''); setLane(''); setWhen(''); setChip('all'); };
+  const narrowed = !!(q || driver || broker || lane || when || chip !== 'all');
+
+  const chips = [
+    { key: 'all', label: t('v5tabs.loads.chipAll', 'All'), count: counts.all },
+    { key: 'offered', label: t('v5tabs.loads.chipOffered', 'Offered'), count: counts.offered },
+    { key: 'booked', label: t('v5tabs.loads.chipBooked', 'Booked'), count: counts.booked },
+    { key: 'road', label: t('v5tabs.loads.chipRoad', 'On the road'), count: counts.road },
+    { key: 'delivered', label: t('v5tabs.loads.chipDelivered', 'Delivered'), count: counts.delivered },
+    ...(counts.cancelled ? [{ key: 'cancelled', label: t('v5tabs.loads.chipCancelled', 'Cancelled'), count: counts.cancelled }] : []),
+  ];
 
   return (
     <Screen>
@@ -185,6 +243,7 @@ export default function LoadsScreen() {
       >
         <PageHeader
           title={t('loads.title')}
+          subtitle={initialLoading || error ? undefined : t('v5tabs.loads.subtitle', { n: counts.all, road: counts.road, needs: needsDriver, defaultValue: '{{n}} loads · {{road}} on the road · {{needs}} need a driver' })}
           right={<IconButton icon={Plus} label={t('loads.createLoad')} onPress={() => setShowCreate(true)} />}
         />
         <Segmented
@@ -199,41 +258,83 @@ export default function LoadsScreen() {
         <BriefCard brief={brief} period={period} />
         <Insights data={insights} period={period} />
 
-        <View style={[s.search, { marginTop: 22 }]}>
-          <Search size={18} color={colors.textTertiary} />
-          <TextInput
-            style={s.searchInput}
-            placeholder={t('loadsScreen.search', 'Search city, load # or driver')}
-            placeholderTextColor={colors.textTertiary}
-            value={search}
-            onChangeText={setSearch}
-            accessibilityLabel={t('loadsScreen.search', 'Search city, load # or driver')}
+        <View style={{ marginTop: 22 }}>
+          <Toolbar
+            search={{ value: q, onChange: setQ, placeholder: t('loadsScreen.search', 'Search city, load # or driver') }}
+            chips={{ items: chips, value: chip, onChange: (k) => setChip(k as Chip) }}
+            filters={[
+              { key: 'driver', label: t('v5tabs.loads.driver', 'Driver'), value: driver, onChange: setDriver, options: driverOptions },
+              { key: 'broker', label: t('v5tabs.loads.broker', 'Broker'), value: broker, onChange: setBroker, options: brokerOptions },
+              { key: 'lane', label: t('v5tabs.loads.lane', 'Lane'), value: lane, onChange: setLane, options: laneOptions },
+              {
+                key: 'when', label: t('v5tabs.loads.pickupDate', 'Pickup date'), value: when, onChange: setWhen, options: [
+                  { value: '', label: t('v5tabs.loads.anyDate', 'Any date') },
+                  { value: 'today', label: t('v5tabs.loads.today', 'Today') },
+                  { value: 'next7', label: t('v5tabs.loads.next7', 'Next 7 days') },
+                  { value: 'past7', label: t('v5tabs.loads.past7', 'Last 7 days') },
+                  { value: 'past30', label: t('v5tabs.loads.past30', 'Last 30 days') },
+                ],
+              },
+            ]}
+            sort={{
+              value: sort, onChange: setSort, options: [
+                { value: 'smart', label: t('v5tabs.loads.sortSmart', 'By status (on the road first)') },
+                { value: 'pickupSoon', label: t('v5tabs.loads.sortPickupSoon', 'Pickup, soonest first') },
+                { value: 'pickupLate', label: t('v5tabs.loads.sortPickupLate', 'Pickup, latest first') },
+                { value: 'rate', label: t('v5tabs.loads.sortRate', 'Rate, highest first') },
+                { value: 'rpm', label: t('v5tabs.loads.sortRpm', 'Rate per mile, highest first') },
+                { value: 'newest', label: t('v5tabs.loads.sortNewest', 'Newest added') },
+              ],
+            }}
+            onClear={narrowed ? clear : undefined}
+            shown={initialLoading || error ? undefined : shown.length}
+            total={initialLoading || error ? undefined : counts.all}
           />
-          {search ? <Pressable accessibilityRole="button" accessibilityLabel={t('loadsScreen.clear', 'Clear search')} hitSlop={10} onPress={() => setSearch('')}><X size={18} color={colors.textTertiary} /></Pressable> : null}
         </View>
+        {stale ? <Notice>{t('common.staleList', 'Can’t reach the server. Showing the last list.')}</Notice> : null}
 
-        {initialLoading ? <View style={{ marginTop: 16 }}><ListSkeleton count={4} /></View>
+        {initialLoading ? <ListSkeleton count={4} />
           : error ? <ErrorRetry message={t('loadsScreen.loadFailed', 'Could not load your loads.')} onRetry={fetchData} />
-          : search ? (
-            filtered.length ? <View style={{ marginTop: 16 }}>{list(filtered, true)}</View>
-              : <EmptyState icon={Package} title={t('loadsScreen.noMatch', 'No loads match')} body={t('loadsScreen.noMatchBody', 'Try a city, a load number or a driver’s name.')} />
-          ) : loads.length === 0 ? (
+          : loads.length === 0 ? (
             <EmptyState icon={Package} title={t('loads.empty')} body={t('loads.emptyHint')} />
+          ) : shown.length === 0 ? (
+            <EmptyState
+              icon={SearchX}
+              title={t('loadsScreen.noMatch', 'No loads match')}
+              body={t('loadsScreen.noMatchBody', 'Try a city, a load number or a driver’s name.')}
+              action={<Button label={t('list.clearFilters', 'Clear filters')} variant="secondary" onPress={clear} style={{ marginTop: 12, paddingHorizontal: 22 }} />}
+            />
           ) : (
-            <>
-              {section('needs', t('loadsScreen.needsDriver', 'Needs a driver'), groups.needsDriver, colors.warning)}
-              {section('road', t('loadsScreen.onRoad', 'On the road'), groups.onRoad)}
-              {section('booked', t('loadsScreen.booked', 'Booked'), groups.booked)}
-              <View style={{ height: 8 }} />
-              {fold('offered', t('loadsScreen.offered', 'Offers not booked yet'), groups.offered)}
-              {fold('delivered', t('loadsScreen.delivered', 'Delivered'), groups.delivered)}
-            </>
+            grouped.map(({ g, rows }) => {
+              const folded = chip === 'all' && (g === 'delivered' || g === 'cancelled') && rows.length > FOLD;
+              const list = folded ? rows.slice(0, FOLD) : rows;
+              return (
+                <View key={g}>
+                  <GroupHeader label={label[g]} count={rows.length} color={tone[g]} />
+                  <Panel>
+                    {list.map((item) => (
+                      <LoadCard key={item.id} load={item} inPanel showStatus={g === 'road'} onPress={() => router.push(`/load/${item.id}`)} />
+                    ))}
+                  </Panel>
+                  {folded ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      hitSlop={6}
+                      onPress={() => { Haptics.selectionAsync(); setChip(g as Chip); }}
+                      style={({ pressed }) => [s.more, pressed && { opacity: 0.7 }]}
+                    >
+                      <Text style={s.moreText}>{t('v5tabs.loads.showAll', { n: rows.length, what: label[g].toLowerCase(), defaultValue: 'Show all {{n}} {{what}}' })}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              );
+            })
           )}
       </ScrollView>
 
       <Sheet
         visible={showCreate}
-        eyebrow="New load"
+        eyebrow={t('v5tabs.loads.newLoad', 'New load')}
         title={t('loads.createLoad')}
         onClose={() => setShowCreate(false)}
         footer={<Button size="lg" label={t('loads.createLoad')} loading={creating} onPress={handleCreate} />}
@@ -273,7 +374,7 @@ export default function LoadsScreen() {
           <Field style={{ flex: 1 }} label={t('loads.fields.rate')} prefix="$" placeholder="2500" value={rate} onChangeText={setRate} keyboardType="numeric" />
           <Field style={{ flex: 1 }} label={t('loads.fields.miles')} placeholder="850" value={miles} onChangeText={setMiles} keyboardType="numeric" />
         </View>
-        {ratePerMile ? <Text style={s.rpm}>{money(Number(ratePerMile), { cents: true })} per mile</Text> : null}
+        {ratePerMileForm ? <Text style={s.rpm}>{t('v5tabs.loads.perMileForm', { v: money(Number(ratePerMileForm), { cents: true }), defaultValue: '{{v}} per mile' })}</Text> : null}
 
         <FormSection title={t('loads.sections.references')} />
         <Field label={t('loads.fields.broker')} placeholder="NFI Industries" value={brokerName} onChangeText={setBrokerName} />
@@ -288,11 +389,8 @@ export default function LoadsScreen() {
 }
 
 const s = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.panel, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, paddingHorizontal: 14 },
-  searchInput: { flex: 1, paddingVertical: 14, fontSize: 17, color: colors.textPrimary },
-  section: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textMuted, marginBottom: 10, paddingHorizontal: 4 },
-  fold: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, paddingHorizontal: 16, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel },
-  foldText: { fontSize: 17, fontWeight: '600', color: colors.textPrimary },
+  more: { alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 16 },
+  moreText: { fontSize: 15, fontWeight: '600', color: colors.accent },
   fieldLabel: { fontSize: 13.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 0.5, borderColor: colors.border },

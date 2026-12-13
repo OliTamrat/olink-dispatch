@@ -1,8 +1,8 @@
 import { toast } from '../../components/Toast';
 import { textSize, colors, fonts } from '../../lib/theme';
 import { Screen, PageHeader, IconButton, StatRow, SectionLabel, Panel, ListRow, InfoRow, IconTile, Sheet, Field, Button, EmptyState, GUTTER } from '../../components/ui';
-import { money, shortDate } from '../../lib/format';
-import { useEffect, useState, useCallback } from 'react'
+import { money } from '../../lib/format';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { View, StyleSheet, ScrollView, RefreshControl, Switch, Image, Linking } from 'react-native';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -12,6 +12,10 @@ import * as ImagePicker from 'expo-image-picker'
 import { Fuel, Plus, CreditCard, Droplets, Camera, ExternalLink } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { getFuelEntries, createFuelEntry, uploadFuelReceipt, type FuelEntry } from '@/lib/api'
+import {
+  Toolbar, GroupHeader, ListSkeleton, ErrorRetry, StaleNotice, NoMatches,
+  matches, inWindow, optionsFrom, weekStart, dayLabel, toTime, reachable,
+} from '@/components/ListKit'
 
 export default function FuelScreen() {
   const { t } = useTranslation()
@@ -24,10 +28,29 @@ export default function FuelScreen() {
   const [submitting, setSubmitting] = useState(false)
   const [open, setOpen] = useState<FuelEntry | null>(null)
   const [attaching, setAttaching] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const hasData = useRef(false)
 
-  const fetch = useCallback(async () => { setEntries(await getFuelEntries()) }, [])
+  const [q, setQ] = useState('')
+  const [chip, setChip] = useState('all')
+  const [win, setWin] = useState('')
+  const [station, setStation] = useState('')
+  const [sort, setSort] = useState('newest')
+
+  const fetch = useCallback(async () => {
+    const [ok, list] = await Promise.all([reachable(), getFuelEntries()])
+    // No signal reads as an empty list from the API; keep the last one on screen.
+    if (ok || !hasData.current) {
+      setEntries(list)
+      if (list.length) hasData.current = true
+    }
+    setFailed(!ok)
+    setLoaded(true)
+  }, [])
   useEffect(() => { fetch() }, [fetch])
-  async function onRefresh() { setRefreshing(true); await fetch(); setRefreshing(false) }
+  async function onRefresh() { setRefreshing(true); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await fetch(); setRefreshing(false) }
+  const retry = () => { Haptics.selectionAsync(); fetch() }
 
   async function handleSubmit() {
     const gallons = parseFloat(form.gallons)
@@ -57,11 +80,49 @@ export default function FuelScreen() {
 
   const totalGallons = entries.reduce((s, e) => s + (e.gallons || 0), 0)
   const totalSpent = entries.reduce((s, e) => s + (e.amount || 0), 0)
-  const avgPrice = entries.length > 0 ? totalSpent / totalGallons : 0
+  const avgPrice = totalGallons > 0 ? totalSpent / totalGallons : 0
   const fleetCardEntries = entries.filter(e => e.fleet_card)
   const personalEntries = entries.filter(e => !e.fleet_card)
 
   const fleetTotal = fleetCardEntries.reduce((sum, e) => sum + (e.amount || 0), 0)
+
+  const shown = useMemo(() => {
+    const rows = entries.filter((e) =>
+      (chip === 'all' || (chip === 'fleet' ? e.fleet_card : !e.fleet_card))
+      && (!win || inWindow(e.date, win))
+      && (!station || e.station === station)
+      && matches(q, e.station, e.date ? dayLabel(toTime(e.date)) : null, e.amount.toFixed(2)))
+    const time = (e: FuelEntry) => { const v = toTime(e.date); return Number.isNaN(v) ? 0 : v }
+    const by: Record<string, (a: FuelEntry, b: FuelEntry) => number> = {
+      newest: (a, b) => time(b) - time(a) || b.id - a.id,
+      oldest: (a, b) => time(a) - time(b) || a.id - b.id,
+      amount: (a, b) => b.amount - a.amount,
+      price: (a, b) => a.price_per_gallon - b.price_per_gallon,
+    }
+    return [...rows].sort(by[sort] ?? by.newest)
+  }, [entries, chip, win, station, q, sort])
+
+  // Grouped by pay week (Monday start): fleet-card fuel comes off that week's pay.
+  // Under a price or amount sort the order is the point, so there is one group.
+  const groups = useMemo(() => {
+    if (sort === 'amount' || sort === 'price') return [{ key: 'all', label: t('v5.fuel.allFills', 'All fill-ups'), items: shown }]
+    const out: { key: string; label: string; items: FuelEntry[] }[] = []
+    const at = new Map<string, number>()
+    for (const e of shown) {
+      const tm = toTime(e.date)
+      const k = Number.isNaN(tm) ? 'none' : String(weekStart(tm))
+      let i = at.get(k)
+      if (i === undefined) {
+        i = out.length
+        at.set(k, i)
+        out.push({ key: k, label: k === 'none' ? t('v5.fuel.noDate', 'No date') : t('v5.fuel.weekOf', 'Week of {{date}}', { date: dayLabel(Number(k)) }), items: [] })
+      }
+      out[i].items.push(e)
+    }
+    return out
+  }, [shown, sort, t])
+
+  const clear = () => { setQ(''); setChip('all'); setWin(''); setStation(''); setSort('newest') }
 
   /** Opens the camera; resolves to the photo's local uri, or null if cancelled or refused. */
   async function takePhoto(): Promise<string | null> {
@@ -98,18 +159,19 @@ export default function FuelScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 110 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 120 }}
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
         <PageHeader
           title={t('fuel.title')}
-          subtitle={`${entries.length} ${t('fuel.fillUps').toLowerCase()}`}
+          subtitle={loaded ? `${entries.length} ${t('fuel.fillUps').toLowerCase()}` : undefined}
           right={<IconButton icon={Plus} label={t('fuel.logPurchase')} onPress={() => setShowAdd(true)} />}
         />
         <StatRow items={[
-          { value: money(totalSpent), label: t('fuel.totalSpend') },
-          { value: totalGallons.toFixed(1), label: t('fuel.gallons') },
-          { value: money(avgPrice || 0, { cents: true }), label: t('fuel.avgPerGal') },
+          { value: loaded ? money(totalSpent) : '—', label: t('fuel.totalSpend') },
+          { value: loaded ? totalGallons.toFixed(1) : '—', label: t('fuel.gallons') },
+          { value: loaded && avgPrice > 0 ? money(avgPrice, { cents: true }) : '—', label: t('fuel.avgPerGal') },
         ]} />
 
         <SectionLabel action={t('fuel.manageCards')} onAction={() => router.push('/account/fuelcard')}>{t('fuel.fuelCard')}</SectionLabel>
@@ -120,7 +182,12 @@ export default function FuelScreen() {
         </Panel>
 
         <SectionLabel>{t('fuel.fuelLog')}</SectionLabel>
-        {entries.length === 0 ? (
+        {failed && loaded && entries.length > 0 ? <StaleNotice onRetry={retry} /> : null}
+        {!loaded ? (
+          <ListSkeleton count={4} />
+        ) : failed && entries.length === 0 ? (
+          <Panel><ErrorRetry onRetry={retry} title={t('v5.fuel.errorTitle', 'Could not load your fill-ups')} /></Panel>
+        ) : entries.length === 0 ? (
           <Panel>
             <EmptyState
               icon={Droplets}
@@ -130,20 +197,80 @@ export default function FuelScreen() {
             />
           </Panel>
         ) : (
-          <Panel>
-            {entries.map((entry, i) => (
-              <ListRow
-                key={entry.id || i}
-                leading={<IconTile icon={entry.fleet_card ? CreditCard : Fuel} tone={entry.fleet_card ? colors.accent : colors.textSecondary} />}
-                title={`${entry.gallons.toFixed(1)} gal${entry.fleet_card ? ` · ${t('fuel.fleet', 'Fleet card')}` : ''}`}
-                trailing={<Text style={s.amount}>{money(entry.amount, { cents: true })}</Text>}
-                subtitle={[entry.station, entry.date ? shortDate(entry.date) : null, entry.odometer_miles ? `${Math.round(entry.odometer_miles).toLocaleString('en-US')} mi` : null].filter(Boolean).join(' · ') || '—'}
-                trailingSub={<Text style={s.rate}>{money(entry.price_per_gallon, { cents: true })}/gal</Text>}
-                onPress={() => { Haptics.selectionAsync(); setOpen(entry) }}
-                accessibilityLabel={t('fuel.openEntry', 'Fill-up details')}
-              />
+          <>
+            <Toolbar
+              search={{ value: q, onChange: setQ, placeholder: t('v5.fuel.search', 'Search station or date') }}
+              chips={{
+                value: chip,
+                onChange: setChip,
+                items: [
+                  { key: 'all', label: t('v5.list.all', 'All'), count: entries.length },
+                  { key: 'fleet', label: t('fuel.fleet', 'Fleet card'), count: fleetCardEntries.length },
+                  { key: 'own', label: t('fuel.personalCard', 'Your own card'), count: personalEntries.length },
+                ],
+              }}
+              sort={{
+                value: sort,
+                onChange: setSort,
+                options: [
+                  { value: 'newest', label: t('v5.list.newest', 'Newest first') },
+                  { value: 'oldest', label: t('v5.list.oldest', 'Oldest first') },
+                  { value: 'amount', label: t('v5.fuel.sortAmount', 'Biggest total') },
+                  { value: 'price', label: t('v5.fuel.sortPrice', 'Cheapest per gallon') },
+                ],
+              }}
+              filters={[
+                {
+                  key: 'win', label: t('v5.list.date', 'Date'), value: win, onChange: setWin,
+                  options: [
+                    { value: '', label: t('v5.list.anyTime', 'Any time') },
+                    { value: 'past7', label: t('v5.list.past7', 'Last 7 days') },
+                    { value: 'past30', label: t('v5.list.past30', 'Last 30 days') },
+                    { value: 'past90', label: t('v5.list.past90', 'Last 90 days') },
+                  ],
+                },
+                ...(entries.some((e) => e.station) ? [{
+                  key: 'station', label: t('fuel.station', 'Station'), value: station, onChange: setStation,
+                  options: optionsFrom(entries, (e) => e.station, t('v5.fuel.anyStation', 'Any station')),
+                }] : []),
+              ]}
+              onClear={clear}
+              shown={shown.length}
+              total={entries.length}
+            />
+            {shown.length === 0 ? (
+              <Panel><NoMatches onClear={clear} /></Panel>
+            ) : groups.map((g, gi) => (
+              <View key={g.key}>
+                <GroupHeader
+                  first={gi === 0}
+                  label={g.label}
+                  count={g.items.length}
+                  trailing={money(g.items.reduce((sum, e) => sum + (e.amount || 0), 0), { cents: true })}
+                />
+                <Panel>
+                  {g.items.map((entry, i) => (
+                    <ListRow
+                      key={entry.id || i}
+                      leading={<IconTile icon={entry.fleet_card ? CreditCard : Fuel} tone={entry.fleet_card ? colors.accent : colors.textSecondary} />}
+                      title={entry.station || `${entry.gallons.toFixed(1)} gal`}
+                      trailing={<Text style={s.amount}>{money(entry.amount, { cents: true })}</Text>}
+                      subtitle={[
+                        entry.date ? dayLabel(toTime(entry.date)) : null,
+                        entry.station ? `${entry.gallons.toFixed(1)} gal` : null,
+                        entry.fleet_card ? t('fuel.fleet', 'Fleet card') : null,
+                        entry.odometer_miles ? `${Math.round(entry.odometer_miles).toLocaleString('en-US')} mi` : null,
+                      ].filter(Boolean).join(' · ') || '—'}
+                      trailingSub={<Text style={s.rate}>{money(entry.price_per_gallon, { cents: true })}/gal</Text>}
+                      onPress={() => { Haptics.selectionAsync(); setOpen(entry) }}
+                      accessibilityLabel={t('fuel.openEntry', 'Fill-up details')}
+                      chevron
+                    />
+                  ))}
+                </Panel>
+              </View>
             ))}
-          </Panel>
+          </>
         )}
       </ScrollView>
 
@@ -186,7 +313,7 @@ export default function FuelScreen() {
 
       <Sheet
         visible={open !== null}
-        eyebrow={open?.date ? shortDate(open.date) : t('fuel.title')}
+        eyebrow={open?.date ? dayLabel(toTime(open.date)) : t('fuel.title')}
         title={open ? `${open.gallons.toFixed(1)} gal · ${money(open.amount, { cents: true })}` : ''}
         onClose={() => setOpen(null)}
       >

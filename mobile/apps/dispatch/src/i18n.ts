@@ -10,11 +10,21 @@ import * as SecureStore from 'expo-secure-store';
 
 import en from './locales/en.json';
 import es from './locales/es.json';
+import listEn from './locales/list.en.json';
+import listEs from './locales/list.es.json';
+import tabsEn from './locales/v5tabs.en.json';
+import tabsEs from './locales/v5tabs.es.json';
+import moreEn from './locales/v5more.en.json';
+import moreEs from './locales/v5more.es.json';
 
 const LANG_KEY = 'olink_language';
 
 i18n.use(initReactI18next).init({
-  resources: { en: { translation: en }, es: { translation: es } },
+  // v5 screen strings live in their own files under their own top-level key.
+  resources: {
+    en: { translation: { ...en, ...listEn, ...tabsEn, ...moreEn } },
+    es: { translation: { ...es, ...listEs, ...tabsEs, ...moreEs } },
+  },
   lng: 'en',
   fallbackLng: 'en',
   interpolation: { escapeValue: false },

@@ -1,6 +1,8 @@
 import { toast } from '../../components/Toast';
-import { textSize, colors, fonts } from '../../lib/theme';
+import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { Screen, PageHeader, SectionLabel, Panel, ListRow, IconTile, Avatar, Button, GUTTER } from '../../components/ui';
+import { StaleNotice } from '../../components/ListKit';
+import { dateLocale } from '../../lib/format';
 import StatusBadge from '../../components/StatusBadge';
 import { useEffect, useState } from 'react'
 import { View, StyleSheet, Pressable, Alert, ScrollView, RefreshControl, Linking, Image } from 'react-native';
@@ -24,10 +26,15 @@ export default function AccountScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [photoUri, setPhotoUri] = useState<string | null>(null)
   const [carrier, setCarrier] = useState<CarrierInfo | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   async function fetchProfile() {
     const p = await getDriverProfile()
+    // Keep the last profile on screen when a refresh fails.
     if (p) setProfile(p)
+    setFailed(!p)
+    setLoaded(true)
   }
 
   useEffect(() => {
@@ -39,7 +46,7 @@ export default function AccountScreen() {
   async function onRefresh() {
     setRefreshing(true)
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    await fetchProfile()
+    await Promise.all([fetchProfile(), getCarrierInfo().then((c) => { if (c) setCarrier(c) })])
     setRefreshing(false)
   }
 
@@ -74,17 +81,31 @@ export default function AccountScreen() {
     ])
   }
 
-  const name = profile?.full_name || 'Driver'
+  const name = profile?.full_name || (loaded ? t('v5.me.driver', 'Driver') : '')
+
+  // The CDL's date, said the way the office reads it: good until, soon, or out.
+  const cdlExpiry = profile?.cdl_expiry ? new Date(profile.cdl_expiry) : null
+  const cdlDays = cdlExpiry ? Math.ceil((cdlExpiry.getTime() - Date.now()) / 86400000) : null
+  const cdlSub = !profile?.cdl_number
+    ? t('v5.me.cdlMissing', 'Not on file yet. Ask your dispatcher to add it.')
+    : cdlExpiry
+      ? t('v5.me.goodUntil', 'Good until {{date}}', { date: cdlExpiry.toLocaleDateString(dateLocale(), { month: 'short', year: 'numeric' }) })
+      : `CDL ${profile.cdl_number}`
+  const cdlTag = !profile?.cdl_number ? null
+    : cdlDays !== null && cdlDays <= 0 ? { label: t('v5.me.expired', 'Expired'), color: colors.error }
+    : cdlDays !== null && cdlDays < 90 ? { label: t('v5.me.expiresSoon', 'Expires soon'), color: colors.warning }
+    : { label: t('v5.me.onFile', 'On file'), color: colors.success }
 
   const go = (route: string) => () => { Haptics.selectionAsync(); router.push(route as never) }
 
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 110 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 120 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
-        <PageHeader eyebrow={carrier?.name || undefined} title={t('account.title', 'Account')} />
+        <PageHeader eyebrow={[carrier?.name, profile?.truck_unit ? t('truck.unit', 'Unit {{unit}}', { unit: profile.truck_unit }) : null].filter(Boolean).join(' · ') || undefined} title={t('account.title', 'Account')} />
+        {failed && loaded ? <StaleNotice onRetry={() => { Haptics.selectionAsync(); fetchProfile() }} /> : null}
 
         {/* Two separate tap targets side by side: a button inside a button is
             ambiguous for screen readers and invalid on web. */}
@@ -98,18 +119,26 @@ export default function AccountScreen() {
             </Pressable>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t('account.editProfile', 'Edit profile')} onPress={go('/account/profile')} style={{ flex: 1, minWidth: 0, gap: 5 }}>
-            <Text style={s.name} numberOfLines={1}>{name}</Text>
+            {name ? <Text style={s.name} numberOfLines={1}>{name}</Text> : <View style={s.nameSk} />}
             {profile?.phone ? <Text style={s.phone}>{profile.phone}</Text> : null}
-            <StatusBadge status={profile?.status || 'off_duty'} />
+            {profile ? <StatusBadge status={profile.status || 'off_duty'} /> : null}
           </Pressable>
         </View>
 
-        <SectionLabel>{t('account.manage')}</SectionLabel>
+        <SectionLabel>{t('v5.me.documents', 'Your documents')}</SectionLabel>
         <Panel>
-          <ListRow leading={<IconTile icon={Truck} />} title={t('account.vehicles')} subtitle={profile?.truck_unit ? t('truck.unit', 'Unit {{unit}}', { unit: profile.truck_unit }) : t('account.noTruck', 'No truck assigned')} chevron onPress={go('/account/truck')} />
-          <ListRow leading={<IconTile icon={IdCard} />} title={t('account.documents')} subtitle={profile?.cdl_number ? `CDL ${profile.cdl_number}` : t('account.cdlInfo', 'CDL information')} chevron onPress={go('/account/cdl')} />
-          <ListRow leading={<IconTile icon={Shield} />} title={t('account.insurance')} subtitle={t('account.insuranceSub', 'Insurance details')} chevron onPress={go('/account/insurance')} />
+          <ListRow
+            leading={<IconTile icon={IdCard} tone={cdlTag ? cdlTag.color : colors.textMuted} />}
+            title={t('v5.me.cdl', 'Commercial driver’s license')}
+            subtitle={loaded || profile ? cdlSub : '—'}
+            trailing={cdlTag ? <Text style={[s.tag, { color: cdlTag.color }]}>{cdlTag.label}</Text> : undefined}
+            chevron
+            onPress={go('/account/cdl')}
+          />
+          <ListRow leading={<IconTile icon={Truck} />} title={t('account.vehicles')} subtitle={profile?.truck_unit ? t('truck.unit', 'Unit {{unit}}', { unit: profile.truck_unit }) : loaded ? t('account.noTruck', 'No truck assigned') : '—'} chevron onPress={go('/account/truck')} />
+          <ListRow leading={<IconTile icon={Shield} />} title={t('account.insurance')} subtitle={t('v5.me.insuranceSub', 'Photos of your insurance papers, kept on this phone')} chevron onPress={go('/account/insurance')} />
         </Panel>
+        <Text style={s.hint}>{t('v5.me.docsHint', 'The office sees the same dates. Ask your dispatcher to change anything that is wrong.')}</Text>
 
         <SectionLabel>{t('account.preferences')}</SectionLabel>
         <Panel>
@@ -152,4 +181,7 @@ const s = StyleSheet.create({
   camera: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
   name: { fontFamily: fonts.display, fontSize: 28, color: colors.textPrimary },
   phone: { fontSize: textSize.secondary, color: colors.textMuted },
+  nameSk: { height: 28, width: '70%', borderRadius: 8, backgroundColor: colors.panelPressed },
+  tag: { fontSize: textSize.min, fontWeight: '600' },
+  hint: { fontSize: textSize.secondary, color: colors.textMuted, marginTop: 8, marginHorizontal: 4, lineHeight: leading.secondary },
 })

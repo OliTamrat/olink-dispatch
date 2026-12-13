@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Clock, AlertTriangle, ShieldCheck } from 'lucide-react-native';
+import { Clock, AlertTriangle, ShieldCheck, Coffee } from 'lucide-react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
@@ -150,6 +151,11 @@ const s = StyleSheet.create({
   lineText: { flex: 1, fontSize: textSize.body, lineHeight: leading.body, fontWeight: '500' },
   lineMuted: { flex: 1, fontSize: textSize.secondary, lineHeight: leading.secondary, color: colors.textMuted },
   reasonHint: { fontSize: textSize.min, color: colors.textMuted, marginTop: 6, lineHeight: leading.min },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 6, borderRadius: 16, backgroundColor: colors.tabSurface, borderWidth: 0.5, borderColor: colors.line2 },
+  stripText: { flexShrink: 1, fontSize: textSize.min, color: colors.textMuted },
+  stripValue: { fontSize: textSize.secondary, fontWeight: '700', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  stripBreak: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.panelPressed },
+  stripBreakText: { fontSize: textSize.min, fontWeight: '600', color: colors.textMuted },
 });
 
 /**
@@ -180,6 +186,44 @@ export function HosLine({ hos }: { hos: Hos | null }) {
     <View style={s.line}>
       {violation ? <AlertTriangle size={18} color={colors.error} /> : <Clock size={18} color={color} />}
       <Text style={[s.lineText, { color }]} numberOfLines={2}>{text}</Text>
+    </View>
+  );
+}
+
+/**
+ * The hours strip over the Drive map (v5): a ring of drive time left and,
+ * when the ELD reports it, the time to the next required break. Shown only
+ * with a real ELD reading; without one, nothing floats over the map and the
+ * sheet's HosLine says why.
+ */
+export function HosStrip({ hos }: { hos: Hos | null }) {
+  const { t } = useTranslation();
+  if (!hos || hos.source !== 'eld' || hos.drive_remaining_min === null) return null;
+  const mins = hos.drive_remaining_min;
+  const pct = Math.max(0, Math.min(1, mins / (hos.limits.drive_min || 660)));
+  const sev = mins <= 0 ? 'violation' : mins < 60 ? 'critical' : mins < 120 ? 'warning' : 'ok';
+  const color = SEVERITY_COLOR[sev];
+  const R = 12.5;
+  const C = 2 * Math.PI * R;
+  return (
+    <View style={s.strip} accessibilityRole="summary" accessibilityLabel={t('hos.driveLeft', 'Drive {{time}} left', { time: hhmm(mins) })}>
+      <Svg width={32} height={32} viewBox="0 0 32 32">
+        <Circle cx={16} cy={16} r={R} fill="none" stroke={colors.border} strokeWidth={4} />
+        <Circle
+          cx={16} cy={16} r={R} fill="none" stroke={color} strokeWidth={4} strokeLinecap="round"
+          strokeDasharray={`${C}`} strokeDashoffset={C * (1 - pct)} transform="rotate(-90 16 16)"
+        />
+      </Svg>
+      <Text style={s.stripText} numberOfLines={1}>
+        <Text style={[s.stripValue, sev !== 'ok' && { color }]}>{hhmm(mins)}</Text>
+        {' '}{t('v5.drive.driveLeft', 'drive left')}
+      </Text>
+      {hos.break_remaining_min !== null && hos.break_remaining_min > 0 ? (
+        <View style={s.stripBreak}>
+          <Coffee size={15} color={colors.textMuted} />
+          <Text style={s.stripBreakText} numberOfLines={1}>{t('v5.drive.breakIn', 'Break in {{time}}', { time: hhmm(hos.break_remaining_min) })}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

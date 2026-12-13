@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { IdCard } from 'lucide-react-native'
 import { Screen, BackBar, Eyebrow, Panel, InfoRow, Notice, EmptyState, GUTTER } from '../../components/ui'
 import { getDriverProfile, type DriverProfile } from '@/lib/api'
+import { ListSkeleton, ErrorRetry } from '@/components/ListKit'
 import { dateLocale } from '@/lib/format'
 
 export default function CdlScreen() {
@@ -14,7 +15,10 @@ export default function CdlScreen() {
   const { t } = useTranslation()
   const [profile, setProfile] = useState<DriverProfile | null>(null)
 
-  useEffect(() => { getDriverProfile().then(p => { if (p) setProfile(p) }) }, [])
+  const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const fetchProfile = () => getDriverProfile().then(p => { if (p) setProfile(p); setFailed(!p); setLoaded(true) })
+  useEffect(() => { fetchProfile() }, [])
 
   const expiryDate = profile?.cdl_expiry ? new Date(profile.cdl_expiry) : null
   const isExpired = expiryDate ? expiryDate < new Date() : false
@@ -24,7 +28,11 @@ export default function CdlScreen() {
     <Screen>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
         <BackBar label={t('cdl.title')} />
-        {profile?.cdl_number ? (
+        {!loaded ? (
+          <View style={{ marginTop: 14, gap: 14 }}><View style={sk.hero} /><ListSkeleton count={3} /></View>
+        ) : failed && !profile ? (
+          <Panel><ErrorRetry onRetry={fetchProfile} /></Panel>
+        ) : profile?.cdl_number ? (
           <>
             <View style={s.hero}>
               <Eyebrow>{t('cdl.commercialLicense')}</Eyebrow>
@@ -55,4 +63,8 @@ export default function CdlScreen() {
 const s = StyleSheet.create({
   hero: { gap: 6, marginTop: 14, marginBottom: 18 },
   number: { fontFamily: fonts.mono, fontSize: 30, color: colors.textPrimary, letterSpacing: 0.8 },
+})
+
+const sk = StyleSheet.create({
+  hero: { height: 64, width: '60%', borderRadius: 12, backgroundColor: colors.panel },
 })
