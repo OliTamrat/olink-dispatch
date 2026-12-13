@@ -306,6 +306,7 @@
 @media (max-width:640px){.lv5 .fw{grid-template-columns:1fr 1fr;padding:56px 0 40px;gap:36px 20px}.lv5 .fb p{max-width:none}.lv5 .store{flex:1 1 150px}.lv5 .fbar{flex-direction:column;align-items:flex-start}}
 @media (max-width:560px){.lv5 .hero{padding-top:96px;min-height:100svh}.lv5 .hero h1{font-size:clamp(38px,11vw,52px)}.lv5 .hero video,.lv5 .hero .poster{object-position:58% 44%}.lv5 .seg button{padding:8px 14px}.lv5 .in{width:calc(100% - 36px)}.lv5 .hd .row{height:62px;gap:12px}.lv5 .hr .btn.p{height:36px;padding:0 14px;font-size:var(--t13)}.lv5 .hero .sub{font-size:var(--t16)}.lv5 .sec{padding:84px 0}.lv5 .sec.tight{padding-top:20px}.lv5 .sg div{padding:22px 18px}.lv5 .sg b{font-size:var(--t32)}}
 @media (prefers-reduced-motion:reduce){.lv5 *,.lv5 *::before,.lv5 *::after{animation:none!important;transition:none!important}.lv5 .froad .rig{transform:translate(24px,-50%)}}
-/* Phone: a squarer map crops the empty sides (slice) to the cities' span, about
-   440 of 800 units, so the lanes read larger; city names stay about 12px at 390px. */
-@media (max-width:600px){.lv5 .mc-map{min-height:0;aspect-ratio:1/1.05}.lv5 .city text{font-size:16px;stroke-width:3.5px}.lv5 .city circle{r:5.5px}}
+/* Phone: a squarer map crops the empty sides (slice) to the cities' span with
+   their labels, about 480 of 800 units, so the lanes read larger; city names
+   stay about 13px at 390px. */
+@media (max-width:600px){.lv5 .mc-map{min-height:0;aspect-ratio:1.05/1}.lv5 .city text{font-size:16px;stroke-width:3.5px}.lv5 .city circle{r:5.5px}}
