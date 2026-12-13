@@ -86,6 +86,13 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/operator/invoices/{invoice_id}/send"): MONEY,
     ("POST", "/operator/invoices/{invoice_id}/mark"): MONEY,
     ("PUT", "/operator/billing-settings"): TAX,
+    # Brokers (src/routes/brokers_api.py). The email pipeline trusts a
+    # verified broker's domains and holds a blocked broker's mail, so saving,
+    # verifying and blocking brokers is dispatch-desk work, not everyone's.
+    ("POST", "/operator/brokers"): OPS,
+    ("PATCH", "/operator/brokers/{broker_id}"): OPS,
+    ("DELETE", "/operator/brokers/{broker_id}"): OPS,
+    ("POST", "/operator/brokers/{broker_id}/check"): OPS,
     ("POST", "/operator/drivers/{driver_id}/invite"): OPS_AND_DRIVERS,
     ("PATCH", "/operator/drivers/{driver_id}/tax-id"): MONEY,
     # Fleet: drivers, trucks, trailers (src/routes/fleet_api.py). Changing a

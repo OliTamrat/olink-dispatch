@@ -427,6 +427,18 @@ class Broker(Base):
     verified_at: Mapped[datetime | None] = mapped_column()
     verified_by: Mapped[str | None] = mapped_column(Text)
 
+    # Contact and billing (0038)
+    contact_name: Mapped[str | None] = mapped_column(Text)
+    email: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(Text)
+    billing_email: Mapped[str | None] = mapped_column(Text)
+    billing_address: Mapped[str | None] = mapped_column(Text)
+    # Last FMCSA check (0038): verdict, when, and what FMCSA returned.
+    fmcsa_status: Mapped[str | None] = mapped_column(Text)
+    fmcsa_checked_at: Mapped[datetime | None] = mapped_column()
+    fmcsa_data: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    updated_at: Mapped[datetime | None] = mapped_column()
+
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     carrier: Mapped["Carrier"] = relationship(back_populates="brokers")

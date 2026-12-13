@@ -42,11 +42,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.deps import ActiveSubscription
-from src.db.models import AuditLog, Broker, Carrier, Invoice, Load, LoadDocument
+from src.db.models import AuditLog, Carrier, Invoice, Load, LoadDocument
 from src.db.session import get_db
 from src.integrations import storage
 from src.integrations.email.factory import get_email_provider
 from src.routes.load_changes_api import _text, charges_out, parse_money, stored_stops
+from src.services.brokers import link_load
 from src.services.invoice_pdf import invoice_lines, invoice_total, money, render_invoice
 from src.utils.time import utcnow
 
@@ -394,11 +395,9 @@ async def create_invoice(
         )
 
     carrier = await _carrier(db, carrier_id, lock=True)
-    broker = None
-    if load.broker_id:
-        broker = (
-            await db.execute(select(Broker).where(Broker.id == load.broker_id, Broker.carrier_id == carrier_id))
-        ).scalar_one_or_none()
+    # The saved broker for this load, if there is one (linking the load to it
+    # now if nobody had), so the invoice uses its terms and billing details.
+    broker = await link_load(db, load)
 
     inv = Invoice(
         id=uuid.uuid4(),
@@ -406,7 +405,8 @@ async def create_invoice(
         load_id=load.id,
         status="draft",
         bill_to_name=(broker.company_name if broker else None) or load.broker_name,
-        bill_to_email=load.broker_email,
+        bill_to_email=(broker.billing_email or broker.email if broker else None) or load.broker_email,
+        bill_to_address=broker.billing_address if broker else None,
         reference=load.load_number,
         terms_days=(broker.payment_terms if broker and broker.payment_terms else None)
         or carrier.invoice_terms_days

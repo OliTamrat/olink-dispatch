@@ -47,6 +47,7 @@ from src.db.models import AuditLog, Driver, Invoice, Load, LoadStop
 from src.db.session import get_db
 from src.integrations.push import notify_devices
 from src.routes.sse_api import broadcast
+from src.services.brokers import broker_for_load
 from src.utils.time import utcnow
 
 log = structlog.get_logger()
@@ -285,6 +286,7 @@ async def load_detail(db: AsyncSession, load: Load) -> dict[str, Any]:
             .order_by(Invoice.created_at.desc())
         )
     ).scalars().first()
+    broker = await broker_for_load(db, load)
     return {
         "id": str(load.id),
         "load_number": load.load_number,
@@ -322,6 +324,19 @@ async def load_detail(db: AsyncSession, load: Load) -> dict[str, Any]:
             "due_at": _iso(inv.due_at),
             "paid_at": _iso(inv.paid_at),
         } if inv else None,
+        "broker": {
+            "id": str(broker.id),
+            "company_name": broker.company_name,
+            "mc_number": broker.mc_number,
+            "payment_terms": broker.payment_terms,
+            "verification_status": broker.verification_status or "pending",
+            "is_blocked": bool(broker.is_blocked) or broker.verification_status == "blocked",
+            "block_reason": broker.block_reason,
+            "is_preferred": bool(broker.is_preferred),
+            "fmcsa_status": broker.fmcsa_status,
+            "fmcsa_checked_at": _iso(broker.fmcsa_checked_at),
+            "fmcsa_reasons": (broker.fmcsa_data or {}).get("reasons") or [],
+        } if broker else None,
     }
 
 

@@ -1022,6 +1022,11 @@ async def create_load(
 
     db.add(load)
     await db.flush()
+    # Point the load at the saved broker it matches, so its invoice picks up
+    # the broker's terms and billing email.
+    from src.services.brokers import link_load as _link_load
+
+    await _link_load(db, load)
 
     db.add(AuditLog(
         carrier_id=carrier_id,
