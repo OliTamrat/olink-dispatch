@@ -9,7 +9,8 @@
     "approvals": "Approvals",
     "map": "Map",
     "inbox": "Inbox",
-    "business": "Business"
+    "business": "Business",
+    "commandCenter": "Command"
   },
   "common": {
     "cancel": "Cancel",

@@ -543,7 +543,9 @@
     "loads": "Loads",
     "fuel": "Fuel",
     "pay": "Pay",
-    "account": "Account"
+    "account": "Account",
+    "drive": "Drive",
+    "me": "Me"
   },
   "status": {
     "dispatched": "Dispatched",

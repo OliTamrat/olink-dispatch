@@ -12,9 +12,8 @@
     "build:prod": "eas build --profile production --platform all"
   },
   "dependencies": {
-    "@expo-google-fonts/dm-mono": "^0.4.2",
-    "@expo-google-fonts/instrument-serif": "^0.4.1",
-    "@expo-google-fonts/schibsted-grotesk": "^0.4.2",
+    "@expo-google-fonts/jetbrains-mono": "^0.4.1",
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@sentry/react-native": "~7.11.0",
     "axios": "^1.18.0",

@@ -543,7 +543,9 @@
     "loads": "Cargas",
     "fuel": "Diésel",
     "pay": "Pago",
-    "account": "Cuenta"
+    "account": "Cuenta",
+    "drive": "Manejar",
+    "me": "Yo"
   },
   "status": {
     "dispatched": "Despachada",

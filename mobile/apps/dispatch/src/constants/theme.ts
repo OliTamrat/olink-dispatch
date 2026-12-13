@@ -29,7 +29,8 @@ export const colors = {
   brandDark: '#5B45D6',
 
   success: '#5FCF9B',
-  warning: '#E8C26A',
+  // v5 peach for "waiting"; the design notes still list it as open.
+  warning: '#E9B884',
   error: '#F08C7F',
   // White on #F08C7F is far below 4.5:1 — use this for red fills under white text.
   errorStrong: '#C81E1E',   // white on this = 5.74:1
@@ -60,12 +61,22 @@ export const colors = {
   panelPressed: 'rgba(255,255,255,0.07)',
   lineSoft: '#1B1E26',
   successSoft: 'rgba(95,207,155,0.12)',
-  warningSoft: 'rgba(232,194,106,0.12)',
+  warningSoft: 'rgba(233,184,132,0.12)',
   errorSoft: 'rgba(240,140,127,0.12)',
 
   // The "blue hour" wash behind every screen: cool sky top-left, warm lamp top-right.
   glowCool: 'rgba(72,92,196,0.34)',
   glowWarm: 'rgba(232,152,82,0.20)',
+
+  // Redesign v5 tab bars and lane signature.
+  tabSurface: 'rgba(17,19,26,0.94)',
+  notchSurface: '#14171F',
+  orb: '#171A23',
+  line2: 'rgba(238,234,227,0.14)',
+  slit: '#E7E0FF',
+  laneA: '#6E8BFF',
+  laneB: '#B9A8FF',
+  laneC: '#F3A98E',
 };
 
 export const spacing = {
@@ -87,22 +98,25 @@ export const radius = {
 };
 
 /**
- * Type families (same trio as Kintale). Body text is Schibsted Grotesk, applied by AppText from the style's
- * weight. The display serif (Instrument Serif) is for screen titles and the one
- * total a screen is about — never buttons or labels. Pass it as `fontFamily`;
+ * Type families: the Olink Dispatch kit (redesign v5), not another product's.
+ * Body text is Plus Jakarta Sans, applied by AppText from the style's weight.
+ * `display` (Plus Jakarta Sans ExtraBold) is for screen titles and the one
+ * total a screen is about, never buttons or labels. JetBrains Mono carries
+ * numbers read character by character. Pass a family as `fontFamily`;
  * AppText leaves a named family alone.
  */
 export const fonts = {
-  display: 'InstrumentSerif_400Regular',
-  displayItalic: 'InstrumentSerif_400Regular_Italic',
+  /** Headlines and big numbers (Dispatch kit, v5): Plus Jakarta Sans, heavy and tight. */
+  display: 'PlusJakartaSans_800ExtraBold',
+  displayItalic: 'PlusJakartaSans_700Bold_Italic',
   /** Load numbers, MC/DOT, section labels: things read character by character. */
-  mono: 'DMMono_500Medium',
-  monoRegular: 'DMMono_400Regular',
+  mono: 'JetBrainsMono_500Medium',
+  monoRegular: 'JetBrainsMono_400Regular',
 };
 
 export const typography = {
-  largeTitle: { fontSize: 34, fontFamily: fonts.display, letterSpacing: -0.4 },
-  title: { fontSize: 24, fontFamily: fonts.display, letterSpacing: -0.2 },
+  largeTitle: { fontSize: 34, fontFamily: fonts.display, letterSpacing: -1.1 },
+  title: { fontSize: 24, fontFamily: fonts.display, letterSpacing: -0.7 },
   headline: { fontSize: 17, fontWeight: '600' as const },
   body: { fontSize: 17, fontWeight: '400' as const },
   callout: { fontSize: 17, fontWeight: '400' as const },

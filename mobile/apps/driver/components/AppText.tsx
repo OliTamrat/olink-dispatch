@@ -18,17 +18,17 @@ import { Text as RNText, StyleSheet, type TextProps, type TextStyle } from "reac
  */
 
 const FAMILY: Record<string, string> = {
-  '100': 'SchibstedGrotesk_400Regular',
-  '200': 'SchibstedGrotesk_400Regular',
-  '300': 'SchibstedGrotesk_400Regular',
-  '400': 'SchibstedGrotesk_400Regular',
-  normal: 'SchibstedGrotesk_400Regular',
-  '500': 'SchibstedGrotesk_500Medium',
-  '600': 'SchibstedGrotesk_600SemiBold',
-  '700': 'SchibstedGrotesk_700Bold',
-  '800': 'SchibstedGrotesk_700Bold',
-  '900': 'SchibstedGrotesk_700Bold',
-  bold: 'SchibstedGrotesk_700Bold',
+  '100': 'PlusJakartaSans_400Regular',
+  '200': 'PlusJakartaSans_400Regular',
+  '300': 'PlusJakartaSans_400Regular',
+  '400': 'PlusJakartaSans_400Regular',
+  normal: 'PlusJakartaSans_400Regular',
+  '500': 'PlusJakartaSans_500Medium',
+  '600': 'PlusJakartaSans_600SemiBold',
+  '700': 'PlusJakartaSans_700Bold',
+  '800': 'PlusJakartaSans_800ExtraBold',
+  '900': 'PlusJakartaSans_800ExtraBold',
+  bold: 'PlusJakartaSans_700Bold',
 };
 
 export default function AppText({ style, ...rest }: TextProps) {
