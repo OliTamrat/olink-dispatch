@@ -192,6 +192,36 @@ export const api = {
     req<ApiLoad>(`/operator/loads/${id}/stops/${stopId}`, { method: 'PATCH', body: JSON.stringify(body) }),
   setLoadCharges: (id: string, body: LoadChargesInput) =>
     req<ApiLoad>(`/operator/loads/${id}/charges`, { method: 'PUT', body: JSON.stringify(body) }),
+  // Invoices (api/src/routes/invoices_api.py).
+  invoices: (status?: string) =>
+    req<InvoiceList>(`/operator/invoices${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+  invoice: (id: string) => req<InvoiceDetail>(`/operator/invoices/${id}`),
+  createInvoice: (loadId: string) =>
+    req<ApiInvoice>(`/operator/loads/${loadId}/invoice`, { method: 'POST', body: '{}' }),
+  editInvoice: (id: string, body: InvoiceEdit) =>
+    req<ApiInvoice>(`/operator/invoices/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  sendInvoice: (id: string, body: InvoiceSend) =>
+    req<ApiInvoice & { sent: { to: string; subject: string; documents: string[] } }>(
+      `/operator/invoices/${id}/send`, { method: 'POST', body: JSON.stringify(body) }),
+  markInvoice: (id: string, body: InvoiceMark) =>
+    req<ApiInvoice>(`/operator/invoices/${id}/mark`, { method: 'POST', body: JSON.stringify(body) }),
+  /** The invoice PDF as a file, fetched with the sign-in so it can be opened or saved. */
+  invoicePdf: async (id: string): Promise<Blob> => {
+    const res = await fetch(`${BASE}/operator/invoices/${id}/pdf`, { headers: { Authorization: `Bearer ${token()}` } })
+    if (res.status === 401) {
+      localStorage.removeItem('olink_token')
+      window.location.href = '/login'
+      throw new Error('Unauthorized')
+    }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(errorText(err, res.status))
+    }
+    return res.blob()
+  },
+  billingSettings: () => req<BillingSettings>('/operator/billing-settings'),
+  saveBillingSettings: (body: BillingSettingsInput) =>
+    req<BillingSettings>('/operator/billing-settings', { method: 'PUT', body: JSON.stringify(body) }),
   loadDocuments: (loadId: string) => req<ApiLoadDocument[]>(`/operator/loads/${loadId}/documents`),
   uploadDocument: async (loadId: string, file: File): Promise<ApiLoadDocument> => {
     const form = new FormData()
@@ -508,6 +538,8 @@ export interface ApiLoad {
   charges?: LoadCharges
   cancelled_at?: string | null
   cancel_reason?: string | null
+  /** The live (not void) invoice, on the single-load fetch only. */
+  invoice?: InvoiceBrief | null
 }
 
 export type StopKind = 'pickup' | 'delivery'
@@ -1138,3 +1170,143 @@ export interface StaffPayStub {
   notes: string | null
   created_at: string | null
 }
+
+// --------------------------------------------------------------------------- //
+// Invoices
+
+export type InvoiceStatus = 'draft' | 'submitted' | 'factored' | 'paid' | 'disputed' | 'void'
+
+export interface InvoiceBrief {
+  id: string
+  invoice_number: string
+  status: InvoiceStatus
+  total: number | null
+  due_at: string | null
+  overdue_days: number
+  paid_at: string | null
+}
+
+export interface ApiInvoice {
+  id: string
+  invoice_number: string
+  status: InvoiceStatus
+  load_id: string
+  load_number: string | null
+  load_status: string | null
+  route: string | null
+  delivered_at: string | null
+  bill_to_name: string | null
+  bill_to_email: string | null
+  bill_to_address: string | null
+  reference: string | null
+  lines: { label: string; amount: number; detail: string | null }[]
+  linehaul: number | null
+  fuel_surcharge: number | null
+  detention_amount: number | null
+  detention_detail: string | null
+  lumper_amount: number | null
+  tonu_amount: number | null
+  other_amount: number | null
+  other_label: string | null
+  total: number
+  factoring_company: string | null
+  factoring_fee_pct: number | null
+  factoring_fee: number | null
+  net_amount: number | null
+  terms_days: number | null
+  created_at: string | null
+  submitted_at: string | null
+  sent_to: string | null
+  due_at: string | null
+  overdue_days: number
+  factored_at: string | null
+  paid_at: string | null
+  paid_amount: number | null
+  short_paid: number | null
+  disputed_reason: string | null
+  void_reason: string | null
+  voided_at: string | null
+  notes: string | null
+  editable: boolean
+  next: InvoiceStatus[]
+}
+
+export interface InvoiceDetail extends ApiInvoice {
+  documents: { id: string; file_name: string; size: number | null }[]
+  factoring_ready: boolean
+  factoring_company_default: string | null
+  factoring_email_default: string | null
+  factoring_fee_pct_default: number | null
+  mailbox_connected: boolean
+}
+
+type InvoiceBucket = 'draft' | 'open' | 'overdue' | 'factored' | 'disputed' | 'paid_30d'
+export interface InvoiceList {
+  invoices: ApiInvoice[]
+  totals: Record<InvoiceBucket, number>
+  counts: Record<InvoiceBucket, number>
+}
+
+export type InvoiceEdit = Partial<{
+  linehaul: number | null
+  fuel_surcharge: number | null
+  detention_amount: number | null
+  detention_detail: string | null
+  lumper_amount: number | null
+  tonu_amount: number | null
+  other_amount: number | null
+  other_label: string | null
+  bill_to_name: string | null
+  bill_to_email: string | null
+  bill_to_address: string | null
+  reference: string | null
+  terms_days: number | null
+  notes: string | null
+  from_load: boolean
+}>
+
+export interface InvoiceSend {
+  to?: string | null
+  subject?: string | null
+  message?: string | null
+  document_ids: string[]
+  factoring?: boolean
+  factoring_fee_pct?: number | null
+}
+
+export interface InvoiceMark {
+  status: Exclude<InvoiceStatus, 'draft'>
+  paid_amount?: number | null
+  paid_at?: string | null
+  reason?: string | null
+  factoring_fee_pct?: number | null
+}
+
+export interface BillingSettings {
+  company_name: string
+  mc_number: string | null
+  dot_number: string | null
+  address: string | null
+  contact_email: string | null
+  contact_phone: string | null
+  invoice_prefix: string
+  invoice_next_number: number
+  invoice_terms_days: number
+  remit_to: string | null
+  factoring_company: string | null
+  factoring_email: string | null
+  factoring_fee_pct: number | null
+  factoring_remit_to: string | null
+  mailbox_connected: boolean
+}
+
+export type BillingSettingsInput = Partial<{
+  invoice_prefix: string | null
+  invoice_next_number: number | null
+  invoice_terms_days: number | null
+  remit_to: string | null
+  factoring_company: string | null
+  factoring_email: string | null
+  factoring_fee_pct: number | null
+  factoring_remit_to: string | null
+}>

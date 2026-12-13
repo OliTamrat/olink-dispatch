@@ -85,9 +85,15 @@ async function proxy(
     )
   }
 
-  const data = await upstream_res.text()
-  return new NextResponse(data, {
-    status: upstream_res.status,
-    headers: { 'content-type': upstream_res.headers.get('content-type') || 'application/json' },
-  })
+  const type = upstream_res.headers.get('content-type') || 'application/json'
+  const out: Record<string, string> = { 'content-type': type }
+  const disposition = upstream_res.headers.get('content-disposition')
+  if (disposition) out['content-disposition'] = disposition
+  const cache = upstream_res.headers.get('cache-control')
+  if (cache) out['cache-control'] = cache
+  // Text and JSON pass through as text; anything else (an invoice PDF) as bytes,
+  // because reading a binary body as text corrupts it.
+  const isText = /^(text\/|application\/(json|problem\+json|javascript|xml))/i.test(type)
+  const data = isText ? await upstream_res.text() : await upstream_res.arrayBuffer()
+  return new NextResponse(data, { status: upstream_res.status, headers: out })
 }

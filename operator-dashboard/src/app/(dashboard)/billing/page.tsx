@@ -1,28 +1,32 @@
 'use client'
 
 /**
- * Billing (redesign v5): what is ready to bill, from loads already on file.
- * Olink has no invoice records or factoring partner yet, so those say
- * "not connected" instead of showing sample numbers; the list below is the
- * loads themselves, grouped by where they stand for billing.
+ * Billing (redesign v5): invoices and the delivered loads still to bill.
+ *
+ * Every number comes from the server: invoice totals from /operator/invoices,
+ * loads from /operator/loads. A delivered load with a live invoice moves out of
+ * "Loads to bill" and into the invoice list. If the invoice routes don't answer,
+ * the loads list still works and the invoice numbers show as a dash.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Search, ChevronRight, RefreshCw, Receipt } from 'lucide-react'
-import { api, type ApiLoad } from '@/lib/api'
+import { Search, ChevronRight, RefreshCw, Receipt, Settings2 } from 'lucide-react'
+import { api, type ApiInvoice, type ApiLoad, type InvoiceList, type StaffRole } from '@/lib/api'
 import { t, dateLocale } from '@/lib/i18n'
-import { cn } from '@/lib/utils'
+import { cn, takeParam } from '@/lib/utils'
 import { tone } from '@/lib/palette'
 import SlideOut from '@/components/SlideOut'
 import { PageHeader, Panel, Row, StatusDot, btn } from '@/components/ui'
-import { KpiStrip, LoadRow, NotConnected, money, perMile, rpmOf, weekStart, type Kpi } from '@/components/v5'
+import { KpiStrip, LoadRow, money, type Kpi } from '@/components/v5'
+import { BillingSettingsModal, InvoicePanel, InvoiceStatusDot, MONEY_ROLES, SETTINGS_ROLES, fmtDay, fmtMoney } from '@/components/Invoices'
 import { ListCard, Toolbar, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 
 const DONE = new Set(['delivered', 'cancelled'])
 
 /** Where a load stands for billing. Cancelled loads aren't billed and stay out of the list. */
 type Bill = 'norate' | 'ready' | 'road'
-function billOf(l: ApiLoad): Bill | null {
+function billOf(l: ApiLoad, billed?: Set<string>): Bill | null {
+  if (billed?.has(l.id)) return null
   if (l.status === 'delivered') return l.rate ? 'ready' : 'norate'
   if (!DONE.has(l.status)) return 'road'
   return null
@@ -53,57 +57,139 @@ const laneOf = (l: ApiLoad) => (l.pickup_location || l.delivery_location
   ? `${cityOf(l.pickup_location)} → ${cityOf(l.delivery_location)}`
   : t('No lane on file'))
 
+type InvChip = 'all' | 'draft' | 'submitted' | 'overdue' | 'factored' | 'disputed' | 'paid' | 'void'
+const INV_CHIP_LABEL: Record<InvChip, string> = {
+  all: 'All', draft: 'Drafts', submitted: 'Sent', overdue: 'Past due', factored: 'Factored', disputed: 'Disputed', paid: 'Paid', void: 'Void',
+}
+const invChipOf = (i: ApiInvoice, k: InvChip) => (k === 'all' ? i.status !== 'void'
+  : k === 'overdue' ? i.overdue_days > 0 && (i.status === 'submitted' || i.status === 'disputed')
+  : i.status === k)
+type InvSort = 'smart' | 'newest' | 'amount' | 'due'
+/** Past due first, then drafts, then waiting for payment, then the rest. */
+function invRank(i: ApiInvoice): number {
+  if (i.overdue_days > 0 && (i.status === 'submitted' || i.status === 'disputed')) return 0
+  return { disputed: 1, draft: 2, submitted: 3, factored: 4, paid: 5, void: 6 }[i.status]
+}
+const laneOfRoute = (r: string | null) => (r ? r.split(' to ').map(x => cityOf(x === '?' ? null : x)).join(' → ') : '—')
+
 export default function BillingPage() {
   const [loads, setLoads] = useState<ApiLoad[] | null>(null)
+  const [inv, setInv] = useState<InvoiceList | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
+  const [invFailed, setInvFailed] = useState<string | null>(null)
+  const [role, setRole] = useState<StaffRole | null>(null)
   const [drill, setDrill] = useState<string | null>(null)
+  const [openInv, setOpenInv] = useState<string | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  // Loads list
   const [chip, setChip] = useState<ChipKey>('all')
   const [broker, setBroker] = useState('')
   const [when, setWhen] = useState('')
   const [sort, setSort] = useState<SortKey>('smart')
   const [search, setSearch] = useState('')
+  // Invoice list
+  const [ichip, setIchip] = useState<InvChip>('all')
+  const [isort, setIsort] = useState<InvSort>('smart')
+  const [isearch, setIsearch] = useState('')
+  const [creating, setCreating] = useState<string | null>(null)
+  const [createErr, setCreateErr] = useState<string | null>(null)
+  const invRef = useRef<HTMLDivElement>(null)
 
   const load = useCallback(() => {
     setLoading(true)
-    api.loads()
-      .then(d => { setLoads(d); setFailed(false) })
-      .catch(() => setFailed(true))
-      .finally(() => setLoading(false))
+    Promise.allSettled([
+      api.loads().then(d => { setLoads(d); setFailed(false) }).catch(() => setFailed(true)),
+      api.invoices().then(d => { setInv(d); setInvFailed(null) })
+        .catch(e => setInvFailed(e instanceof Error && e.message ? e.message : t('Invoices didn’t load.'))),
+    ]).finally(() => setLoading(false))
   }, [])
   useEffect(() => { load() }, [load])
+  useEffect(() => { api.me().then(m => setRole(m.role)).catch(() => {}) }, [])
+  useEffect(() => { const want = takeParam('invoice'); if (want) setOpenInv(want) }, [])
+
+  const canMoney = !!role && MONEY_ROLES.includes(role)
+  const canSettings = !!role && SETTINGS_ROLES.includes(role)
 
   const all = useMemo(() => loads ?? [], [loads])
-  const delivered = all.filter(l => l.status === 'delivered')
+  const invoices = useMemo(() => inv?.invoices ?? [], [inv])
+  /** Loads that already have a live invoice. */
+  const billed = useMemo(() => new Set(invoices.filter(i => i.status !== 'void').map(i => i.load_id)), [invoices])
+  const ready = all.filter(l => billOf(l, billed) === 'ready' || billOf(l, billed) === 'norate')
+  const noRate = ready.filter(l => !l.rate)
   const inFlight = all.filter(l => !DONE.has(l.status))
-  const since = weekStart().getTime()
-  const thisWeek = delivered.filter(l => Date.parse(l.delivery_time ?? l.updated_at ?? l.created_at) >= since)
-  const noRate = delivered.filter(l => !l.rate)
   const sum = (ls: ApiLoad[]) => ls.reduce((s, l) => s + (l.rate ?? 0), 0)
-  const rpm = rpmOf(delivered)
+  const tot = inv?.totals
+  const cnt = inv?.counts
+  const invoicesText = (n: number) => (n === 1 ? t('1 invoice') : t('{n} invoices', { n }))
 
   const kpis: Kpi[] = [
-    { key: 'delivered', label: t('Delivered, ready to bill'), value: money(sum(delivered)), note: t('{n} loads', { n: delivered.length }) },
-    { key: 'week', label: t('Delivered this week'), value: money(sum(thisWeek)), note: t('{n} loads', { n: thisWeek.length }) },
-    { key: 'flight', label: t('Still on the road'), value: money(sum(inFlight)), note: t('{n} loads', { n: inFlight.length }), tone: 'muted' },
-    { key: 'rpm', label: t('Average rate per mile'), value: rpm ? perMile(rpm) : '—' },
-    { key: 'norate', label: t('Delivered with no rate'), value: String(noRate.length), tone: noRate.length ? 'wt' : 'ok', note: noRate.length ? t('Add the rate') : t('All set') },
+    { key: 'ready', label: t('Delivered, ready to bill'), value: money(sum(ready)),
+      note: noRate.length ? t('{n} need a rate', { n: noRate.length }) : t('{n} loads', { n: ready.length }), tone: noRate.length ? 'wt' : 'muted' },
+    { key: 'draft', label: t('Invoices not sent'), value: tot ? money(tot.draft) : '—', note: cnt ? invoicesText(cnt.draft) : undefined, tone: cnt?.draft ? 'wt' : 'muted' },
+    { key: 'submitted', label: t('Waiting for payment'), value: tot ? money(tot.open) : '—', note: cnt ? invoicesText(cnt.open) : undefined },
+    { key: 'overdue', label: t('Past due'), value: tot ? money(tot.overdue) : '—',
+      note: cnt ? (cnt.overdue ? invoicesText(cnt.overdue) : t('None')) : undefined, tone: cnt ? (cnt.overdue ? 'late' : 'ok') : 'muted' },
+    { key: 'paid', label: t('Paid, last 30 days'), value: tot ? money(tot.paid_30d) : '—', note: cnt ? invoicesText(cnt.paid_30d) : undefined, tone: 'ok' },
   ]
 
   const drills: Record<string, { title: string; sub: string; list: ApiLoad[] }> = {
-    delivered: { title: t('Delivered, ready to bill'), sub: t('Every delivered load, newest first'), list: delivered },
-    week: { title: t('Delivered this week'), sub: t('Since Monday'), list: thisWeek },
+    ready: { title: t('Delivered, ready to bill'), sub: t('Delivered loads with no invoice yet, newest first'), list: ready },
     flight: { title: t('Still on the road'), sub: t('Bill these once they deliver'), list: inFlight },
-    rpm: { title: t('Average rate per mile'), sub: t('Delivered loads with both a rate and miles'), list: delivered.filter(l => l.rate && l.miles) },
-    norate: { title: t('Delivered with no rate'), sub: t('Open a load to add its rate before you bill it'), list: noRate },
+  }
+  function openKpi(key: string) {
+    if (key === 'ready') { setDrill('ready'); return }
+    setIchip(key as InvChip)
+    invRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   const d = drill ? drills[drill] : null
   const newest = (ls: ApiLoad[]) => [...ls].sort((x, y) => (y.delivery_time ?? y.created_at).localeCompare(x.delivery_time ?? x.created_at))
 
-  // The list: every load that is or will be billed (cancelled ones are left out).
-  const billable = useMemo(() => all.filter(l => billOf(l) !== null), [all])
+  // ---- Invoice list
+  const invNarrowed = useMemo(() => invoices.filter(i =>
+    matches(isearch, i.invoice_number, i.bill_to_name, i.bill_to_email, i.load_number, i.route, i.reference),
+  ), [invoices, isearch])
+  const invCounts = useMemo(() => {
+    const c = {} as Record<InvChip, number>
+    for (const k of Object.keys(INV_CHIP_LABEL) as InvChip[]) c[k] = invNarrowed.filter(i => invChipOf(i, k)).length
+    return c
+  }, [invNarrowed])
+  const invShown = useMemo(() => {
+    const out = invNarrowed.filter(i => invChipOf(i, ichip))
+    const created = (a: ApiInvoice, b: ApiInvoice) => ts(b.created_at) - ts(a.created_at)
+    const by: Record<InvSort, (a: ApiInvoice, b: ApiInvoice) => number> = {
+      smart: (a, b) => invRank(a) - invRank(b) || created(a, b),
+      newest: created,
+      amount: (a, b) => b.total - a.total,
+      due: (a, b) => (ts(a.due_at) || Infinity) - (ts(b.due_at) || Infinity),
+    }
+    return [...out].sort(by[isort])
+  }, [invNarrowed, ichip, isort])
+  const invChips = (Object.keys(INV_CHIP_LABEL) as InvChip[])
+    .filter(k => k === 'all' || invCounts[k] > 0 || ichip === k)
+    .map(k => ({ key: k, label: t(INV_CHIP_LABEL[k]) /* i18n-ok */, count: invCounts[k] }))
 
-  // Everything but the chip, so the chip counts answer "how many of these are delivered?".
+  function invoiceChanged(next: ApiInvoice) {
+    setInv(p => (p ? { ...p, invoices: p.invoices.map(i => (i.id === next.id ? next : i)) } : p))
+    api.invoices().then(setInv).catch(() => {})
+  }
+
+  async function createFor(l: ApiLoad) {
+    setCreating(l.id); setCreateErr(null)
+    try {
+      const made = await api.createInvoice(l.id)
+      setInv(p => (p ? { ...p, invoices: [made, ...p.invoices] } : p))
+      setOpenInv(made.id)
+      api.invoices().then(setInv).catch(() => {})
+    } catch (e) {
+      setCreateErr(e instanceof Error && e.message ? e.message : t('The invoice wasn’t made.'))
+    } finally {
+      setCreating(null)
+    }
+  }
+
+  // ---- Loads to bill: every load that is or will be billed and has no live invoice.
+  const billable = useMemo(() => all.filter(l => billOf(l, billed) !== null), [all, billed])
   const narrowed = useMemo(() => billable.filter(l =>
     (!broker || l.broker_name === broker) &&
     inWindow(billDate(l), when) &&
@@ -113,27 +199,27 @@ export default function BillingPage() {
   const counts = useMemo(() => {
     const c: Record<ChipKey, number> = { all: narrowed.length, delivered: 0, road: 0, norate: 0 }
     for (const l of narrowed) {
-      const b = billOf(l)
+      const b = billOf(l, billed)
       if (b === 'road') c.road++
       else { c.delivered++; if (b === 'norate') c.norate++ }
     }
     return c
-  }, [narrowed])
+  }, [narrowed, billed])
 
   const filtered = useMemo(() => {
     const out = narrowed.filter(l => {
-      const b = billOf(l)
+      const b = billOf(l, billed)
       return chip === 'all' || (chip === 'delivered' ? b !== 'road' : chip === 'road' ? b === 'road' : b === 'norate')
     })
     const latest = (a: ApiLoad, b: ApiLoad) => ts(billDate(b)) - ts(billDate(a))
     const by: Record<SortKey, (a: ApiLoad, b: ApiLoad) => number> = {
-      smart:  (a, b) => GROUP_ORDER.indexOf(billOf(a)!) - GROUP_ORDER.indexOf(billOf(b)!) || latest(a, b),
+      smart:  (a, b) => GROUP_ORDER.indexOf(billOf(a, billed)!) - GROUP_ORDER.indexOf(billOf(b, billed)!) || latest(a, b),
       newest: latest,
       rate:   (a, b) => (b.rate ?? -1) - (a.rate ?? -1),
       broker: (a, b) => (a.broker_name ?? '~').localeCompare(b.broker_name ?? '~') || latest(a, b),
     }
     return [...out].sort(by[sort])
-  }, [narrowed, chip, sort])
+  }, [narrowed, chip, sort, billed])
 
   const brokerOpts = useMemo(() => optionsFrom(billable, l => l.broker_name, t('All brokers')), [billable])
 
@@ -142,25 +228,31 @@ export default function BillingPage() {
   const rows: ({ kind: 'group'; g: Bill; n: number } | { kind: 'load'; l: ApiLoad })[] = []
   let last = ''
   for (const l of filtered) {
-    const g = billOf(l)!
-    if (sort === 'smart' && g !== last) { rows.push({ kind: 'group', g, n: filtered.filter(x => billOf(x) === g).length }); last = g }
+    const g = billOf(l, billed)!
+    if (sort === 'smart' && g !== last) { rows.push({ kind: 'group', g, n: filtered.filter(x => billOf(x, billed) === g).length }); last = g }
     rows.push({ kind: 'load', l })
   }
 
   const chips = (Object.keys(CHIP_LABEL) as ChipKey[])
     .filter(k => k !== 'norate' || counts.norate > 0 || chip === 'norate')
     .map(k => ({ key: k, label: t(CHIP_LABEL[k]) /* i18n-ok */, count: counts[k] }))
+  const canBill = canMoney && !!inv
 
   return (
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
         eyebrow={t('Fleet')}
         title={t('Billing')}
-        subtitle={t('What you can bill brokers for, built from your delivered loads.')}
+        subtitle={t('Invoice brokers from your delivered loads and track what has been paid.')}
         right={
-          <button type="button" onClick={load} disabled={loading} className={btn.secondary} aria-label={t('Refresh billing')}>
-            <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setSettingsOpen(true)} className={btn.secondary}>
+              <Settings2 size={14} /> {t('Invoice settings')}
+            </button>
+            <button type="button" onClick={load} disabled={loading} className={btn.secondary} aria-label={t('Refresh billing')}>
+              <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
+            </button>
+          </div>
         }
       />
 
@@ -170,6 +262,9 @@ export default function BillingPage() {
           body={loads ? t('The server didn’t answer. What you see may be out of date.') : undefined}
           onRetry={load}
         />
+      )}
+      {invFailed && !failed && (
+        <ErrorBanner title={t('Invoices didn’t load')} body={invFailed} onRetry={load} />
       )}
 
       {loads === null ? (
@@ -181,7 +276,43 @@ export default function BillingPage() {
           </section>
         )
       ) : (
-        <KpiStrip items={kpis} onOpen={setDrill} />
+        <KpiStrip items={kpis} onOpen={openKpi} />
+      )}
+
+      {/* Invoices */}
+      {inv && (
+        <div ref={invRef} className="scroll-mt-6">
+          <Toolbar
+            className="mt-7 mb-3"
+            chips={{ items: invChips, value: ichip, onChange: k => setIchip(k as InvChip), label: t('Filter invoices by status') }}
+            search={{ value: isearch, onChange: setIsearch, placeholder: t('Search invoices, brokers, loads') }}
+            sort={{ value: isort, onChange: v => setIsort(v as InvSort), options: [
+              { value: 'smart', label: t('Past due first, then drafts') },
+              { value: 'newest', label: t('Newest first') },
+              { value: 'due', label: t('Due date, soonest first') },
+              { value: 'amount', label: t('Amount, highest first') },
+            ] }}
+            onClear={() => { setIchip('all'); setIsearch('') }}
+            shown={invShown.length}
+            total={invoices.filter(i => i.status !== 'void').length}
+          />
+          <ListCard title={t('Invoices')} ariaLabel={t('Invoices')}>
+            {invShown.length === 0 ? (
+              invoices.length === 0
+                ? <EmptyState icon={Receipt} title={t('No invoices yet')} body={t('Make one from a delivered load below, or from the load itself.')} />
+                : <EmptyState icon={Search} title={t('Nothing matches')} body={t('Try another status or clear the search.')} onClear={() => { setIchip('all'); setIsearch('') }} />
+            ) : (
+              <>
+                <div className={cn('hidden md:grid gap-4 px-5 py-3 border-b border-border', ICOLS)}>
+                  {['Invoice', 'Lane', 'Due', 'Amount', 'Status', ''].map((h, i) => (
+                    <p key={i} className={cn('eyebrow', h === 'Amount' && 'text-right')}>{h && t(h) /* i18n-ok */}</p>
+                  ))}
+                </div>
+                {invShown.map(i => <InvoiceRow key={i.id} inv={i} onOpen={() => setOpenInv(i.id)} />)}
+              </>
+            )}
+          </ListCard>
+        </div>
       )}
 
       {!(failed && loads === null) && (<>
@@ -204,6 +335,8 @@ export default function BillingPage() {
           total={billable.length}
         />
 
+        {createErr && <ErrorBanner title={t('The invoice wasn’t made')} body={createErr} />}
+
         <ListCard title={t('Loads to bill')} ariaLabel={t('Loads to bill')}>
           {loads === null ? <SkeletonRows n={6} /> : filtered.length === 0 ? (
             billable.length === 0
@@ -219,7 +352,9 @@ export default function BillingPage() {
               <div>
                 {rows.map(r => r.kind === 'group'
                   ? <GroupHeader key={'g' + r.g} label={t(GROUP_LABEL[r.g]) /* i18n-ok */} count={r.n} color={GROUP_COLOR[r.g]} />
-                  : <BillRow key={r.l.id} l={r.l} />)}
+                  : <BillRow key={r.l.id} l={r.l} bill={billOf(r.l, billed)!}
+                      onBill={canBill && billOf(r.l, billed) === 'ready' ? () => createFor(r.l) : undefined}
+                      busy={creating === r.l.id} />)}
               </div>
             </>
           )}
@@ -240,24 +375,6 @@ export default function BillingPage() {
       </>)}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-        <ListCard title={t('Invoices')} className="min-w-0">
-          <div className="divide-y divide-border">
-            <div className="px-4 md:px-5 py-4 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[15.5px] font-medium text-t-primary">{t('Invoice tracking')}</p>
-                <p className="text-[14px] text-t-subtle mt-1">{t('Olink does not send or track broker invoices yet. Until it does, bill the delivered loads above from your own system.')}</p>
-              </div>
-              <NotConnected>{t('Not connected yet')}</NotConnected>
-            </div>
-            <div className="px-4 md:px-5 py-4 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[15.5px] font-medium text-t-primary">{t('Factoring partner')}</p>
-                <p className="text-[14px] text-t-subtle mt-1">{t('No factoring company is linked to Olink.')}</p>
-              </div>
-              <NotConnected>{t('Not connected yet')}</NotConnected>
-            </div>
-          </div>
-        </ListCard>
         <ListCard title={t('Related')} className="min-w-0">
           <div className="divide-y divide-border">
             <Row href="/payroll" title={t('Driver pay')} subtitle={t('Settlements and pay statements')} />
@@ -279,16 +396,64 @@ export default function BillingPage() {
           </div>
         )}
       </SlideOut>
+
+      <SlideOut
+        open={!!openInv} onClose={() => setOpenInv(null)}
+        title={(() => { const x = invoices.find(i => i.id === openInv); return x ? t('Invoice {n}', { n: x.invoice_number }) : t('Invoice') })()}
+        subtitle={invoices.find(i => i.id === openInv)?.bill_to_name ?? undefined}
+        width="w-full sm:w-[560px]"
+      >
+        {openInv && <InvoicePanel invoiceId={openInv} role={role} onChanged={invoiceChanged} />}
+      </SlideOut>
+
+      <BillingSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} canEdit={canSettings} onSaved={() => {}} />
     </div>
   )
 }
 
-const COLS = 'grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_104px_150px_20px]'
+const ICOLS = 'grid-cols-[minmax(0,1.6fr)_minmax(0,1.8fr)_minmax(0,1fr)_120px_160px_20px]'
 
-/** One load to bill; it opens on the Loads page, where the rate and documents live. */
-function BillRow({ l }: { l: ApiLoad }) {
+/** One invoice; it opens in the side panel. */
+function InvoiceRow({ inv, onOpen }: { inv: ApiInvoice; onOpen: () => void }) {
+  const due = inv.paid_at ? t('Paid {date}', { date: fmtDay(inv.paid_at) ?? '' })
+    : inv.due_at ? t('Due {date}', { date: fmtDay(inv.due_at) ?? '' })
+    : inv.status === 'draft' ? t('Not sent yet') : '—'
+  return (
+    <button
+      type="button" onClick={onOpen}
+      className={cn('block w-full text-left border-t border-border first:border-t-0 hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised', inv.status === 'void' && 'opacity-60')}
+    >
+      <div className="md:hidden px-4 py-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[15.5px] font-medium text-t-primary min-w-0 truncate">{inv.bill_to_name || t('No broker on file')}</span>
+          <span className="text-[15.5px] tabular-nums font-semibold text-t-primary shrink-0">{fmtMoney(inv.total)}</span>
+        </div>
+        <p className="mt-1 truncate text-[13.5px] text-t-subtle">{[`#${inv.invoice_number}`, inv.load_number && t('Load #{n}', { n: inv.load_number }), due].filter(Boolean).join(' · ')}</p>
+        <div className="mt-1.5"><InvoiceStatusDot inv={inv} /></div>
+      </div>
+      <div className={cn('hidden md:grid gap-4 px-5 min-h-[60px] py-2.5 items-center', ICOLS)}>
+        <div className="min-w-0">
+          <p className="text-[15.5px] text-t-primary truncate">{inv.bill_to_name || t('No broker on file')}</p>
+          <p className="text-[13px] text-t-subtle mt-0.5 truncate font-mono">#{inv.invoice_number}</p>
+        </div>
+        <div className="min-w-0">
+          <p className="text-[14.5px] text-t-muted truncate">{laneOfRoute(inv.route)}</p>
+          {inv.load_number && <p className="text-[13px] text-t-subtle mt-0.5 truncate font-mono">{t('Load #{n}', { n: inv.load_number })}</p>}
+        </div>
+        <span className="text-[14px] text-t-muted truncate">{due}</span>
+        <span className="text-right text-[15.5px] tabular-nums text-t-primary font-medium">{fmtMoney(inv.total)}</span>
+        <InvoiceStatusDot inv={inv} />
+        <ChevronRight size={15} className="text-t-subtle" />
+      </div>
+    </button>
+  )
+}
+
+const COLS = 'grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_104px_150px_72px]'
+
+/** One load to bill; it opens on the Loads page, where the rate and documents live. "Bill" makes its invoice. */
+function BillRow({ l, bill: b, onBill, busy }: { l: ApiLoad; bill: Bill; onBill?: () => void; busy?: boolean }) {
   const day = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }) : null
-  const b = billOf(l)
   const when = l.status === 'delivered'
     ? (day(l.delivery_time) ? t('Delivered {date}', { date: day(l.delivery_time)! }) : null)
     : (day(l.pickup_time) ? t('Pickup {date}', { date: day(l.pickup_time)! }) : null)
@@ -296,9 +461,10 @@ function BillRow({ l }: { l: ApiLoad }) {
     ? <StatusDot color={tone.warning} label={t('No rate yet')} />
     : <StatusDot status={l.status} />
   return (
+    <div className="relative border-t border-border first:border-t-0">
     <Link
       href={`/loads?open=${encodeURIComponent(l.id)}`}
-      className="block border-t border-border first:border-t-0 hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised"
+      className="block hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised"
     >
       {/* Phone: lane and rate on top, load number, date and broker below */}
       <div className="md:hidden px-4 py-3">
@@ -324,8 +490,18 @@ function BillRow({ l }: { l: ApiLoad }) {
         <span className="text-[14.5px] text-t-subtle truncate">{l.broker_name ?? '—'}</span>
         <span className={cn('text-right text-[15.5px] tabular-nums', l.rate ? 'text-t-primary font-medium' : 'text-t-subtle')}>{l.rate ? money(l.rate) : '—'}</span>
         {status}
-        <ChevronRight size={15} className="text-t-subtle" />
+        {onBill ? <span /> : <ChevronRight size={15} className="text-t-subtle justify-self-end" />}
       </div>
     </Link>
+    {onBill && (
+      <button
+        type="button" onClick={onBill} disabled={busy}
+        className="absolute right-4 bottom-3 md:bottom-auto md:right-5 md:top-1/2 md:-translate-y-1/2 inline-flex items-center gap-1.5 h-8 px-3 rounded-[9px] bg-accent text-accent-ink text-[14px] font-semibold hover:opacity-90 disabled:opacity-50"
+        aria-label={t('Make the invoice for load {n}', { n: l.load_number ?? '' })}
+      >
+        <Receipt size={13} /> {busy ? t('Making…') : t('Bill')}
+      </button>
+    )}
+    </div>
   )
 }

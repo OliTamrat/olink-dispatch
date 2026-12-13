@@ -2,6 +2,7 @@
 
 import { tone } from '@/lib/palette'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { Search, ChevronRight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Send, Truck, Pencil, Ban, RotateCcw, ListChecks } from 'lucide-react'
 import { ListCard, Toolbar, Chips, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 import { cn, takeParam } from '@/lib/utils'
@@ -12,6 +13,7 @@ import {
   StopsPanel, ChargesPanel, EditLoadModal, StopsModal, StopTimesModal, ChargesModal, StepModal, CancelLoadModal,
   LOAD_EDITORS, DESK_ROLES, CHARGE_ROLES,
 } from '@/components/LoadManage'
+import { LoadInvoiceSection } from '@/components/Invoices'
 import { api, type ApiLoad, type ApiDriver, type ApiLoadDocument, type LoadCreate, type LoadStop, type StaffRole } from '@/lib/api'
 import { t, dateLocale } from '@/lib/i18n'
 
@@ -467,6 +469,7 @@ function LoadPanel({ load: listLoad, onChanged }: { load: ApiLoad; onChanged: (p
   const [timesStop, setTimesStop] = useState<LoadStop | null>(null)
   const [reopening, setReopening] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const router = useRouter()
 
   useEffect(() => {
     setAssigning(false)
@@ -587,6 +590,8 @@ function LoadPanel({ load: listLoad, onChanged }: { load: ApiLoad; onChanged: (p
         ) : null}
 
         {full?.charges && <ChargesPanel load={load} canCharge={canCharge} onEdit={() => setDialog('charges')} />}
+
+        {full && <LoadInvoiceSection load={load} role={role} onCreated={inv => router.push(`/billing?invoice=${encodeURIComponent(inv.id)}`)} />}
 
         {/* Details */}
         <SectionLabel>{t('Details')}</SectionLabel>
