@@ -152,7 +152,7 @@ export function Toolbar({ search, chips, filters = [], sort, onClear, shown, tot
         </div>
       )}
 
-      {(narrowed || shown !== undefined) && (
+      {((narrowed && onClear) || (shown !== undefined && total !== undefined)) && (
         <div className="flex items-center gap-3 text-[13.5px] text-t-subtle min-h-[20px]">
           {shown !== undefined && total !== undefined && (
             <span>{shown === total ? t('{n} shown', { n: total }) : t('{shown} of {n} shown', { shown, n: total })}</span>

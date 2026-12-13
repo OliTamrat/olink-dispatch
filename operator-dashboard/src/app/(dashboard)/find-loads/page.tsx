@@ -1,13 +1,14 @@
 'use client'
 
 import { tone, alpha } from '@/lib/palette'
-import { useEffect, useState } from 'react'
-import { Search, Loader2, Mail, Phone, ArrowRight, Send, CheckCircle2, AlertCircle } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Search, Loader2, Mail, Phone, ArrowRight, Send, CheckCircle2, PackageSearch } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
-import { PageHeader, SectionLabel, Panel, Row, StatusDot, btn } from '@/components/ui'
+import { PageHeader, SectionLabel, Panel, StatusDot, btn } from '@/components/ui'
+import { ListCard, Toolbar, EmptyState, ErrorBanner, SkeletonRows, matches } from '@/components/ListKit'
 import { api, type LoadSearchResult, type LoadSearchResponse } from '@/lib/api'
-import { t } from '@/lib/i18n'
+import { t, dateLocale } from '@/lib/i18n'
 
 /**
  * Find loads — natural-language search over the connected load boards.
@@ -67,6 +68,45 @@ function verdictLabel(v: { label: string }): string {
   return t(v.label) // i18n-ok
 }
 
+/**
+ * A place as a dispatcher reads it. Warp quotes come back as "TX (75201)" (state
+ * and ZIP, no city); 123Loadboard as "TX (Dallas)". The first reads "TX 75201",
+ * the second "Dallas, TX"; anything else is shortened to its city and state.
+ */
+function placeOf(s: string | null | undefined): string {
+  if (!s) return '—'
+  const m = s.trim().match(/^([A-Za-z]{2})\s*\((.*)\)$/)
+  if (m) {
+    const st = m[1].toUpperCase()
+    const inner = m[2].trim()
+    if (!inner) return st
+    return /^\d{5}(-\d{4})?$/.test(inner) ? `${st} ${inner}` : `${inner}, ${st}`
+  }
+  const parts = s.split(',').map(x => x.trim()).filter(Boolean)
+  if (parts.length >= 3 && /^(USA|US|United States)$/i.test(parts[parts.length - 1])) parts.pop()
+  if (parts.length >= 2) return `${parts[parts.length - 2]}, ${parts[parts.length - 1].replace(/\s*\d{5}(-\d{4})?$/, '')}`
+  return s
+}
+const laneOf = (l: LoadSearchResult) => `${placeOf(l.origin)} → ${placeOf(l.destination)}`
+
+/** "Dec 14" from a date or date-time. A bare YYYY-MM-DD is read as a local date so it doesn't slip a day. */
+function fmtDay(s: string | null | undefined): string | null {
+  if (!s) return null
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(s)
+  if (Number.isNaN(d.getTime())) return s
+  return d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })
+}
+const dayNum = (s: string | null | undefined) => {
+  if (!s) return Infinity
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  const v = (m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(s)).getTime()
+  return Number.isNaN(v) ? Infinity : v
+}
+
+/** Warp quotes carry no mileage: the server estimates miles from transit days, so miles and $/mi are estimates. */
+const milesEstimated = (l: LoadSearchResult) => l.source === 'warp'
+
 /** Label/value line used inside detail panels. */
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -112,8 +152,8 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
     { label: t('Equipment'), value: equipment(load.equipment_type) },
     { label: t('Commodity'), value: load.commodity },
     { label: t('Weight'), value: load.weight_lbs ? `${load.weight_lbs.toLocaleString()} lbs` : null },
-    { label: t('Pickup'), value: load.pickup_date },
-    { label: t('Delivery'), value: load.delivery_date },
+    { label: t('Pickup'), value: fmtDay(load.pickup_date) },
+    { label: t('Delivery'), value: fmtDay(load.delivery_date) },
     { label: t('Deadhead'), value: load.deadhead_miles ? `${load.deadhead_miles} mi` : null },
   ].filter(r => r.value)
 
@@ -142,12 +182,12 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
         <Panel>
           <div className="px-4 py-4 flex items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-[16.5px] font-medium text-t-primary truncate">{load.origin}</p>
+              <p className="text-[16.5px] font-medium text-t-primary truncate">{placeOf(load.origin)}</p>
               <p className="text-[13.5px] text-t-subtle">{t('Origin')}</p>
             </div>
             <ArrowRight size={14} className="text-t-subtle shrink-0" />
             <div className="min-w-0 flex-1 text-right">
-              <p className="text-[16.5px] font-medium text-t-primary truncate">{load.destination}</p>
+              <p className="text-[16.5px] font-medium text-t-primary truncate">{placeOf(load.destination)}</p>
               <p className="text-[13.5px] text-t-subtle">{t('Destination')}</p>
             </div>
           </div>
@@ -167,6 +207,11 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
               <p className="text-[13.5px] text-t-subtle mt-1.5">{t('Miles')}</p>
             </div>
           </div>
+          {milesEstimated(load) && (
+            <p className="px-4 py-2.5 border-t border-border text-[13.5px] text-t-subtle">
+              {t('Warp Freight quotes carry no mileage, so miles and the per-mile rate are estimated from transit days.')}
+            </p>
+          )}
         </Panel>
 
         {load.rate && load.market_rate_avg && (
@@ -243,43 +288,26 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
   )
 }
 
-function SkeletonRows() {
-  return (
-    <Panel>
-      {[0, 1, 2, 3, 4].map(i => (
-        <div key={i} className="flex items-center gap-4 px-4 py-4">
-          <div className="w-8 h-8 rounded-full bg-raised animate-pulse" />
-          <div className="flex-1 space-y-2">
-            <div className="h-3.5 w-1/3 rounded bg-raised animate-pulse" />
-            <div className="h-3 w-1/2 rounded bg-raised/70 animate-pulse" />
-          </div>
-          <div className="w-16 h-5 rounded bg-raised animate-pulse" />
-        </div>
-      ))}
-    </Panel>
-  )
-}
+const VERDICT_KEYS = ['all', 'premium', 'recommended', 'below_market', 'skip'] as const
+type VerdictKey = typeof VERDICT_KEYS[number]
 
-function EmptyState({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <Panel>
-      <div className="px-6 py-12 text-center">
-        <p className="font-display text-[29px] text-t-primary">{title}</p>
-        <div className="text-[15px] text-t-subtle mt-2 max-w-md mx-auto leading-relaxed">{children}</div>
-      </div>
-    </Panel>
-  )
-}
+type SortKey = 'fit' | 'rate' | 'rpm' | 'pickup' | 'miles'
 
 export default function FindLoadsPage() {
   const [query, setQuery]       = useState('')
+  const [lastQuery, setLastQuery] = useState('')
   const [searching, setSearching] = useState(false)
   const [response, setResponse] = useState<LoadSearchResponse | null>(null)
   const [selected, setSelected] = useState<LoadSearchResult | null>(null)
   const [bidding, setBidding]   = useState(false)
   const [bidDraft, setBidDraft] = useState<{ draft: string; broker: string; sent: boolean } | null>(null)
   const [sending, setSending]   = useState(false)
-  const [filter, setFilter]     = useState<string>('all')
+  const [filter, setFilter]     = useState<VerdictKey>('all')
+  const [refine, setRefine]     = useState('')
+  const [dest, setDest]         = useState('')
+  const [equip, setEquip]       = useState('')
+  const [broker, setBroker]     = useState('')
+  const [sort, setSort]         = useState<SortKey>('fit')
   const [error, setError]       = useState<string | null>(null)
 
   async function handleSearch(q?: string) {
@@ -287,10 +315,11 @@ export default function FindLoadsPage() {
     if (!searchQuery.trim()) return
     setSearching(true)
     setError(null)
+    setLastQuery(searchQuery)
     try {
       const res = await api.searchLoads({ query: searchQuery })
       setResponse(res)
-      setFilter('all')
+      setFilter('all'); setRefine(''); setDest(''); setEquip(''); setBroker(''); setSort('fit')
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Search failed'))
     } finally {
@@ -335,14 +364,51 @@ export default function FindLoadsPage() {
     }
   }
 
-  const results = response?.results ?? []
-  const filtered = filter === 'all' ? results : results.filter(r => r.ai_verdict === filter)
-  const counts = {
-    all: results.length,
-    premium: results.filter(r => r.ai_verdict === 'premium').length,
-    recommended: results.filter(r => r.ai_verdict === 'recommended').length,
-    below_market: results.filter(r => r.ai_verdict === 'below_market').length,
+  const results = useMemo(() => response?.results ?? [], [response])
+
+  // Everything but the verdict chip, so each chip answers "how many of these are premium?".
+  const narrowed = useMemo(() => results.filter(r =>
+    (!dest || placeOf(r.destination) === dest) &&
+    (!equip || equipment(r.equipment_type) === equip) &&
+    (!broker || r.broker_name === broker) &&
+    matches(refine, placeOf(r.origin), placeOf(r.destination), r.origin, r.destination, r.broker_name, r.commodity, equipment(r.equipment_type)),
+  ), [results, dest, equip, broker, refine])
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: narrowed.length, premium: 0, recommended: 0, below_market: 0, skip: 0 }
+    for (const r of narrowed) c[r.ai_verdict] = (c[r.ai_verdict] ?? 0) + 1
+    return c
+  }, [narrowed])
+
+  const filtered = useMemo(() => {
+    const out = narrowed.filter(r => filter === 'all' || r.ai_verdict === filter)
+    const by: Record<SortKey, (a: LoadSearchResult, b: LoadSearchResult) => number> = {
+      fit:    (a, b) => b.ai_score - a.ai_score,
+      rate:   (a, b) => (b.rate ?? -1) - (a.rate ?? -1),
+      rpm:    (a, b) => (b.rate_per_mile ?? -1) - (a.rate_per_mile ?? -1),
+      pickup: (a, b) => dayNum(a.pickup_date) - dayNum(b.pickup_date) || b.ai_score - a.ai_score,
+      miles:  (a, b) => (a.miles ?? Infinity) - (b.miles ?? Infinity),
+    }
+    return [...out].sort(by[sort])
+  }, [narrowed, filter, sort])
+
+  const destOpts = useMemo(() => {
+    const set = Array.from(new Set(results.map(r => placeOf(r.destination)))).sort((a, b) => a.localeCompare(b))
+    return [{ value: '', label: t('All destinations') }, ...set.map(v => ({ value: v, label: v }))]
+  }, [results])
+  const equipOpts = useMemo(() => {
+    const set = Array.from(new Set(results.map(r => equipment(r.equipment_type)).filter(Boolean))).sort((a, b) => a.localeCompare(b))
+    return [{ value: '', label: t('All equipment') }, ...set.map(v => ({ value: v, label: v }))]
+  }, [results])
+  const brokerOpts = useMemo(() => {
+    const set = Array.from(new Set(results.map(r => r.broker_name).filter((x): x is string => !!x))).sort((a, b) => a.localeCompare(b))
+    return [{ value: '', label: t('All brokers') }, ...set.map(v => ({ value: v, label: v }))]
+  }, [results])
+
+  function clearAll() {
+    setFilter('all'); setRefine(''); setDest(''); setEquip(''); setBroker('')
   }
+
   const parsed = response?.parsed_params
   const parsedBits = parsed ? [
     parsed.origin ? t('from {place}', { place: parsed.origin }) : null,
@@ -350,6 +416,13 @@ export default function FindLoadsPage() {
     parsed.equipment ? equipment(parsed.equipment) : null,
     parsed.min_rpm ? t('${n}+ per mile', { n: parsed.min_rpm }) : null,
   ].filter(Boolean) : []
+
+  const verdictChips = VERDICT_KEYS
+    .filter(k => k === 'all' || k !== 'skip' || counts.skip > 0 || filter === 'skip')
+    .map(k => ({ key: k, label: k === 'all' ? t('All') : verdictLabel(VERDICT_META[k]), count: counts[k] ?? 0 }))
+
+  const hasResults = !!response && !searching && results.length > 0
+  const anyEstimated = filtered.some(milesEstimated)
 
   return (
     <>
@@ -360,174 +433,157 @@ export default function FindLoadsPage() {
           subtitle={t('Describe the freight you want in plain words. Results are ranked by how well they pay for your fleet.')}
         />
 
-        {/* Search hero */}
-        <div className="rounded-xl border border-border bg-card/70 p-5">
-          <form
-            className="flex flex-wrap items-center gap-3"
-            onSubmit={e => { e.preventDefault(); handleSearch() }}
-          >
-            <div className="flex-1 min-w-[min(100%,260px)] flex items-center gap-3 h-12 rounded-xl border border-border bg-bg px-4 focus-within:border-accent/60 transition-colors">
-              <Search size={17} className="text-t-subtle shrink-0" />
-              <input
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Reefer loads from Chicago IL, $3+ per mile"
-                aria-label={t('Describe the loads you want')}
-                className="bg-transparent text-[17px] text-t-primary placeholder:text-subtle outline-none w-full"
-              />
-            </div>
-            <button type="submit" disabled={searching || !query.trim()} className={cn(btn.primary, 'h-12 px-6 w-full sm:w-auto')}>
-              {searching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
-              {t('Search')}
-            </button>
-          </form>
-          <div className="flex items-center gap-2 flex-wrap mt-4">
-            <span className="text-[14px] text-t-subtle mr-1">{t('Try')}</span>
-            {QUICK_SEARCHES.map(q => (
-              <button
-                key={q}
-                onClick={() => { setQuery(q); handleSearch(q) }}
-                className="text-[14px] px-3 py-1.5 rounded-full border border-border text-t-muted hover:text-t-primary hover:bg-raised transition-colors"
-              >
-                {q}
+        {/* Search: the question that fetches results */}
+        <ListCard title={t('Search the load boards')}>
+          <div className="p-4 md:p-5">
+            <form
+              className="flex flex-wrap items-center gap-3"
+              onSubmit={e => { e.preventDefault(); handleSearch() }}
+            >
+              <div className="flex-1 min-w-[min(100%,260px)] flex items-center gap-3 h-12 rounded-xl border border-border bg-bg px-4 focus-within:border-accent/60 transition-colors">
+                <Search size={17} className="text-t-subtle shrink-0" />
+                <input
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Reefer loads from Chicago IL, $3+ per mile"
+                  aria-label={t('Describe the loads you want')}
+                  className="bg-transparent text-[17px] text-t-primary placeholder:text-subtle outline-none w-full min-w-0"
+                />
+              </div>
+              <button type="submit" disabled={searching || !query.trim()} className={cn(btn.primary, 'h-12 px-6 w-full sm:w-auto')}>
+                {searching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
+                {t('Search')}
               </button>
-            ))}
-          </div>
-          <p className="text-[14px] text-t-subtle mt-4 leading-relaxed">
-            {t('Write the pickup state as two letters (TX, IL, GA). Quotes come from Warp Freight today. 123Loadboard is not connected yet; its results appear here once the API key is set up.')}
-          </p>
-        </div>
-
-        {error && (
-          <div className="mt-5 flex items-center gap-2 px-4 py-3 rounded-xl border border-danger/30 bg-danger/10 text-danger text-[15px]">
-            <AlertCircle size={14} className="shrink-0" /> {error}
-          </div>
-        )}
-
-        {/* Results header: filter chips + how the query was read */}
-        {response && !searching && results.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 mt-7 mb-3 px-1">
-            <div className="flex items-center gap-1 rounded-xl border border-border bg-card/70 p-1">
-              {(['all', 'premium', 'recommended', 'below_market'] as const).map(f => {
-                const label = f === 'all' ? t('All') : verdictLabel(VERDICT_META[f])
-                return (
-                  <button
-                    key={f}
-                    onClick={() => setFilter(f)}
-                    className={cn(
-                      'px-3 py-1.5 rounded-lg text-[14.5px] transition-colors',
-                      filter === f ? 'bg-raised text-accent' : 'text-t-muted hover:text-t-primary',
-                    )}
-                  >
-                    {label}
-                    <span className={cn('ml-1.5 tabular-nums', filter === f ? 'text-accent/80' : 'text-t-subtle')}>{counts[f]}</span>
-                  </button>
-                )
-              })}
+            </form>
+            <div className="flex items-center gap-2 flex-wrap mt-4">
+              <span className="text-[14px] text-t-subtle mr-1">{t('Try')}</span>
+              {QUICK_SEARCHES.map(q => (
+                <button
+                  key={q}
+                  onClick={() => { setQuery(q); handleSearch(q) }}
+                  className="text-[14px] px-3 py-1.5 rounded-full border border-border text-t-muted hover:text-t-primary hover:bg-raised transition-colors text-left"
+                >
+                  {q}
+                </button>
+              ))}
             </div>
-            <p className="text-[14px] text-t-subtle">
-              {response.total === 1
-                ? t('1 load from {sources}', { sources: response.sources.map(sourceName).join(', ') })
-                : t('{n} loads from {sources}', { n: response.total, sources: response.sources.map(sourceName).join(', ') })}
-              {parsedBits.length > 0 && <> · {t('read as {terms}', { terms: parsedBits.join(', ') })}</>}
+            <p className="text-[14px] text-t-subtle mt-4 leading-relaxed">
+              {t('Write the pickup state as two letters (TX, IL, GA). Quotes come from Warp Freight today. 123Loadboard is not connected yet; its results appear here once the API key is set up.')}
             </p>
           </div>
+        </ListCard>
+
+        {error && (
+          <div className="mt-6">
+            <ErrorBanner title={t('The search didn’t finish')} body={error} onRetry={lastQuery ? () => handleSearch(lastQuery) : undefined} />
+          </div>
         )}
 
-        {/* Body */}
-        <div className={cn(!(response && !searching && results.length > 0) && 'mt-7')}>
+        {hasResults && (
+          <Toolbar
+            className="mt-7 mb-3"
+            chips={{ items: verdictChips, value: filter, onChange: k => setFilter(k as VerdictKey), label: t('Filter by fit') }}
+            search={{ value: refine, onChange: setRefine, placeholder: t('Narrow by place or broker') }}
+            filters={[
+              { key: 'dest', label: t('Destination'), value: dest, onChange: setDest, options: destOpts },
+              { key: 'equip', label: t('Equipment'), value: equip, onChange: setEquip, options: equipOpts },
+              { key: 'broker', label: t('Broker'), value: broker, onChange: setBroker, options: brokerOpts },
+            ]}
+            sort={{ value: sort, onChange: v => setSort(v as SortKey), options: [
+              { value: 'fit', label: t('Best fit first') },
+              { value: 'rate', label: t('Rate, highest first') },
+              { value: 'rpm', label: t('Per mile, highest first') },
+              { value: 'pickup', label: t('Pickup, soonest first') },
+              { value: 'miles', label: t('Miles, shortest first') },
+            ] }}
+            onClear={clearAll}
+            shown={filtered.length}
+            total={results.length}
+          />
+        )}
+
+        <ListCard
+          className={cn(!hasResults && 'mt-7')}
+          title={t('Results')}
+          count={response && !searching ? results.length : undefined}
+          right={hasResults ? (
+            <p className="text-[13.5px] text-t-subtle truncate">
+              {response!.total === 1
+                ? t('1 load from {sources}', { sources: response!.sources.map(sourceName).join(', ') })
+                : t('{n} loads from {sources}', { n: response!.total, sources: response!.sources.map(sourceName).join(', ') })}
+              {parsedBits.length > 0 && <> · {t('read as {terms}', { terms: parsedBits.join(', ') })}</>}
+            </p>
+          ) : undefined}
+        >
           {searching ? (
             <>
-              <p className="eyebrow px-1 mb-2">{t('Searching and ranking')}</p>
-              <SkeletonRows />
+              <p className="eyebrow px-4 md:px-5 pt-4">{t('Searching and ranking')}</p>
+              <SkeletonRows n={5} />
             </>
           ) : !response ? (
-            !error && (
-              <EmptyState title={t('Ask for the freight you want')}>
-                {t('Name a pickup state, and a destination or equipment if you have one in mind. Each result gets a fit score, and you can draft a broker email from any of them.')}
-              </EmptyState>
-            )
+            <EmptyState
+              icon={PackageSearch}
+              title={t('Ask for the freight you want')}
+              body={error ? undefined : t('Name a pickup state, and a destination or equipment if you have one in mind. Each result gets a fit score, and you can draft a broker email from any of them.')}
+            />
           ) : results.length === 0 ? (
             !parsed?.origin ? (
-              <EmptyState title={t('We need a pickup state')}>
-                {t('The search could not find a two-letter state in “{q}”. Try something like “dry van from GA to FL”.', { q: response.query ?? '' })}
-              </EmptyState>
+              <EmptyState
+                icon={PackageSearch}
+                title={t('We need a pickup state')}
+                body={t('The search could not find a two-letter state in “{q}”. Try something like “dry van from GA to FL”.', { q: response.query ?? '' })}
+              />
             ) : (
-              <EmptyState title={t('No loads came back')}>
-                {parsed.destination
+              <EmptyState
+                icon={PackageSearch}
+                title={t('No loads came back')}
+                body={(parsed.destination
                   ? t('Nothing was quoted from {origin} to {destination} right now.', { origin: parsed.origin, destination: parsed.destination })
-                  : t('Nothing was quoted from {origin} right now.', { origin: parsed.origin })}
-                {' '}{t('123Loadboard is not connected yet, so only Warp Freight was searched.')}
-              </EmptyState>
+                  : t('Nothing was quoted from {origin} right now.', { origin: parsed.origin }))
+                  + ' ' + t('123Loadboard is not connected yet, so only Warp Freight was searched.')}
+              />
             )
           ) : filtered.length === 0 ? (
-            <EmptyState title={t('Nothing in this group')}>
-              {t('None of the {n} results were rated {verdict}. Pick another filter.', {
-                n: results.length,
-                verdict: VERDICT_META[filter] ? verdictLabel(VERDICT_META[filter]).toLowerCase() : filter,
-              })}
-            </EmptyState>
+            <EmptyState icon={Search} title={t('Nothing matches')} body={t('None of the {n} results fit these filters.', { n: results.length })} onClear={clearAll} />
           ) : (
-            <Panel>
-              {filtered.map((ld, i) => {
-                const vm = VERDICT_META[ld.ai_verdict] || VERDICT_META.recommended
-                const sub = [
-                  equipment(ld.equipment_type) || t('Any equipment'),
-                  ld.miles ? `${ld.miles.toLocaleString()} mi` : null,
-                  ld.pickup_date ? t('pickup {date}', { date: ld.pickup_date }) : null,
-                  ld.broker_name,
-                  ld.broker_name === sourceName(ld.source) ? null : sourceName(ld.source),
-                ].filter(Boolean).join(' · ')
-                return (
-                  <Row
+            <>
+              <div className={cn('hidden md:grid gap-4 px-5 py-3 border-b border-border', COLS)}>
+                {['Fit', 'Lane', 'Pickup', 'Equipment', 'Broker', 'Rate', 'Per mile'].map(h => (
+                  <p key={h} className={cn('eyebrow', (h === 'Rate' || h === 'Per mile') && 'text-right')}>{t(h) /* i18n-ok */}</p>
+                ))}
+              </div>
+              <div>
+                {filtered.map((ld, i) => (
+                  <ResultRow
                     key={ld.cache_id}
-                    onClick={() => { setSelected(ld); setBidDraft(null) }}
-                    className={cn('py-3.5', selected?.cache_id === ld.cache_id && 'bg-raised/70')}
-                    leading={
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="w-5 text-right text-[13.5px] text-t-subtle tabular-nums">{i + 1}</span>
-                        <span
-                          className="w-10 h-10 rounded-full flex items-center justify-center font-display text-[18px] tabular-nums"
-                          style={{ color: vm.color, background: alpha(vm.color, 0.1), boxShadow: `inset 0 0 0 1px ${alpha(vm.color, 0.35)}` }}
-                          title={t('Fit score')}
-                        >
-                          {Math.round(ld.ai_score)}
-                        </span>
-                      </div>
-                    }
-                    title={
-                      <span className="inline-flex items-center gap-2 max-w-full">
-                        <span className="truncate">{ld.origin}</span>
-                        <ArrowRight size={12} className="text-t-subtle shrink-0" />
-                        <span className="truncate">{ld.destination}</span>
-                        {ld.broker_email && <Mail size={12} className="text-t-subtle shrink-0" aria-label={t('Broker email on file')} />}
-                      </span>
-                    }
-                    subtitle={sub}
-                    trailing={<span className="font-display text-[22px] font-normal leading-none">{ld.rate ? usd(ld.rate) : '—'}</span>}
-                    trailingSub={
-                      <span className="flex items-center gap-3">
-                        {ld.rate_per_mile && (
-                          <span className="text-[14px] tabular-nums" style={{ color: rpmColor(ld.rate_per_mile) }}>
-                            ${ld.rate_per_mile.toFixed(2)}/mi
-                          </span>
-                        )}
-                        <StatusDot color={vm.color} label={verdictLabel(vm)} />
-                      </span>
-                    }
+                    ld={ld}
+                    rank={sort === 'fit' ? i + 1 : null}
+                    active={selected?.cache_id === ld.cache_id}
+                    onOpen={() => { setSelected(ld); setBidDraft(null) }}
                   />
-                )
-              })}
-            </Panel>
+                ))}
+              </div>
+            </>
           )}
-        </div>
+
+          {hasResults && (
+            <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-[14px] text-t-subtle">
+              <p>
+                {filtered.length === results.length
+                  ? (results.length === 1 ? t('1 load') : t('{n} loads', { n: results.length }))
+                  : t('{shown} of {n} loads', { shown: filtered.length, n: results.length })}
+              </p>
+              {anyEstimated && <p>{t('Miles and per-mile rates from Warp Freight are estimates.')}</p>}
+            </div>
+          )}
+        </ListCard>
       </div>
 
       {/* Detail slide-out */}
       <SlideOut
         open={selected !== null}
         onClose={() => { setSelected(null); setBidDraft(null) }}
-        title={selected ? `${selected.origin} → ${selected.destination}` : ''}
+        title={selected ? laneOf(selected) : ''}
         subtitle={selected ? `${sourceName(selected.source)} · ${equipment(selected.equipment_type) || t('Any equipment')}` : ''}
         width="w-[460px]"
       >
@@ -570,5 +626,82 @@ export default function FindLoadsPage() {
         )}
       </SlideOut>
     </>
+  )
+}
+
+const COLS = 'grid-cols-[72px_minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_96px_88px]'
+
+/** One result: fit score, lane (city/state or state and ZIP), pickup day, equipment, broker, rate and $/mi. */
+function ResultRow({ ld, rank, active, onOpen }: { ld: LoadSearchResult; rank: number | null; active: boolean; onOpen: () => void }) {
+  const vm = VERDICT_META[ld.ai_verdict] || VERDICT_META.recommended
+  const est = milesEstimated(ld)
+  const pu = fmtDay(ld.pickup_date)
+  const del = fmtDay(ld.delivery_date)
+  const dates = pu && del ? `${pu} → ${del}` : pu ? t('Pickup {date}', { date: pu }) : del ? t('Delivery {date}', { date: del }) : null
+  const miles = ld.miles ? `${est ? '~' : ''}${ld.miles.toLocaleString('en-US')} mi` : null
+  const rpm = ld.rate_per_mile ? `${est ? '~' : ''}$${ld.rate_per_mile.toFixed(2)}/mi` : null
+  const brokerLine = [ld.broker_name, ld.broker_name === sourceName(ld.source) ? null : sourceName(ld.source)].filter(Boolean).join(' · ')
+  const score = (
+    <span
+      className="w-10 h-10 rounded-full flex items-center justify-center font-display text-[18px] tabular-nums shrink-0"
+      style={{ color: vm.color, background: alpha(vm.color, 0.1), boxShadow: `inset 0 0 0 1px ${alpha(vm.color, 0.35)}` }}
+      title={t('Fit score')}
+    >
+      {Math.round(ld.ai_score)}
+    </span>
+  )
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        'w-full text-left border-t border-border first:border-t-0 hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised',
+        active && 'bg-raised/70 shadow-[inset_2px_0_0_rgb(var(--accent))]',
+      )}
+    >
+      {/* Phone: score, lane and rate on top; dates, equipment, broker and $/mi below */}
+      <div className="md:hidden flex items-start gap-3 px-4 py-3">
+        {score}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-[15.5px] font-medium text-t-primary min-w-0 truncate">{laneOf(ld)}</span>
+            <span className={cn('text-[15.5px] tabular-nums shrink-0', ld.rate ? 'text-t-primary font-semibold' : 'text-t-subtle')}>{ld.rate ? usd(ld.rate) : '—'}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3 mt-1">
+            <span className="min-w-0 flex-1 truncate text-[13.5px] text-t-subtle">
+              {[dates, equipment(ld.equipment_type) || t('Any equipment'), miles, brokerLine].filter(Boolean).join(' · ')}
+            </span>
+            {rpm && <span className="shrink-0 text-[13px] tabular-nums" style={{ color: rpmColor(ld.rate_per_mile!) }}>{rpm}</span>}
+          </div>
+          <div className="mt-1.5 flex items-center gap-2">
+            <StatusDot color={vm.color} label={verdictLabel(vm)} />
+            {ld.broker_email && <Mail size={12} className="text-t-subtle" aria-label={t('Broker email on file')} />}
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop */}
+      <div className={cn('hidden md:grid gap-4 px-5 min-h-[64px] py-2.5 items-center', COLS)}>
+        <div className="flex items-center gap-2">
+          {rank !== null && <span className="w-5 text-right text-[13px] text-t-subtle tabular-nums">{rank}</span>}
+          {score}
+        </div>
+        <div className="min-w-0">
+          <p className="text-[15.5px] text-t-primary truncate inline-flex items-center gap-2 max-w-full">
+            <span className="truncate">{laneOf(ld)}</span>
+            {ld.broker_email && <Mail size={12} className="text-t-subtle shrink-0" aria-label={t('Broker email on file')} />}
+          </p>
+          <p className="text-[13px] mt-0.5 truncate flex items-center gap-2">
+            <StatusDot color={vm.color} label={verdictLabel(vm)} />
+            {miles && <span className="text-t-subtle font-mono">{miles}</span>}
+          </p>
+        </div>
+        <span className="text-[14px] text-t-muted truncate">{dates ?? '—'}</span>
+        <span className="text-[14.5px] text-t-muted truncate">{equipment(ld.equipment_type) || t('Any equipment')}</span>
+        <span className="text-[14.5px] text-t-subtle truncate">{brokerLine || '—'}</span>
+        <span className={cn('text-right text-[15.5px] tabular-nums', ld.rate ? 'text-t-primary font-medium' : 'text-t-subtle')}>{ld.rate ? usd(ld.rate) : '—'}</span>
+        <span className="text-right text-[14px] tabular-nums" style={ld.rate_per_mile ? { color: rpmColor(ld.rate_per_mile) } : undefined}>{rpm ?? '—'}</span>
+      </div>
+    </button>
   )
 }

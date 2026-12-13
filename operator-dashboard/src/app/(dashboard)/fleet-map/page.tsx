@@ -3,12 +3,13 @@
 import './fleet-map.css'
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { MessageSquare, Phone, X, ChevronRight, MapPinOff } from 'lucide-react'
+import { MessageSquare, Phone, X, ChevronRight, MapPinOff, Search, Users } from 'lucide-react'
 import SlideOut from '@/components/SlideOut'
 import { DriverDetailPanel, STATUS_META, apiToMapDriver, type MapDriver } from '@/components/DriverDetailPanel'
 import { cn } from '@/lib/utils'
 import { tone } from '@/lib/palette'
-import { Panel, Row, StatusDot, Avatar, PageHeader, btn } from '@/components/ui'
+import { StatusDot, Avatar, PageHeader, btn } from '@/components/ui'
+import { ListCard, Toolbar, GroupHeader, EmptyState, SkeletonRows, matches } from '@/components/ListKit'
 import { api, type ApiLoad, type FleetHos } from '@/lib/api'
 import { t, dateLocale } from '@/lib/i18n'
 import { BUCKET, ON_THE_ROAD, gpsAgo, hm, when, place, dutyLabel, loadStatusLabel, useFleetModel, type Filter, type FleetRow } from './fleet-model'
@@ -29,6 +30,13 @@ export default function FleetMapPage() {
   const [focusTick, setFocusTick] = useState(0)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [baseError, setBaseError] = useState(false)
+  const [search, setSearch] = useState('')
+  // The map refits to what the search leaves, once typing pauses.
+  const [fitSearch, setFitSearch] = useState('')
+  useEffect(() => {
+    const id = setTimeout(() => setFitSearch(search.trim().toLowerCase()), 400)
+    return () => clearTimeout(id)
+  }, [search])
 
   /* drivers and trucks every 15 s; loads and hours every minute */
   useEffect(() => {
@@ -51,9 +59,19 @@ export default function FleetMapPage() {
     return () => clearInterval(id)
   }, [])
 
-  const { rows, counts, shown, onMap, noPos, pins, visibleRoutes, geo, routes } = useFleetModel(drivers, loads, hos, filter)
+  const { rows, counts, onMap: onMapAll, noPos: noPosAll, pins: pinsAll, visibleRoutes: routesAll, geo, routes } = useFleetModel(drivers, loads, hos, filter)
 
-  const selected = rows.find(r => r.d.id === selectedId) ?? null
+  // Search narrows the list and the map together, by driver, truck or load.
+  const hit = useCallback((r: FleetRow) => matches(search, r.d.name, r.d.truck?.unit_number,
+    r.load?.load_number, r.load && place(r.load.pickup_location), r.load && place(r.load.delivery_location)), [search])
+  const onMap = useMemo(() => onMapAll.filter(hit), [onMapAll, hit])
+  const noPos = useMemo(() => noPosAll.filter(hit), [noPosAll, hit])
+  const hitIds = useMemo(() => new Set([...onMap, ...noPos].map(r => r.d.id)), [onMap, noPos])
+  const pins = useMemo(() => (search.trim() ? pinsAll.filter(p => hitIds.has(p.id)) : pinsAll), [pinsAll, hitIds, search])
+  const visibleRoutes = useMemo(() => (search.trim() ? routesAll.filter(r => hitIds.has(r.driverId)) : routesAll), [routesAll, hitIds, search])
+  const listed = onMap.length + noPos.length
+
+  const selected = rows.find(r => r.d.id === selectedId && hitIds.has(r.d.id)) ?? null
   const selectedGeo = selected?.load ? geo.get(selected.load.id) ?? null : null
 
   const pickFromMap = useCallback((id: string | null) => { setSelectedId(id); if (!id) setDetailsOpen(false) }, [])
@@ -64,15 +82,16 @@ export default function FleetMapPage() {
     else setDetailsOpen(true)
   }
 
-  const fitKey = `${loaded && drivers.length > 0 ? 1 : 0}|${filter}|${routes.length}`
+  const fitKey = `${loaded && drivers.length > 0 ? 1 : 0}|${filter}|${routes.length}|${fitSearch}`
 
-  const chips: [Filter, string, number, string | null][] = [
-    ['all', t('All'), counts.all, null],
-    ['on_load', t('On a load'), counts.on_load, BUCKET.on_load.color],
-    ['available', t('Available'), counts.available, BUCKET.available.color],
-    ['off_duty', t('Off duty'), counts.off_duty, BUCKET.off_duty.color],
-    ['stale', t('Old GPS'), counts.stale, 'stale'],
+  const chipItems = [
+    { key: 'all', label: t('All'), count: counts.all },
+    { key: 'on_load', label: t('On a load'), count: counts.on_load },
+    { key: 'available', label: t('Available'), count: counts.available },
+    { key: 'off_duty', label: t('Off duty'), count: counts.off_duty },
+    { key: 'stale', label: t('Old GPS'), count: counts.stale },
   ]
+  function clearAll() { setFilter('all'); setSearch(''); setSelectedId(null) }
 
   return (
     <>
@@ -93,15 +112,20 @@ export default function FleetMapPage() {
           }
         />
 
-        {/* Filters, which double as the colour key */}
-        <div role="group" aria-label={t('Filter by status')} className="fm-chips -mx-5 px-5 md:mx-0 md:px-0 mb-3">
-          {chips.map(([k, label, n, c]) => (
-            <button key={k} type="button" aria-pressed={filter === k} onClick={() => { setFilter(k); setSelectedId(null) }}
-              className={cn('fm-chip', filter === k && 'on')}>
-              {c === 'stale' ? <span className="key stale" /> : c ? <span className="key" style={{ background: c }} /> : null}
-              {label}<span className="n">{n}</span>
-            </button>
+        <Toolbar
+          className="mb-3"
+          chips={{ items: chipItems, value: filter, onChange: k => { setFilter(k as Filter); setSelectedId(null) }, label: t('Filter by status') }}
+          search={{ value: search, onChange: setSearch, placeholder: t('Search driver, truck or load') }}
+          onClear={clearAll}
+          shown={listed}
+          total={counts.all}
+        />
+        {/* The chips carry no colour, so the pin colours are named here, outside the map */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-[13px] text-t-subtle" aria-hidden>
+          {(['on_load', 'available', 'off_duty'] as const).map(b => (
+            <span key={b} className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: BUCKET[b].color }} />{bucketLabel(b)}</span>
           ))}
+          <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full border-[1.5px] border-dashed border-warning" />{t('Old GPS')}</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4">
@@ -186,47 +210,31 @@ export default function FleetMapPage() {
           </div>
 
           {/* The list, in step with the map */}
-          <div className="min-w-0 flex flex-col gap-4 lg:h-[calc(100dvh-250px)] lg:min-h-[520px] lg:overflow-y-auto">
-            <section>
-              <div className="flex items-center justify-between px-1 mb-2">
-                <p className="eyebrow">{t('On the map')}</p>
-                <span className="text-[14px] text-t-subtle tabular-nums">{onMap.length}</span>
-              </div>
-              <Panel>
-                {!loaded && drivers.length === 0 && Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="flex items-center gap-3 px-4 py-3.5">
-                    <div className="w-8 h-8 rounded-full skeleton" />
-                    <div className="flex-1 space-y-2"><div className="h-3 w-32 rounded skeleton" /><div className="h-2.5 w-20 rounded skeleton" /></div>
-                  </div>
-                ))}
-                {loaded && drivers.length === 0 && (
-                  <div className="px-5 py-10 text-center">
-                    <p className="font-display text-[24px] text-t-primary">{t('No drivers yet')}</p>
-                    <p className="text-[14.5px] text-t-subtle mt-1">{t('Drivers appear here once they are added to your carrier.')}</p>
-                  </div>
-                )}
-                {loaded && drivers.length > 0 && onMap.length === 0 && (
-                  <p className="px-4 py-4 text-[14.5px] text-t-subtle">{t('No driver in this view has a position.')}</p>
-                )}
-                {onMap.map(r => <DriverRow key={r.d.id} r={r} selected={selectedId === r.d.id} onPick={() => pickFromList(r)} />)}
-              </Panel>
-            </section>
-
-            {noPos.length > 0 && (
-              <section>
-                <div className="flex items-center justify-between px-1 mb-2">
-                  <p className="eyebrow">{t('No position on file')}</p>
-                  <span className="text-[14px] text-t-subtle tabular-nums">{noPos.length}</span>
-                </div>
-                <Panel>
-                  {noPos.map(r => <DriverRow key={r.d.id} r={r} selected={selectedId === r.d.id} onPick={() => pickFromList(r)} />)}
-                </Panel>
-                <p className="text-[13.5px] text-t-subtle leading-relaxed mt-2 px-1 flex gap-1.5">
-                  <MapPinOff size={14} className="shrink-0 mt-[3px]" />
-                  {t('These drivers show on the map once they open the Driver app or text their location.')}
-                </p>
-              </section>
-            )}
+          <div className="min-w-0 flex flex-col gap-3 lg:h-[calc(100dvh-250px)] lg:min-h-[520px] lg:overflow-y-auto">
+            <ListCard ariaLabel={t('Drivers')} title={t('Drivers')} count={listed}>
+              {!loaded && drivers.length === 0 ? <SkeletonRows n={4} /> : drivers.length === 0 ? (
+                <EmptyState icon={Users} title={t('No drivers yet')} body={t('Drivers appear here once they are added to your carrier.')} />
+              ) : listed === 0 ? (
+                <EmptyState icon={Search} title={t('Nothing matches')} body={t('Try another status or clear the search.')} onClear={clearAll} />
+              ) : (
+                <>
+                  <GroupHeader label={t('On the map')} count={onMap.length} />
+                  {onMap.length === 0
+                    ? <p className="px-4 md:px-5 py-3 text-[14.5px] text-t-subtle border-t border-border">{t('No driver in this view has a position.')}</p>
+                    : onMap.map(r => <DriverRow key={r.d.id} r={r} selected={selectedId === r.d.id} onPick={() => pickFromList(r)} />)}
+                  {noPos.length > 0 && (
+                    <>
+                      <GroupHeader label={t('No position on file')} count={noPos.length} />
+                      {noPos.map(r => <DriverRow key={r.d.id} r={r} selected={selectedId === r.d.id} onPick={() => pickFromList(r)} />)}
+                      <p className="text-[13.5px] text-t-subtle leading-relaxed px-4 md:px-5 py-3 border-t border-border flex gap-1.5">
+                        <MapPinOff size={14} className="shrink-0 mt-[3px]" />
+                        {t('These drivers show on the map once they open the Driver app or text their location.')}
+                      </p>
+                    </>
+                  )}
+                </>
+              )}
+            </ListCard>
           </div>
         </div>
       </div>
@@ -244,24 +252,33 @@ export default function FleetMapPage() {
   )
 }
 
+function bucketLabel(b: keyof typeof BUCKET): string {
+  return { on_load: t('On a load'), available: t('Available'), off_duty: t('Off duty') }[b]
+}
+
 function DriverRow({ r, selected, onPick }: { r: FleetRow; selected: boolean; onPick: () => void }) {
   const sub = r.load
-    ? `${r.load.load_number ?? t('Load')} · ${place(r.load.pickup_location)} → ${place(r.load.delivery_location)}`
+    ? `${r.load.load_number ? `#${r.load.load_number}` : t('Load')} · ${place(r.load.pickup_location)} → ${place(r.load.delivery_location)}`
     : [gpsAgo(r.ageMin, r.located), r.d.truck?.unit_number ? t('Unit {n}', { n: r.d.truck.unit_number }) : null].filter(Boolean).join(' · ')
   return (
-    <div className={cn('fm-row', selected && 'is-sel', r.stale && 'is-stale')}>
-      <Row
-        onClick={onPick}
-        leading={<Avatar initials={r.d.init} ring={BUCKET[r.bucket].color} />}
-        title={r.d.name}
-        subtitle={sub}
-        trailingSub={
-          <span className="inline-flex flex-wrap justify-end gap-1">
-            {r.stale && <StatusDot color={tone.warning} label={t('Old GPS')} />}
-            <StatusDot color={BUCKET[r.bucket].color} label={t(BUCKET[r.bucket].label) /* i18n-ok: BUCKET labels are in common.json */} />
-          </span>
-        }
-      />
-    </div>
+    <button
+      type="button"
+      onClick={onPick}
+      aria-pressed={selected}
+      className={cn(
+        'w-full text-left flex items-center gap-3 px-4 md:px-5 min-h-[60px] py-2.5 border-t border-border hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised',
+        selected && 'bg-raised/70 shadow-[inset_2px_0_0_rgb(var(--accent))]',
+      )}
+    >
+      <Avatar initials={r.d.init} ring={BUCKET[r.bucket].color} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15.5px] font-medium text-t-primary">{r.d.name}</span>
+        <span className={cn('block truncate text-[13.5px] mt-0.5', r.stale ? 'text-warning' : 'text-t-subtle')}>{sub}</span>
+      </span>
+      <span className="shrink-0 flex flex-col items-end gap-0.5">
+        <StatusDot color={BUCKET[r.bucket].color} label={bucketLabel(r.bucket)} />
+        {r.stale && <StatusDot color={tone.warning} label={t('Old GPS')} />}
+      </span>
+    </button>
   )
 }

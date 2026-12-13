@@ -1,54 +1,33 @@
 'use client'
 
 import { tone } from '@/lib/palette'
-import { useEffect, useMemo, useState } from 'react'
-import { Phone, MessageSquare, MapPin, Search, Send, Truck, X } from 'lucide-react'
-import { api, type ApiDriver } from '@/lib/api'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { Phone, MessageSquare, MapPin, Search, Send, Truck, Users, RefreshCw } from 'lucide-react'
+import { api, type ApiDriver, type ApiLoad, type FleetHos } from '@/lib/api'
 import { cn, takeParam } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import Modal from '@/components/Modal'
 import { PageHeader, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
+import { ListCard, Toolbar, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, matches } from '@/components/ListKit'
 import { mkInitials } from '@/components/DriverDetailPanel'
+import { driverState, driverStateLabel, driverStateColor, DRIVER_STATE_ORDER, type DriverState, type DriverStateKey } from '@/lib/driverState'
 import { t, dateLocale } from '@/lib/i18n'
 
 /**
  * Fleet roster.
  *
- * Rebuilt from a three-across card grid. Cards read well at 8 drivers and fail
- * at 80: they put a screen-height between one driver and the next, cannot be
- * sorted, and gave every driver the same visual weight whether they were
- * running fine or three days out of contact.
+ * A driver's state comes from driverState(): a load on the road, then whether
+ * we can see them at all, then the ELD duty status, then the stored status
+ * word. The stored word alone said "Available" for drivers last seen months
+ * ago, which is how a load gets sent to someone who is not there.
  *
- * Every row answers the questions a dispatcher actually asks — who is free,
- * who is out of contact, whose CDL is about to expire — and every one is a
- * field the API already returned. Nothing here is padded with placeholder
- * miles, earnings or sparklines.
+ * Every row answers what a dispatcher asks: who is on a load and where, who is
+ * free, who has gone quiet, whose CDL is about to lapse. Every value is a field
+ * the API returned; nothing is padded with made-up miles or earnings.
  */
 
-type DutyStatus = 'on-load' | 'available' | 'idle' | 'off-duty'
-
-const STATUS_META: Record<DutyStatus, { label: string; color: string }> = {
-  'on-load':   { label: 'On a load', color: tone.info },
-  available:   { label: 'Available', color: tone.success },
-  idle:        { label: 'Idle',      color: tone.warning },
-  'off-duty':  { label: 'Off duty',  color: tone.muted },
-}
-
-function toStatus(s: string): DutyStatus {
-  if (s === 'on_load') return 'on-load'
-  if (s === 'off_duty') return 'off-duty'
-  if (s === 'available') return 'available'
-  return 'idle'
-}
-
 const DAY = 86_400_000
-
-/** Minutes since a timestamp, or null when there has never been one. */
-function minutesSince(iso: string | null): number | null {
-  if (!iso) return null
-  const t = Date.parse(iso)
-  return Number.isNaN(t) ? null : Math.floor((Date.now() - t) / 60_000)
-}
 
 function relTime(mins: number | null): string {
   if (mins === null) return t('Never')
@@ -62,24 +41,27 @@ function relTime(mins: number | null): string {
 /** Days until a CDL expires; negative once it has. */
 function daysUntil(iso: string | null): number | null {
   if (!iso) return null
-  const t = Date.parse(iso)
-  return Number.isNaN(t) ? null : Math.ceil((t - Date.now()) / DAY)
+  const ms = Date.parse(iso)
+  return Number.isNaN(ms) ? null : Math.ceil((ms - Date.now()) / DAY)
 }
 
-/** A driver on duty whose last position is over two hours old is unaccounted for. */
-function gpsStale(d: ApiDriver): boolean {
-  if (d.status === 'off_duty') return false
-  const m = minutesSince(d.last_ping)
-  return m === null || m > 120
-}
-
-function cdlExpiringSoon(d: ApiDriver): boolean {
+type CdlKey = 'expired' | 'soon' | 'ok' | 'none'
+function cdlKey(d: ApiDriver): CdlKey {
   const days = daysUntil(d.cdl_expiry)
-  return days !== null && days <= 30
+  if (days === null) return 'none'
+  if (days < 0) return 'expired'
+  if (days <= 30) return 'soon'
+  return 'ok'
 }
 
-function needsAttention(d: ApiDriver): boolean {
-  return gpsStale(d) || cdlExpiringSoon(d)
+/** Old GPS only matters for someone who is meant to be working. */
+function gpsWorry(st: DriverState): boolean {
+  return st.oldGps && (st.key === 'on_load' || st.key === 'available')
+}
+
+function needsAttention(d: ApiDriver, st: DriverState): boolean {
+  const c = cdlKey(d)
+  return gpsWorry(st) || c === 'expired' || c === 'soon'
 }
 
 function gpsLabel(src: string | null): string | null {
@@ -87,201 +69,253 @@ function gpsLabel(src: string | null): string | null {
 }
 
 /** "GPS 5m ago · Phone", or the reason there is no fix. */
-function pingLine(d: ApiDriver): string {
-  const mins = minutesSince(d.last_ping)
+function pingLine(d: ApiDriver, st: DriverState): string {
   const src = gpsLabel(d.gps_source)
-  if (mins === null) return t('No position on file')
-  const gps = mins < 1 ? t('GPS just now') : t('GPS {ago}', { ago: relTime(mins) })
+  if (st.gpsMin === null) return t('No position on file')
+  const gps = st.gpsMin < 1 ? t('GPS just now') : t('GPS {ago}', { ago: relTime(st.gpsMin) })
   return `${gps}${src ? ` · ${src}` : ''}`
 }
 
+/** "Dallas, TX" from a full street address; falls back to the text as given. */
+function cityOf(addr: string | null): string {
+  if (!addr) return '—'
+  const parts = addr.split(',').map(s => s.trim()).filter(Boolean)
+  if (parts.length >= 3 && /^(USA|US|United States)$/i.test(parts[parts.length - 1])) parts.pop()
+  if (parts.length >= 2) return `${parts[parts.length - 2]}, ${parts[parts.length - 1].replace(/\s*\d{5}(-\d{4})?$/, '')}`
+  return addr
+}
+const laneOf = (l: ApiLoad) => `${cityOf(l.pickup_location)} → ${cityOf(l.delivery_location)}`
+
+type Chip = 'all' | DriverStateKey | 'attention'
 type SortKey = 'attention' | 'name' | 'status' | 'ping' | 'cdl' | 'fee'
+type Item = { d: ApiDriver; st: DriverState; attention: boolean }
 
-const SORTS: { key: SortKey; label: string; value: (d: ApiDriver) => string | number }[] = [
-  { key: 'attention', label: 'Needs attention first', value: d => (needsAttention(d) ? 0 : 1) },
-  { key: 'name',      label: 'Name',                  value: d => d.full_name.toLowerCase() },
-  { key: 'status',    label: 'Status',                value: d => STATUS_META[toStatus(d.status)].label },
-  // Never-seen sorts as the worst, not as zero.
-  { key: 'ping',      label: 'Last seen',             value: d => minutesSince(d.last_ping) ?? Number.MAX_SAFE_INTEGER },
-  { key: 'cdl',       label: 'CDL expiry',            value: d => daysUntil(d.cdl_expiry) ?? Number.MAX_SAFE_INTEGER },
-  { key: 'fee',       label: 'Dispatch fee',          value: d => d.commission_rate ?? -1 },
-]
+const stateRank = (k: DriverStateKey) => DRIVER_STATE_ORDER.indexOf(k)
+const byName = (a: Item, b: Item) => a.d.full_name.localeCompare(b.d.full_name)
+const nullsLast = (v: number | null) => (v === null ? Number.MAX_SAFE_INTEGER : v)
 
-const FILTERS: { key: DutyStatus | 'all' | 'attention'; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'available', label: 'Available' },
-  { key: 'on-load', label: 'On a load' },
-  { key: 'idle', label: 'Idle' },
-  { key: 'off-duty', label: 'Off duty' },
-  { key: 'attention', label: 'Need attention' },
-]
+const SORTERS: Record<SortKey, (a: Item, b: Item) => number> = {
+  attention: (a, b) => stateRank(a.st.key) - stateRank(b.st.key) || Number(b.attention) - Number(a.attention) || byName(a, b),
+  name:      byName,
+  status:    (a, b) => stateRank(a.st.key) - stateRank(b.st.key) || byName(a, b),
+  // Never seen sorts as the worst, not as zero.
+  ping:      (a, b) => nullsLast(a.st.gpsMin) - nullsLast(b.st.gpsMin) || byName(a, b),
+  cdl:       (a, b) => nullsLast(daysUntil(a.d.cdl_expiry)) - nullsLast(daysUntil(b.d.cdl_expiry)) || byName(a, b),
+  fee:       (a, b) => (b.d.commission_rate ?? -1) - (a.d.commission_rate ?? -1) || byName(a, b),
+}
+/** These two orders read best grouped by state. */
+const GROUPED: SortKey[] = ['attention', 'status']
 
 export default function DriversPage() {
   const [drivers, setDrivers] = useState<ApiDriver[]>([])
+  const [loads, setLoads] = useState<ApiLoad[]>([])
+  const [hos, setHos] = useState<Map<string, FleetHos>>(new Map())
+  const [now, setNow] = useState(() => Date.now())
   const [loading, setLoading] = useState(true)
-  const [selected, setSelected] = useState<ApiDriver | null>(null)
-  const [dutyFilter, setDutyFilter] = useState<DutyStatus | 'all' | 'attention'>('all')
+  const [failed, setFailed] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [chip, setChip] = useState<Chip>('all')
   const [query, setQuery] = useState('')
+  const [gpsSrc, setGpsSrc] = useState('')
+  const [eld, setEld] = useState('')
+  const [cdl, setCdl] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>('attention')
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [inviteOpen, setInviteOpen] = useState(false)
 
-  useEffect(() => {
+  const load = useCallback((silent = false) => {
+    if (!silent) setLoading(true)
     api.drivers()
       .then(d => {
         setDrivers(d)
-        // Search (⌘K) links here as /drivers?open=<id> to open that driver.
+        setFailed(false)
+        setNow(Date.now())
+        // Search (⌘K) and other screens link here as /drivers?open=<id> to open that driver.
         const want = takeParam('open')
-        if (want) setSelected(d.find(x => x.id === want) ?? null)
+        if (want && d.some(x => x.id === want)) setSelectedId(want)
       })
-      .catch(() => {})
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false))
+    // Loads and hours sharpen the state; without them the page still works from the driver record.
+    api.loads().then(setLoads).catch(() => {})
+    api.fleetHos().then(hs => setHos(new Map(hs.map(h => [h.driver_id, h])))).catch(() => {})
   }, [])
 
+  useEffect(() => {
+    load()
+    const id = setInterval(() => load(true), 60_000)
+    return () => clearInterval(id)
+  }, [load])
+
+  const items: Item[] = useMemo(() => drivers.map(d => {
+    const st = driverState(d, loads, hos.get(d.id) ?? null, now)
+    return { d, st, attention: needsAttention(d, st) }
+  }), [drivers, loads, hos, now])
+
+  // Everything but the chip, so each chip answers "how many of these are…?".
+  const narrowed = useMemo(() => items.filter(({ d, st }) =>
+    (!gpsSrc || (gpsSrc === 'none' ? !d.gps_source : d.gps_source === gpsSrc)) &&
+    (!eld || (eld === 'yes' ? !!d.eld_provider : !d.eld_provider)) &&
+    (!cdl || cdlKey(d) === cdl) &&
+    matches(query, d.full_name, d.phone, d.email, d.cdl_number, st.load?.load_number, st.load ? laneOf(st.load) : null),
+  ), [items, gpsSrc, eld, cdl, query])
+
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: drivers.length, attention: 0 }
-    for (const d of drivers) {
-      const k = toStatus(d.status)
-      c[k] = (c[k] ?? 0) + 1
-      if (needsAttention(d)) c.attention += 1
-    }
+    const c: Record<string, number> = { all: narrowed.length, attention: 0 }
+    for (const k of DRIVER_STATE_ORDER) c[k] = 0
+    for (const it of narrowed) { c[it.st.key]++; if (it.attention) c.attention++ }
     return c
-  }, [drivers])
+  }, [narrowed])
+
+  // Header totals count every driver, whatever is filtered.
+  const totals = useMemo(() => {
+    const c: Record<string, number> = { attention: 0 }
+    for (const k of DRIVER_STATE_ORDER) c[k] = 0
+    for (const it of items) { c[it.st.key]++; if (it.attention) c.attention++ }
+    return c
+  }, [items])
 
   const rows = useMemo(() => {
-    let out = dutyFilter === 'all'
-      ? drivers
-      : dutyFilter === 'attention'
-        ? drivers.filter(needsAttention)
-        : drivers.filter(d => toStatus(d.status) === dutyFilter)
-    const q = query.trim().toLowerCase()
-    if (q) {
-      out = out.filter(d =>
-        `${d.full_name} ${d.phone ?? ''} ${d.cdl_number ?? ''} ${d.email ?? ''}`.toLowerCase().includes(q))
+    const out = narrowed.filter(it => chip === 'all' || (chip === 'attention' ? it.attention : it.st.key === chip))
+    return [...out].sort(SORTERS[sortKey])
+  }, [narrowed, chip, sortKey])
+
+  const grouped = GROUPED.includes(sortKey)
+  const list: ({ kind: 'group'; key: DriverStateKey; n: number } | { kind: 'row'; it: Item })[] = []
+  let last = ''
+  for (const it of rows) {
+    if (grouped && it.st.key !== last) {
+      list.push({ kind: 'group', key: it.st.key, n: rows.filter(x => x.st.key === it.st.key).length })
+      last = it.st.key
     }
-    const s = SORTS.find(x => x.key === sortKey) ?? SORTS[0]
-    const mul = sortDir === 'asc' ? 1 : -1
-    return [...out].sort((a, b) => {
-      const av = s.value(a), bv = s.value(b)
-      const c = av < bv ? -1 : av > bv ? 1 : 0
-      return c !== 0 ? c * mul : a.full_name.localeCompare(b.full_name)
-    })
-  }, [drivers, dutyFilter, query, sortKey, sortDir])
+    list.push({ kind: 'row', it })
+  }
+
+  const selected = items.find(x => x.d.id === selectedId) ?? null
+
+  function clearAll() { setChip('all'); setQuery(''); setGpsSrc(''); setEld(''); setCdl('') }
+
+  const chipItems = [
+    { key: 'all', label: t('All'), count: counts.all },
+    { key: 'on_load', label: t('On a load'), count: counts.on_load },
+    { key: 'available', label: t('Available'), count: counts.available },
+    { key: 'off_duty', label: t('Off duty'), count: counts.off_duty },
+    { key: 'out_of_contact', label: t('Out of contact'), count: counts.out_of_contact },
+    { key: 'no_position', label: t('No position'), count: counts.no_position },
+    { key: 'attention', label: t('Needs attention'), count: counts.attention },
+  ]
 
   return (
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
         eyebrow={t('Fleet')}
         title={t('Drivers')}
-        subtitle={loading
+        subtitle={loading && drivers.length === 0
           ? t('Loading the roster.')
           : t('{n} in the fleet. Anyone out of contact or with a CDL about to lapse is flagged.', { n: drivers.length })}
-        right={
+        right={<>
+          <button type="button" onClick={() => load(false)} disabled={loading} className={btn.secondary} aria-label={t('Refresh drivers')}>
+            <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
+          </button>
           <button type="button" onClick={() => setInviteOpen(true)} className={btn.primary}>
             <Send size={15} /> {t('Invite to driver app')}
           </button>
-        }
+        </>}
       />
 
       <StatRow items={[
-        { value: counts.available ?? 0, label: t('available'), color: counts.available ? tone.success : undefined },
-        { value: counts['on-load'] ?? 0, label: t('on a load') },
-        { value: counts['off-duty'] ?? 0, label: t('off duty') },
-        { value: counts.attention, label: t('need attention'), color: counts.attention ? tone.warning : undefined },
+        { value: totals.on_load, label: t('on a load') },
+        { value: totals.available, label: t('available'), color: totals.available ? tone.success : undefined },
+        { value: totals.off_duty, label: t('off duty') },
+        { value: totals.out_of_contact, label: t('out of contact'), color: totals.out_of_contact ? tone.warning : undefined },
+        { value: totals.no_position, label: t('no position') },
+        { value: totals.attention, label: t('need attention'), color: totals.attention ? tone.warning : undefined },
       ]} />
 
-      {/* Toolbar: quiet chips, search, sort */}
-      <div className="flex flex-wrap items-center gap-3 mt-7 mb-3">
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('Filter by status')}>
-          {FILTERS.map(f => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => setDutyFilter(f.key)}
-              aria-pressed={dutyFilter === f.key}
-              className={cn(
-                'h-8 px-3 rounded-lg text-[14.5px] transition-colors',
-                dutyFilter === f.key
-                  ? 'bg-raised text-accent font-medium'
-                  : 'text-t-subtle hover:text-t-primary hover:bg-raised/60',
-              )}
-            >
-              {t(f.label) /* i18n-ok: FILTERS labels are in fleet.json/common.json */}
-              <span className="ml-1.5 tabular-nums opacity-60">{counts[f.key] ?? 0}</span>
-            </button>
-          ))}
+      {failed && (
+        <div className="mt-6">
+          <ErrorBanner title={t('Drivers didn’t load')} body={t('The server didn’t answer. What you see may be out of date.')} onRetry={() => load(false)} />
         </div>
+      )}
 
-        <div className="ml-auto flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <label className="relative flex-1 min-w-0 sm:flex-none">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle pointer-events-none" />
-            <input
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder={t('Search name, phone, CDL…')}
-              aria-label={t('Search name, phone, CDL')}
-              className="h-9 w-full sm:w-64 rounded-lg border border-border bg-card pl-9 pr-8 text-[14.5px] text-t-primary placeholder:text-subtle focus:outline-none focus:border-accent/60"
-            />
-            {query && (
-              <button type="button" onClick={() => setQuery('')} aria-label={t('Clear search')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-t-subtle hover:text-t-primary">
-                <X size={12} />
-              </button>
-            )}
-          </label>
-          <select
-            value={sortKey}
-            onChange={e => { setSortKey(e.target.value as SortKey); setSortDir('asc') }}
-            aria-label={t('Sort drivers')}
-            className="h-9 rounded-lg border border-border bg-card px-2.5 text-[14.5px] text-t-muted focus:outline-none focus:border-accent/60"
-          >
-            {SORTS.map(s => <option key={s.key} value={s.key}>{t(s.label) /* i18n-ok: SORTS labels are in fleet.json */}</option>)}
-          </select>
-          <button
-            type="button"
-            onClick={() => setSortDir(d => (d === 'asc' ? 'desc' : 'asc'))}
-            aria-label={sortDir === 'asc' ? t('Sorted ascending') : t('Sorted descending')}
-            title={sortDir === 'asc' ? t('Ascending') : t('Descending')}
-            className="h-9 w-9 rounded-lg border border-border bg-card text-t-muted hover:bg-raised text-[14.5px]"
-          >
-            {sortDir === 'asc' ? '↑' : '↓'}
-          </button>
-        </div>
-      </div>
+      <Toolbar
+        className="mt-7 mb-3"
+        chips={{ items: chipItems, value: chip, onChange: k => setChip(k as Chip), label: t('Filter by status') }}
+        search={{ value: query, onChange: setQuery, placeholder: t('Search name, phone, CDL, load') }}
+        filters={[
+          { key: 'gps', label: t('GPS source'), value: gpsSrc, onChange: setGpsSrc, options: [
+            { value: '', label: t('Any GPS source') },
+            { value: 'pwa', label: t('Phone GPS') },
+            { value: 'sms', label: t('SMS') },
+            { value: 'none', label: t('No GPS source') },
+          ] },
+          { key: 'eld', label: t('ELD'), value: eld, onChange: setEld, options: [
+            { value: '', label: t('ELD or not') },
+            { value: 'yes', label: t('ELD connected') },
+            { value: 'no', label: t('No ELD connected') },
+          ] },
+          { key: 'cdl', label: t('CDL'), value: cdl, onChange: setCdl, options: [
+            { value: '', label: t('Any CDL') },
+            { value: 'expired', label: t('CDL expired') },
+            { value: 'soon', label: t('CDL expires within 30 days') },
+            { value: 'ok', label: t('CDL valid') },
+            { value: 'none', label: t('No expiry on file') },
+          ] },
+        ]}
+        sort={{ value: sortKey, onChange: v => setSortKey(v as SortKey), options: [
+          { value: 'attention', label: t('Needs attention first') },
+          { value: 'name', label: t('Name') },
+          { value: 'status', label: t('Status') },
+          { value: 'ping', label: t('Last seen') },
+          { value: 'cdl', label: t('CDL expiry') },
+          { value: 'fee', label: t('Dispatch fee') },
+        ] }}
+        onClear={clearAll}
+        shown={rows.length}
+        total={drivers.length}
+      />
 
-      <Panel>
-        {loading ? (
-          Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-3 px-4 py-3.5">
-              <div className="w-9 h-9 rounded-full skeleton" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3 w-40 rounded skeleton" />
-                <div className="h-2.5 w-28 rounded skeleton" />
-              </div>
-              <div className="h-3 w-24 rounded skeleton" />
+      <ListCard ariaLabel={t('Drivers')}>
+        {loading && drivers.length === 0 ? <SkeletonRows n={6} /> : rows.length === 0 ? (
+          drivers.length === 0
+            ? <EmptyState icon={Users} title={t('No drivers yet')} body={t('Drivers added to your carrier show up here.')} />
+            : <EmptyState icon={Search} title={t('No drivers match')} body={t('Clear the search or pick a different status.')} onClear={clearAll} />
+        ) : (
+          <>
+            <div className={cn('hidden md:grid gap-4 px-5 py-3 border-b border-border', COLS)}>
+              <p className="eyebrow">{t('Driver')}</p>
+              <p className="eyebrow">{t('State')}</p>
+              <p className="eyebrow">{t('Current load')}</p>
+              <p className="eyebrow hidden lg:block">{t('CDL')}</p>
+              <p className="eyebrow hidden lg:block text-right">{t('Fee')}</p>
+              <p className="eyebrow" />
             </div>
-          ))
-        ) : rows.length === 0 ? (
-          <div className="px-5 py-12 text-center">
-            <p className="font-display text-[27px] text-t-primary">
-              {drivers.length === 0 ? t('No drivers yet') : t('No drivers match')}
-            </p>
-            <p className="text-[15px] text-t-subtle mt-1">
-              {drivers.length === 0
-                ? t('Drivers added to your carrier show up here.')
-                : t('Clear the search or pick a different status.')}
-            </p>
-          </div>
-        ) : rows.map(d => <DriverRow key={d.id} d={d} onOpen={() => setSelected(d)} />)}
-      </Panel>
+            <div>
+              {list.map(r => r.kind === 'group'
+                ? <GroupHeader key={'g' + r.key} label={driverStateLabel(r.key)} count={r.n} color={driverStateColor(r.key)} />
+                : <DriverRow key={r.it.d.id} it={r.it} active={selectedId === r.it.d.id} onOpen={() => setSelectedId(r.it.d.id)} />)}
+            </div>
+          </>
+        )}
+
+        <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-[14px] text-t-subtle">
+          <p>
+            {rows.length === drivers.length
+              ? (drivers.length === 1 ? t('1 driver') : t('{n} drivers', { n: drivers.length }))
+              : t('{shown} of {n} drivers', { shown: rows.length, n: drivers.length })}
+          </p>
+          {drivers.length > 0 && (
+            <p>{t('Out of contact means not seen for 12 hours and not on a load.')}</p>
+          )}
+        </div>
+      </ListCard>
 
       <SlideOut
         open={!!selected}
-        onClose={() => setSelected(null)}
-        title={selected?.full_name ?? ''}
-        subtitle={selected ? t(STATUS_META[toStatus(selected.status)].label) /* i18n-ok: STATUS_META labels are in fleet.json/common.json */ : undefined}
+        onClose={() => setSelectedId(null)}
+        title={selected?.d.full_name ?? ''}
+        subtitle={selected?.st.label}
       >
-        {selected && <DriverDetail driver={selected} />}
+        {selected && <DriverDetail key={selected.d.id} driver={selected.d} st={selected.st} />}
       </SlideOut>
 
       <InviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} drivers={drivers} />
@@ -289,13 +323,49 @@ export default function DriversPage() {
   )
 }
 
-function DriverRow({ d, onOpen }: { d: ApiDriver; onOpen: () => void }) {
-  const meta = STATUS_META[toStatus(d.status)]
-  const stale = gpsStale(d)
+const COLS = 'grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.7fr)_72px] lg:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,1.3fr)_84px_72px]'
+
+function CdlCell({ d }: { d: ApiDriver }) {
   const days = daysUntil(d.cdl_expiry)
-  const expired = days !== null && days < 0
-  const soon = days !== null && days >= 0 && days <= 30
-  const ring = toStatus(d.status) === 'off-duty' ? undefined : meta.color
+  const k = cdlKey(d)
+  if (!d.cdl_number && !d.cdl_expiry) return <p className="text-[14px] text-t-subtle">{t('No CDL on file')}</p>
+  return (
+    <div className="min-w-0">
+      {d.cdl_number && (
+        <p className="font-mono text-[13.5px] text-t-muted truncate">{d.cdl_number}{d.cdl_state ? ` · ${d.cdl_state}` : ''}</p>
+      )}
+      <div className="mt-0.5">
+        {k === 'expired'
+          ? <StatusDot color={tone.error} label={t('CDL expired')} />
+          : k === 'soon'
+            ? <StatusDot color={tone.warning} label={t('CDL expires in {n}d', { n: days ?? 0 })} />
+            : <span className="text-[13.5px] text-t-subtle">{d.cdl_expiry ? t('Valid to {date}', { date: new Date(d.cdl_expiry).toLocaleDateString(dateLocale(), { month: 'short', year: 'numeric' }) }) : t('No expiry on file')}</span>}
+      </div>
+    </div>
+  )
+}
+
+function DriverRow({ it, active, onOpen }: { it: Item; active: boolean; onOpen: () => void }) {
+  const { d, st } = it
+  const worry = gpsWorry(st)
+  const cdl = cdlKey(d)
+  const ring = st.key === 'off_duty' || st.key === 'no_position' ? undefined : st.color
+  const lane = st.load ? laneOf(st.load) : null
+  const loadRef = st.load?.load_number ? `#${st.load.load_number}` : null
+  const gpsTone = worry || st.key === 'out_of_contact' ? 'text-warning' : 'text-t-subtle'
+
+  const actions = d.phone ? (
+    <>
+      <a href={`tel:${d.phone}`} onClick={e => e.stopPropagation()} aria-label={t('Call {name}', { name: d.full_name })}
+        className="p-2 rounded-lg text-t-subtle hover:text-accent hover:bg-raised transition-colors">
+        <Phone size={15} />
+      </a>
+      <a href={`sms:${d.phone}`} onClick={e => e.stopPropagation()} aria-label={t('Message {name}', { name: d.full_name })}
+        className="p-2 rounded-lg text-t-subtle hover:text-accent hover:bg-raised transition-colors">
+        <MessageSquare size={15} />
+      </a>
+    </>
+  ) : null
 
   return (
     <div
@@ -303,69 +373,63 @@ function DriverRow({ d, onOpen }: { d: ApiDriver; onOpen: () => void }) {
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } }}
-      className="flex items-center gap-3 md:gap-4 px-4 min-h-[60px] py-2.5 cursor-pointer hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised"
+      className={cn(
+        'border-t border-border first:border-t-0 cursor-pointer hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised',
+        active && 'bg-raised/70 shadow-[inset_2px_0_0_rgb(var(--accent))]',
+      )}
     >
-      <Avatar initials={mkInitials(d.full_name)} ring={ring} size={36} />
-
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[15.5px] font-medium text-t-primary">{d.full_name}</p>
-        <p className={cn('truncate text-[14px] mt-0.5', stale ? 'text-warning' : 'text-t-subtle')}>
-          {pingLine(d)}
-        </p>
-      </div>
-
-      {/* CDL */}
-      <div className="hidden md:block w-48 shrink-0">
-        {d.cdl_number ? (
-          <>
-            <p className="font-mono text-[13.5px] text-t-muted truncate">
-              {d.cdl_number}{d.cdl_state ? ` · ${d.cdl_state}` : ''}
-            </p>
-            <div className="mt-0.5">
-              {expired
-                ? <StatusDot color={tone.error} label={t('CDL expired')} />
-                : soon
-                  ? <StatusDot color={tone.warning} label={t('CDL expires in {n}d', { n: days })} />
-                  : <span className="text-[13.5px] text-t-subtle">{d.cdl_expiry ? t('Valid to {date}', { date: new Date(d.cdl_expiry).toLocaleDateString(dateLocale(), { month: 'short', year: 'numeric' }) }) : t('No expiry on file')}</span>}
+      {/* Phone: name and state on top, then GPS age and the load or duty word */}
+      <div className="md:hidden px-4 py-3 flex items-start gap-3">
+        <Avatar initials={mkInitials(d.full_name)} ring={ring} size={32} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-[15.5px] font-medium text-t-primary min-w-0 truncate">{d.full_name}</span>
+            <span className="shrink-0"><StatusDot color={st.color} label={st.label} /></span>
+          </div>
+          <p className="text-[13.5px] mt-0.5 truncate">
+            <span className={gpsTone}>{pingLine(d, st)}</span>
+            {st.duty && <span className="text-t-subtle"> · {t('ELD {duty}', { duty: st.duty })}</span>}
+          </p>
+          {lane && <p className="text-[13.5px] text-t-muted mt-0.5 truncate">{[loadRef, lane].filter(Boolean).join(' · ')}</p>}
+          {(worry || cdl === 'expired' || cdl === 'soon') && (
+            <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
+              {worry && <StatusDot color={tone.warning} label={t('Old GPS')} />}
+              {cdl === 'expired' && <StatusDot color={tone.error} label={t('CDL expired')} />}
+              {cdl === 'soon' && <StatusDot color={tone.warning} label={t('CDL expires in {n}d', { n: daysUntil(d.cdl_expiry) ?? 0 })} />}
             </div>
-          </>
-        ) : (
-          <p className="text-[14px] text-t-subtle">{t('No CDL on file')}</p>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* Fee */}
-      <div className="hidden lg:block w-24 shrink-0 text-right">
-        {d.commission_rate != null
-          ? <p className="text-[14.5px] text-t-muted"><span className="tabular-nums text-t-primary">{d.commission_rate}%</span> {t('fee')}</p>
-          : <p className="text-[14px] text-t-subtle">{t('No fee set')}</p>}
-      </div>
-
-      <div className="shrink-0 md:w-28">
-        <StatusDot color={meta.color} label={t(meta.label) /* i18n-ok: STATUS_META labels are in fleet.json/common.json */} />
-      </div>
-
-      <div className="hidden sm:flex w-[72px] shrink-0 items-center justify-end gap-1">
-        {d.phone && (
-          <>
-            <a
-              href={`tel:${d.phone}`}
-              onClick={e => e.stopPropagation()}
-              aria-label={t('Call {name}', { name: d.full_name })}
-              className="p-2 rounded-lg text-t-subtle hover:text-accent hover:bg-raised transition-colors"
-            >
-              <Phone size={15} />
-            </a>
-            <a
-              href={`sms:${d.phone}`}
-              onClick={e => e.stopPropagation()}
-              aria-label={t('Message {name}', { name: d.full_name })}
-              className="p-2 rounded-lg text-t-subtle hover:text-accent hover:bg-raised transition-colors"
-            >
-              <MessageSquare size={15} />
-            </a>
-          </>
-        )}
+      {/* Desktop */}
+      <div className={cn('hidden md:grid gap-4 px-5 min-h-[60px] py-2.5 items-center', COLS)}>
+        <div className="min-w-0 flex items-center gap-3">
+          <Avatar initials={mkInitials(d.full_name)} ring={ring} size={34} />
+          <div className="min-w-0">
+            <p className="truncate text-[15.5px] font-medium text-t-primary">{d.full_name}</p>
+            <p className={cn('truncate text-[13.5px] mt-0.5', gpsTone)}>{pingLine(d, st)}</p>
+          </div>
+        </div>
+        <div className="min-w-0 flex flex-col items-start gap-0.5">
+          <StatusDot color={st.color} label={st.label} />
+          {worry && <StatusDot color={tone.warning} label={t('Old GPS')} />}
+          {st.duty && <span className="text-[13px] text-t-subtle truncate">{t('ELD {duty}', { duty: st.duty })}</span>}
+        </div>
+        <div className="min-w-0">
+          {lane ? (
+            <>
+              <p className="text-[14.5px] text-t-primary truncate">{lane}</p>
+              {loadRef && <p className="text-[13px] text-t-subtle font-mono truncate mt-0.5">{loadRef}</p>}
+            </>
+          ) : <span className="text-[14px] text-t-subtle">{st.key === 'on_load' ? '—' : t('No load right now')}</span>}
+        </div>
+        <div className="hidden lg:block min-w-0"><CdlCell d={d} /></div>
+        <div className="hidden lg:block text-right">
+          {d.commission_rate != null
+            ? <p className="text-[14.5px] text-t-muted"><span className="tabular-nums text-t-primary">{d.commission_rate}%</span></p>
+            : <p className="text-[13.5px] text-t-subtle">{t('No fee set')}</p>}
+        </div>
+        <div className="flex items-center justify-end gap-1">{actions}</div>
       </div>
     </div>
   )
@@ -451,46 +515,64 @@ function DetailRow({ label, children, mono }: { label: string; children: React.R
   )
 }
 
-function DriverDetail({ driver }: { driver: ApiDriver }) {
-  const mins = minutesSince(driver.last_ping)
+function DriverDetail({ driver, st }: { driver: ApiDriver; st: DriverState }) {
+  const mins = st.gpsMin
   const cdlDays = daysUntil(driver.cdl_expiry)
-  const meta = STATUS_META[toStatus(driver.status)]
+  const cdl = cdlKey(driver)
+  const worry = gpsWorry(st)
   const invite = useInvite(driver.id)
   const src = gpsLabel(driver.gps_source)
+  const ring = st.key === 'off_duty' || st.key === 'no_position' ? undefined : st.color
 
   return (
     <div className="flex flex-col min-h-full">
       <div className="px-6 pt-6 pb-2 space-y-5 flex-1">
         <div className="flex items-center gap-4">
-          <Avatar initials={mkInitials(driver.full_name)} ring={toStatus(driver.status) === 'off-duty' ? undefined : meta.color} size={52} />
+          <Avatar initials={mkInitials(driver.full_name)} ring={ring} size={52} />
           <div className="min-w-0">
-            <StatusDot color={meta.color} label={t(meta.label) /* i18n-ok: STATUS_META labels are in fleet.json/common.json */} />
-            <p className={cn('text-[14.5px] mt-1 truncate', gpsStale(driver) ? 'text-warning' : 'text-t-subtle')}>{pingLine(driver)}</p>
+            <StatusDot color={st.color} label={st.label} />
+            <p className={cn('text-[14.5px] mt-1 truncate', worry || st.key === 'out_of_contact' ? 'text-warning' : 'text-t-subtle')}>{pingLine(driver, st)}</p>
           </div>
         </div>
 
-        {needsAttention(driver) && (
+        {(worry || cdl === 'expired' || cdl === 'soon') && (
           <div className="rounded-xl border border-warning/30 bg-warning/[0.08] px-4 py-3 space-y-1">
             <p className="eyebrow !text-warning">{t('Needs attention')}</p>
-            {gpsStale(driver) && (
+            {worry && mins !== null && (
               <p className="text-[14.5px] text-t-muted">
-                {mins === null
-                  ? t('No position reported while on duty.')
-                  : t('No position for {time} while on duty.', { time: relTime(mins).toLowerCase() })}
+                {t('No position for {time} while on duty.', { time: relTime(mins).toLowerCase() })}
               </p>
             )}
-            {cdlExpiringSoon(driver) && (
+            {(cdl === 'expired' || cdl === 'soon') && (
               <p className="text-[14.5px] text-t-muted">
-                {cdlDays !== null && cdlDays < 0 ? t('CDL has expired.') : t('CDL expires in {n} days.', { n: cdlDays ?? 0 })}
+                {cdl === 'expired' ? t('CDL has expired.') : t('CDL expires in {n} days.', { n: cdlDays ?? 0 })}
               </p>
             )}
+          </div>
+        )}
+
+        {(st.key === 'out_of_contact' || st.key === 'no_position') && (
+          <div className="rounded-xl border border-border bg-raised/50 px-4 py-3">
+            <p className="text-[14.5px] text-t-muted">
+              {st.key === 'no_position'
+                ? t('This driver has never shared a position, so they are not counted as available.')
+                : t('Last seen {time}. Not counted as available until they report a position.', { time: relTime(mins).toLowerCase() })}
+            </p>
           </div>
         )}
 
         <div>
           <p className="eyebrow mb-2 px-1">{t('Status')}</p>
           <Panel>
-            <DetailRow label={t('Duty status')}>{t(meta.label) /* i18n-ok: STATUS_META labels are in fleet.json/common.json */}</DetailRow>
+            <DetailRow label={t('State')}>{st.label}</DetailRow>
+            {st.duty && <DetailRow label={t('ELD duty')}>{st.duty}</DetailRow>}
+            <DetailRow label={t('Current load')}>
+              {st.load ? (
+                <Link href={`/loads?open=${st.load.id}`} className="text-accent hover:underline">
+                  {[st.load.load_number && `#${st.load.load_number}`, laneOf(st.load)].filter(Boolean).join(' · ')}
+                </Link>
+              ) : <span className="text-t-subtle">{st.key === 'on_load' ? '—' : t('No load right now')}</span>}
+            </DetailRow>
             <DetailRow label={t('Load status')}>{loadStatusLabel(driver.load_status)}</DetailRow>
             <DetailRow label={t('Last position')}>{`${relTime(mins)}${src ? ` · ${driver.gps_source === 'pwa' ? t('phone GPS') : 'SMS'}` : ''}`}</DetailRow>
             <DetailRow label={t('Coordinates')} mono={driver.lat != null && driver.lng != null}>
@@ -533,7 +615,7 @@ function DriverDetail({ driver }: { driver: ApiDriver }) {
           </Panel>
         </div>
 
-        <TaxIdEditor driver={driver} />
+        <TaxIdEditor key={driver.id} driver={driver} />
 
         <p className="text-[13.5px] text-t-subtle flex items-center gap-1.5 px-1">
           <Truck size={12} />

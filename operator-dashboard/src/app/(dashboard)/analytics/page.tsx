@@ -2,13 +2,14 @@
 
 import { tone } from '@/lib/palette'
 import { useEffect, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, BarChart3, Route, Building2, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import { api, type ApiDriver, type ApiLoad, type Thread, type MetricsSummary } from '@/lib/api'
-import { PageHeader, SectionLabel, Panel, Row, StatusDot, Avatar } from '@/components/ui'
+import { PageHeader, Row, StatusDot, Avatar } from '@/components/ui'
+import { ListCard, Toolbar, EmptyState, ErrorBanner, SkeletonRows } from '@/components/ListKit'
 import { type Analytics, type DrillKey, buildAnalytics, money } from '@/components/analytics/data'
-import { ChartPanel, ClickStatRow, Key, Meter, Segmented, Skel, VolumeChart, VOLUME_TONE } from '@/components/analytics/parts'
+import { ChartPanel, ClickStatRow, Key, Meter, Skel, VolumeChart, VOLUME_TONE } from '@/components/analytics/parts'
 import {
   DrillAIPipeline, DrillAutoReply, DrillBrokers, DrillDrivers, DrillEmails,
   DrillIntent, DrillLanes, DrillLoads, DrillRevenue,
@@ -20,36 +21,13 @@ type DateRange = '7' | '30' | '90'
 
 // ── Local layout pieces ──────────────────────────────────────────────────────
 
-function PanelTitle({ title, hint }: { title: string; hint?: string }) {
+/** The right side of a card header: a quiet hint, then the link that opens the drill-down. */
+function HeaderAction({ hint, action, onAction }: { hint?: string; action: string; onAction: () => void }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 mb-5">
-      <h2 className="text-[16.5px] font-medium text-t-primary">{title}</h2>
-      {hint && <span className="text-[14px] text-t-subtle">{hint}</span>}
-    </div>
-  )
-}
-
-function SkelRows({ n }: { n: number }) {
-  return (
-    <Panel>
-      {Array.from({ length: n }).map((_, i) => (
-        <div key={i} className="flex items-center justify-between gap-3 px-4 py-4">
-          <div className="space-y-2 flex-1"><Skel h="h-3" w="w-40" /><Skel h="h-2.5" w="w-24" /></div>
-          <Skel h="h-4" w="w-14" />
-        </div>
-      ))}
-    </Panel>
-  )
-}
-
-function EmptyPanel({ title, hint }: { title: string; hint: string }) {
-  return (
-    <Panel>
-      <div className="px-5 py-8 text-center">
-        <p className="font-display text-[24px] text-t-primary">{title}</p>
-        <p className="text-[14.5px] text-t-subtle mt-1">{hint}</p>
-      </div>
-    </Panel>
+    <>
+      {hint && <span className="hidden sm:inline text-[13.5px] text-t-subtle truncate">{hint}</span>}
+      <button type="button" onClick={onAction} className="shrink-0 text-[14.5px] text-accent hover:underline">{action} ›</button>
+    </>
   )
 }
 
@@ -67,12 +45,16 @@ export default function AnalyticsPage() {
   const [dateRange, setDateRange] = useState<DateRange>('30')
   const [metricsLoading, setMetricsLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [failed, setFailed]       = useState(false)
+  const [metricsFailed, setMetricsFailed] = useState(false)
 
-  useEffect(() => {
+  function loadAll() {
+    setFailed(false)
     Promise.all([api.inbox(), api.loads(), api.drivers()])
       .then(([t, l, d]) => { setThreads(t); setLoadsData(l); setDriversData(d) })
-      .catch(() => { setThreads([]); setLoadsData([]); setDriversData([]) })
-  }, [])
+      .catch(() => { setFailed(true); setThreads([]); setLoadsData([]); setDriversData([]) })
+  }
+  useEffect(loadAll, [])
 
   const windowDays = parseInt(dateRange)
 
@@ -91,8 +73,8 @@ export default function AnalyticsPage() {
     setMetricsLoading(true)
     const { start, end } = rangeDates()
     api.metrics.summary(start, end)
-      .then(m => { setMetrics(m); setMetricsLoading(false) })
-      .catch(() => { setMetrics(null); setMetricsLoading(false) })
+      .then(m => { setMetrics(m); setMetricsFailed(false); setMetricsLoading(false) })
+      .catch(() => { setMetrics(null); setMetricsFailed(true); setMetricsLoading(false) })
   }
 
   useEffect(loadMetrics, [dateRange])
@@ -152,27 +134,17 @@ export default function AnalyticsPage() {
         statusRank(x.status) - statusRank(y.status))
     : []
 
+  const periods: DateRange[] = ['7', '30', '90']
+  const confirmedRates = a ? a.loads.filter(l => l.rate).length : 0
+
   return (
     <div className="h-[calc(100vh-56px)] overflow-y-auto">
       <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
 
-        {/* ── Header: one period control, governing the whole page ── */}
         <PageHeader
           eyebrow={rangeLabel}
           title={t('Analytics')}
           subtitle={t('Every figure is scoped to this period unless it says otherwise.')}
-          right={
-            <Segmented<DateRange>
-              label={t('Period')}
-              value={dateRange}
-              onChange={setDateRange}
-              options={[
-                { value: '7', label: t('{d} days', { d: 7 }) },
-                { value: '30', label: t('{d} days', { d: 30 }) },
-                { value: '90', label: t('{d} days', { d: 90 }) },
-              ]}
-            />
-          }
         />
 
         {/* ── Headline numbers ── */}
@@ -212,37 +184,65 @@ export default function AnalyticsPage() {
           },
         ]} />
 
+        {failed && (
+          <div className="mt-6">
+            <ErrorBanner
+              title={t('Analytics didn’t load')}
+              body={t('The server didn’t answer, so the figures below may be empty or out of date.')}
+              onRetry={loadAll}
+            />
+          </div>
+        )}
+
+        {/* ── One period control, governing the whole page ── */}
+        <Toolbar
+          className="mt-7 mb-4"
+          chips={{
+            items: periods.map(p => ({ key: p, label: t('{d} days', { d: Number(p) }) })),
+            value: dateRange,
+            onChange: k => setDateRange(k as DateRange),
+            label: t('Period'),
+          }}
+        />
+
         {/* ── Charts ── */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] gap-4">
-          <div className="min-w-0">
-            <SectionLabel action={t('Details')} onAction={() => setDrill('emails')}>{t('Email volume')}</SectionLabel>
+          <ListCard
+            className="min-w-0"
+            title={t('Incoming broker email')}
+            right={<HeaderAction hint={a ? t('{n} in the last {d} days', { n: a.windowEmails, d: windowDays }) : undefined} action={t('Details')} onAction={() => setDrill('emails')} />}
+          >
             <ChartPanel onClick={() => setDrill('emails')} label={t('Open email volume details')}>
-              <PanelTitle title={t('Incoming broker email')} hint={a ? t('{n} in the last {d} days', { n: a.windowEmails, d: windowDays }) : undefined} />
               {a ? (
                 <>
                   <VolumeChart data={a.weeklyVolume} />
-                  <div className="flex items-center gap-5 pt-4 mt-4 border-t border-border">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 mt-4 border-t border-border">
                     <Key color={VOLUME_TONE.auto}>{t('Handled by AI')}</Key>
                     <Key color={VOLUME_TONE.queued}>{t('Queued or escalated')}</Key>
                   </div>
                 </>
               ) : (
-                <div className="flex items-end gap-2 h-[168px]">
+                <div className="flex items-end gap-2 h-[168px]" aria-hidden>
                   {Array.from({ length: 14 }).map((_, i) => (
-                    <div key={i} className="flex-1 bg-raised rounded animate-pulse" style={{ height: `${25 + ((i * 37) % 90)}px` }} />
+                    <div key={i} className="flex-1 skeleton rounded" style={{ height: `${25 + ((i * 37) % 90)}px` }} />
                   ))}
                 </div>
               )}
             </ChartPanel>
-          </div>
+          </ListCard>
 
-          <div className="min-w-0 flex flex-col">
-            <SectionLabel action={t('Details')} onAction={() => setDrill('intent')}>{t('Intent breakdown')}</SectionLabel>
-            <ChartPanel onClick={() => setDrill('intent')} label={t('Open intent breakdown')} className="flex-1">
-              <PanelTitle title={t('What brokers asked for')} hint={a ? (a.intents.length === 1 ? t('1 type') : t('{n} types', { n: a.intents.length })) : undefined} />
-              <div className="space-y-4">
-                {a ? (
-                  a.intents.length > 0 ? a.intents.map(int => (
+          <ListCard
+            className="min-w-0 flex flex-col"
+            title={t('What brokers asked for')}
+            count={a ? a.intents.length : undefined}
+            right={<HeaderAction action={t('Details')} onAction={() => setDrill('intent')} />}
+          >
+            {a && a.intents.length === 0 ? (
+              <EmptyState icon={BarChart3} title={t('Nothing classified yet')} body={t('No email arrived in this period.')} />
+            ) : (
+              <ChartPanel onClick={() => setDrill('intent')} label={t('Open intent breakdown')} className="flex-1">
+                <div className="space-y-4">
+                  {a ? a.intents.map(int => (
                     <div key={int.label}>
                       <div className="flex justify-between text-[14.5px] mb-2">
                         <span className="inline-flex items-center gap-2 text-t-muted">
@@ -253,62 +253,60 @@ export default function AnalyticsPage() {
                       </div>
                       <Meter value={int.count} max={maxIntent} color={int.color} />
                     </div>
-                  )) : (
-                    <div className="py-6 text-center">
-                      <p className="font-display text-[22px] text-t-primary">{t('Nothing classified yet')}</p>
-                      <p className="text-[14.5px] text-t-subtle mt-1">{t('No email arrived in this period.')}</p>
-                    </div>
-                  )
-                ) : Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="space-y-2"><Skel h="h-3" /><Skel h="h-[3px]" /></div>
-                ))}
-              </div>
-            </ChartPanel>
-          </div>
+                  )) : Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="space-y-2"><Skel h="h-3" /><Skel h="h-[3px]" /></div>
+                  ))}
+                </div>
+              </ChartPanel>
+            )}
+          </ListCard>
         </div>
 
         {/* ── AI performance, from the daily rollups ── */}
-        <div className="flex items-center justify-between px-1 mb-2 mt-7">
-          <p className="eyebrow">{t('AI performance and cost · from daily rollups')}</p>
-          <div className="flex items-center gap-4">
-            <button onClick={() => setDrill('ai_pipeline')} className="text-[14.5px] text-accent hover:underline">{t('Pipeline ›')}</button>
+        <ListCard
+          className="mt-4"
+          title={t('AI performance and cost')}
+          right={<>
+            <span className="hidden sm:inline text-[13.5px] text-t-subtle">{t('From daily rollups')}</span>
+            <button type="button" onClick={() => setDrill('ai_pipeline')} className="shrink-0 text-[14.5px] text-accent hover:underline">{t('Pipeline ›')}</button>
             <button
+              type="button"
               onClick={refreshRollups}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 text-[14.5px] text-t-subtle hover:text-t-primary transition-colors disabled:opacity-50"
+              className="shrink-0 inline-flex items-center gap-1.5 text-[14.5px] text-t-subtle hover:text-t-primary transition-colors disabled:opacity-50"
             >
               <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
               {refreshing ? t('Recomputing…') : t('Recompute')}
             </button>
-          </div>
-        </div>
-
-        {metricsLoading ? (
-          <div className="grid grid-cols-3 lg:grid-cols-6 gap-px rounded-xl border border-border bg-border overflow-hidden">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="bg-card/90 px-5 py-4 space-y-2"><Skel h="h-[30px]" w="w-16" /><Skel h="h-3" w="w-20" /></div>
-            ))}
-          </div>
-        ) : !metrics ? (
-          <EmptyPanel title={t('Metrics unavailable')} hint={t('Could not load metrics for this period.')} />
-        ) : !hasRollup ? (
-          /* Honest empty state. The old panel rendered this exact case as
-             0 emails / 0% / 0.0s / $0.000, which reads as measured fact. */
-          <Panel>
-            <div className="px-5 py-7 text-center">
-              <p className="font-display text-[24px] text-t-primary">{t('No daily rollups for the last {d} days', { d: windowDays })}</p>
-              <p className="text-[14.5px] text-t-subtle mt-1 max-w-[560px] mx-auto">
+          </>}
+        >
+          {metricsLoading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-border" aria-hidden>
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="bg-card/90 px-5 py-4 space-y-2"><Skel h="h-[28px]" w="w-16" /><Skel h="h-3" w="w-20" /></div>
+              ))}
+            </div>
+          ) : metricsFailed || !metrics ? (
+            <div className="px-4 md:px-5 pt-4 md:pt-5">
+              <ErrorBanner title={t('Metrics unavailable')} body={t('Could not load metrics for this period.')} onRetry={loadMetrics} />
+            </div>
+          ) : !hasRollup ? (
+            /* Honest empty state. The old panel rendered this exact case as
+               0 emails / 0% / 0.0s / $0.000, which reads as measured fact. */
+            <div className="px-6 py-10 flex flex-col items-center text-center gap-2">
+              <span className="w-12 h-12 rounded-2xl grid place-items-center bg-accent/10 text-accent mb-1"><BarChart3 size={22} /></span>
+              <p className="font-display text-[22px] text-t-primary">{t('No daily rollups for the last {d} days', { d: windowDays })}</p>
+              <p className="text-[14.5px] text-t-subtle max-w-[560px]">
                 {(() => {
                   const [pre, post] = t('These figures come from {table}, written by the nightly rollup job. Recompute to build them for this period.').split('{table}')
                   return <>{pre}<span className="font-mono">tenant_metrics_daily</span>{post}</>
                 })()}
               </p>
             </div>
-          </Panel>
-        ) : (
-          <div className="space-y-4">
+          ) : (
             <ClickStatRow
-              cols="grid-cols-3 lg:grid-cols-6"
+              bare
+              cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6"
               items={[
                 { key: 'processed', label: t('emails processed'), value: metrics.emails.total_processed.toLocaleString() },
                 { key: 'rate', label: t('auto-reply rate'), value: `${Math.round(metrics.emails.auto_reply_rate * 100)}%`, color: tone.success },
@@ -328,11 +326,18 @@ export default function AnalyticsPage() {
                 },
               ]}
             />
+          )}
+        </ListCard>
 
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4">
-              {/* Approval outcomes */}
+        {!metricsLoading && metrics && hasRollup && (
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4 mt-4">
+            {/* Approval outcomes */}
+            <ListCard
+              className="min-w-0"
+              title={t('Approval outcomes')}
+              right={<span className="text-[13.5px] text-t-subtle">{metrics.approvals.total_drafts === 1 ? t('1 draft') : t('{n} drafts', { n: metrics.approvals.total_drafts })}</span>}
+            >
               <ChartPanel>
-                <PanelTitle title={t('Approval outcomes')} hint={metrics.approvals.total_drafts === 1 ? t('1 draft') : t('{n} drafts', { n: metrics.approvals.total_drafts })} />
                 {(() => {
                   const { approved, edited, rejected } = metrics.approvals
                   const total = approved + edited + rejected
@@ -354,8 +359,8 @@ export default function AnalyticsPage() {
                       </div>
                       <div className="grid grid-cols-3 gap-4">
                         {rows.map(r => (
-                          <div key={r.label}>
-                            <p className="font-display text-[31px] leading-none tabular-nums text-t-primary">{r.value}</p>
+                          <div key={r.label} className="min-w-0">
+                            <p className="font-display text-[26px] md:text-[31px] leading-none tabular-nums text-t-primary">{r.value}</p>
                             <p className="mt-2"><StatusDot color={r.color} label={`${r.label} · ${Math.round((r.value / total) * 100)}%`} /></p>
                           </div>
                         ))}
@@ -364,111 +369,131 @@ export default function AnalyticsPage() {
                   )
                 })()}
               </ChartPanel>
+            </ListCard>
 
-              {/* Cost breakdown */}
-              <div className="rounded-xl border border-border bg-card/70 overflow-hidden">
-                <div className="px-5 pt-5 pb-1"><PanelTitle title={t('Cost breakdown')} /></div>
-                {metrics.cost.total_cogs_usd > 0 ? (
-                  <div className="divide-y divide-border border-t border-border">
-                    {[
-                      { label: t('Language model'), value: metrics.cost.total_llm_cost_usd, color: tone.info },
-                      { label: t('SMS'),            value: metrics.cost.total_sms_cost_usd, color: tone.info },
-                      { label: t('Total'),          value: metrics.cost.total_cogs_usd,     color: tone.warning },
-                    ].map(c => (
-                      <div key={c.label} className="flex items-center justify-between px-5 py-3">
-                        <StatusDot color={c.color} label={c.label} />
-                        <span className="text-[15.5px] font-medium text-t-primary tabular-nums">${c.value.toFixed(2)}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="px-5 pb-5 text-[14.5px] text-t-subtle">{t('No per-call spend recorded in this period.')}</p>
-                )}
-              </div>
-            </div>
+            {/* Cost breakdown */}
+            <ListCard className="min-w-0" title={t('Cost breakdown')}>
+              {metrics.cost.total_cogs_usd > 0 ? (
+                <div className="divide-y divide-border">
+                  {[
+                    { label: t('Language model'), value: metrics.cost.total_llm_cost_usd, color: tone.info },
+                    { label: t('SMS'),            value: metrics.cost.total_sms_cost_usd, color: tone.info },
+                    { label: t('Total'),          value: metrics.cost.total_cogs_usd,     color: tone.warning },
+                  ].map(c => (
+                    <div key={c.label} className="flex items-center justify-between px-4 md:px-5 py-3">
+                      <StatusDot color={c.color} label={c.label} />
+                      <span className="text-[15.5px] font-medium text-t-primary tabular-nums">${c.value.toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="px-4 md:px-5 py-4 text-[14.5px] text-t-subtle">{t('No per-call spend recorded in this period.')}</p>
+              )}
+            </ListCard>
           </div>
         )}
 
         {/* ── Ranked lists ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-4">
-          <div className="min-w-0">
-            <SectionLabel action={t('All lanes')} onAction={() => setDrill('lanes')}>{t('Top lanes')}</SectionLabel>
-            {!a ? <SkelRows n={4} /> : a.laneRevenue.length > 0 ? (
-              <Panel>
-                {a.laneRevenue.map((lane, i) => (
-                  <Row
-                    key={lane.lane}
-                    onClick={() => setDrill('lanes')}
-                    leading={<span className="w-5 text-[14.5px] text-t-subtle tabular-nums">{i + 1}</span>}
-                    title={lane.lane}
-                    subtitle={lane.loads === 1
-                      ? t('1 load · average {avg}', { avg: money(lane.revenue) })
-                      : t('{n} loads · average {avg}', { n: lane.loads, avg: money(lane.loads > 0 ? Math.round(lane.revenue / lane.loads) : 0) })}
-                    trailing={money(lane.revenue)}
-                    trailingSub={<Meter value={lane.revenue} max={a.laneRevenue[0]?.revenue ?? 1} color={tone.success} className="w-20" />}
-                  />
-                ))}
-                <p className="px-4 py-2.5 text-[13.5px] text-t-subtle">
-                  {(() => { const n = a.loads.filter(l => l.rate).length; return n === 1 ? t('Estimated from 1 confirmed rate') : t('Estimated from {n} confirmed rates', { n }) })()}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+          <ListCard
+            className="min-w-0"
+            title={t('Top lanes')}
+            count={a ? a.laneRevenue.length : undefined}
+            right={<HeaderAction action={t('All lanes')} onAction={() => setDrill('lanes')} />}
+          >
+            {!a ? <SkeletonRows n={4} /> : a.laneRevenue.length > 0 ? (
+              <>
+                <div className="divide-y divide-border">
+                  {a.laneRevenue.map((lane, i) => (
+                    <Row
+                      key={lane.lane}
+                      onClick={() => setDrill('lanes')}
+                      leading={<span className="w-5 text-[14.5px] text-t-subtle tabular-nums">{i + 1}</span>}
+                      title={lane.lane}
+                      subtitle={lane.loads === 1
+                        ? t('1 load · average {avg}', { avg: money(lane.revenue) })
+                        : t('{n} loads · average {avg}', { n: lane.loads, avg: money(lane.loads > 0 ? Math.round(lane.revenue / lane.loads) : 0) })}
+                      trailing={money(lane.revenue)}
+                      trailingSub={<Meter value={lane.revenue} max={a.laneRevenue[0]?.revenue ?? 1} color={tone.success} className="w-20" />}
+                    />
+                  ))}
+                </div>
+                <p className="px-4 md:px-5 py-3 border-t border-border text-[13.5px] text-t-subtle">
+                  {confirmedRates === 1 ? t('Estimated from 1 confirmed rate') : t('Estimated from {n} confirmed rates', { n: confirmedRates })}
                 </p>
-              </Panel>
-            ) : <EmptyPanel title={t('No lanes yet')} hint={t('Lanes appear once loads have a pickup and delivery city.')} />}
-          </div>
+              </>
+            ) : <EmptyState icon={Route} title={t('No lanes yet')} body={t('Lanes appear once loads have a pickup and delivery city.')} />}
+          </ListCard>
 
-          <div className="min-w-0">
-            <SectionLabel action={t('All brokers')} onAction={() => setDrill('brokers')}>{t('Top brokers')}</SectionLabel>
-            {!a ? <SkelRows n={4} /> : a.brokerRevenue.length > 0 ? (
-              <Panel>
-                {a.brokerRevenue.slice(0, 6).map((b, i) => (
-                  <Row
-                    key={b.broker}
-                    onClick={() => setDrill('brokers')}
-                    leading={<span className="w-5 text-[14.5px] text-t-subtle tabular-nums">{i + 1}</span>}
-                    title={b.broker}
-                    subtitle={loadsN(b.loads)}
-                    trailing={money(b.revenue)}
-                    trailingSub={<Meter value={b.revenue} max={a.brokerRevenue[0]?.revenue || 1} color={tone.info} className="w-20" />}
-                  />
-                ))}
-                <p className="px-4 py-2.5 text-[13.5px] text-t-subtle">
+          <ListCard
+            className="min-w-0"
+            title={t('Top brokers')}
+            count={a ? a.brokerRevenue.length : undefined}
+            right={<HeaderAction action={t('All brokers')} onAction={() => setDrill('brokers')} />}
+          >
+            {!a ? <SkeletonRows n={4} /> : a.brokerRevenue.length > 0 ? (
+              <>
+                <div className="divide-y divide-border">
+                  {a.brokerRevenue.slice(0, 6).map((b, i) => (
+                    <Row
+                      key={b.broker}
+                      onClick={() => setDrill('brokers')}
+                      leading={<span className="w-5 text-[14.5px] text-t-subtle tabular-nums">{i + 1}</span>}
+                      title={b.broker}
+                      subtitle={loadsN(b.loads)}
+                      trailing={money(b.revenue)}
+                      trailingSub={<Meter value={b.revenue} max={a.brokerRevenue[0]?.revenue || 1} color={tone.info} className="w-20" />}
+                    />
+                  ))}
+                </div>
+                <p className="px-4 md:px-5 py-3 border-t border-border text-[13.5px] text-t-subtle">
                   {a.brokerRevenue.length === 1
                     ? t('1 broker across your loads, all time')
                     : t('{n} brokers across your loads, all time', { n: a.brokerRevenue.length })}
                 </p>
-              </Panel>
-            ) : <EmptyPanel title={t('No brokers yet')} hint={t('Brokers appear once a load names one.')} />}
-          </div>
+              </>
+            ) : <EmptyState icon={Building2} title={t('No brokers yet')} body={t('Brokers appear once a load names one.')} />}
+          </ListCard>
 
-          <div className="min-w-0">
-            <SectionLabel action={t('All drivers')} onAction={() => setDrill('drivers')}>{t('Driver utilization')}</SectionLabel>
-            {!a ? <SkelRows n={4} /> : a.drivers.length > 0 ? (
-              <Panel>
-                {rankedDrivers.slice(0, 8).map(d => {
-                  const hauled = a.driverLoads[d.id]
-                  return (
-                    <Row
-                      key={d.id}
-                      onClick={() => setDrill('drivers')}
-                      leading={<Avatar initials={mkInitials(d.full_name)} size={30} />}
-                      title={d.full_name}
-                      subtitle={hauled ? `${loadsN(hauled.loads)} · ${money(hauled.revenue)}` : t('No loads yet')}
-                      trailing={<StatusDot status={d.status === 'on_load' || d.status === 'available' ? d.status : 'off_duty'} label={driverStatusLabel(d.status)} />}
-                    />
-                  )
-                })}
-                <p className="px-4 py-2.5 text-[13.5px] text-t-subtle">
+          <ListCard
+            className="min-w-0"
+            title={t('Driver utilization')}
+            count={a ? a.drivers.length : undefined}
+            right={<HeaderAction action={t('All drivers')} onAction={() => setDrill('drivers')} />}
+          >
+            {!a ? <SkeletonRows n={4} /> : a.drivers.length > 0 ? (
+              <>
+                <div className="divide-y divide-border">
+                  {rankedDrivers.slice(0, 8).map(d => {
+                    const hauled = a.driverLoads[d.id]
+                    return (
+                      <Row
+                        key={d.id}
+                        onClick={() => setDrill('drivers')}
+                        leading={<Avatar initials={mkInitials(d.full_name)} size={30} />}
+                        title={d.full_name}
+                        subtitle={hauled ? `${loadsN(hauled.loads)} · ${money(hauled.revenue)}` : t('No loads yet')}
+                        trailing={<StatusDot status={d.status === 'on_load' || d.status === 'available' ? d.status : 'off_duty'} label={driverStatusLabel(d.status)} />}
+                      />
+                    )
+                  })}
+                </div>
+                <p className="px-4 md:px-5 py-3 border-t border-border text-[13.5px] text-t-subtle">
                   {a.drivers.length > 8
                     ? t('{n} of {total} on a load · open for the full list', { n: onLoad, total: a.drivers.length })
                     : t('{n} of {total} on a load', { n: onLoad, total: a.drivers.length })}
                 </p>
-              </Panel>
-            ) : <EmptyPanel title={t('No drivers yet')} hint={t('Invite drivers from the Drivers page.')} />}
-          </div>
+              </>
+            ) : <EmptyState icon={Users} title={t('No drivers yet')} body={t('Invite drivers from the Drivers page.')} />}
+          </ListCard>
 
-          <div className="min-w-0">
-            <SectionLabel action={t('All loads')} onAction={() => setDrill('loads')}>{t('Load summary')}</SectionLabel>
-            {!a ? <SkelRows n={6} /> : (
-              <Panel>
+          <ListCard
+            className="min-w-0"
+            title={t('Load summary')}
+            right={<HeaderAction action={t('All loads')} onAction={() => setDrill('loads')} />}
+          >
+            {!a ? <SkeletonRows n={6} /> : (
+              <div className="divide-y divide-border">
                 {loadSummary.map(r => (
                   <Row
                     key={r.key}
@@ -478,9 +503,9 @@ export default function AnalyticsPage() {
                     trailing={<span className="font-display text-[22px] leading-none">{r.value}</span>}
                   />
                 ))}
-              </Panel>
+              </div>
             )}
-          </div>
+          </ListCard>
         </div>
       </div>
 

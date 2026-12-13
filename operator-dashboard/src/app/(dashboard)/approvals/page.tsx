@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, RefreshCw, Search, CheckCheck } from 'lucide-react'
 import { api, type Approval } from '@/lib/api'
 import { cn, fmtTime } from '@/lib/utils'
 import { tone } from '@/lib/palette'
-import { PageHeader, SectionLabel, Panel, StatusDot, Avatar, IntentTile, intentStyle, btn } from '@/components/ui'
+import { PageHeader, SectionLabel, Panel, StatusDot, Avatar, IntentTile, intentStyle, INTENT_STYLE, StatRow, btn } from '@/components/ui'
+import { ListCard, Toolbar, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
+import { shortAgo } from '@/lib/driverState'
 import { t } from '@/lib/i18n'
 
 type LoadData = NonNullable<NonNullable<Approval['context']>['load_data']>
@@ -152,34 +154,151 @@ function DriverAvailability({ drivers }: { drivers: { id: string; name: string; 
   )
 }
 
-function Empty() {
+/* ── the queue: search, type chips, filters, sort and groups ── */
+
+type Handled = 'sent' | 'rejected'
+type SortKey = 'oldest' | 'newest' | 'type' | 'broker' | 'rate'
+type StatusKey = '' | 'handled' | 'everything'
+
+/** Types in the order a dispatcher reads them; anything unknown counts as Other. */
+const TYPE_ORDER = ['load_offer', 'rate_confirmation', 'info_request', 'document_request', 'check_call', 'escalated', 'other']
+const typeOf = (q: Approval) => {
+  const k = q.context?.intent ?? q.intent ?? ''
+  return k in INTENT_STYLE ? k : 'other'
+}
+
+const AGE_ORDER = ['today', 'yesterday', 'earlier', 'none'] as const
+type AgeKey = typeof AGE_ORDER[number]
+const AGE_LABEL: Record<AgeKey, string> = { today: 'Today', yesterday: 'Yesterday', earlier: 'Earlier', none: 'No date' }
+const AGE_COLOR: Record<AgeKey, string> = { today: tone.accent, yesterday: tone.warning, earlier: tone.error, none: tone.muted }
+
+const msOf = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0)
+function ageOf(iso: string | null | undefined): AgeKey {
+  const ms = msOf(iso)
+  if (!ms) return 'none'
+  const start = new Date(); start.setHours(0, 0, 0, 0)
+  if (ms >= start.getTime()) return 'today'
+  if (ms >= start.getTime() - 86_400_000) return 'yesterday'
+  return 'earlier'
+}
+
+const laneOf = (q: Approval) => {
+  const d = q.context?.load_data
+  return d?.origin_city && d?.destination_city ? `${d.origin_city} → ${d.destination_city}` : null
+}
+
+function QueueRow({ q, active, handled, onOpen }: { q: Approval; active: boolean; handled?: Handled; onOpen: () => void }) {
+  const rate = q.context?.load_data?.rate_usd
+  const meta = [q.broker_email ?? t('Unknown broker'), laneOf(q), rate ? money(rate) : null].filter(Boolean).join(' · ')
   return (
-    <div className="rounded-xl border border-border bg-card/70 px-6 py-16 text-center">
-      <p className="font-display text-[29px] text-t-primary">{t('Nothing waiting on you')}</p>
-      <p className="text-[15.5px] text-t-subtle mt-2">{t('Every draft has been reviewed. New ones will appear here as brokers write in.')}</p>
-    </div>
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-current={active ? 'true' : undefined}
+      className={cn(
+        'block w-full text-left px-4 md:px-5 py-3 border-t border-border first:border-t-0 transition-colors focus:outline-none focus-visible:bg-raised',
+        active ? 'bg-raised/70 shadow-[inset_2px_0_0_rgb(var(--accent))]' : 'hover:bg-raised/70',
+        handled && 'opacity-60',
+      )}
+    >
+      <div className="flex items-center gap-3">
+        <IntentTile intent={typeOf(q)} size={32} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-3">
+            <span className={cn('min-w-0 flex-1 truncate text-[15.5px] font-medium', active ? 'text-accent' : 'text-t-primary')}>
+              {q.subject ?? t('(no subject)')}
+            </span>
+            <span className="shrink-0 text-[13.5px] text-t-subtle tabular-nums">{fmtTime(q.created_at)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-3 mt-1">
+            <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">{meta}</span>
+            {handled === 'sent'
+              ? <StatusDot color={tone.success} label={t('Sent')} />
+              : handled === 'rejected'
+                ? <StatusDot color={tone.muted} label={t('Rejected')} />
+                : <StatusDot status="awaiting_approval" label={t('Waiting')} />}
+          </div>
+        </div>
+      </div>
+    </button>
   )
 }
 
 export default function ApprovalsPage() {
-  const [queue,   setQueue]   = useState<Approval[]>([])
-  const [idx,     setIdx]     = useState(0)
-  const [draft,   setDraft]   = useState('')
-  const [editing, setEditing] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [acting,  setActing]  = useState(false)
-  const [toast,   setToast]   = useState<{ msg: string; ok: boolean } | null>(null)
+  const [queue,    setQueue]    = useState<Approval[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [handled,  setHandled]  = useState<Record<string, Handled>>({})
+  const [draft,    setDraft]    = useState('')
+  const [editing,  setEditing]  = useState(false)
+  const [loading,  setLoading]  = useState(true)
+  const [failed,   setFailed]   = useState(false)
+  const [acting,   setActing]   = useState(false)
+  const [toast,    setToast]    = useState<{ msg: string; ok: boolean } | null>(null)
+
+  // Toolbar
+  const [search, setSearch] = useState('')
+  const [type,   setType]   = useState('all')
+  const [broker, setBroker] = useState('')
+  const [when,   setWhen]   = useState('')
+  const [status, setStatus] = useState<StatusKey>('')
+  const [sort,   setSort]   = useState<SortKey>('oldest')
 
   // Counter-offer state
   const [counterInput,   setCounterInput]   = useState('')
   const [counterLoading, setCounterLoading] = useState(false)
   const counterRef = useRef<HTMLInputElement>(null)
+  const detailRef = useRef<HTMLDivElement>(null)
 
+  function load(silent = false) {
+    if (!silent) setLoading(true)
+    api.approvals()
+      .then(q => { setQueue(q); setFailed(false) })
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false))
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load() }, [])
+
+  const waitingAll = useMemo(() => queue.filter(q => !handled[q.id]), [queue, handled])
+
+  // Everything but the type chip, so each chip answers "how many of this type?".
+  const narrowed = useMemo(() => queue.filter(q =>
+    (status === 'everything' || (status === 'handled' ? !!handled[q.id] : !handled[q.id])) &&
+    (!broker || q.broker_email === broker) &&
+    inWindow(q.created_at, when) &&
+    matches(search, q.subject, q.broker_email, q.action_summary, laneOf(q), q.context?.load_data?.load_number,
+      q.context?.load_data?.commodity, q.context?.body_preview, intentStyle(typeOf(q)).label),
+  ), [queue, handled, status, broker, when, search])
+
+  const typeCounts = useMemo(() => {
+    const c: Record<string, number> = {}
+    for (const q of narrowed) c[typeOf(q)] = (c[typeOf(q)] ?? 0) + 1
+    return c
+  }, [narrowed])
+
+  const visible = useMemo(() => {
+    const out = narrowed.filter(q => type === 'all' || typeOf(q) === type)
+    const oldest = (a: Approval, b: Approval) => (msOf(a.created_at) || Infinity) - (msOf(b.created_at) || Infinity)
+    const by: Record<SortKey, (a: Approval, b: Approval) => number> = {
+      oldest,
+      newest: (a, b) => msOf(b.created_at) - msOf(a.created_at),
+      type: (a, b) => TYPE_ORDER.indexOf(typeOf(a)) - TYPE_ORDER.indexOf(typeOf(b)) || oldest(a, b),
+      broker: (a, b) => (a.broker_email ?? '~').localeCompare(b.broker_email ?? '~') || oldest(a, b),
+      rate: (a, b) => (b.context?.load_data?.rate_usd ?? -1) - (a.context?.load_data?.rate_usd ?? -1) || oldest(a, b),
+    }
+    return [...out].sort(by[sort])
+  }, [narrowed, type, sort])
+
+  // Keep a selection inside what is shown: the one picked, else the first still waiting.
   useEffect(() => {
-    api.approvals().then(q => { setQueue(q); setLoading(false) }).catch(() => setLoading(false))
-  }, [])
+    if (selectedId && visible.some(q => q.id === selectedId)) return
+    const next = visible.find(q => !handled[q.id]) ?? visible[0]
+    setSelectedId(next?.id ?? null)
+  }, [visible, selectedId, handled])
 
-  const item = queue[idx]
+  const item = queue.find(q => q.id === selectedId) ?? null
+  const pos = item ? visible.findIndex(q => q.id === item.id) : -1
+  const itemHandled = item ? handled[item.id] : undefined
 
   useEffect(() => {
     if (item) {
@@ -187,31 +306,48 @@ export default function ApprovalsPage() {
       setEditing(false)
       setCounterInput(item.context?.counter_rate ? String(item.context.counter_rate) : '')
     }
-  }, [item])
+  // A refresh that returns the same draft must not wipe an edit in progress.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.id])
 
-  // Keyboard: ← / → (or k / j) move through the queue when not typing.
+  function open(id: string, scroll = false) {
+    setSelectedId(id)
+    // On a phone the detail sits under the list; bring it into view.
+    if (scroll && typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
+      setTimeout(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+    }
+  }
+  function step(delta: number) {
+    if (visible.length === 0) return
+    const i = pos < 0 ? 0 : Math.min(Math.max(pos + delta, 0), visible.length - 1)
+    setSelectedId(visible[i].id)
+  }
+
+  // Keyboard: ← / → (or k / j) move through the shown queue when not typing.
+  const stepRef = useRef(step)
+  stepRef.current = step
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
       if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key === 'ArrowLeft' || e.key === 'k') setIdx(i => Math.max(0, i - 1))
-      if (e.key === 'ArrowRight' || e.key === 'j') setIdx(i => Math.min(Math.max(queue.length - 1, 0), i + 1))
+      if (e.key === 'ArrowLeft' || e.key === 'k') stepRef.current(-1)
+      if (e.key === 'ArrowRight' || e.key === 'j') stepRef.current(1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [queue.length])
+  }, [])
 
   function showToast(msg: string, ok: boolean) {
     setToast({ msg, ok })
     setTimeout(() => setToast(null), 3000)
   }
 
-  async function act(type: 'approve' | 'reject') {
-    if (!item) return
+  async function act(kind: 'approve' | 'reject') {
+    if (!item || itemHandled) return
     setActing(true)
     try {
-      if (type === 'approve') {
+      if (kind === 'approve') {
         if (editing && draft !== item.draft_reply) {
           await api.edit(item.id, draft)
         } else {
@@ -222,7 +358,11 @@ export default function ApprovalsPage() {
         await api.reject(item.id)
         showToast(t('Draft rejected'), false)
       }
-      setIdx(i => i + 1)
+      // Move on to the next one still waiting, in the order shown.
+      const after = visible.slice(pos + 1).find(q => !handled[q.id] && q.id !== item.id)
+        ?? visible.slice(0, Math.max(pos, 0)).find(q => !handled[q.id] && q.id !== item.id)
+      setHandled(h => ({ ...h, [item.id]: kind === 'approve' ? 'sent' : 'rejected' }))
+      if (after) setSelectedId(after.id)
     } catch (e) {
       showToast(String(e), false)
     } finally {
@@ -247,126 +387,177 @@ export default function ApprovalsPage() {
     }
   }
 
+  function clearAll() {
+    setSearch(''); setType('all'); setBroker(''); setWhen(''); setStatus('')
+  }
+
   const ctx = item?.context ?? {}
   const loadData = ctx.load_data
   const laneHist = ctx.lane_history
   const availDrivers = ctx.available_drivers
   const isLoadOffer = ctx.intent === 'load_offer'
-  const remaining = Math.max(queue.length - idx, 0)
+  const remaining = waitingAll.length
+  const moreAfter = pos < 0 ? 0 : visible.slice(pos + 1).filter(q => !handled[q.id]).length
+  const oldestWait = waitingAll.reduce((m, q) => (msOf(q.created_at) && (!m || msOf(q.created_at) < m) ? msOf(q.created_at) : m), 0)
+  const handledCount = Object.keys(handled).length
+
+  const typeChips = [
+    { key: 'all', label: t('All'), count: narrowed.length },
+    ...TYPE_ORDER.filter(k => typeCounts[k]).map(k => ({ key: k, label: intentStyle(k).label, count: typeCounts[k] })),
+  ]
+  const brokerOpts = useMemo(() => optionsFrom(queue, q => q.broker_email, t('All brokers')), [queue])
+  const whenOpts = dateWindowOptions().filter(o => ['', 'today', 'past7', 'past30'].includes(o.value))
+  const statusOpts = [
+    { value: '', label: t('Waiting on you') },
+    { value: 'handled', label: t('Handled this visit') },
+    { value: 'everything', label: t('Waiting and handled') },
+  ]
+
+  // Group headers follow the order: by age for the date sorts, by type for the type sort.
+  const groupOf = (q: Approval): { key: string; label: string; color: string } | null => {
+    if (sort === 'oldest' || sort === 'newest') {
+      const a = ageOf(q.created_at)
+      return { key: a, label: t(AGE_LABEL[a]) /* i18n-ok: age labels are in the dictionary */, color: AGE_COLOR[a] }
+    }
+    if (sort === 'type') {
+      const s = intentStyle(typeOf(q))
+      return { key: typeOf(q), label: s.label, color: s.color }
+    }
+    return null
+  }
+  const rows: ({ kind: 'group'; key: string; label: string; color: string; n: number } | { kind: 'item'; q: Approval })[] = []
+  let last = ''
+  for (const q of visible) {
+    const g = groupOf(q)
+    if (g && g.key !== last) {
+      rows.push({ kind: 'group', ...g, n: visible.filter(x => groupOf(x)?.key === g.key).length })
+      last = g.key
+    }
+    rows.push({ kind: 'item', q })
+  }
 
   return (
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
-        eyebrow={loading ? t('Approvals') : remaining > 0 ? t('Approvals · {n} waiting', { n: remaining }) : t('Approvals · all clear')}
+        eyebrow={loading && queue.length === 0 ? t('Approvals') : remaining > 0 ? t('Approvals · {n} waiting', { n: remaining }) : t('Approvals · all clear')}
         title={t('Approvals')}
         subtitle={t('Replies the assistant drafted for you to check before they go to the broker.')}
-        right={queue.length > 0 ? (
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setIdx(i => Math.max(0, i - 1))}
-              disabled={idx === 0}
-              aria-label={t('Previous approval')}
-              className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border text-t-muted hover:bg-raised disabled:opacity-30 transition-colors"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <span className="text-[14.5px] text-t-subtle px-2 tabular-nums">{t('{i} of {n}', { i: Math.min(idx + 1, queue.length), n: queue.length })}</span>
-            <button
-              onClick={() => setIdx(i => Math.min(queue.length - 1, i + 1))}
-              disabled={idx >= queue.length - 1}
-              aria-label={t('Next approval')}
-              className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border text-t-muted hover:bg-raised disabled:opacity-30 transition-colors"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        ) : undefined}
+        right={<>
+          {visible.length > 0 && (
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => step(-1)}
+                disabled={pos <= 0}
+                aria-label={t('Previous approval')}
+                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border text-t-muted hover:bg-raised disabled:opacity-30 transition-colors"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <span className="text-[14.5px] text-t-subtle px-2 tabular-nums">{t('{i} of {n}', { i: Math.max(pos + 1, 1), n: visible.length })}</span>
+              <button
+                onClick={() => step(1)}
+                disabled={pos >= visible.length - 1}
+                aria-label={t('Next approval')}
+                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border text-t-muted hover:bg-raised disabled:opacity-30 transition-colors"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
+          <button onClick={() => load(false)} disabled={loading} className={btn.secondary} aria-label={t('Refresh approvals')}>
+            <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
+          </button>
+        </>}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-6 items-start">
+      <StatRow items={[
+        { value: remaining, label: t('waiting on you'), color: remaining ? tone.warning : undefined },
+        { value: waitingAll.filter(q => typeOf(q) === 'load_offer').length, label: t('load offers waiting') },
+        { value: oldestWait ? shortAgo(Math.max(0, Math.floor((Date.now() - oldestWait) / 60_000))) : '—', label: t('longest wait') },
+        { value: handledCount, label: t('handled this visit') },
+      ]} />
+
+      {failed && <div className="mt-6"><ErrorBanner title={t('Approvals didn’t load')} body={t('The server didn’t answer. What you see may be out of date.')} onRetry={() => load(false)} /></div>}
+
+      <Toolbar
+        className="mt-7 mb-3"
+        chips={{ items: typeChips, value: type, onChange: setType, label: t('Filter by type') }}
+        search={{ value: search, onChange: setSearch, placeholder: t('Search subject, broker, lane') }}
+        filters={[
+          { key: 'status', label: t('Status'), value: status, onChange: v => setStatus(v as StatusKey), options: statusOpts },
+          { key: 'broker', label: t('Broker'), value: broker, onChange: setBroker, options: brokerOpts },
+          { key: 'when', label: t('Dates'), value: when, onChange: setWhen, options: whenOpts },
+        ]}
+        sort={{ value: sort, onChange: v => setSort(v as SortKey), options: [
+          { value: 'oldest', label: t('Oldest waiting first') },
+          { value: 'newest', label: t('Newest first') },
+          { value: 'type', label: t('By type') },
+          { value: 'broker', label: t('Broker, A to Z') },
+          { value: 'rate', label: t('Offered rate, highest first') },
+        ] }}
+        onClear={clearAll}
+        shown={visible.length}
+        total={status === '' ? remaining : status === 'handled' ? queue.filter(q => handled[q.id]).length : queue.length}
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-6 items-start">
         {/* Queue */}
         <div className="min-w-0 lg:sticky lg:top-[76px]">
-          <SectionLabel className="mt-0">{t('Queue')}</SectionLabel>
-          {loading ? (
-            <Panel>
-              {[1, 2, 3, 4].map(i => (
-                <div key={i} className="px-4 py-3.5 space-y-2">
-                  <div className="h-3.5 w-3/4 skeleton rounded" />
-                  <div className="h-3 w-1/2 skeleton rounded" />
-                </div>
-              ))}
-            </Panel>
-          ) : queue.length === 0 ? (
-            <Panel>
-              <p className="px-4 py-4 text-[14.5px] text-t-subtle">{t('No drafts in the queue.')}</p>
-            </Panel>
-          ) : (
-            <Panel className="lg:max-h-[calc(100vh-200px)] lg:overflow-y-auto">
-              {queue.map((q, i) => {
-                const active = i === idx
-                const done = i < idx
-                return (
-                  <button
-                    key={q.id}
-                    type="button"
-                    onClick={() => setIdx(i)}
-                    aria-current={active ? 'true' : undefined}
-                    className={cn(
-                      'block w-full text-left px-4 py-3 transition-colors focus:outline-none focus-visible:bg-raised',
-                      active ? 'bg-raised' : 'hover:bg-raised/70',
-                      done && 'opacity-50',
-                    )}
-                  >
-                    <div className="flex items-center gap-3">
-                    <IntentTile intent={q.context?.intent ?? q.intent} size={32} />
-                    <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className={cn('min-w-0 flex-1 truncate text-[15.5px] font-medium', active ? 'text-accent' : 'text-t-primary')}>
-                        {q.subject ?? t('(no subject)')}
-                      </span>
-                      <span className="shrink-0 text-[13.5px] text-t-subtle tabular-nums">{fmtTime(q.created_at)}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 mt-1">
-                      <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">{q.broker_email ?? t('Unknown broker')}</span>
-                      {done
-                        ? <StatusDot color={tone.success} label={t('Done')} />
-                        : <StatusDot status="awaiting_approval" label={t('Waiting')} />}
-                    </div>
-                    </div>
-                    </div>
-                  </button>
-                )
-              })}
-            </Panel>
-          )}
+          <ListCard ariaLabel={t('Queue')} title={t('Queue')} count={loading && queue.length === 0 ? undefined : visible.length}>
+            {loading && queue.length === 0 ? <SkeletonRows n={4} /> : visible.length === 0 ? (
+              queue.length === 0 || (waitingAll.length === 0 && status === '' && !search && type === 'all' && !broker && !when)
+                ? <EmptyState icon={CheckCheck} title={t('Nothing waiting on you')} body={t('Every draft has been reviewed. New ones will appear here as brokers write in.')} />
+                : <EmptyState icon={Search} title={t('Nothing matches')} body={t('Try another type or clear the search.')} onClear={clearAll} />
+            ) : (
+              <div className="lg:max-h-[calc(100vh-330px)] lg:overflow-y-auto">
+                {rows.map(r => r.kind === 'group'
+                  ? <GroupHeader key={'g' + r.key} label={r.label} count={r.n} color={r.color} />
+                  : <QueueRow key={r.q.id} q={r.q} active={r.q.id === selectedId} handled={handled[r.q.id]} onOpen={() => open(r.q.id, true)} />)}
+              </div>
+            )}
+            {queue.length > 0 && (
+              <div className="px-4 md:px-5 py-3 border-t border-border text-[14px] text-t-subtle">
+                {remaining === 1 ? t('1 waiting') : t('{n} waiting', { n: remaining })}
+                {handledCount > 0 && <><span className="mx-2">·</span>{t('{n} handled this visit', { n: handledCount })}</>}
+              </div>
+            )}
+          </ListCard>
         </div>
 
         {/* Approval card */}
-        <div className="min-w-0">
-          {loading ? (
-            <div className="rounded-xl border border-border bg-card/70 p-6 space-y-4">
+        <div ref={detailRef} className="min-w-0 scroll-mt-20">
+          {loading && queue.length === 0 ? (
+            <div className="card-v5 rounded-[20px] p-6 space-y-4" aria-hidden>
               <div className="h-3 w-32 skeleton rounded" />
               <div className="h-7 w-2/3 skeleton rounded" />
               <div className="h-4 w-1/3 skeleton rounded" />
               <div className="h-24 skeleton rounded" />
             </div>
           ) : !item ? (
-            <Empty />
+            <ListCard ariaLabel={t('Approval')}>
+              {queue.length > 0 && waitingAll.length > 0
+                ? <EmptyState icon={Search} title={t('Nothing matches')} body={t('Try another type or clear the search.')} onClear={clearAll} />
+                : <EmptyState icon={CheckCheck} title={t('Nothing waiting on you')} body={t('Every draft has been reviewed. New ones will appear here as brokers write in.')} />}
+            </ListCard>
           ) : (
-            <div className="rounded-xl border border-accent/30 bg-card/70">
+            <div className="card-v5 rounded-[20px] border border-accent/30">
               {/* Head */}
-              <div className="px-6 pt-6 pb-5 rounded-t-xl bg-accent/[0.05] border-b border-border">
+              <div className="px-5 md:px-6 pt-6 pb-5 rounded-t-[20px] bg-accent/[0.05] border-b border-border">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <IntentTile intent={ctx.intent ?? item.intent} size={28} />
-                    <p className="eyebrow" style={{ color: intentStyle(ctx.intent ?? item.intent).color }}>{t('{intent} · AI draft', { intent: intentLabel(ctx.intent ?? item.intent) })}</p>
+                    <p className="eyebrow truncate" style={{ color: intentStyle(ctx.intent ?? item.intent).color }}>{t('{intent} · AI draft', { intent: intentLabel(ctx.intent ?? item.intent) })}</p>
                   </div>
-                  <span className="text-[14px] text-t-subtle">{fmtTime(item.created_at)}</span>
+                  <span className="text-[14px] text-t-subtle shrink-0">{fmtTime(item.created_at)}</span>
                 </div>
-                <h2 className="font-display text-[31px] leading-[1.15] text-t-primary mt-2">{item.subject ?? t('(no subject)')}</h2>
+                <h2 className="font-display text-[26px] md:text-[31px] leading-[1.15] text-t-primary mt-2 break-words">{item.subject ?? t('(no subject)')}</h2>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
-                  <p className="text-[15px] text-t-subtle">{item.broker_email ?? t('Unknown broker')}</p>
-                  <StatusDot status="awaiting_approval" label={t('Waiting on you')} />
+                  <p className="text-[15px] text-t-subtle break-all">{item.broker_email ?? t('Unknown broker')}</p>
+                  {itemHandled === 'sent'
+                    ? <StatusDot color={tone.success} label={t('Sent')} />
+                    : itemHandled === 'rejected'
+                      ? <StatusDot color={tone.muted} label={t('Rejected')} />
+                      : <StatusDot status="awaiting_approval" label={t('Waiting on you')} />}
                   {ctx.counter_rate ? <StatusDot color={tone.warning} label={t('Counter at {rate}', { rate: money(ctx.counter_rate) })} /> : null}
                 </div>
                 {item.action_summary && (
@@ -375,7 +566,7 @@ export default function ApprovalsPage() {
               </div>
 
               {/* Body */}
-              <div className="px-6 py-6">
+              <div className="px-5 md:px-6 py-6">
                 {isLoadOffer && (loadData || laneHist) && (
                   <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-5 gap-y-6">
                     {loadData && <LoadDetails data={loadData} />}
@@ -386,7 +577,7 @@ export default function ApprovalsPage() {
                 {isLoadOffer && <DriverAvailability drivers={availDrivers ?? []} />}
 
                 {/* Counter-offer — load offers only */}
-                {isLoadOffer && (
+                {isLoadOffer && !itemHandled && (
                   <div>
                     <SectionLabel>{t('Counter offer')}</SectionLabel>
                     <Panel>
@@ -420,7 +611,7 @@ export default function ApprovalsPage() {
                 <Panel>
                   <div className="px-5 py-4">
                     {ctx.body_preview ? (
-                      <p className="text-[15.5px] text-t-muted leading-relaxed whitespace-pre-wrap">{ctx.body_preview}</p>
+                      <p className="text-[15.5px] text-t-muted leading-relaxed whitespace-pre-wrap break-words">{ctx.body_preview}</p>
                     ) : (
                       <p className="text-[15.5px] text-t-subtle">{t('No preview available.')}</p>
                     )}
@@ -428,9 +619,9 @@ export default function ApprovalsPage() {
                 </Panel>
 
                 {/* Draft reply */}
-                <SectionLabel action={editing ? t('Preview') : t('Edit')} onAction={() => setEditing(e => !e)}>{t('Draft reply')}</SectionLabel>
+                <SectionLabel action={itemHandled ? undefined : editing ? t('Preview') : t('Edit')} onAction={() => setEditing(e => !e)}>{t('Draft reply')}</SectionLabel>
                 <div className="border-l-2 border-accent pl-5 py-1">
-                  {editing ? (
+                  {editing && !itemHandled ? (
                     <textarea
                       value={draft}
                       onChange={e => setDraft(e.target.value)}
@@ -439,39 +630,47 @@ export default function ApprovalsPage() {
                       className="w-full bg-card border border-border rounded-lg p-4 text-[16px] text-t-primary leading-relaxed resize-y outline-none focus:border-accent transition-colors"
                     />
                   ) : (
-                    <p className="text-[16px] text-t-primary leading-relaxed whitespace-pre-wrap max-w-[72ch]">
+                    <p className="text-[16px] text-t-primary leading-relaxed whitespace-pre-wrap break-words max-w-[72ch]">
                       {draft || <span className="text-t-subtle">{t('No draft.')}</span>}
                     </p>
                   )}
                 </div>
-                {editing && (
+                {editing && !itemHandled && (
                   <p className="text-[14px] text-t-subtle mt-2 pl-5">{t('You are editing the draft. Your version is what will be sent.')}</p>
                 )}
               </div>
 
               {/* Footer actions */}
-              <div className="sticky bottom-0 z-10 px-6 py-4 rounded-b-xl border-t border-border bg-card flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[14.5px] text-t-subtle">
-                  {Math.max(queue.length - idx - 1, 0) === 1 ? t('1 more after this one') : t('{n} more after this one', { n: Math.max(queue.length - idx - 1, 0) })}
-                </p>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => act('reject')} disabled={acting} className={btn.secondary}>
-                    {t('Reject')}
-                  </button>
-                  {isLoadOffer && (
-                    <button
-                      onClick={() => counterInput ? handleCounter() : counterRef.current?.focus()}
-                      disabled={counterLoading || acting}
-                      className={btn.secondary}
-                    >
-                      {counterLoading && <RefreshCw size={14} className="animate-spin" />}
-                      {counterLoading ? t('Drafting') : t('Counter')}
-                    </button>
-                  )}
-                  <button onClick={() => act('approve')} disabled={acting} className={btn.primary}>
-                    {editing ? t('Send edited reply') : t('Approve and send')}
-                  </button>
-                </div>
+              <div className="sticky bottom-0 z-10 px-5 md:px-6 py-4 rounded-b-[20px] border-t border-border bg-card flex flex-wrap items-center justify-between gap-3">
+                {itemHandled ? (
+                  <p className="text-[14.5px] text-t-subtle">
+                    {itemHandled === 'sent' ? t('You sent this reply.') : t('You rejected this draft.')}
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-[14.5px] text-t-subtle">
+                      {moreAfter === 1 ? t('1 more after this one') : t('{n} more after this one', { n: moreAfter })}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button onClick={() => act('reject')} disabled={acting} className={btn.secondary}>
+                        {t('Reject')}
+                      </button>
+                      {isLoadOffer && (
+                        <button
+                          onClick={() => counterInput ? handleCounter() : counterRef.current?.focus()}
+                          disabled={counterLoading || acting}
+                          className={btn.secondary}
+                        >
+                          {counterLoading && <RefreshCw size={14} className="animate-spin" />}
+                          {counterLoading ? t('Drafting') : t('Counter')}
+                        </button>
+                      )}
+                      <button onClick={() => act('approve')} disabled={acting} className={btn.primary}>
+                        {editing ? t('Send edited reply') : t('Approve and send')}
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -480,9 +679,9 @@ export default function ApprovalsPage() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[9999] flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-card shadow-xl animate-fade-in">
+        <div className="fixed bottom-6 right-6 left-6 sm:left-auto z-[9999] flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-card shadow-xl animate-fade-in">
           <StatusDot color={toast.ok ? tone.success : tone.error} label={toast.ok ? t('Done') : t('Note')} />
-          <span className="text-[15.5px] text-t-primary">{toast.msg}</span>
+          <span className="text-[15.5px] text-t-primary min-w-0 break-words">{toast.msg}</span>
         </div>
       )}
     </div>

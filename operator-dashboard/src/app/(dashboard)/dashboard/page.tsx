@@ -3,9 +3,9 @@
 import { tone, alpha } from '@/lib/palette'
 import '../fleet-map/fleet-map.css'
 import dynamic from 'next/dynamic'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, AlertTriangle, Bot, Mail, TrendingUp, Truck, Activity, CheckSquare, Zap, DollarSign, MapPin } from 'lucide-react'
+import { Plus, AlertTriangle, Bot, Mail, TrendingUp, Truck, Activity, CheckSquare, Zap, DollarSign, MapPin, ChevronDown, ChevronRight, Users } from 'lucide-react'
 import { api, type Thread, type Approval, type ApiDriver, type ApiLoad, type ActivityItem, type FleetHos } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
@@ -15,6 +15,8 @@ import { DriverDetailPanel, apiToMapDriver, mkInitials, type MapDriver } from '@
 import { t, dateLocale } from '@/lib/i18n'
 import { ON_THE_ROAD, useFleetModel } from '../fleet-map/fleet-model'
 import { KpiStrip, LoadRow, money, perMile, rpmOf, weekStart, type Kpi } from '@/components/v5'
+import { ListCard, Chips, GroupHeader, EmptyState, ErrorBanner, SkeletonRows } from '@/components/ListKit'
+import { driverState, shortAgo, DRIVER_STATE_ORDER, type DriverState, type DriverStateKey } from '@/lib/driverState'
 
 const FleetLeaflet = dynamic(() => import('../fleet-map/FleetLeaflet'), { ssr: false })
 
@@ -29,6 +31,20 @@ const ACTIVITY_VISUAL: Record<string, { Icon: typeof Zap; color: string }> = {
   event:    { Icon: Activity,    color: tone.muted },
 }
 
+/** Each kind of activity in plain words, in the order the filter shows them. */
+const ACTIVITY_KINDS: { key: string; label: string }[] = [
+  { key: 'approval', label: 'Approvals' },
+  { key: 'ai', label: 'Assistant' },
+  { key: 'rate', label: 'Counter offers' },
+  { key: 'load', label: 'Loads' },
+  { key: 'email', label: 'Email' },
+  { key: 'driver', label: 'Drivers' },
+  { key: 'event', label: 'Other' },
+]
+const kindOf = (k: string) => (ACTIVITY_KINDS.some(x => x.key === k) ? k : 'event')
+/** Groups shown before "Show more". */
+const ACTIVITY_CAP = 8
+
 function relTime(iso: string | null): string {
   if (!iso) return ''
   const diffMs = Date.now() - new Date(iso).getTime()
@@ -40,6 +56,11 @@ function relTime(iso: string | null): string {
   if (h < 24) return `${h}h`
   return `${Math.floor(h / 24)}d`
 }
+
+const msOf = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0)
+const dayOf = (ms: number) => new Date(ms).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })
+const dayTimeOf = (ms: number) => `${dayOf(ms)}, ${new Date(ms).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })}`
+const cap1 = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 // ---------- Mini SVG ring for stat pods ----------
 function StatRing({ pct, color, size = 44 }: { pct: number; color: string; size?: number }) {
@@ -79,6 +100,143 @@ function AttentionItem({ icon: Icon, label, sub, color, href }: {
   )
 }
 
+// ---------- Recent activity: repeats collapsed into one row ----------
+
+type ActivityGroup = { key: string; kind: string; label: string; items: ActivityItem[]; latest: number; oldest: number }
+
+/** Entries with the same kind and label become one group, newest group first. */
+function groupActivity(items: ActivityItem[]): ActivityGroup[] {
+  const byKey = new Map<string, ActivityGroup>()
+  for (const it of items) {
+    const kind = kindOf(it.kind)
+    const key = `${kind}|${it.label}`
+    const at = msOf(it.created_at)
+    const g = byKey.get(key)
+    if (g) {
+      g.items.push(it)
+      if (at) { g.latest = Math.max(g.latest, at); g.oldest = g.oldest ? Math.min(g.oldest, at) : at }
+    } else {
+      byKey.set(key, { key, kind, label: it.label, items: [it], latest: at, oldest: at })
+    }
+  }
+  const out = Array.from(byKey.values())
+  for (const g of out) g.items.sort((a, b) => msOf(b.created_at) - msOf(a.created_at))
+  return out.sort((a, b) => b.latest - a.latest)
+}
+
+/** The feed's label, with a bare number read as a load or a reference. */
+function activityTitle(item: { kind: string; label: string }): string {
+  if (/^\d+$/.test(item.label ?? '')) return item.kind === 'load' ? t('Load #{n}', { n: item.label }) : t('Ref #{n}', { n: item.label })
+  return item.label
+}
+
+/** Who did it, in plain words. Unknown actors (raw ids) are left out rather than shown. */
+function actorWord(actor: string | null): string | null {
+  if (!actor) return null
+  if (actor === 'operator' || actor.startsWith('user:')) return t('By your team')
+  if (actor.startsWith('driver:')) return t('By the driver')
+  if (actor === 'agent' || actor === 'load_agent') return t('By the assistant')
+  if (actor === 'system') return t('Automatic')
+  if (actor === 'simulate') return t('Simulated')
+  if (actor === 'stripe') return 'Stripe'
+  return null
+}
+
+/** What the entry was about, and where it opens. Drivers and Loads both read ?open=<id>. */
+function entityOf(it: ActivityItem, loads: ApiLoad[], drivers: ApiDriver[]): { label: string; href: string | null } | null {
+  const id = it.entity_id
+  if (it.entity_type === 'load') {
+    const l = id ? loads.find(x => x.id === id) : undefined
+    return { label: l?.load_number ? t('Load {n}', { n: l.load_number }) : t('Load'), href: id ? `/loads?open=${encodeURIComponent(id)}` : null }
+  }
+  if (it.entity_type === 'driver') {
+    const d = id ? drivers.find(x => x.id === id) : undefined
+    return { label: d?.full_name ?? t('Driver'), href: id ? `/drivers?open=${encodeURIComponent(id)}` : null }
+  }
+  return null
+}
+
+function describe(it: ActivityItem, loads: ApiLoad[], drivers: ApiDriver[]): string {
+  return [it.detail ? cap1(it.detail) : null, entityOf(it, loads, drivers)?.label, actorWord(it.actor)].filter(Boolean).join(' · ')
+}
+
+function ActivityIcon({ kind }: { kind: string }) {
+  const v = ACTIVITY_VISUAL[kind] ?? ACTIVITY_VISUAL.event
+  return (
+    <span className="w-8 h-8 rounded-[10px] grid place-items-center shrink-0" style={{ color: v.color, background: alpha(v.color, 0.14) }}>
+      <v.Icon size={15} />
+    </span>
+  )
+}
+
+function ActivityGroupRow({ g, open, onToggle, loads, drivers }: {
+  g: ActivityGroup; open: boolean; onToggle: () => void; loads: ApiLoad[]; drivers: ApiDriver[]
+}) {
+  const first = g.items[0]
+  const many = g.items.length > 1
+  const kindLabel = t(ACTIVITY_KINDS.find(k => k.key === g.kind)?.label ?? 'Other') // i18n-ok: kind labels are in the dictionary
+  const span = !g.latest ? '' : !g.oldest || dayOf(g.oldest) === dayOf(g.latest) ? dayOf(g.latest) : t('{from} to {to}', { from: dayOf(g.oldest), to: dayOf(g.latest) })
+  const ent = many ? null : entityOf(first, loads, drivers)
+  const sub = many
+    ? [t('{n} times', { n: g.items.length }), span].filter(Boolean).join(' · ')
+    : describe(first, loads, drivers) || kindLabel
+
+  const body = (
+    <div className="flex items-center gap-3 px-4 md:px-5 py-3">
+      <ActivityIcon kind={g.kind} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="min-w-0 flex-1 truncate text-[15px] font-medium text-t-primary">
+            {activityTitle(first)}
+            {many && <span className="ml-2 font-mono text-[13px] font-normal text-t-subtle tabular-nums">×{g.items.length}</span>}
+          </p>
+          <span className="shrink-0 font-mono text-[13px] text-t-subtle tabular-nums">{relTime(first.created_at)}</span>
+        </div>
+        <p className="truncate text-[13.5px] text-t-subtle mt-0.5">{sub}</p>
+      </div>
+      {many
+        ? <ChevronDown size={15} className={cn('text-t-subtle shrink-0 transition-transform', open && 'rotate-180')} />
+        : ent?.href ? <ChevronRight size={15} className="text-t-subtle shrink-0" /> : null}
+    </div>
+  )
+
+  if (!many) {
+    return ent?.href
+      ? <Link href={ent.href} className="block border-t border-border first:border-t-0 hover:bg-raised/70 transition-colors">{body}</Link>
+      : <div className="border-t border-border first:border-t-0">{body}</div>
+  }
+  return (
+    <div className="border-t border-border first:border-t-0">
+      <button type="button" onClick={onToggle} aria-expanded={open}
+        className={cn('block w-full text-left hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised', open && 'bg-raised/40')}>
+        {body}
+      </button>
+      {open && (
+        <ul className="pb-2 bg-raised/20">
+          {g.items.map(it => {
+            const e = entityOf(it, loads, drivers)
+            const words = describe(it, loads, drivers) || t('No details recorded')
+            const inner = (
+              <>
+                <span className="w-[112px] shrink-0 whitespace-nowrap font-mono text-[12px] text-t-subtle tabular-nums">{it.created_at ? dayTimeOf(msOf(it.created_at)) : '—'}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px] text-t-muted">{words}</span>
+                {e?.href && <ChevronRight size={14} className="text-t-subtle shrink-0" />}
+              </>
+            )
+            return (
+              <li key={it.id}>
+                {e?.href
+                  ? <Link href={e.href} className="flex items-center gap-3 pl-[60px] md:pl-[64px] pr-4 md:pr-5 py-2 hover:bg-raised/70 transition-colors">{inner}</Link>
+                  : <div className="flex items-center gap-3 pl-[60px] md:pl-[64px] pr-4 md:pr-5 py-2">{inner}</div>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 // ---------- Page ----------
 
 /** Minutes → a label a dispatcher can read at a glance, days included. */
@@ -103,8 +261,13 @@ function FindLoadsBox() {
   const [q, setQ] = useState('')
   const go = (text: string) => { if (text.trim()) router.push(`/find-loads?q=${encodeURIComponent(text.trim())}`) }
   return (
-    <Panel>
-      <form onSubmit={e => { e.preventDefault(); go(q) }} className="flex items-center gap-2 px-4 pt-4">
+    <ListCard
+      className="mt-10"
+      ariaLabel={t('Find loads')}
+      title={t('Find loads')}
+      right={<Link href="/find-loads" className="text-[14.5px] text-accent hover:underline">{t('Load board')} ›</Link>}
+    >
+      <form onSubmit={e => { e.preventDefault(); go(q) }} className="flex items-center gap-2 px-4 md:px-5 pt-4">
         <input
           value={q}
           onChange={e => setQ(e.target.value)}
@@ -114,7 +277,7 @@ function FindLoadsBox() {
         />
         <button type="submit" disabled={!q.trim()} className={btn.secondary}>{t('Search')}</button>
       </form>
-      <div className="flex flex-wrap gap-1.5 px-4 pt-3 pb-4 !border-t-0">
+      <div className="flex flex-wrap gap-1.5 px-4 md:px-5 pt-3 pb-4">
         {LOAD_IDEAS.map(idea => (
           <button key={idea} type="button" onClick={() => go(idea)}
             className="px-2.5 py-1 rounded-full border border-border text-[14px] text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
@@ -122,9 +285,21 @@ function FindLoadsBox() {
           </button>
         ))}
       </div>
-    </Panel>
+    </ListCard>
   )
 }
+
+/** Where a driver's GPS stands, in a few words; an old fix is marked as old. */
+function gpsLine(s: DriverState): React.ReactNode {
+  if (s.gpsMin === null) return t('No position on file')
+  if (s.key === 'out_of_contact') return t('Last seen {time} ago', { time: shortAgo(s.gpsMin) })
+  if (s.oldGps) return <span className="text-warning">{t('Old GPS, {time}', { time: shortAgo(s.gpsMin) })}</span>
+  return t('GPS {time} ago', { time: ago(s.gpsMin) })
+}
+
+type SourceKey = 'loads' | 'drivers' | 'approvals' | 'inbox' | 'activity'
+type SourceState = 'ok' | 'fail'
+const SOURCE_LABEL: Record<SourceKey, string> = { loads: 'Loads', drivers: 'Drivers', approvals: 'Approvals', inbox: 'Inbox', activity: 'Activity' }
 
 export default function DashboardPage() {
   const router = useRouter()
@@ -136,16 +311,21 @@ export default function DashboardPage() {
   const [driverMap, setDriverMap] = useState<MapDriver[]>([])
   const [activity,  setActivity]  = useState<ActivityItem[]>([])
   const [hos,       setHos]       = useState<Map<string, FleetHos>>(new Map())
+  // Whether each main fetch has answered, and how. Missing = still loading.
+  const [sources,   setSources]   = useState<Partial<Record<SourceKey, SourceState>>>({})
+  const refreshAll = useRef<() => void>(() => {})
 
   useEffect(() => {
+    const mark = (k: SourceKey, s: SourceState) => setSources(p => (p[k] === s ? p : { ...p, [k]: s }))
     function fetchLive() {
-      api.inbox().then(setThreads).catch(() => {})
-      api.approvals().then(setApprovals).catch(() => {})
-      api.activity(20).then(setActivity).catch(() => {})
+      api.inbox().then(d => { setThreads(d); mark('inbox', 'ok') }).catch(() => mark('inbox', 'fail'))
+      api.approvals().then(d => { setApprovals(d); mark('approvals', 'ok') }).catch(() => mark('approvals', 'fail'))
+      // Enough history that repeats over several days collapse into one row (the API caps this at 100).
+      api.activity(100).then(d => { setActivity(d); mark('activity', 'ok') }).catch(() => mark('activity', 'fail'))
       // The board never fetched loads at all — "Active Loads" was counting
       // drivers whose status was on_load, so a fleet sitting available showed
       // zero active loads while the Loads page listed a dispatched one.
-      api.loads().then(setLoads).catch(() => {})
+      api.loads().then(d => { setLoads(d); mark('loads', 'ok') }).catch(() => mark('loads', 'fail'))
     }
     fetchLive()
     const liveInterval = setInterval(fetchLive, 15_000)
@@ -159,6 +339,7 @@ export default function DashboardPage() {
       api.drivers()
         .then(driverData => {
           setDrivers(driverData)
+          mark('drivers', 'ok')
           const mapped = driverData.map(d => apiToMapDriver(d, null))
           setDriverMap(mapped)
           setSelected(prev => prev ? (mapped.find(d => d.id === prev.id) ?? prev) : null)
@@ -174,13 +355,17 @@ export default function DashboardPage() {
             })
             .catch(() => {})
         })
-        .catch(() => {})
+        .catch(() => mark('drivers', 'fail'))
     }
 
     fetchDrivers()
     const interval = setInterval(fetchDrivers, 15_000)
+    refreshAll.current = () => { fetchLive(); fetchDrivers(); fetchHos() }
     return () => { clearInterval(interval); clearInterval(liveInterval); clearInterval(hosInterval) }
   }, [])
+
+  const loadingOf = (k: SourceKey) => sources[k] === undefined
+  const failedSources = (Object.keys(SOURCE_LABEL) as SourceKey[]).filter(k => sources[k] === 'fail')
 
   const autoReplied = threads.filter(t => t.status === 'auto_replied').length
   const pending     = threads.filter(t => t.status === 'awaiting_approval').length
@@ -191,7 +376,6 @@ export default function DashboardPage() {
   const unassigned = inFlight.filter(l => !l.driver_id)
   const flightRevenue = inFlight.reduce((s, l) => s + (l.rate ?? 0), 0)
   const availableDrivers = drivers.filter(d => d.status === 'available').length
-  const onLoadDrivers    = drivers.filter(d => d.status === 'on_load').length
 
   const pingMinsOf = (d: ApiDriver) =>
     d.last_ping ? Math.floor((Date.now() - new Date(d.last_ping).getTime()) / 60000) : null
@@ -199,6 +383,14 @@ export default function DashboardPage() {
     const m = pingMinsOf(d)
     return m === null || m > STALE_AFTER_MIN
   }).length
+
+  // What each driver is really doing, from loads, GPS age and the ELD, not the stored word alone.
+  const states = useMemo(() => {
+    const m = new Map<string, DriverState>()
+    for (const d of drivers) m.set(d.id, driverState(d, loads, hos.get(d.id)))
+    return m
+  }, [drivers, loads, hos])
+  const onLoadDrivers = drivers.filter(d => states.get(d.id)?.key === 'on_load').length
 
   // Same pins, colours and load routes as the Fleet map page.
   const roadLoads = loads.filter(l => l.driver_id && ON_THE_ROAD.includes(l.status))
@@ -276,9 +468,35 @@ export default function DashboardPage() {
   const hour = new Date().getHours()
   const greeting = hour < 12 ? t('Good morning') : hour < 17 ? t('Good afternoon') : t('Good evening')
   const first = approvals[0]
-  const statusOf = (d: ApiDriver) => d.load_status === 'at_pickup' || d.load_status === 'at_delivery' ? d.load_status : d.load_status === 'loaded' ? 'in_transit' : d.status
-  const rank = (d: ApiDriver) => (d.status === 'on_load' ? 0 : d.status === 'available' ? 1 : 2)
-  const roster = [...drivers].sort((x, y) => rank(x) - rank(y))
+
+  // Drivers roster: on a load, available, off duty, then the ones we can't see.
+  const roster = useMemo(() => {
+    const rank = (k: DriverStateKey) => DRIVER_STATE_ORDER.indexOf(k)
+    return [...drivers]
+      .map(d => ({ d, s: states.get(d.id) ?? driverState(d, loads, hos.get(d.id)) }))
+      .sort((x, y) => rank(x.s.key) - rank(y.s.key) || (x.s.gpsMin ?? Infinity) - (y.s.gpsMin ?? Infinity) || x.d.full_name.localeCompare(y.d.full_name))
+  }, [drivers, states, loads, hos])
+  const rosterCount = (k: DriverStateKey) => roster.filter(r => r.s.key === k).length
+
+  // Recent activity: filter by kind, repeats collapsed, a few groups at a time.
+  const [kind, setKind] = useState('all')
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
+  const [groupCap, setGroupCap] = useState(ACTIVITY_CAP)
+  const kindCounts = useMemo(() => {
+    const c: Record<string, number> = {}
+    for (const it of activity) { const k = kindOf(it.kind); c[k] = (c[k] ?? 0) + 1 }
+    return c
+  }, [activity])
+  // A kind that drops out of the feed after a poll falls back to All.
+  const kindNow = kind !== 'all' && !kindCounts[kind] ? 'all' : kind
+  const groups = useMemo(
+    () => groupActivity(kindNow === 'all' ? activity : activity.filter(it => kindOf(it.kind) === kindNow)),
+    [activity, kindNow],
+  )
+  const kindChips = [
+    { key: 'all', label: t('All'), count: activity.length },
+    ...ACTIVITY_KINDS.filter(k => kindCounts[k.key]).map(k => ({ key: k.key, label: t(k.label) /* i18n-ok: kind labels are in the dictionary */, count: kindCounts[k.key] })),
+  ]
 
   return (
     <>
@@ -310,13 +528,35 @@ export default function DashboardPage() {
         </p>
       )}
 
-      <KpiStrip items={kpis} onOpen={setKpi} />
+      {failedSources.length > 0 && (
+        <ErrorBanner
+          title={t('Part of Home didn’t load')}
+          body={t('{what} didn’t answer. What you see may be out of date.', { what: failedSources.map(k => t(SOURCE_LABEL[k]) /* i18n-ok: source names are in common.json */).join(', ') })}
+          onRetry={() => refreshAll.current()}
+        />
+      )}
+
+      {loadingOf('loads') ? (
+        <div className="card-v5 rounded-[20px] grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-4 px-4 py-4" aria-hidden>
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i}><div className="h-3 w-2/3 skeleton rounded" /><div className="h-6 w-1/2 skeleton rounded mt-2.5" /></div>
+          ))}
+        </div>
+      ) : (
+        <KpiStrip items={kpis} onOpen={setKpi} />
+      )}
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-x-6">
         <div className="min-w-0">
           <SectionLabel action={approvals.length > 1 ? t('{n} more', { n: approvals.length - 1 }) : undefined} href="/approvals">{t('Needs you')}</SectionLabel>
-          {first ? (
-            <div className="rounded-xl border border-accent/40 bg-accent/[0.07] p-5">
+          {loadingOf('approvals') ? (
+            <div className="card-v5 rounded-[20px] p-5 space-y-3" aria-hidden>
+              <div className="h-3 w-32 skeleton rounded" />
+              <div className="h-7 w-2/3 skeleton rounded" />
+              <div className="h-4 w-1/3 skeleton rounded" />
+            </div>
+          ) : first ? (
+            <div className="rounded-[20px] border border-accent/40 bg-accent/[0.07] p-5">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <IntentTile intent={first.intent} size={28} />
@@ -339,12 +579,9 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : (
-            <Panel>
-              <div className="px-5 py-8 text-center">
-                <p className="font-display text-[27px] text-t-primary">{t('All clear')}</p>
-                <p className="text-[15px] text-t-subtle mt-1">{t('Nothing is waiting on you. New broker emails that need a decision land here.')}</p>
-              </div>
-            </Panel>
+            <ListCard ariaLabel={t('Needs you')}>
+              <EmptyState icon={CheckSquare} title={t('All clear')} body={t('Nothing is waiting on you. New broker emails that need a decision land here.')} />
+            </ListCard>
           )}
           {(pending > 0 || unassigned.length > 0) && (
             <Panel className="mt-3">
@@ -376,47 +613,75 @@ export default function DashboardPage() {
         </div>
 
         <div className="min-w-0">
-          <SectionLabel action={t('Load board')} href="/find-loads">{t('Find loads')}</SectionLabel>
           <FindLoadsBox />
 
-          <SectionLabel action={t('All drivers')} href="/drivers">{t('Drivers')}</SectionLabel>
-          <Panel>
-            {roster.length === 0 ? (
-              <p className="px-4 py-6 text-[14.5px] text-t-subtle">{t('No drivers yet. Invite them from Drivers.')}</p>
-            ) : roster.map(d => {
-              const pm = pingMinsOf(d)
-              const stale = pm === null || pm > STALE_AFTER_MIN
-              return (
-                <Row
-                  key={d.id}
-                  onClick={() => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))}
-                  leading={<Avatar initials={mkInitials(d.full_name)} ring={d.status === 'on_load' ? tone.accent : d.status === 'available' ? tone.success : undefined} />}
-                  title={d.full_name}
-                  subtitle={stale ? (pm === null ? t('No position on file') : t('Last seen {time} ago', { time: ago(pm) })) : t('GPS {time} ago', { time: ago(pm) })}
-                  trailingSub={<StatusDot status={statusOf(d)} />}
-                />
-              )
-            })}
-          </Panel>
+          <ListCard
+            className="mt-10"
+            ariaLabel={t('Drivers')}
+            title={t('Drivers')}
+            count={drivers.length || undefined}
+            right={<Link href="/drivers" className="text-[14.5px] text-accent hover:underline">{t('All drivers')} ›</Link>}
+          >
+            {loadingOf('drivers') ? <SkeletonRows n={4} /> : roster.length === 0 ? (
+              <EmptyState icon={Users} title={t('No drivers yet')} body={t('No drivers yet. Invite them from Drivers.')} />
+            ) : (
+              <div>
+                {roster.map(({ d, s }, i) => {
+                  const newGroup = i === 0 || roster[i - 1].s.key !== s.key
+                  return (
+                    <div key={d.id}>
+                      {newGroup && <GroupHeader label={s.label} count={rosterCount(s.key)} color={s.color} />}
+                      <Row
+                        onClick={() => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))}
+                        className="md:px-5"
+                        leading={<Avatar initials={mkInitials(d.full_name)} ring={s.key === 'on_load' || s.key === 'available' ? s.color : undefined} />}
+                        title={d.full_name}
+                        subtitle={<>{gpsLine(s)}{s.duty && <span className="text-t-muted">{' · '}{t('ELD: {duty}', { duty: s.duty })}</span>}</>}
+                        trailingSub={<StatusDot color={s.color} label={s.label} />}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </ListCard>
 
-          <SectionLabel>{t('Recent activity')}</SectionLabel>
-          <Panel>
-            {activity.length === 0 ? (
-              <p className="px-4 py-6 text-[14.5px] text-t-subtle">{t('Nothing yet today.')}</p>
-            ) : activity.slice(0, 8).map(item => {
-              const v = ACTIVITY_VISUAL[item.kind] ?? ACTIVITY_VISUAL.event
-              const bare = /^\d+$/.test(item.label ?? '')
-              return (
-                <Row
-                  key={item.id}
-                  leading={<v.Icon size={15} className="shrink-0" style={{ color: v.color }} />}
-                  title={bare ? (item.kind === 'load' ? t('Load #{n}', { n: item.label }) : t('Ref #{n}', { n: item.label })) : item.label}
-                  subtitle={item.detail || undefined}
-                  trailing={<span className="font-mono text-[13px] text-t-subtle">{relTime(item.created_at)}</span>}
-                />
-              )
-            })}
-          </Panel>
+          <ListCard
+            className="mt-10"
+            ariaLabel={t('Recent activity')}
+            title={t('Recent activity')}
+            count={activity.length || undefined}
+            right={<Link href="/audit" className="text-[14.5px] text-accent hover:underline">{t('Audit trail')} ›</Link>}
+          >
+            {loadingOf('activity') ? <SkeletonRows n={4} /> : activity.length === 0 ? (
+              sources.activity === 'fail'
+                ? <EmptyState icon={AlertTriangle} title={t('Activity didn’t load')} action={<button type="button" onClick={() => refreshAll.current()} className={cn(btn.secondary, 'mt-2')}>{t('Try again')}</button>} />
+                : <EmptyState icon={Activity} title={t('No activity yet')} body={t('What you and the assistant do (approvals, new loads, driver updates) shows up here.')} />
+            ) : (
+              <>
+                {kindChips.length > 2 && (
+                  <div className="px-4 md:px-5 py-3 border-b border-border">
+                    <Chips items={kindChips} value={kindNow} onChange={k => { setKind(k); setOpenGroup(null); setGroupCap(ACTIVITY_CAP) }} label={t('Filter activity by type')} />
+                  </div>
+                )}
+                <div>
+                  {groups.slice(0, groupCap).map(g => (
+                    <ActivityGroupRow key={g.key} g={g} open={openGroup === g.key}
+                      onToggle={() => setOpenGroup(o => (o === g.key ? null : g.key))}
+                      loads={loads} drivers={drivers} />
+                  ))}
+                </div>
+                {groups.length > ACTIVITY_CAP && (
+                  <div className="px-4 md:px-5 py-3 border-t border-border flex items-center justify-between gap-3 text-[14px] text-t-subtle">
+                    <span>{t('{shown} of {n} shown', { shown: Math.min(groupCap, groups.length), n: groups.length })}</span>
+                    {groupCap < groups.length
+                      ? <button type="button" onClick={() => setGroupCap(c => c + ACTIVITY_CAP)} className="text-accent hover:underline">{t('Show more')}</button>
+                      : <button type="button" onClick={() => setGroupCap(ACTIVITY_CAP)} className="text-accent hover:underline">{t('Show fewer')}</button>}
+                  </div>
+                )}
+              </>
+            )}
+          </ListCard>
         </div>
       </div>
     </div>
@@ -455,7 +720,7 @@ export default function DashboardPage() {
           <p className="text-[14px] text-t-subtle mb-3">{t('{n} loads · {total}', { n: drill.list.length, total: money(drill.list.reduce((s, l) => s + (l.rate ?? 0), 0)) })}</p>
           <Panel>
             {drill.list.length === 0
-              ? <p className="px-4 py-6 text-[14.5px] text-t-subtle">{t('Nothing here right now.')}</p>
+              ? <EmptyState icon={Truck} title={t('Nothing here right now.')} />
               : [...drill.list].sort((x, y) => y.created_at.localeCompare(x.created_at)).map(l => <LoadRow key={l.id} load={l} />)}
           </Panel>
           <Link href="/loads" className="inline-block mt-4 text-[14.5px] text-accent hover:underline">{t('Open all loads')} ›</Link>
@@ -466,7 +731,7 @@ export default function DashboardPage() {
       <div className="px-5 sm:px-6 pt-5 pb-8">
         <Panel>
           {approvals.length === 0
-            ? <p className="px-4 py-6 text-[14.5px] text-t-subtle">{t('Nothing is waiting on you.')}</p>
+            ? <EmptyState icon={CheckSquare} title={t('Nothing is waiting on you.')} />
             : approvals.map(a => (
               <Row key={a.id} href="/approvals" leading={<IntentTile intent={a.intent} size={30} />}
                 title={a.subject || intentStyle(a.intent).label} subtitle={a.broker_email ?? undefined}

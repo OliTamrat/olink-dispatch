@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Book, Mail, Shield, ChevronRight } from 'lucide-react'
-import { PageHeader, SectionLabel, Panel, Row, StatusDot } from '@/components/ui'
+import Link from 'next/link'
+import { PageHeader, Row, StatusDot } from '@/components/ui'
+import { ListCard, ErrorBanner } from '@/components/ListKit'
 import { tone } from '@/lib/palette'
 import { api, type EldStatus } from '@/lib/api'
 import { t } from '@/lib/i18n'
@@ -39,69 +41,91 @@ const CONTACTS = [
   { icon: Shield, label: 'Privacy',       sub: 'How we handle your data',         action: 'Read',       href: '/privacy' },
 ]
 
+type Check = 'loading' | 'ok' | 'error'
+
 export default function SupportPage() {
   // Real connection state for this carrier, not a hard-coded "Operational" list.
-  const [gmail, setGmail] = useState<boolean | null>(null)
-  const [eld, setEld] = useState<EldStatus | null | undefined>(undefined)
-  useEffect(() => {
-    api.carrier.get().then(c => setGmail(c.gmail_connected)).catch(() => setGmail(null))
-    api.eld.status().then(setEld).catch(() => setEld(null))
+  const [gmail, setGmail] = useState<boolean>(false)
+  const [gmailState, setGmailState] = useState<Check>('loading')
+  const [eld, setEld] = useState<EldStatus | null>(null)
+  const [eldState, setEldState] = useState<Check>('loading')
+
+  const check = useCallback(() => {
+    setGmailState('loading'); setEldState('loading')
+    api.carrier.get().then(c => { setGmail(c.gmail_connected); setGmailState('ok') }).catch(() => setGmailState('error'))
+    api.eld.status().then(s => { setEld(s); setEldState('ok') }).catch(() => { setEld(null); setEldState('error') })
   }, [])
+  useEffect(() => { check() }, [check])
+
+  const failed = gmailState === 'error' || eldState === 'error'
+  const status = (state: Check, on: boolean, offColor: string) => state === 'loading'
+    ? <span className="text-[14.5px] font-normal text-t-muted">{t('Checking…')}</span>
+    : state === 'error'
+      ? <span className="text-[14.5px] font-normal text-t-muted">{t('Couldn’t check')}</span>
+      : <StatusDot color={on ? tone.success : offColor} label={on ? t('Connected') : t('Not connected')} />
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-4 sm:px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
       <PageHeader
         eyebrow={t('Help')}
         title={t('Support')}
         subtitle={t('Answers to common questions, and how to reach us.')}
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-x-6">
-        <div className="min-w-0">
-          <SectionLabel className="mt-0">{t('Common questions')}</SectionLabel>
-          <Panel>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4 xl:gap-6 items-start">
+        <ListCard title={t('Common questions')} count={FAQS.length} className="min-w-0">
+          <div className="divide-y divide-border">
             {FAQS.map((faq, i) => (
               <details key={i} className="group">
-                <summary className="flex items-center justify-between gap-3 list-none cursor-pointer px-4 py-3.5 min-h-[52px] text-[15.5px] font-medium text-t-primary hover:bg-raised/70 transition-colors [&::-webkit-details-marker]:hidden">
+                <summary className="flex items-center justify-between gap-3 list-none cursor-pointer px-4 md:px-5 py-3.5 min-h-[52px] text-[15.5px] font-medium text-t-primary hover:bg-raised/70 transition-colors [&::-webkit-details-marker]:hidden">
                   {t(faq.q) /* i18n-ok */}
                   <ChevronRight size={15} className="text-t-subtle shrink-0 group-open:rotate-90 transition-transform" />
                 </summary>
-                <p className="px-4 pb-4 -mt-0.5 text-[15px] text-t-muted leading-relaxed max-w-[72ch]">{t(faq.a) /* i18n-ok */}</p>
+                <p className="px-4 md:px-5 pb-4 -mt-0.5 text-[15px] text-t-muted leading-relaxed max-w-[72ch]">{t(faq.a) /* i18n-ok */}</p>
               </details>
             ))}
-          </Panel>
-        </div>
+          </div>
+        </ListCard>
 
-        <div className="min-w-0">
-          <SectionLabel className="mt-7 xl:mt-0">{t('Contact')}</SectionLabel>
-          <Panel>
-            {CONTACTS.map(c => (
-              <Row
-                key={c.label}
-                href={c.href}
-                leading={
-                  <span className="w-9 h-9 rounded-full border border-border bg-raised/60 flex items-center justify-center shrink-0">
-                    <c.icon size={15} className="text-t-muted" />
-                  </span>
-                }
-                title={t(c.label) /* i18n-ok */}
-                subtitle={c.href.startsWith('mailto:') ? c.sub : t(c.sub) /* i18n-ok: the email address stays as is */}
-                trailing={<span className="text-[14.5px] font-normal text-accent">{t(c.action) /* i18n-ok */} ›</span>}
-              />
-            ))}
-          </Panel>
+        <div className="min-w-0 flex flex-col gap-4">
+          <ListCard title={t('Contact')}>
+            <div className="divide-y divide-border">
+              {CONTACTS.map(c => (
+                <Row
+                  key={c.label}
+                  href={c.href}
+                  className="md:px-5"
+                  leading={
+                    <span className="w-9 h-9 rounded-full border border-border bg-raised/60 flex items-center justify-center shrink-0">
+                      <c.icon size={15} className="text-t-muted" />
+                    </span>
+                  }
+                  title={t(c.label) /* i18n-ok */}
+                  subtitle={c.href.startsWith('mailto:') ? c.sub : t(c.sub) /* i18n-ok: the email address stays as is */}
+                  trailing={<span className="text-[14.5px] font-normal text-accent">{t(c.action) /* i18n-ok */} ›</span>}
+                />
+              ))}
+            </div>
+          </ListCard>
 
-          <SectionLabel action={t('Settings')} href="/settings">{t('Your connections')}</SectionLabel>
-          <Panel>
-            <Row title="Gmail" subtitle={t('Where broker emails are read from')}
-              trailing={gmail === null
-                ? <span className="text-[14.5px] text-t-muted">{t('Checking…')}</span>
-                : <StatusDot color={gmail ? tone.success : tone.error} label={gmail ? t('Connected') : t('Not connected')} />} />
-            <Row title={t('ELD')} subtitle={eld?.provider ? t('Hours of service from {provider}', { provider: eld.provider }) : t('Hours of service from your ELD')}
-              trailing={eld === undefined
-                ? <span className="text-[14.5px] text-t-muted">{t('Checking…')}</span>
-                : <StatusDot color={eld?.connected ? tone.success : tone.muted} label={eld?.connected ? t('Connected') : t('Not connected')} />} />
-          </Panel>
+          {failed && (
+            <ErrorBanner
+              title={t('We couldn’t check your connections')}
+              body={t('The server didn’t answer. Your connections may still be working.')}
+              onRetry={check}
+            />
+          )}
+          <ListCard
+            title={t('Your connections')}
+            right={<Link href="/settings?tab=connections" className="text-[14.5px] text-accent hover:underline">{t('Settings')} ›</Link>}
+          >
+            <div className="divide-y divide-border">
+              <Row className="md:px-5" title="Gmail" subtitle={t('Where broker emails are read from')}
+                trailing={status(gmailState, gmail, tone.error)} />
+              <Row className="md:px-5" title={t('ELD')} subtitle={eld?.provider ? t('Hours of service from {provider}', { provider: eld.provider }) : t('Hours of service from your ELD')}
+                trailing={status(eldState, !!eld?.connected, tone.muted)} />
+            </div>
+          </ListCard>
         </div>
       </div>
     </div>

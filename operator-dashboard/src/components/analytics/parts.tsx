@@ -58,18 +58,22 @@ export interface ClickStat {
   onClick?: () => void
 }
 
-/** Serif numerals, hairline-divided. Like ui.StatRow, but each cell opens a detail pane. */
-export function ClickStatRow({ items, cols }: { items: ClickStat[]; cols?: string }) {
-  return (
-    <div className={cn('grid gap-px rounded-xl border border-border bg-border overflow-hidden', cols ?? 'grid-cols-2 lg:grid-cols-4')}>
+/**
+ * Serif numerals, hairline-divided, in the v5 card. Like ui.StatRow, but each
+ * cell opens a detail pane. `bare` drops the card so the row can sit inside a
+ * ListCard.
+ */
+export function ClickStatRow({ items, cols, bare }: { items: ClickStat[]; cols?: string; bare?: boolean }) {
+  const grid = (
+    <div className={cn('grid gap-px bg-border', cols ?? 'grid-cols-2 lg:grid-cols-4')}>
       {items.map(it => {
         const inner = (
           <>
             {it.value !== null
-              ? <p className="font-display text-[40px] leading-none tabular-nums text-t-primary" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
-              : <Skel h="h-[34px]" w="w-24" />}
-            <p className="text-[14px] text-t-muted mt-2">{it.label}</p>
-            {it.sub && <p className="text-[13.5px] text-t-subtle mt-0.5 truncate">{it.sub}</p>}
+              ? <p className="font-display text-[28px] md:text-[40px] leading-none tabular-nums text-t-primary truncate" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
+              : <Skel h="h-[28px] md:h-[34px]" w="w-20 md:w-24" />}
+            <p className="text-[13.5px] md:text-[14px] text-t-muted mt-2">{it.label}</p>
+            {it.sub && <p className="text-[13px] md:text-[13.5px] text-t-subtle mt-0.5 truncate">{it.sub}</p>}
           </>
         )
         return it.onClick
@@ -78,20 +82,21 @@ export function ClickStatRow({ items, cols }: { items: ClickStat[]; cols?: strin
               key={it.key}
               type="button"
               onClick={it.onClick}
-              className="text-left bg-card/90 px-5 py-4 hover:bg-raised transition-colors focus:outline-none focus-visible:bg-raised"
+              className="min-w-0 text-left bg-card/90 px-4 md:px-5 py-4 hover:bg-raised transition-colors focus:outline-none focus-visible:bg-raised"
             >
               {inner}
             </button>
           )
-          : <div key={it.key} className="bg-card/90 px-5 py-4">{inner}</div>
+          : <div key={it.key} className="min-w-0 bg-card/90 px-4 md:px-5 py-4">{inner}</div>
       })}
     </div>
   )
+  return bare ? grid : <div className="card-v5 rounded-[20px] overflow-hidden">{grid}</div>
 }
 
 // ── Panels ───────────────────────────────────────────────────────────────────
 
-/** A rounded hairline panel with padding, for charts. Optionally clickable. */
+/** The padded body of a chart card (inside a ListCard). Optionally clickable. */
 export function ChartPanel({ children, onClick, className, label }: {
   children: React.ReactNode; onClick?: () => void; className?: string; label?: string
 }) {
@@ -103,8 +108,8 @@ export function ChartPanel({ children, onClick, className, label }: {
       aria-label={label}
       onKeyDown={onClick ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } : undefined}
       className={cn(
-        'rounded-xl border border-border bg-card/70 p-5',
-        onClick && 'cursor-pointer hover:bg-card transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-accent/60',
+        'p-4 md:p-5',
+        onClick && 'cursor-pointer hover:bg-raised/40 transition-colors focus:outline-none focus-visible:bg-raised/40',
         className,
       )}
     >
@@ -134,7 +139,7 @@ export function Key({ color, children }: { color: string; children: React.ReactN
 }
 
 export function Skel({ w = 'w-full', h = 'h-4' }: { w?: string; h?: string }) {
-  return <div className={cn('bg-raised rounded animate-pulse', w, h)} />
+  return <div className={cn('skeleton rounded', w, h)} />
 }
 
 // ── Marks ────────────────────────────────────────────────────────────────────

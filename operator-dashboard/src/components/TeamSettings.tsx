@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, Copy, Loader2, Mail, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { tone } from '@/lib/palette'
 import { api, type InviteCreated, type StaffInvite, type StaffRole, type TeamMember } from '@/lib/api'
-import { SectionLabel, Panel, Row, StatusDot, Avatar, btn } from '@/components/ui'
+import { Row, StatusDot, Avatar, btn } from '@/components/ui'
+import { ListCard, Toolbar, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, matches } from '@/components/ListKit'
 import { t, dateLocale } from '@/lib/i18n'
 
 // English here; translated at render time (every label and desc is in settings.json).
@@ -46,13 +47,20 @@ function RoleDot({ role }: { role: StaffRole }) {
   return <StatusDot color={ROLE_TONE[role]} label={t(ROLE_INFO[role].label) /* i18n-ok */} />
 }
 
-const inputCls = 'w-full h-10 rounded-lg border border-border bg-bg/40 px-3 text-[15.5px] text-t-primary placeholder:text-subtle focus:border-accent/60 focus:outline-none transition-colors'
+const inputCls = 'w-full h-11 rounded-xl border border-border bg-bg/40 px-3 text-[15.5px] text-t-primary placeholder:text-subtle focus:border-accent/60 focus:outline-none transition-colors'
+
+/** Past this many people the team list gets search, a role filter, a sort and role groups. */
+const LONG_LIST = 8
+
+type TeamSort = 'role' | 'name' | 'active'
 
 export default function TeamSettings() {
   const [members, setMembers] = useState<TeamMember[]>([])
   const [invites, setInvites] = useState<StaffInvite[]>([])
   const [myRole,  setMyRole]  = useState<StaffRole | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loaded,  setLoaded]  = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [error,   setError]   = useState<string | null>(null)
   const [busy,    setBusy]    = useState<string | null>(null)
 
@@ -60,6 +68,11 @@ export default function TeamSettings() {
   const [invName,  setInvName]  = useState('')
   const [invEmail, setInvEmail] = useState('')
   const [invRole,  setInvRole]  = useState<StaffRole>('dispatcher')
+
+  // Only used once the team is long enough to need them.
+  const [search,     setSearch]     = useState('')
+  const [roleFilter, setRoleFilter] = useState('')
+  const [sort,       setSort]       = useState<TeamSort>('role')
 
   // The link is only returned when an invite is created or resent — show it once.
   const [lastInvite, setLastInvite] = useState<InviteCreated | null>(null)
@@ -70,12 +83,21 @@ export default function TeamSettings() {
   const load = useCallback(async () => {
     try {
       const team = await api.team.get()
-      setMembers(team.members); setInvites(team.invites); setMyRole(team.my_role); setError(null)
-    } catch (e) { setError((e as Error).message) }
+      setMembers(team.members); setInvites(team.invites); setMyRole(team.my_role)
+      setLoaded(true); setLoadFailed(false)
+    } catch {
+      // A refresh that fails keeps the last list on screen and says so.
+      setLoadFailed(true)
+    }
     finally { setLoading(false) }
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  function retry() {
+    if (!loaded) setLoading(true)
+    load()
+  }
 
   async function run(key: string, fn: () => Promise<void>) {
     setBusy(key)
@@ -126,36 +148,90 @@ export default function TeamSettings() {
     try { await navigator.clipboard.writeText(lastInvite.invite_url); setCopied(true) } catch { /* ignore */ }
   }
 
+  const long = members.length > LONG_LIST
+  const shown = useMemo(() => {
+    if (!long) return members
+    const list = members.filter(m => (!roleFilter || m.role === roleFilter) && matches(search, m.full_name, m.email, m.phone))
+    const byName = (a: TeamMember, b: TeamMember) => a.full_name.localeCompare(b.full_name)
+    const lastSeen = (m: TeamMember) => (m.last_login_at ? new Date(m.last_login_at).getTime() || 0 : 0)
+    if (sort === 'name') return [...list].sort(byName)
+    if (sort === 'active') return [...list].sort((a, b) => lastSeen(b) - lastSeen(a) || byName(a, b))
+    return [...list].sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role) || byName(a, b))
+  }, [members, long, roleFilter, search, sort])
+  const narrowed = !!search || !!roleFilter
+  function clearFilters() { setSearch(''); setRoleFilter('') }
+
   if (loading) {
     return (
-      <div className="mt-7">
-        <Panel>
-          {[0, 1, 2].map(i => (
-            <div key={i} className="flex items-center gap-3 px-4 py-3.5">
-              <div className="w-9 h-9 rounded-full bg-raised animate-pulse" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3 w-40 rounded bg-raised animate-pulse" />
-                <div className="h-2.5 w-56 rounded bg-raised/70 animate-pulse" />
-              </div>
-            </div>
-          ))}
-        </Panel>
+      <div className="flex flex-col gap-4">
+        <ListCard title={t('Office team')}><SkeletonRows n={3} /></ListCard>
+        <ListCard title={t('What each role can do')}><SkeletonRows n={3} /></ListCard>
+      </div>
+    )
+  }
+
+  if (loadFailed && !loaded) {
+    return (
+      <div className="flex flex-col gap-4">
+        <ErrorBanner
+          title={t('Your team didn’t load')}
+          body={t('Nothing was changed. Try again in a moment.')}
+          onRetry={retry}
+        />
+        <ListCard title={t('Office team')}>
+          <EmptyState title={t('Team unavailable')} body={t('Your office staff will show here once they load.')} />
+        </ListCard>
+      </div>
+    )
+  }
+
+  function memberRow(m: TeamMember) {
+    return (
+      <div key={m.user_id} className="flex items-center gap-3 px-4 md:px-5 py-3 min-h-[60px]">
+        <Avatar initials={initials(m.full_name)} size={36} ring={m.role === 'owner' ? tone.accent : undefined} />
+        <div className="flex-1 min-w-0">
+          <p className="text-[15.5px] font-medium text-t-primary truncate">
+            {m.full_name}
+            {m.is_you && <span className="ml-2 text-[14px] font-normal text-t-muted">{t('You')}</span>}
+          </p>
+          <p className="text-[14px] text-t-subtle truncate mt-0.5">
+            <span className="hidden sm:inline">{m.email} · </span>
+            {m.last_login_at ? t('Last active {date}', { date: fmtDate(m.last_login_at) }) : t('Never logged in')}
+          </p>
+          <p className="sm:hidden text-[13.5px] text-t-subtle truncate">{m.email}</p>
+        </div>
+        {isOwner && !m.is_you ? (
+          <div className="flex items-center gap-1 shrink-0">
+            <select value={m.role} disabled={busy === m.user_id} aria-label={t('Role for {name}', { name: m.full_name })}
+              onChange={e => changeRole(m, e.target.value as StaffRole)}
+              className="h-9 max-w-[140px] sm:max-w-none rounded-lg border border-transparent bg-transparent px-2 text-[15px] text-t-muted hover:bg-raised/60 focus:bg-raised focus:border-accent/50 focus:outline-none cursor-pointer">
+              {ROLES.map(r => <option key={r} value={r}>{t(ROLE_INFO[r].label) /* i18n-ok */}</option>)}
+            </select>
+            <button onClick={() => remove(m)} disabled={busy === m.user_id} title={t('Remove from team')} aria-label={t('Remove {name}', { name: m.full_name })}
+              className="p-1.5 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors">
+              {busy === m.user_id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+            </button>
+          </div>
+        ) : (
+          <div className="shrink-0"><RoleDot role={m.role} /></div>
+        )}
       </div>
     )
   }
 
   return (
-    <div>
-      {error && (
-        <div className="flex items-start gap-3 rounded-xl border border-border bg-card/70 px-4 py-3 mt-5">
-          <span className="w-[7px] h-[7px] rounded-full mt-[7px] shrink-0" style={{ background: tone.error }} />
-          <span className="flex-1 text-[15px] text-t-muted">{error}</span>
-          <button onClick={() => setError(null)} aria-label={t('Dismiss')} className="text-t-subtle hover:text-t-primary mt-0.5"><X size={14} /></button>
-        </div>
+    <div className="flex flex-col gap-4">
+      {loadFailed && (
+        <ErrorBanner
+          title={t('Your team didn’t refresh')}
+          body={t('The server didn’t answer. What you see may be out of date.')}
+          onRetry={retry}
+        />
       )}
+      {error && <ErrorBanner title={t('That change didn’t save')} body={error} />}
 
       {lastInvite && (
-        <div className="rounded-xl border border-border bg-card/70 px-4 py-3.5 mt-5 space-y-3">
+        <div className="rounded-2xl border border-border bg-card/70 px-4 py-3.5 space-y-3">
           <div className="flex items-start gap-3">
             <span className="w-[7px] h-[7px] rounded-full mt-[7px] shrink-0" style={{ background: lastInvite.email_sent ? tone.success : tone.warning }} />
             <p className="flex-1 text-[15px] text-t-muted leading-relaxed">
@@ -165,8 +241,8 @@ export default function TeamSettings() {
             </p>
             <button onClick={() => setLastInvite(null)} className="text-t-subtle hover:text-t-primary mt-0.5" aria-label={t('Dismiss')}><X size={14} /></button>
           </div>
-          <div className="flex items-center gap-2 pl-[19px]">
-            <input readOnly value={lastInvite.invite_url} className={cn(inputCls, 'font-mono text-[13px]')} onFocus={e => e.currentTarget.select()} />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:pl-[19px]">
+            <input readOnly value={lastInvite.invite_url} className={cn(inputCls, 'font-mono text-[13px] min-w-0')} onFocus={e => e.currentTarget.select()} />
             <button onClick={copyLink} className={cn(btn.secondary, 'shrink-0')}>
               {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? t('Copied') : t('Copy link')}
             </button>
@@ -174,37 +250,28 @@ export default function TeamSettings() {
         </div>
       )}
 
-      <SectionLabel
-        action={isOwner && !showForm ? t('Invite employee') : undefined}
-        onAction={() => setShowForm(true)}
-      >
-        {t('Office team')}
-      </SectionLabel>
-
       {isOwner && showForm && (
-        <Panel className="mb-3 border-accent/40">
-          <div className="px-4 pt-4 pb-1">
-            <p className="text-[16.5px] font-medium text-t-primary">{t('Invite an office employee')}</p>
-            <p className="text-[14px] text-t-muted mt-0.5">
-              {t('They get an email with a link to set their password. The link works once and expires in 7 days.')}
-            </p>
-          </div>
-          <div className="px-4 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3" style={{ borderTopWidth: 0 }}>
+        <ListCard title={t('Invite an office employee')} className="border-accent/40">
+          <p className="px-4 md:px-5 pt-3.5 text-[14px] text-t-subtle leading-snug">
+            {t('They get an email with a link to set their password. The link works once and expires in 7 days.')}
+          </p>
+          <div className="px-4 md:px-5 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="inv-name" className="block text-[14px] text-t-muted mb-1.5">{t('Full name')}</label>
+              <label htmlFor="inv-name" className="block text-[14px] font-medium text-t-muted mb-1.5">{t('Full name')}</label>
               <input id="inv-name" className={inputCls} value={invName} onChange={e => setInvName(e.target.value)} placeholder={t('Maria Lopez')} />
             </div>
             <div>
-              <label htmlFor="inv-email" className="block text-[14px] text-t-muted mb-1.5">{t('Work email')}</label>
+              <label htmlFor="inv-email" className="block text-[14px] font-medium text-t-muted mb-1.5">{t('Work email')}</label>
               <input id="inv-email" className={inputCls} type="email" value={invEmail} onChange={e => setInvEmail(e.target.value)} placeholder="maria@carrier.com" />
             </div>
           </div>
-          <div role="radiogroup" aria-label={t('Role')} className="divide-y divide-border">
+          <div className="px-4 md:px-5 pb-2"><span className="eyebrow">{t('Role')}</span></div>
+          <div role="radiogroup" aria-label={t('Role')} className="divide-y divide-border border-t border-border">
             {ROLES.map(r => {
               const sel = invRole === r
               return (
                 <button key={r} type="button" role="radio" aria-checked={sel} onClick={() => setInvRole(r)}
-                  className={cn('w-full text-left flex items-center gap-3 px-4 py-3 transition-colors', sel ? 'bg-accent/[0.07]' : 'hover:bg-raised/60')}>
+                  className={cn('w-full text-left flex items-center gap-3 px-4 md:px-5 py-3 transition-colors', sel ? 'bg-accent/[0.07]' : 'hover:bg-raised/60')}>
                   <span className={cn('w-[18px] h-[18px] rounded-full border flex items-center justify-center shrink-0', sel ? 'border-accent' : 'border-border')}>
                     {sel && <span className="w-[9px] h-[9px] rounded-full bg-accent" />}
                   </span>
@@ -216,95 +283,116 @@ export default function TeamSettings() {
               )
             })}
           </div>
-          <div className="flex items-center justify-end gap-2 px-4 py-3 bg-raised/30">
+          <div className="flex items-center justify-end gap-2 px-4 md:px-5 py-3 bg-raised/30 border-t border-border">
             <button onClick={() => setShowForm(false)} className={btn.secondary}>{t('Cancel')}</button>
             <button onClick={sendInvite} disabled={busy === 'invite' || !invName.trim() || !invEmail.trim()} className={btn.primary}>
               {busy === 'invite' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} {t('Send invite')}
             </button>
           </div>
-        </Panel>
+        </ListCard>
       )}
 
-      <Panel>
-        {members.map(m => (
-          <div key={m.user_id} className="flex items-center gap-3 px-4 py-3 min-h-[60px]">
-            <Avatar initials={initials(m.full_name)} size={36} ring={m.role === 'owner' ? tone.accent : undefined} />
-            <div className="flex-1 min-w-0">
-              <p className="text-[15.5px] font-medium text-t-primary truncate">
-                {m.full_name}
-                {m.is_you && <span className="ml-2 text-[14px] font-normal text-t-muted">{t('You')}</span>}
-              </p>
-              <p className="text-[14px] text-t-muted truncate mt-0.5">
-                {m.email} · {m.last_login_at ? t('Last active {date}', { date: fmtDate(m.last_login_at) }) : t('Never logged in')}
-              </p>
-            </div>
-            {isOwner && !m.is_you ? (
-              <div className="flex items-center gap-1 shrink-0">
-                <select value={m.role} disabled={busy === m.user_id} aria-label={t('Role for {name}', { name: m.full_name })}
-                  onChange={e => changeRole(m, e.target.value as StaffRole)}
-                  className="h-9 rounded-lg border border-transparent bg-transparent px-2 text-[15px] text-t-muted hover:bg-raised/60 focus:bg-raised focus:border-accent/50 focus:outline-none cursor-pointer">
-                  {ROLES.map(r => <option key={r} value={r}>{t(ROLE_INFO[r].label) /* i18n-ok */}</option>)}
-                </select>
-                <button onClick={() => remove(m)} disabled={busy === m.user_id} title={t('Remove from team')} aria-label={t('Remove {name}', { name: m.full_name })}
-                  className="p-1.5 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors">
-                  {busy === m.user_id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                </button>
-              </div>
-            ) : (
-              <div className="shrink-0"><RoleDot role={m.role} /></div>
-            )}
-          </div>
-        ))}
-      </Panel>
-      <p className="text-[14px] text-t-muted px-1 mt-2">
-        {members.length === 1 ? t('1 member') : t('{n} members', { n: members.length })}
-        {invites.length ? ` · ${t('{n} pending', { n: invites.length })}` : ''}
-        {' · '}{t('Drivers are managed on the Drivers page.')}
-      </p>
+      {long && (
+        <Toolbar
+          search={{ value: search, onChange: setSearch, placeholder: t('Search name or email') }}
+          filters={[{
+            key: 'role', label: t('Role'), value: roleFilter, onChange: setRoleFilter,
+            options: [{ value: '', label: t('All roles') }, ...ROLES.map(r => ({ value: r, label: t(ROLE_INFO[r].label) /* i18n-ok */ }))],
+          }]}
+          sort={{
+            value: sort, onChange: v => setSort(v as TeamSort),
+            options: [
+              { value: 'role', label: t('By role') },
+              { value: 'name', label: t('Name A–Z') },
+              { value: 'active', label: t('Last active') },
+            ],
+          }}
+          onClear={clearFilters}
+          shown={shown.length}
+          total={members.length}
+        />
+      )}
 
-      {invites.length > 0 && (<>
-        <SectionLabel>{t('Pending invites')}</SectionLabel>
-        <Panel>
-          {invites.map(inv => (
-            <div key={inv.id} className="flex items-center gap-3 px-4 py-3 min-h-[60px]">
-              <span className="w-9 h-9 rounded-full bg-raised flex items-center justify-center shrink-0">
-                <Mail size={14} className="text-t-subtle" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="text-[15.5px] font-medium text-t-primary truncate">{inv.full_name}</p>
-                <p className="text-[14px] text-t-muted truncate mt-0.5">
-                  {inv.email} · {inv.expired
-                    ? <span className="text-danger">{t('Expired {date}', { date: fmtDate(inv.expires_at) })}</span>
-                    : t('Expires {date}', { date: fmtDate(inv.expires_at) })}
-                </p>
+      <ListCard
+        title={t('Office team')}
+        count={members.length}
+        right={isOwner && !showForm
+          ? <button type="button" onClick={() => setShowForm(true)} className="text-[14.5px] text-accent hover:underline inline-flex items-center gap-1"><Plus size={14} /> {t('Invite employee')}</button>
+          : undefined}
+      >
+        {members.length === 0 ? (
+          <EmptyState title={t('No office staff yet')} body={t('Invite the people who work in the office. Drivers are managed on the Drivers page.')} />
+        ) : shown.length === 0 ? (
+          <EmptyState title={t('No one matches')} body={t('Try another name, or clear the filters.')} onClear={clearFilters} />
+        ) : long && sort === 'role' ? (
+          ROLES.filter(r => shown.some(m => m.role === r)).map(r => {
+            const group = shown.filter(m => m.role === r)
+            return (
+              <div key={r}>
+                <GroupHeader label={t(ROLE_INFO[r].label) /* i18n-ok */} count={group.length} color={ROLE_TONE[r]} />
+                <div className="divide-y divide-border border-t border-border">{group.map(memberRow)}</div>
               </div>
-              <div className="shrink-0"><RoleDot role={inv.role} /></div>
-              {isOwner && (
-                <div className="flex items-center gap-1 shrink-0 ml-2">
-                  <button onClick={() => resend(inv.id)} disabled={busy === inv.id} title={t('Send a new link')}
-                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[14.5px] text-accent hover:bg-raised transition-colors disabled:opacity-50">
-                    {busy === inv.id ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} {t('Resend')}
-                  </button>
-                  <button onClick={() => revoke(inv)} disabled={busy === inv.id} title={t('Cancel invite')} aria-label={t('Cancel invite for {email}', { email: inv.email })}
-                    className="p-1.5 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors">
-                    <X size={14} />
-                  </button>
+            )
+          })
+        ) : (
+          <div className="divide-y divide-border">{shown.map(memberRow)}</div>
+        )}
+        <div className="px-4 md:px-5 py-3 border-t border-border bg-raised/30 text-[14px] text-t-subtle">
+          {members.length === 1 ? t('1 member') : t('{n} members', { n: members.length })}
+          {invites.length ? ` · ${t('{n} pending', { n: invites.length })}` : ''}
+          {' · '}{t('Drivers are managed on the Drivers page.')}
+        </div>
+      </ListCard>
+
+      {invites.length > 0 && (
+        <ListCard title={t('Pending invites')} count={invites.length}>
+          <div className="divide-y divide-border">
+            {invites.map(inv => (
+              <div key={inv.id} className="flex items-center gap-3 px-4 md:px-5 py-3 min-h-[60px]">
+                <span className="w-9 h-9 rounded-full bg-raised flex items-center justify-center shrink-0">
+                  <Mail size={14} className="text-t-subtle" />
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[15.5px] font-medium text-t-primary truncate">{inv.full_name}</p>
+                  <p className="text-[14px] text-t-subtle truncate mt-0.5">
+                    <span className="hidden sm:inline">{inv.email} · </span>{inv.expired
+                      ? <span className="text-danger">{t('Expired {date}', { date: fmtDate(inv.expires_at) })}</span>
+                      : t('Expires {date}', { date: fmtDate(inv.expires_at) })}
+                  </p>
+                  <p className="sm:hidden text-[13.5px] text-t-subtle truncate">{inv.email}</p>
+                  <div className="sm:hidden mt-1"><RoleDot role={inv.role} /></div>
                 </div>
-              )}
-            </div>
-          ))}
-        </Panel>
-      </>)}
-
-      <SectionLabel>{t('What each role can do')}</SectionLabel>
-      <Panel>
-        {ROLES.map(r => (
-          <Row key={r} title={<RoleDot role={r} />} subtitle={t(ROLE_INFO[r].desc) /* i18n-ok */} />
-        ))}
-      </Panel>
-      {!isOwner && (
-        <p className="text-[14px] text-t-muted px-1 mt-2">{t('Only an owner can invite people or change roles.')}</p>
+                <div className="hidden sm:block shrink-0"><RoleDot role={inv.role} /></div>
+                {isOwner && (
+                  <div className="flex items-center gap-1 shrink-0 sm:ml-2">
+                    <button onClick={() => resend(inv.id)} disabled={busy === inv.id} title={t('Send a new link')}
+                      className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[14.5px] text-accent hover:bg-raised transition-colors disabled:opacity-50">
+                      {busy === inv.id ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} {t('Resend')}
+                    </button>
+                    <button onClick={() => revoke(inv)} disabled={busy === inv.id} title={t('Cancel invite')} aria-label={t('Cancel invite for {email}', { email: inv.email })}
+                      className="p-1.5 rounded-md text-t-subtle hover:text-danger hover:bg-raised transition-colors">
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </ListCard>
       )}
+
+      <ListCard title={t('What each role can do')}>
+        <div className="divide-y divide-border">
+          {ROLES.map(r => (
+            <Row key={r} className="md:px-5" title={<RoleDot role={r} />} subtitle={t(ROLE_INFO[r].desc) /* i18n-ok */} />
+          ))}
+        </div>
+        {!isOwner && (
+          <div className="px-4 md:px-5 py-3 border-t border-border bg-raised/30 text-[14px] text-t-subtle">
+            {t('Only an owner can invite people or change roles.')}
+          </div>
+        )}
+      </ListCard>
     </div>
   )
 }

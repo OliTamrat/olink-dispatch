@@ -1,1 +1,26 @@
-{}
+{
+  "Any CDL": "Cualquier licencia CDL",
+  "Any GPS source": "Cualquier fuente de GPS",
+  "CDL expires within 30 days": "Licencia CDL vence en 30 días o menos",
+  "CDL valid": "Licencia CDL vigente",
+  "Current load": "Carga actual",
+  "Drivers didn’t load": "Los conductores no se cargaron",
+  "ELD connected": "ELD conectado",
+  "ELD duty": "Estado en el ELD",
+  "ELD or not": "Con o sin ELD",
+  "ELD {duty}": "ELD: {duty}",
+  "Fee": "Comisión",
+  "GPS source": "Fuente de GPS",
+  "Last seen {time}. Not counted as available until they report a position.": "Visto por última vez {time}. No cuenta como disponible hasta que envíe su ubicación.",
+  "No GPS source": "Sin fuente de GPS",
+  "No position": "Sin ubicación",
+  "Out of contact means not seen for 12 hours and not on a load.": "Sin contacto significa que no se ha visto en 12 horas y no está en una carga.",
+  "Phone GPS": "GPS del teléfono",
+  "Refresh drivers": "Actualizar conductores",
+  "Search name, phone, CDL, load": "Buscar nombre, teléfono, CDL, carga",
+  "This driver has never shared a position, so they are not counted as available.": "Este conductor nunca ha compartido su ubicación, así que no cuenta como disponible.",
+  "no position": "sin ubicación",
+  "out of contact": "sin contacto",
+  "{shown} of {n} drivers": "{shown} de {n} conductores",
+  "Search driver, truck or load": "Buscar conductor, camión o carga"
+}
