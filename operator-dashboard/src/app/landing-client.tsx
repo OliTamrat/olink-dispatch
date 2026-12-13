@@ -223,13 +223,15 @@ function DriverPhone() {
 /* ---------- page ---------- */
 const STOPS = [['console', 'Console'], ['rules', 'Rules'], ['apps', 'Apps'], ['how', 'Setup'], ['pricing', 'Pricing']] as const
 
+/* Raw markup so the served HTML has every attribute iPhone Safari checks before it autoplays. */
+const HERO_VIDEO = '<video src="/hero-720.mp4" poster="/hero-poster.jpg" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>'
+
 export default function LandingClient() {
   const [menu, setMenu] = useState(false)
   const [still, setStill] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [app, setApp] = useState<'dispatch' | 'driver'>('dispatch')
-  const [vidOn, setVidOn] = useState(false)
-  const vidRef = useRef<HTMLVideoElement>(null)
+  const vidRef = useRef<HTMLDivElement>(null)
   const railRef = useRef<HTMLDivElement>(null)
   const fillRef = useRef<HTMLDivElement>(null)
   const dotRef = useRef<HTMLDivElement>(null)
@@ -245,38 +247,38 @@ export default function LandingClient() {
     return () => mq.removeEventListener('change', set)
   }, [])
 
-  /* hero clip: start it by hand so iPhone Safari treats it as muted inline video.
-     iOS refuses autoplay in Low Power Mode; then the poster stays and the clip
-     starts on the visitor's first tap. The poster also stays on data saver. */
+  /* hero clip. The <video> is written as raw HTML (HERO_VIDEO) so the page as
+     served already carries muted, autoplay and playsinline: React drops the
+     muted attribute from server HTML, and iPhone Safari only autoplays video
+     it can see is muted. It plays whatever the Reduce Motion setting, like the
+     live site; only data saver keeps the poster. If iOS still refuses (Low
+     Power Mode), the clip starts on the visitor's first tap. */
   useEffect(() => {
-    const v = vidRef.current
-    if (still || !v) return
+    const v = vidRef.current?.querySelector('video')
+    if (!v) return
     v.muted = true
     v.defaultMuted = true
-    v.setAttribute('muted', '')
-    v.setAttribute('playsinline', '')
-    v.setAttribute('webkit-playsinline', '')
     const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-    if (c && (c.saveData || /^(slow-)?2g$/.test(c.effectiveType || ''))) return
+    if (c && (c.saveData || /^(slow-)?2g$/.test(c.effectiveType || ''))) {
+      v.pause(); v.removeAttribute('src'); v.load(); return
+    }
     const gestures = ['touchend', 'pointerup', 'keydown'] as const
-    const on = () => { setVidOn(true); gestures.forEach(g => window.removeEventListener(g, retry)) }
+    const show = () => { v.classList.add('on'); gestures.forEach(g => window.removeEventListener(g, retry)) }
     const go = () => { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}) }
     const retry = () => { if (v.paused) go() }
-    v.addEventListener('playing', on, { once: true })
-    // Safari may also refuse until it has data; try again once it can play.
+    v.addEventListener('playing', show)
     v.addEventListener('canplay', retry, { once: true })
     gestures.forEach(g => window.addEventListener(g, retry, { passive: true }))
     const back = () => { if (document.visibilityState === 'visible') retry() }
     document.addEventListener('visibilitychange', back)
-    if (!v.getAttribute('src')) { v.src = '/hero-720.mp4'; v.load() }
-    go()
+    if (!v.paused) show(); else go()
     return () => {
-      v.removeEventListener('playing', on)
+      v.removeEventListener('playing', show)
       v.removeEventListener('canplay', retry)
       gestures.forEach(g => window.removeEventListener(g, retry))
       document.removeEventListener('visibilitychange', back)
     }
-  }, [still])
+  }, [])
 
   /* header blur and the scroll rail */
   useEffect(() => {
@@ -351,7 +353,7 @@ export default function LandingClient() {
         <section className="hero" ref={heroRef} aria-labelledby="ht">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="poster" src="/hero-poster.jpg" alt="" />
-          {!still && <video ref={vidRef} className={vidOn ? 'on' : undefined} muted loop playsInline preload="auto" poster="/hero-poster.jpg" aria-hidden="true" />}
+          <div ref={vidRef} dangerouslySetInnerHTML={{ __html: HERO_VIDEO }} />
           <div className="sh" />
           <div className="in hc">
             <p className="pill glass rise" style={dl(60)}><span className="live" />Running live with Nehm Trucking, Chicago</p>
