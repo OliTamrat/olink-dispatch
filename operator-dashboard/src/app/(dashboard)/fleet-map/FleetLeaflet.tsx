@@ -76,6 +76,8 @@ export default function FleetLeaflet({
   const pinLayer = useRef<Any>(null)
   const routeLayer = useRef<Any>(null)
   const [ready, setReady] = useState(false)
+  /** Re-runs the label declutter on the next frame. Set once the map exists. */
+  const tidy = useRef<() => void>(() => {})
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
   const onBaseErrorRef = useRef(onBaseError)
@@ -110,6 +112,33 @@ export default function FleetLeaflet({
       m.on('zoomend', setZoomClass); setZoomClass()
       m.on('click', () => onSelectRef.current(null))
 
+      /* Labels in priority order. Cities come biggest first, so where two names
+         would touch, the smaller city's label is the one left out at that zoom.
+         Nothing is drawn under a truck pin or a pickup/delivery stop. */
+      const cityEls: HTMLElement[] = [], shieldEls: HTMLElement[] = [], stateEls: HTMLElement[] = []
+      let frame = 0
+      const declutter = () => {
+        frame = 0
+        const box = m.getContainer() as HTMLElement
+        const groups = [cityEls, shieldEls, stateEls]
+        for (const g of groups) for (const el of g) el.classList.remove('fm-off')
+        const taken: DOMRect[] = []
+        box.querySelectorAll('.fm-pin, .fm-pin .age, .fm-stop').forEach(el => taken.push(el.getBoundingClientRect()))
+        const pad = 3
+        const hit = (r: DOMRect) => taken.some(o =>
+          r.left < o.right + pad && r.right + pad > o.left && r.top < o.bottom + pad && r.bottom + pad > o.top)
+        const view = box.getBoundingClientRect()
+        for (const g of groups) for (const el of g) {
+          const rs = Array.from(el.children).map(c => c.getBoundingClientRect()).filter(r => r.width > 0)
+          if (!rs.length) continue
+          if (rs.every(r => r.right < view.left || r.left > view.right || r.bottom < view.top || r.top > view.bottom)) continue
+          if (rs.some(hit)) el.classList.add('fm-off')
+          else taken.push(...rs)
+        }
+      }
+      tidy.current = () => { if (!frame) frame = requestAnimationFrame(declutter) }
+      m.on('zoomend moveend resize', () => tidy.current())
+
       pinLayer.current = Lf.layerGroup().addTo(m)
       routeLayer.current = Lf.layerGroup().addTo(m)
 
@@ -120,14 +149,19 @@ export default function FleetLeaflet({
         Lf.geoJSON(b.highways, { pane: 'fmRoads', interactive: false, style: () => ({ className: 'fm-us' }) }).addTo(m)
         Lf.geoJSON(b.interstates, { pane: 'fmRoads', interactive: false, style: () => ({ className: 'fm-is' }) }).addTo(m)
         const labels = Lf.layerGroup().addTo(m)
-        const lab = (lat: number, lng: number, html: string, cls: string) =>
-          Lf.marker([lat, lng], { pane: 'fmLabels', interactive: false, keyboard: false,
+        const lab = (lat: number, lng: number, html: string, cls: string, into: HTMLElement[]) => {
+          const mk = Lf.marker([lat, lng], { pane: 'fmLabels', interactive: false, keyboard: false,
             icon: Lf.divIcon({ className: cls, html, iconSize: null }) }).addTo(labels)
+          const el = mk.getElement()
+          if (el) into.push(el)
+        }
         for (const [lng, lat, name, abbr] of b.stateLabels)
-          lab(lat, lng, `<span class="ab">${esc(abbr)}</span><span class="nm">${esc(name)}</span>`, 'fm-state')
-        for (const [lng, lat, n] of b.shields) lab(lat, lng, `<span>${esc(n)}</span>`, 'fm-shield')
+          lab(lat, lng, `<span class="ab">${esc(abbr)}</span><span class="nm">${esc(name)}</span>`, 'fm-state', stateEls)
+        for (const [lng, lat, n] of b.shields) lab(lat, lng, `<span>${esc(n)}</span>`, 'fm-shield', shieldEls)
         for (const [lng, lat, name, rank] of b.cities)
-          lab(lat, lng, `<i></i><span>${esc(name)}</span>`, `fm-city r${rank}`)
+          lab(lat, lng, `<i></i><span>${esc(name)}</span>`, `fm-city r${rank}`, cityEls)
+        tidy.current()
+        document.fonts?.ready.then(() => tidy.current())
       }).catch(() => onBaseErrorRef.current?.())
 
       setTimeout(() => m.invalidateSize(), 200)
@@ -164,6 +198,7 @@ export default function FleetLeaflet({
       stop(r.pickup, 'P', r.pickupTip)
       stop(r.delivery, 'D', r.deliveryTip)
     }
+    tidy.current()
   }, [ready, routes, selectedId])
 
   /* driver pins */
@@ -187,6 +222,7 @@ export default function FleetLeaflet({
         .on('click', (e: Any) => { Lf.DomEvent.stopPropagation(e); onSelectRef.current(p.id) })
         .addTo(layer)
     }
+    tidy.current()
   }, [ready, pins, selectedId])
 
   /* frame everything shown */

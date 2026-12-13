@@ -145,5 +145,9 @@
   "Text {name}": "Enviar mensaje a {name}",
   "On the map": "En el mapa",
   "No driver in this view has a position.": "Ningún conductor de esta vista tiene ubicación.",
-  "These drivers show on the map once they open the Driver app or text their location.": "Estos conductores aparecen en el mapa cuando abren la app Driver o envían su ubicación por mensaje."
+  "These drivers show on the map once they open the Driver app or text their location.": "Estos conductores aparecen en el mapa cuando abren la app Driver o envían su ubicación por mensaje.",
+  "{n} on a load": "{n} con carga",
+  "{n} available": "{n} disponibles",
+  "{n} old GPS": "{n} con GPS antiguo",
+  "{n} with no position": "{n} sin ubicación"
 }

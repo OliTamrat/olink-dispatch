@@ -1,17 +1,22 @@
 'use client'
 
 import { tone, alpha } from '@/lib/palette'
-import { useEffect, useRef, useState } from 'react'
+import '../fleet-map/fleet-map.css'
+import dynamic from 'next/dynamic'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, AlertTriangle, Bot, Mail, TrendingUp, Truck, Activity, CheckSquare, Zap, DollarSign, MapPin } from 'lucide-react'
-import { api, type Thread, type Approval, type ApiDriver, type ApiLoad, type ActivityItem } from '@/lib/api'
+import { api, type Thread, type Approval, type ApiDriver, type ApiLoad, type ActivityItem, type FleetHos } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import Link from 'next/link'
 import { PageHeader, SectionLabel, Panel, Row, StatusDot, Avatar, IntentTile, intentStyle, btn } from '@/components/ui'
 import { DriverDetailPanel, apiToMapDriver, mkInitials, type MapDriver } from '@/components/DriverDetailPanel'
 import { t, dateLocale } from '@/lib/i18n'
+import { ON_THE_ROAD, useFleetModel } from '../fleet-map/fleet-model'
 import { KpiStrip, LoadRow, money, perMile, rpmOf, weekStart, type Kpi } from '@/components/v5'
+
+const FleetLeaflet = dynamic(() => import('../fleet-map/FleetLeaflet'), { ssr: false })
 
 // Maps an activity `kind` to its feed icon + accent colour (parity with mobile Command).
 const ACTIVITY_VISUAL: Record<string, { Icon: typeof Zap; color: string }> = {
@@ -50,149 +55,6 @@ function StatRing({ pct, color, size = 44 }: { pct: number; color: string; size?
         style={{ transition: 'stroke-dasharray 0.8s ease' }} />
     </svg>
   )
-}
-
-// ---------- Live Map (Leaflet) ----------
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type LeafletLib = any
-
-function LiveMap({ drivers, onSelect }: { drivers: ApiDriver[]; onSelect: (d: ApiDriver) => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mapRef = useRef<any>(null)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const observerRef = useRef<any>(null)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const markersRef = useRef<any[]>([])
-
-  // Effect 1: init map ONCE
-  useEffect(() => {
-    if (!ref.current) return
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    function init(L: LeafletLib) {
-      if (!ref.current || mapRef.current) return
-      if (!document.getElementById('leaflet-css')) {
-        const link = document.createElement('link')
-        link.id   = 'leaflet-css'
-        link.rel  = 'stylesheet'
-        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
-        document.head.appendChild(link)
-      }
-
-      mapRef.current = L.map(ref.current, { center: [37.8, -96], zoom: 5, zoomControl: false })
-      L.control.zoom({ position: 'bottomleft' }).addTo(mapRef.current)
-
-      // Basemap tiles. CARTO was used here until it began requiring an API key
-      // for anonymous traffic, and it does not fail cleanly — the server still
-      // returns HTTP 200 with every tile stamped "API KEY REQUIRED", which is
-      // why nothing logged an error while the watermark covered the map.
-      // Esri's Canvas basemaps are keyless and ship real dark and light
-      // variants, so the theme swap is a tileset rather than a CSS filter.
-      const ESRI_TILES = {
-        dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-        light: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-      }
-      const ESRI_ATTRIB = '&copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
-      const isDark = () => document.documentElement.classList.contains('dark')
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const tiles: any = L.tileLayer(isDark() ? ESRI_TILES.dark : ESRI_TILES.light, {
-        attribution: ESRI_ATTRIB,
-        maxZoom: 16,
-      }).addTo(mapRef.current)
-
-      observerRef.current = new MutationObserver(() =>
-        tiles.setUrl(isDark() ? ESRI_TILES.dark : ESRI_TILES.light),
-      )
-      observerRef.current.observe(document.documentElement, { attributeFilter: ['class'] })
-
-      setTimeout(() => mapRef.current?.invalidateSize(), 200)
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const w = window as any
-    if (w.L) {
-      init(w.L)
-    } else {
-      const script  = document.createElement('script')
-      script.src    = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
-      script.onload = () => init(w.L)
-      document.head.appendChild(script)
-    }
-
-    return () => {
-      observerRef.current?.disconnect()
-      observerRef.current = null
-      mapRef.current?.remove()
-      mapRef.current = null
-    }
-  }, [])
-
-  // Effect 2: update markers whenever drivers list changes
-  useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const L = (window as any).L
-    if (!L || !mapRef.current) return
-
-    // Inject keyframe once for GPS pulse ring (Tailwind animate-ping doesn't reach Leaflet divIcon HTML)
-    if (!document.getElementById('olink-ping-style')) {
-      const s = document.createElement('style')
-      s.id = 'olink-ping-style'
-      s.textContent = '@keyframes olinkPing{75%,100%{transform:scale(2.2);opacity:0}}'
-      document.head.appendChild(s)
-    }
-
-    markersRef.current.forEach(m => m.remove())
-    markersRef.current = []
-
-    // 4-state color — matches Fleet Map exactly
-    const loadStatusColor: Record<string, string> = {
-      at_pickup:   tone.warning,
-      at_delivery: tone.warning,
-      loaded:      tone.info,
-      empty:       tone.success,
-    }
-    const loadStatusLabel: Record<string, string> = {
-      at_pickup:   'At Pickup',
-      at_delivery: 'At Delivery',
-      loaded:      'In Transit',
-      empty:       'Available',
-    }
-    function driverColor(d: ApiDriver): string {
-      if (d.load_status && loadStatusColor[d.load_status]) return loadStatusColor[d.load_status]
-      if (d.status === 'on_load')   return tone.info
-      if (d.status === 'available') return tone.success
-      return tone.muted
-    }
-    function driverLabel(d: ApiDriver): string {
-      if (d.load_status && loadStatusLabel[d.load_status]) return t(loadStatusLabel[d.load_status]) // i18n-ok: labels are in dispatch.json/common.json
-      return d.status.replace('_', ' ')
-    }
-
-    drivers.forEach(d => {
-      if (d.lat == null || d.lng == null) return
-      const color = driverColor(d)
-      const initials = mkInitials(d.full_name)
-      const isPingRecent = d.last_ping && (Date.now() - new Date(d.last_ping).getTime()) < 15 * 60 * 1000
-      const pulseRing = isPingRecent
-        ? `<span style="position:absolute;inset:0;border-radius:50%;background:${color};opacity:0.35;animation:olinkPing 1.5s cubic-bezier(0,0,0.2,1) infinite;"></span>`
-        : ''
-      const icon = L.divIcon({
-        className: '',
-        html: `<div style="position:relative;width:42px;height:42px;display:flex;align-items:center;justify-content:center;">${pulseRing}<div style="position:relative;background:${color};width:38px;height:38px;border-radius:50%;border:2.5px solid white;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:white;box-shadow:0 3px 12px rgba(0,0,0,0.55);font-family:-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-0.5px;">${initials}</div></div>`,
-        iconSize: [42, 42],
-        iconAnchor: [21, 21],
-      })
-      const marker = L.marker([d.lat, d.lng], { icon })
-        .addTo(mapRef.current)
-        .bindTooltip(`${d.full_name} — ${driverLabel(d)}`, { direction: 'top', offset: [0, -16] })
-      marker.on('click', () => onSelect(d))
-      markersRef.current.push(marker)
-    })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drivers, onSelect])
-
-  return <div ref={ref} className="w-full h-full" />
 }
 
 // ---------- Attention item ----------
@@ -273,6 +135,7 @@ export default function DashboardPage() {
   const [selected,  setSelected]  = useState<MapDriver | null>(null)
   const [driverMap, setDriverMap] = useState<MapDriver[]>([])
   const [activity,  setActivity]  = useState<ActivityItem[]>([])
+  const [hos,       setHos]       = useState<Map<string, FleetHos>>(new Map())
 
   useEffect(() => {
     function fetchLive() {
@@ -286,6 +149,11 @@ export default function DashboardPage() {
     }
     fetchLive()
     const liveInterval = setInterval(fetchLive, 15_000)
+
+    // Hours of service decide who is off duty on the map; a minute is fresh enough.
+    const fetchHos = () => api.fleetHos().then(hs => setHos(new Map(hs.map(h => [h.driver_id, h])))).catch(() => {})
+    fetchHos()
+    const hosInterval = setInterval(fetchHos, 60_000)
 
     function fetchDrivers() {
       api.drivers()
@@ -311,7 +179,7 @@ export default function DashboardPage() {
 
     fetchDrivers()
     const interval = setInterval(fetchDrivers, 15_000)
-    return () => { clearInterval(interval); clearInterval(liveInterval) }
+    return () => { clearInterval(interval); clearInterval(liveInterval); clearInterval(hosInterval) }
   }, [])
 
   const autoReplied = threads.filter(t => t.status === 'auto_replied').length
@@ -331,6 +199,11 @@ export default function DashboardPage() {
     const m = pingMinsOf(d)
     return m === null || m > STALE_AFTER_MIN
   }).length
+
+  // Same pins, colours and load routes as the Fleet map page.
+  const roadLoads = loads.filter(l => l.driver_id && ON_THE_ROAD.includes(l.status))
+  const fleet = useFleetModel(driverMap, roadLoads, hos)
+  const fleetFit = `${driverMap.length > 0 ? 1 : 0}|${fleet.routes.length}`
 
   const KPIS: {
     label: string; value: number | string; sub: string; color: string; pct: number; href?: string
@@ -481,13 +354,23 @@ export default function DashboardPage() {
           )}
 
           <SectionLabel action={t('Fleet map')} href="/fleet-map">{t('On the road')}</SectionLabel>
-          <div className="relative h-[380px] rounded-xl border border-border overflow-hidden" style={{ isolation: 'isolate' }}>
-            <LiveMap drivers={drivers} onSelect={d => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))} />
-            {staleDrivers > 0 && (
-              <div className="absolute top-3 left-3 z-[1001] flex items-center gap-2 px-3 py-1.5 rounded-full bg-bg/90 backdrop-blur border border-border">
-                <span className="w-[7px] h-[7px] rounded-full bg-warning" />
-                <span className="text-[13.5px] text-t-muted">{t('{n} of {total} without a recent position', { n: staleDrivers, total: drivers.length })}</span>
-              </div>
+          <div className="relative h-[340px] md:h-[400px] rounded-[20px] border border-border overflow-hidden fm-shell" style={{ isolation: 'isolate' }}>
+            <FleetLeaflet
+              pins={fleet.pins}
+              routes={fleet.visibleRoutes}
+              selectedId={selected?.id ?? null}
+              focusTick={0}
+              fitKey={fleetFit}
+              onSelect={id => { const d = id ? driverMap.find(m => m.id === id) : null; if (d) setSelected(d) }}
+              attribution={t('Map data: US Census Bureau, Natural Earth')}
+            />
+            {driverMap.length > 0 && (
+              <Link href="/fleet-map" className="fm-sum absolute top-3 left-3 right-3 sm:right-auto z-[1001]">
+                {fleet.counts.on_load > 0 && <span><i style={{ background: tone.accent }} />{t('{n} on a load', { n: fleet.counts.on_load })}</span>}
+                {fleet.counts.available > 0 && <span><i style={{ background: tone.success }} />{t('{n} available', { n: fleet.counts.available })}</span>}
+                {fleet.counts.stale > 0 && <span><i className="stale" />{t('{n} old GPS', { n: fleet.counts.stale })}</span>}
+                {fleet.counts.none > 0 && <span className="text-t-subtle">{t('{n} with no position', { n: fleet.counts.none })}</span>}
+              </Link>
             )}
           </div>
         </div>

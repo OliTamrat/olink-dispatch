@@ -54,6 +54,8 @@
 .fm-map .zge8 .fm-state { display: none; }
 
 .fm-map .fm-city { display: none; }
+/* Set by the declutter in FleetLeaflet when a label would touch a bigger one or a pin. */
+.fm-map .fm-off { visibility: hidden; }
 .fm-map .fm-city i {
   position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%;
   background: var(--fm-ink); box-shadow: 0 0 0 1.5px var(--fm-halo);
@@ -156,6 +158,16 @@
   font: 700 9.5px/1 var(--font-mono), ui-monospace, monospace; font-style: normal;
   color: rgb(var(--accent)); border: 1.5px solid rgb(var(--accent)); background: rgb(var(--card));
 }
+.fm-sum {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
+  font-size: 13px; color: rgb(var(--t-muted));
+  background: rgb(var(--card) / 0.9); backdrop-filter: blur(8px);
+  border: 1px solid rgb(var(--border)); border-radius: 11px; padding: 6px 11px;
+}
+.fm-sum:hover { border-color: rgb(var(--accent) / 0.5); }
+.fm-sum span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.fm-sum i { width: 8px; height: 8px; border-radius: 50%; }
+.fm-sum i.stale { box-sizing: border-box; border: 1.5px dashed rgb(var(--warning)); width: 10px; height: 10px; }
 .fm-note {
   font-size: 13.5px; color: rgb(var(--t-muted)); line-height: 1.4;
   background: rgb(var(--card) / 0.94); backdrop-filter: blur(8px);

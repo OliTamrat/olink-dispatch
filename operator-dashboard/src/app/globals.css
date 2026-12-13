@@ -106,8 +106,8 @@ body {
 /* Leaflet */
 .leaflet-container { background: rgb(var(--bg)) !important; font-family: var(--font-sans), 'Segoe UI', system-ui, sans-serif !important; }
 
-/* No tile filter: Esri Canvas serves a real dark basemap, so inverting would
-   double-darken it. The tileset is swapped in the map components instead. */
+/* The maps draw their own vector basemap (US Census states, Natural Earth
+   roads), coloured by the theme in fleet-map.css, so there are no tiles. */
 .leaflet-control-attribution { font-size: 10px !important; opacity: 0.35 !important; background: transparent !important; }
 .leaflet-popup-content-wrapper {
   background: rgb(var(--card)) !important;

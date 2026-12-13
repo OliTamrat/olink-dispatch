@@ -246,21 +246,36 @@ export default function LandingClient() {
   }, [])
 
   /* hero clip: start it by hand so iPhone Safari treats it as muted inline video.
-     The poster stays if the connection is slow, data saver is on or autoplay is refused. */
+     iOS refuses autoplay in Low Power Mode; then the poster stays and the clip
+     starts on the visitor's first tap. The poster also stays on data saver. */
   useEffect(() => {
     const v = vidRef.current
     if (still || !v) return
     v.muted = true
     v.defaultMuted = true
     v.setAttribute('muted', '')
+    v.setAttribute('playsinline', '')
+    v.setAttribute('webkit-playsinline', '')
     const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
     if (c && (c.saveData || /^(slow-)?2g$/.test(c.effectiveType || ''))) return
-    const on = () => setVidOn(true)
+    const gestures = ['touchend', 'pointerup', 'keydown'] as const
+    const on = () => { setVidOn(true); gestures.forEach(g => window.removeEventListener(g, retry)) }
+    const go = () => { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}) }
+    const retry = () => { if (v.paused) go() }
     v.addEventListener('playing', on, { once: true })
-    if (!v.src) v.src = '/hero-720.mp4'
-    const pr = v.play()
-    if (pr && pr.catch) pr.catch(() => {})
-    return () => v.removeEventListener('playing', on)
+    // Safari may also refuse until it has data; try again once it can play.
+    v.addEventListener('canplay', retry, { once: true })
+    gestures.forEach(g => window.addEventListener(g, retry, { passive: true }))
+    const back = () => { if (document.visibilityState === 'visible') retry() }
+    document.addEventListener('visibilitychange', back)
+    if (!v.getAttribute('src')) { v.src = '/hero-720.mp4'; v.load() }
+    go()
+    return () => {
+      v.removeEventListener('playing', on)
+      v.removeEventListener('canplay', retry)
+      gestures.forEach(g => window.removeEventListener(g, retry))
+      document.removeEventListener('visibilitychange', back)
+    }
   }, [still])
 
   /* header blur and the scroll rail */
@@ -336,7 +351,7 @@ export default function LandingClient() {
         <section className="hero" ref={heroRef} aria-labelledby="ht">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="poster" src="/hero-poster.jpg" alt="" />
-          {!still && <video ref={vidRef} className={vidOn ? 'on' : undefined} muted loop playsInline preload="metadata" poster="/hero-poster.jpg" aria-hidden="true" />}
+          {!still && <video ref={vidRef} className={vidOn ? 'on' : undefined} muted loop playsInline preload="auto" poster="/hero-poster.jpg" aria-hidden="true" />}
           <div className="sh" />
           <div className="in hc">
             <p className="pill glass rise" style={dl(60)}><span className="live" />Running live with Nehm Trucking, Chicago</p>
