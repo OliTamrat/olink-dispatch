@@ -223,8 +223,13 @@ function DriverPhone() {
 /* ---------- page ---------- */
 const STOPS = [['console', 'Console'], ['rules', 'Rules'], ['apps', 'Apps'], ['how', 'Setup'], ['pricing', 'Pricing']] as const
 
+/* Preview builds sit behind Vercel sign-in, and iPhone Safari loads video
+   without that sign-in, so it gets the login page instead of the clip.
+   Previews therefore play the same file from the public live site. */
+const HERO_SRC = process.env.NEXT_PUBLIC_VERCEL_ENV === 'preview' ? 'https://olinkgo.us/hero-720.mp4' : '/hero-720.mp4'
+
 /* Raw markup so the served HTML has every attribute iPhone Safari checks before it autoplays. */
-const HERO_VIDEO = '<video src="/hero-720.mp4" poster="/hero-poster.jpg" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>'
+const HERO_VIDEO = `<video src="${HERO_SRC}" poster="/hero-poster.jpg" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>`
 
 export default function LandingClient() {
   const [menu, setMenu] = useState(false)
@@ -258,6 +263,10 @@ export default function LandingClient() {
     if (!v) return
     v.muted = true
     v.defaultMuted = true
+    // Backup for a preview built without the env flag: never ask a signed-in host for the clip.
+    if (location.hostname.endsWith('.vercel.app') && v.getAttribute('src')?.startsWith('/')) {
+      v.src = 'https://olinkgo.us/hero-720.mp4'
+    }
     const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
     if (c && (c.saveData || /^(slow-)?2g$/.test(c.effectiveType || ''))) {
       v.pause(); v.removeAttribute('src'); v.load(); return
