@@ -3,7 +3,7 @@
 /**
  * olinkgo.us landing, redesign v5: Blue Hour lilac with the dusk lane, in the
  * Dispatch kit (Plus Jakarta Sans and JetBrains Mono, from next/font). The
- * hero demo, the console and the two phones show sample data and say so.
+ * hero is the road clip from the live site; the console and the app screens show sample data and say so.
  * Prices stay blank until they are agreed.
  */
 import { useEffect, useId, useRef, useState } from 'react'
@@ -221,18 +221,15 @@ function DriverPhone() {
 }
 
 /* ---------- page ---------- */
-const DRAFT = "Thanks, we can cover IND to CLE Wednesday 6 AM with a 53' dry van at $1,120. Truck 21, driver on site by 5:45."
 const STOPS = [['console', 'Console'], ['rules', 'Rules'], ['apps', 'Apps'], ['how', 'Setup'], ['pricing', 'Pricing']] as const
 
 export default function LandingClient() {
   const [menu, setMenu] = useState(false)
   const [still, setStill] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [mailOn, setMailOn] = useState(false)
-  const [offerOn, setOfferOn] = useState(false)
-  const [sent, setSent] = useState(false)
-  const [press, setPress] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [app, setApp] = useState<'dispatch' | 'driver'>('dispatch')
+  const [vidOn, setVidOn] = useState(false)
+  const vidRef = useRef<HTMLVideoElement>(null)
   const railRef = useRef<HTMLDivElement>(null)
   const fillRef = useRef<HTMLDivElement>(null)
   const dotRef = useRef<HTMLDivElement>(null)
@@ -248,28 +245,22 @@ export default function LandingClient() {
     return () => mq.removeEventListener('change', set)
   }, [])
 
-  /* hero demo: mail arrives, offer pops in, draft writes itself, approve, sent */
+  /* hero clip: start it by hand so iPhone Safari treats it as muted inline video.
+     The poster stays if the connection is slow, data saver is on or autoplay is refused. */
   useEffect(() => {
-    if (still) { setMailOn(false); setOfferOn(true); setSent(false); setDraft(DRAFT); return }
-    let timers: ReturnType<typeof setTimeout>[] = []
-    let typer: ReturnType<typeof setInterval> | null = null
-    const at = (ms: number, f: () => void) => timers.push(setTimeout(f, ms))
-    const run = () => {
-      timers.forEach(clearTimeout); timers = []
-      if (typer) clearInterval(typer)
-      setOfferOn(false); setSent(false); setMailOn(false); setDraft(''); setPress(false)
-      at(500, () => setMailOn(true))
-      at(1700, () => { setMailOn(false); setOfferOn(true) })
-      at(2300, () => {
-        let i = 0
-        typer = setInterval(() => { i += 3; setDraft(DRAFT.slice(0, i)); if (i >= DRAFT.length && typer) clearInterval(typer) }, 28)
-      })
-      at(6200, () => setPress(true))
-      at(6600, () => { setPress(false); setSent(true) })
-      at(10500, run)
-    }
-    run()
-    return () => { timers.forEach(clearTimeout); if (typer) clearInterval(typer) }
+    const v = vidRef.current
+    if (still || !v) return
+    v.muted = true
+    v.defaultMuted = true
+    v.setAttribute('muted', '')
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    if (c && (c.saveData || /^(slow-)?2g$/.test(c.effectiveType || ''))) return
+    const on = () => setVidOn(true)
+    v.addEventListener('playing', on, { once: true })
+    if (!v.src) v.src = '/hero-720.mp4'
+    const pr = v.play()
+    if (pr && pr.catch) pr.catch(() => {})
+    return () => v.removeEventListener('playing', on)
   }, [still])
 
   /* header blur and the scroll rail */
@@ -345,36 +336,18 @@ export default function LandingClient() {
         <section className="hero" ref={heroRef} aria-labelledby="ht">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="poster" src="/hero-poster.jpg" alt="" />
-          {!still && <video autoPlay muted loop playsInline poster="/hero-poster.jpg" aria-hidden="true"><source src="/hero-720.mp4" type="video/mp4" /></video>}
+          {!still && <video ref={vidRef} className={vidOn ? 'on' : undefined} muted loop playsInline preload="metadata" poster="/hero-poster.jpg" aria-hidden="true" />}
           <div className="sh" />
-          <div className="in hg">
-            <div>
-              <p className="pill glass rise" style={dl(60)}><span className="live" />Running live with Nehm Trucking, Chicago</p>
-              <h1 id="ht" className="d rise" style={dl(140)}><span>Every broker email.</span><span>Every load offer.</span><span className="dusk">Handled before sunrise.</span></h1>
-              <p className="sub rise" style={dl(220)}>Olink reads every broker email, writes the reply in seconds and puts each load offer in front of you with the truck that fits. You approve. It sends.</p>
-              <div className="ctas rise" style={dl(300)}>
+          <div className="in hc">
+            <p className="pill glass rise" style={dl(60)}><span className="live" />Running live with Nehm Trucking, Chicago</p>
+            <h1 id="ht" className="d rise" style={dl(140)}><span>Every broker email.</span><span>Every load offer.</span><span className="dusk">Handled before sunrise.</span></h1>
+            <div className="hf rise" style={dl(240)}>
+              <p className="sub">Olink reads every broker email, writes the reply in seconds and puts each load offer in front of you with the truck that fits. You approve. It sends.</p>
+              <div className="ctas">
                 <a className="btn p lg" href="/register">Start free trial<I n="ar" /></a>
                 <a className="btn g lg" href="#console"><I n="play" />See the console</a>
               </div>
-              <p className="lab fine rise" style={dl(360)}>Seven days free · no card</p>
-            </div>
-
-            <div className="demo glass rise" style={dl(420)} aria-label="Live demo with sample data">
-              <div className="bar"><span className="live" /><b>Live lanes · Ridgeway Haulers</b><span className="lab">Sample data</span></div>
-              <div className="mapw">
-                <LaneMap offer slice still={still} />
-                <div className={`mail glass${mailOn ? ' on' : ''}`} aria-hidden={!mailOn}><I n="mail" /><span>New load offer from <b>Pine Ridge Freight</b></span></div>
-                <div className={`offer${offerOn ? ' on' : ''}${sent ? ' sent' : ''}`}>
-                  <div className="t"><h3>Load offer · Pine Ridge Freight</h3><span className={`st ${sent ? 'ok' : 'wt'}`}>{sent ? 'Sent' : 'Waiting on you'}</span></div>
-                  <div className="ln"><span>IND</span><i /><span>CLE</span></div>
-                  <div className="kv"><div>Rate<b>$1,120</b></div><div>Per mile<b>$3.54</b></div><div>Pickup<b>Wed 6 AM</b></div></div>
-                  <p className="fit"><I n="check" />Truck 21 fits · 22 mi deadhead · 6h 10m drive left</p>
-                  <p className="dr">{draft}</p>
-                  <div className="act"><span className="btn g sm">Edit</span><span className={`btn p sm${press ? ' press' : ''}`}>Approve and send</span></div>
-                  <p className="done"><I n="check" />Sent at 6:04 AM · rate confirmation on its way</p>
-                </div>
-              </div>
-              <div className="foot"><div><p>On loads now</p><b className="num">4 of 6</b></div><div><p>Avg rate per mile</p><b className="num">$3.96</b></div><div><p>Deadhead this week</p><b className="num">7.8%</b></div></div>
+              <p className="lab fine">Seven days free · no card</p>
             </div>
           </div>
         </section>
@@ -423,9 +396,16 @@ export default function LandingClient() {
                 <li><span className="ic"><I n="pay" /></span><div><b>Pay drivers can read</b><span>Every settlement line in plain words, fuel and dispatch fee shown.</span></div></li>
               </ul>
             </div>
-            <div className="phones" aria-label="Sample app screens">
-              <div><div className="phone"><DispatchPhone /></div><p className="lab cap">Olink Dispatch</p></div>
-              <div><div className="phone"><DriverPhone /></div><p className="lab cap">Olink Driver</p></div>
+            <div className="appv" aria-label="Sample app screens">
+              <div className="seg" role="tablist" aria-label="Choose an app">
+                <button type="button" role="tab" id="tab-dispatch" aria-controls="ph-dispatch" aria-selected={app === 'dispatch'} onClick={() => setApp('dispatch')}>Olink Dispatch<small>For owners</small></button>
+                <button type="button" role="tab" id="tab-driver" aria-controls="ph-driver" aria-selected={app === 'driver'} onClick={() => setApp('driver')}>Olink Driver<small>For drivers</small></button>
+              </div>
+              <div className="stage">
+                <div className={`phone${app === 'dispatch' ? ' on' : ''}`} id="ph-dispatch" role="tabpanel" aria-labelledby="tab-dispatch" aria-hidden={app !== 'dispatch'}><DispatchPhone /></div>
+                <div className={`phone${app === 'driver' ? ' on' : ''}`} id="ph-driver" role="tabpanel" aria-labelledby="tab-driver" aria-hidden={app !== 'driver'}><DriverPhone /></div>
+              </div>
+              <p className="lab cap">{app === 'dispatch' ? 'Olink Dispatch · sample screen' : 'Olink Driver · sample screen'}</p>
             </div>
           </div>
         </section>
