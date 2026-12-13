@@ -1620,6 +1620,9 @@ async def suggest_settlement(
             Load.assigned_driver_id == uuid.UUID(driver_id),
             Load.pickup_time >= start_dt,
             Load.pickup_time <= end_dt,
+            # A cancelled load wasn't hauled, so it isn't pay (as on the
+            # driver's own pay screen, services/driver_pay.py).
+            Load.status != "cancelled",
         ).order_by(Load.pickup_time)
     )
     db_loads = loads_res.scalars().all()

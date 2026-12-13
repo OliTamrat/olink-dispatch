@@ -4,7 +4,8 @@ import { collectErrors, mockApi } from './mock'
 test('payroll: a settlement opens with its Statement action', async ({ page }) => {
   await mockApi(page)
   await page.goto('/payroll')
-  await page.getByText('Abebe Girma').first().click()
+  // The driver filter also lists the name, as a hidden <option>: click the row.
+  await page.getByText('Abebe Girma').filter({ visible: true }).first().click()
   await expect(page.getByRole('button', { name: /view, print or share statement/i })).toBeVisible()
 })
 
