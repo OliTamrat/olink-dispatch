@@ -11,8 +11,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import {
   Wallet, Settings, LogOut, ChevronLeft, ChevronRight, ChevronDown, Search, Receipt, TruckIcon, Briefcase, Download, Printer, Share2, Send, FileText,
-  CreditCard, RefreshCw, LifeBuoy, Shield, Mail, Truck, IdCard, Activity, CheckCircle, BadgeDollarSign, Sparkles, MapPin, Package,
-} from 'lucide-react-native';
+  CreditCard, RefreshCw, LifeBuoy, Shield, Mail, Truck, IdCard, Activity, CheckCircle, BadgeDollarSign, Sparkles, MapPin, Package, UsersRound } from 'lucide-react-native';
 import StatusBadge from '../../src/components/StatusBadge';
 import StaffPayStubs from '../../src/components/StaffPayStubs';
 import PayrollWeek from '../../src/components/PayrollWeek';
@@ -662,6 +661,7 @@ export default function BusinessScreen() {
               <View>
                 <SectionLabel style={{ marginTop: 0 }}>{t('business.company', 'Company')}</SectionLabel>
                 <Panel>
+                  <ListRow leading={<IconTile icon={UsersRound} />} title={t('team.title', 'Office team')} subtitle={t('team.rowSub', 'Invite staff, set roles')} chevron onPress={() => router.push('/team')} />
                   <ListRow leading={<IconTile icon={Settings} />} title={t('business.settings', 'Settings')} subtitle={t('business.settingsSub', 'Company, Gmail, language, account')} chevron onPress={() => go('settings')} />
                   <ListRow leading={<IconTile icon={CreditCard} />} title={t('business.billing', 'Plan & billing')} subtitle={sub?.plan?.name || (sub?.tier === 'trial' ? t('business.trial', 'Free trial') : t('business.billingSub', 'Your plan'))} chevron onPress={() => go('settings')} />
                 </Panel>

@@ -7,12 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
-import { Phone, MessageSquare, Send, UserX, Truck } from 'lucide-react-native';
+import { Phone, MessageSquare, Send, UserX, Truck, Pencil, UserMinus, RotateCcw } from 'lucide-react-native';
 import StatusBadge, { statusLabel } from '../../src/components/StatusBadge';
 import { Screen, BackBar, Avatar, Button, SectionLabel, Panel, InfoRow, ListRow, IconTile, Notice, EmptyState, GUTTER } from '../../src/components/ui';
 import { ErrorRetry, ListSkeleton, cityOf } from '../../src/components/ListKit';
 import { money, shortDate } from '../../src/lib/format';
-import { getDrivers, getLoads, getFleetHos, inviteDriver, type FleetHos } from '../../src/services/operator';
+import { getDrivers, getLoads, getFleetHos, inviteDriver, removeDriver, restoreDriver, apiError, type FleetHos } from '../../src/services/operator';
+import { DriverSheet, FLEET_EDITORS, confirmRemove } from '../../src/components/FleetSheets';
+import useMyRole from '../../src/hooks/useMyRole';
 import type { Driver, Load } from '../../src/types';
 
 /** Load statuses that mean the truck is out on a load right now. */
@@ -69,11 +71,15 @@ export default function DriverDetailScreen() {
   const [stale, setStale] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const role = useMyRole();
+  const canEdit = FLEET_EDITORS.includes(role ?? '');
   const loaded = useRef(false);
 
   const fetchData = useCallback(async () => {
     try {
-      const [all, ls] = await Promise.all([getDrivers(), getLoads().catch(() => null)]);
+      const [all, ls] = await Promise.all([getDrivers(true), getLoads().catch(() => null)]);
       setDriver(all.find((d) => d.id === id) || null);
       if (ls) setLoads(ls);
       loaded.current = true;
@@ -97,6 +103,36 @@ export default function DriverDetailScreen() {
       toast.success(t('v5more.driver.invited', { name: driver.full_name, defaultValue: 'App invite sent to {{name}}.' }));
     } catch { toast.error(t('v5more.driver.inviteFailed', 'Could not send the invite. Try again.')); }
     finally { setInviting(false); }
+  };
+
+  const handleRemove = () => {
+    if (!driver) return;
+    confirmRemove({
+      title: t('fleetManage.removeDriverQ', { name: driver.full_name, defaultValue: 'Remove {{name}}?' }),
+      body: t('fleetManage.removeDriverBody', 'They come off the fleet and out of every list, can no longer sign in to the driver app, and come off their truck. Their past loads and pay stay on file, and you can restore them later.'),
+      confirm: t('fleetManage.remove', 'Remove'),
+      cancel: t('common.cancel', 'Cancel'),
+      fallback: t('fleetManage.removeFailed', 'Couldn’t remove them. Try again.'),
+      run: () => removeDriver(driver.id),
+      onDone: () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        toast.success(t('fleetManage.removedDriver', { name: driver.full_name, defaultValue: 'Removed {{name}}.' }));
+        router.back();
+      },
+      onError: (m) => toast.error(m),
+    });
+  };
+
+  const handleRestore = async () => {
+    if (!driver) return;
+    setRestoring(true);
+    try {
+      const d = await restoreDriver(driver.id);
+      setDriver(d);
+      toast.success(t('fleetManage.restoredDriver', { name: d.full_name, defaultValue: 'Restored {{name}}.' }));
+      fetchData();
+    } catch (e) { toast.error(apiError(e, t('fleetManage.restoreFailed', 'Couldn’t restore them. Try again.'))); }
+    finally { setRestoring(false); }
   };
 
   const wrap = (body: React.ReactNode) => (
@@ -165,11 +201,18 @@ export default function DriverDetailScreen() {
           </View>
         </View>
 
-        <View style={s.actions}>
+        {driver.archived_at ? (
+          <>
+            <Notice tone="info">{t('fleetManage.removedNote', 'Removed from the fleet. They can’t sign in to the driver app until you restore them.')}</Notice>
+            {canEdit ? <Button label={t('fleetManage.restore', 'Restore')} icon={RotateCcw} loading={restoring} onPress={handleRestore} /> : null}
+          </>
+        ) : null}
+
+        {!driver.archived_at ? <View style={s.actions}>
           {driver.phone ? <Button label={t('v5more.driver.call', 'Call')} variant="secondary" icon={Phone} style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${driver.phone}`)} /> : null}
           {driver.phone ? <Button label={t('v5more.driver.text', 'Text')} variant="secondary" icon={MessageSquare} style={{ flex: 1 }} onPress={() => Linking.openURL(`sms:${driver.phone}`)} /> : null}
           <Button label={t('v5more.driver.invite', 'Send app invite')} variant="ghost" icon={Send} style={{ flex: 1.6 }} loading={inviting} onPress={handleInvite} />
-        </View>
+        </View> : null}
 
         <SectionLabel>{t('v5more.driver.now', 'Right now')}</SectionLabel>
         <Panel>
@@ -217,7 +260,20 @@ export default function DriverDetailScreen() {
             valueColor={cdlDays !== null && cdlDays <= 30 ? colors.error : cdlDays !== null && cdlDays <= 90 ? colors.warning : undefined}
           />
           <InfoRow label={t('v5more.driver.eld', 'ELD')} value={driver.eld_provider || t('v5more.driver.phoneGps', 'Phone GPS')} />
+          {driver.medical_card_expiry ? <InfoRow label={t('fleetManage.medicalExpires', 'Medical card expires')} value={dayOf(driver.medical_card_expiry).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} /> : null}
+          <InfoRow
+            label={t('fleetManage.driverApp', 'Driver app')}
+            value={driver.has_app_account ? t('fleetManage.appYes', 'Invited or signed in') : t('fleetManage.appNo', 'Not invited yet')}
+            valueColor={driver.has_app_account ? undefined : colors.textMuted}
+          />
         </Panel>
+
+        {driver.notes ? (
+          <>
+            <SectionLabel>{t('fleetManage.notes', 'Notes')}</SectionLabel>
+            <Panel><Text style={s.notes}>{driver.notes}</Text></Panel>
+          </>
+        ) : null}
 
         {hasGPS ? (
           <>
@@ -228,7 +284,21 @@ export default function DriverDetailScreen() {
             </Panel>
           </>
         ) : null}
+
+        {canEdit && !driver.archived_at ? (
+          <View style={[s.actions, { marginTop: 28 }]}>
+            <Button label={t('fleetManage.edit', 'Edit')} variant="secondary" icon={Pencil} style={{ flex: 1 }} onPress={() => setEditing(true)} />
+            <Button label={t('fleetManage.remove', 'Remove')} variant="danger" icon={UserMinus} style={{ flex: 1 }} onPress={handleRemove} />
+          </View>
+        ) : null}
       </ScrollView>
+      <DriverSheet
+        visible={editing}
+        onClose={() => setEditing(false)}
+        driver={driver}
+        role={role}
+        onSaved={(d, note) => { setEditing(false); setDriver((cur) => (cur ? { ...cur, ...d } : d)); if (note) toast.success(note); fetchData(); }}
+      />
     </Screen>
   );
 }
@@ -239,5 +309,6 @@ const s = StyleSheet.create({
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   meta: { fontSize: 13.5, color: colors.textMuted },
   actions: { flexDirection: 'row', gap: 8 },
+  notes: { fontSize: 15, color: colors.textBody, lineHeight: 21, padding: 14 },
   foot: { fontSize: 13, color: colors.textTertiary, marginTop: 8, paddingHorizontal: 4, lineHeight: 17 },
 });

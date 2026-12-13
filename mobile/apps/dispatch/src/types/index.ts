@@ -103,6 +103,11 @@ export interface Driver {
   lng: number | null;
   load_status: string | null;
   last_ping: string | null;
+  commission_rate?: number | null;
+  medical_card_expiry?: string | null;
+  notes?: string | null;
+  archived_at?: string | null;
+  has_app_account?: boolean;
 }
 
 export interface Truck {
@@ -120,6 +125,10 @@ export interface Truck {
   eld_provider: string | null;
   current_driver_name: string | null;
   current_driver_id: string | null;
+  registration_expiry?: string | null;
+  inspection_due?: string | null;
+  notes?: string | null;
+  archived_at?: string | null;
 }
 
 export interface ApprovalItem {

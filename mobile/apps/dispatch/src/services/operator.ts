@@ -75,13 +75,15 @@ export const assignLoad = (loadId: string, driverId: string | null) =>
   api.patch(`/operator/loads/${loadId}/assign`, { driver_id: driverId }).then((r) => r.data);
 
 // Drivers
-export const getDrivers = () => api.get<Driver[]>('/operator/drivers').then((r) => r.data);
+export const getDrivers = (includeArchived = false) =>
+  api.get<Driver[]>('/operator/drivers', { params: includeArchived ? { include_archived: true } : undefined }).then((r) => r.data);
 
 export const inviteDriver = (driverId: string) =>
   api.post(`/operator/drivers/${driverId}/invite`).then((r) => r.data);
 
 // Trucks
-export const getTrucks = () => api.get<Truck[]>('/operator/trucks').then((r) => r.data);
+export const getTrucks = (includeArchived = false) =>
+  api.get<Truck[]>('/operator/trucks', { params: includeArchived ? { include_archived: true } : undefined }).then((r) => r.data);
 
 // Approvals
 export const getApprovals = () => api.get<ApprovalItem[]>('/operator/approvals').then((r) => r.data);
@@ -331,3 +333,69 @@ export interface FleetHos {
 /** Worst-first: whoever is closest to running out sorts to the top. */
 export const getFleetHos = () =>
   api.get<FleetHos[]>('/operator/hos').then((r) => r.data);
+
+
+// ── Fleet management: add, edit, remove and restore (soft remove; history keeps the record) ──
+
+/** The server's own sentence for a refused change (FastAPI `detail`), or a plain fallback. */
+export function apiError(e: unknown, fallback: string): string {
+  const d = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+  if (typeof d === 'string' && d) return d;
+  if (Array.isArray(d) && d[0] && typeof d[0].msg === 'string') return d[0].msg;
+  return fallback;
+}
+
+export interface DriverInput {
+  full_name: string; phone: string; email: string | null; cdl_number: string | null; cdl_state: string | null
+  cdl_expiry: string | null; medical_card_expiry: string | null; preferred_language: 'en' | 'es'
+  commission_rate: number | null; notes: string | null
+}
+export const createDriver = (body: DriverInput & { send_invite?: boolean }) =>
+  api.post<Driver & { invite: 'not_sent' | 'sent' | 'failed' }>('/operator/drivers', body).then((r) => r.data);
+export const updateDriver = (id: string, body: Partial<DriverInput>) =>
+  api.patch<Driver>(`/operator/drivers/${id}`, body).then((r) => r.data);
+export const removeDriver = (id: string) => api.delete<Driver>(`/operator/drivers/${id}`).then((r) => r.data);
+export const restoreDriver = (id: string) => api.post<Driver>(`/operator/drivers/${id}/restore`, {}).then((r) => r.data);
+
+export interface TruckInput {
+  unit_number: string; vin: string | null; plate: string | null; plate_state: string | null; year: number | null
+  make: string | null; model: string | null; current_driver_id: string | null; registration_expiry: string | null
+  inspection_due: string | null; notes: string | null
+}
+export const createTruck = (body: TruckInput) => api.post<Truck>('/operator/trucks', body).then((r) => r.data);
+export const updateTruck = (id: string, body: Partial<TruckInput>) => api.patch<Truck>(`/operator/trucks/${id}`, body).then((r) => r.data);
+export const removeTruck = (id: string) => api.delete<Truck>(`/operator/trucks/${id}`).then((r) => r.data);
+export const restoreTruck = (id: string) => api.post<Truck>(`/operator/trucks/${id}/restore`, {}).then((r) => r.data);
+
+export type EquipmentType = 'dry_van' | 'reefer' | 'flatbed' | 'step_deck' | 'other';
+export interface Trailer {
+  id: string; unit_number: string; trailer_type: EquipmentType | null; length_ft: number | null; vin: string | null
+  plate: string | null; plate_state: string | null; year: number | null; make: string | null
+  registration_expiry: string | null; inspection_due: string | null; current_truck_id: string | null
+  current_truck_unit: string | null; notes: string | null; archived_at: string | null
+}
+export interface TrailerInput {
+  unit_number: string; trailer_type: EquipmentType | null; length_ft: number | null; vin: string | null; plate: string | null
+  plate_state: string | null; year: number | null; make: string | null; registration_expiry: string | null
+  inspection_due: string | null; current_truck_id: string | null; notes: string | null
+}
+export const getTrailers = (includeArchived = false) =>
+  api.get<Trailer[]>('/operator/trailers', { params: includeArchived ? { include_archived: true } : undefined }).then((r) => r.data);
+export const createTrailer = (body: TrailerInput) => api.post<Trailer>('/operator/trailers', body).then((r) => r.data);
+export const updateTrailer = (id: string, body: Partial<TrailerInput>) => api.patch<Trailer>(`/operator/trailers/${id}`, body).then((r) => r.data);
+export const removeTrailer = (id: string) => api.delete<Trailer>(`/operator/trailers/${id}`).then((r) => r.data);
+export const restoreTrailer = (id: string) => api.post<Trailer>(`/operator/trailers/${id}/restore`, {}).then((r) => r.data);
+
+// ── Office team (owner manages; everyone can view) ──
+export type StaffRole = 'owner' | 'dispatcher' | 'driver_manager' | 'accountant' | 'read_only';
+export interface TeamMember { user_id: string; full_name: string; email: string; phone: string | null; role: StaffRole; is_active: boolean; last_login_at: string | null; is_you: boolean }
+export interface TeamInvite { id: string; email: string; full_name: string; role: StaffRole; created_at: string | null; expires_at: string; expired: boolean }
+export interface TeamResponse { members: TeamMember[]; invites: TeamInvite[]; my_role: StaffRole | null }
+export const getTeam = () => api.get<TeamResponse>('/operator/team').then((r) => r.data);
+export const inviteTeamMember = (body: { email: string; full_name: string; role: StaffRole }) =>
+  api.post<TeamInvite & { email_sent: boolean; invite_url: string }>('/operator/team/invites', body).then((r) => r.data);
+export const resendTeamInvite = (id: string) => api.post<TeamInvite & { email_sent: boolean; invite_url: string }>(`/operator/team/invites/${id}/resend`, {}).then((r) => r.data);
+export const revokeTeamInvite = (id: string) => api.delete(`/operator/team/invites/${id}`).then((r) => r.data);
+export const changeTeamRole = (userId: string, role: StaffRole) =>
+  api.patch(`/operator/team/members/${userId}`, { role }).then((r) => r.data);
+export const removeTeamMember = (userId: string) => api.delete(`/operator/team/members/${userId}`).then((r) => r.data);

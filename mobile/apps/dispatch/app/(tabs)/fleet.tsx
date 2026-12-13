@@ -6,20 +6,28 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
 import MapView, { Marker } from 'react-native-maps';
-import { Users, TruckIcon, SearchX, LocateFixed } from 'lucide-react-native';
+import { Users, TruckIcon, SearchX, LocateFixed, Plus, Container, RotateCcw } from 'lucide-react-native';
 import Text from '../../src/components/AppText';
 import DriverCard, {
   driverState, roadLoadsByDriver, stateLabel, STATE_COLOR, STATE_ORDER, type DriverState,
 } from '../../src/components/DriverCard';
 import { laneOf } from '../../src/components/LoadCard';
 import { Toolbar, GroupHeader, EmptyState, ErrorRetry, ListSkeleton, matches } from '../../src/components/ListKit';
-import { Screen, PageHeader, StatRow, Segmented, Panel, ListRow, IconTile, Notice, Button, GUTTER } from '../../src/components/ui';
+import { Screen, PageHeader, StatRow, Segmented, Panel, ListRow, IconTile, Notice, Button, IconButton, GUTTER } from '../../src/components/ui';
+import { toast } from '../../src/components/Toast';
+import {
+  DriverSheet, TruckSheet, TrailerSheet, FLEET_EDITORS, confirmRemove, daysTo, useEquipmentLabel,
+} from '../../src/components/FleetSheets';
+import useMyRole from '../../src/hooks/useMyRole';
 import { MapSkeleton } from '../../src/components/LoadingSkeleton';
 import useLivePoll from '../../src/hooks/useLivePoll';
-import { getDrivers, getTrucks, getLoads, getFleetHos, type FleetHos } from '../../src/services/operator';
+import {
+  getDrivers, getTrucks, getTrailers, getLoads, getFleetHos, removeTruck, restoreTruck, removeTrailer, restoreTrailer,
+  restoreDriver, apiError, type FleetHos, type Trailer,
+} from '../../src/services/operator';
 import type { Driver, Truck, Load } from '../../src/types';
 
-type Tab = 'drivers' | 'trucks';
+type Tab = 'drivers' | 'trucks' | 'trailers';
 type StateChip = 'all' | DriverState;
 
 const initials = (name?: string | null) =>
@@ -38,8 +46,26 @@ export default function FleetScreen() {
   const { t } = useTranslation();
   const mapRef = useRef<MapView>(null);
   const [tab, setTab] = useState<Tab>('drivers');
-  const [drivers, setDrivers] = useState<Driver[]>([]);
-  const [trucks, setTrucks] = useState<Truck[]>([]);
+  const [allDrivers, setAllDrivers] = useState<Driver[]>([]);
+  const [allTrucks, setAllTrucks] = useState<Truck[]>([]);
+  const [allTrailers, setAllTrailers] = useState<Trailer[]>([]);
+  const role = useMyRole();
+  const canEdit = FLEET_EDITORS.includes(role ?? '');
+  const eq = useEquipmentLabel();
+  // Add and edit sheets: 'new' adds, an object edits.
+  const [driverSheet, setDriverSheet] = useState(false);
+  const [truckSheet, setTruckSheet] = useState<Truck | 'new' | null>(null);
+  const [trailerSheet, setTrailerSheet] = useState<Trailer | 'new' | null>(null);
+  const [showRemoved, setShowRemoved] = useState(false);
+  // Removed people and equipment stay on file (history, pay); they leave every list but this one.
+  const drivers = useMemo(() => allDrivers.filter((d) => !d.archived_at), [allDrivers]);
+  const trucks = useMemo(() => allTrucks.filter((tr) => !tr.archived_at), [allTrucks]);
+  const trailers = useMemo(() => allTrailers.filter((tl) => !tl.archived_at), [allTrailers]);
+  const removed = useMemo(() => ({
+    drivers: allDrivers.filter((d) => d.archived_at),
+    trucks: allTrucks.filter((tr) => tr.archived_at),
+    trailers: allTrailers.filter((tl) => tl.archived_at),
+  }), [allDrivers, allTrucks, allTrailers]);
   const [loads, setLoads] = useState<Load[]>([]);
   const [hos, setHos] = useState<FleetHos[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -59,10 +85,12 @@ export default function FleetScreen() {
 
   const fetchData = useCallback(async () => {
     try {
-      const [d, tr, l, h] = await Promise.all([
-        getDrivers(), getTrucks(), getLoads(), getFleetHos().catch(() => [] as FleetHos[]),
+      const [d, tr, l, h, tl] = await Promise.all([
+        getDrivers(true), getTrucks(true), getLoads(), getFleetHos().catch(() => [] as FleetHos[]),
+        // Trailers are new; a server without them yet must not blank the whole fleet.
+        getTrailers(true).catch(() => [] as Trailer[]),
       ]);
-      setDrivers(d); setTrucks(tr); setLoads(l); setHos(h);
+      setAllDrivers(d); setAllTrucks(tr); setLoads(l); setHos(h); setAllTrailers(tl);
       loaded.current = true;
       setError(false); setStale(false);
     } catch {
@@ -156,6 +184,78 @@ export default function FleetScreen() {
       : (a.unit_number ?? '').localeCompare(b.unit_number ?? '', undefined, { numeric: true }))),
   [trucks, tchip, tq, tsort]);
 
+  /* ── trailers ── */
+  const [lq, setLq] = useState('');
+  const shownTrailers = useMemo(() => trailers
+    .filter((tl) => matches(lq, tl.unit_number, tl.current_truck_unit, tl.make, tl.plate, tl.vin, eq(tl.trailer_type)))
+    .sort((a, b) => a.unit_number.localeCompare(b.unit_number, undefined, { numeric: true })), [trailers, lq, eq]);
+
+  /** The nearer of registration and inspection, when it's due within 30 days or past. */
+  const dueFlag = (reg?: string | null, insp?: string | null) => {
+    const ds = [
+      { d: daysTo(reg), what: t('fleetManage.registration', 'Registration') },
+      { d: daysTo(insp), what: t('fleetManage.inspection', 'Inspection') },
+    ].filter((x) => x.d != null && x.d <= 30).sort((a, b) => a.d! - b.d!);
+    if (!ds.length) return null;
+    const x = ds[0];
+    return {
+      color: x.d! < 0 ? colors.error : colors.warning,
+      text: x.d! < 0
+        ? t('fleetManage.overdue', { what: x.what, defaultValue: '{{what}} overdue' })
+        : t('fleetManage.dueIn', { what: x.what, n: x.d, defaultValue: '{{what}} due in {{n}} days' }),
+    };
+  };
+
+  const dueOf = (tr: Truck) => dueFlag(tr.registration_expiry, tr.inspection_due);
+
+  const onAdd = () => {
+    if (tab === 'drivers') setDriverSheet(true);
+    else if (tab === 'trucks') setTruckSheet('new');
+    else setTrailerSheet('new');
+  };
+
+  const askRemoveTruck = (tr: Truck) => confirmRemove({
+    title: t('fleetManage.removeTruckQ', { n: tr.unit_number, defaultValue: 'Remove unit {{n}}?' }),
+    body: t('fleetManage.removeTruckBody', 'It leaves the fleet lists and its driver and trailer come off it. Past loads keep it on file, and you can restore it later.'),
+    confirm: t('fleetManage.remove', 'Remove'), cancel: t('common.cancel', 'Cancel'),
+    fallback: t('fleetManage.removeFailed2', 'Couldn’t remove it. Try again.'),
+    run: () => removeTruck(tr.id),
+    onDone: () => { setTruckSheet(null); toast.success(t('fleetManage.removedUnit', { n: tr.unit_number, defaultValue: 'Removed unit {{n}}.' })); fetchData(); },
+    onError: (m) => toast.error(m),
+  });
+  const askRemoveTrailer = (tl: Trailer) => confirmRemove({
+    title: t('fleetManage.removeTrailerQ', { n: tl.unit_number, defaultValue: 'Remove trailer {{n}}?' }),
+    body: t('fleetManage.removeTrailerBody', 'It leaves the fleet lists and comes off its truck. You can restore it later.'),
+    confirm: t('fleetManage.remove', 'Remove'), cancel: t('common.cancel', 'Cancel'),
+    fallback: t('fleetManage.removeFailed2', 'Couldn’t remove it. Try again.'),
+    run: () => removeTrailer(tl.id),
+    onDone: () => { setTrailerSheet(null); toast.success(t('fleetManage.removedTrailer', { n: tl.unit_number, defaultValue: 'Removed trailer {{n}}.' })); fetchData(); },
+    onError: (m) => toast.error(m),
+  });
+  const restore = async (run: () => Promise<unknown>, done: string) => {
+    try { await run(); toast.success(done); fetchData(); }
+    catch (e) { toast.error(apiError(e, t('fleetManage.restoreFailed2', 'Couldn’t restore it. Try again.'))); }
+  };
+
+  type RemovedRow = { id: string; title: string; sub: string; onPress?: () => void; onRestore: () => void };
+  const removedRows: RemovedRow[] = tab === 'drivers'
+    ? removed.drivers.map((d) => ({
+      id: d.id, title: d.full_name, sub: d.phone ?? '',
+      onPress: () => router.push(`/driver/${d.id}`),
+      onRestore: () => restore(() => restoreDriver(d.id), t('fleetManage.restoredDriver', { name: d.full_name, defaultValue: 'Restored {{name}}.' })),
+    }))
+    : tab === 'trucks'
+      ? removed.trucks.map((tr) => ({
+        id: tr.id, title: t('v5tabs.fleet.unit', { n: tr.unit_number || '—', defaultValue: 'Unit {{n}}' }),
+        sub: [tr.year, tr.make, tr.model].filter(Boolean).join(' '),
+        onRestore: () => restore(() => restoreTruck(tr.id), t('fleetManage.restoredUnit', { n: tr.unit_number, defaultValue: 'Restored unit {{n}}.' })),
+      }))
+      : removed.trailers.map((tl) => ({
+        id: tl.id, title: t('fleetManage.trailerN', { n: tl.unit_number, defaultValue: 'Trailer {{n}}' }),
+        sub: [eq(tl.trailer_type), tl.length_ft ? `${tl.length_ft} ft` : null].filter(Boolean).join(' · '),
+        onRestore: () => restore(() => restoreTrailer(tl.id), t('fleetManage.restoredTrailer', { n: tl.unit_number, defaultValue: 'Restored trailer {{n}}.' })),
+      }));
+
   const clearDrivers = () => { setQ(''); setChip('all'); setHosFilter(''); };
   const clearTrucks = () => { setTq(''); setTchip('all'); };
   const driversNarrowed = !!(q || hosFilter || chip !== 'all');
@@ -188,6 +288,13 @@ export default function FleetScreen() {
         <PageHeader
           title={t('tabs.fleet', 'Fleet')}
           subtitle={loading || error ? undefined : t('v5tabs.fleet.subtitle', { d: drivers.length, tr: trucks.length, defaultValue: '{{d}} drivers · {{tr}} trucks' })}
+          right={canEdit && !loading && !error ? (
+            <IconButton
+              icon={Plus}
+              onPress={onAdd}
+              label={tab === 'drivers' ? t('fleetManage.addDriver', 'Add driver') : tab === 'trucks' ? t('fleetManage.addTruck', 'Add truck') : t('fleetManage.addTrailer', 'Add trailer')}
+            />
+          ) : undefined}
         />
 
         {loading ? <MapSkeleton height={220} /> : error ? null : (
@@ -243,10 +350,11 @@ export default function FleetScreen() {
         <Segmented
           style={{ marginTop: 20, marginBottom: 14 }}
           value={tab}
-          onChange={setTab}
+          onChange={(k) => { setTab(k); setShowRemoved(false); }}
           options={[
-            { key: 'drivers', label: t('v5tabs.fleet.tabDrivers', { n: drivers.length, defaultValue: 'Drivers · {{n}}' }), icon: Users },
-            { key: 'trucks', label: t('v5tabs.fleet.tabTrucks', { n: trucks.length, defaultValue: 'Trucks · {{n}}' }), icon: TruckIcon },
+            { key: 'drivers', label: t('v5tabs.fleet.tabDrivers', { n: drivers.length, defaultValue: 'Drivers · {{n}}' }) },
+            { key: 'trucks', label: t('v5tabs.fleet.tabTrucks', { n: trucks.length, defaultValue: 'Trucks · {{n}}' }) },
+            { key: 'trailers', label: t('fleetManage.tabTrailers', { n: trailers.length, defaultValue: 'Trailers · {{n}}' }) },
           ]}
         />
 
@@ -273,6 +381,13 @@ export default function FleetScreen() {
             onClear={driversNarrowed ? clearDrivers : undefined}
             shown={loading || error ? undefined : shownDrivers.length}
             total={loading || error ? undefined : drivers.length}
+          />
+        ) : tab === 'trailers' ? (
+          <Toolbar
+            search={{ value: lq, onChange: setLq, placeholder: t('fleetManage.searchTrailers', 'Search unit, truck, plate or VIN') }}
+            onClear={lq ? () => setLq('') : undefined}
+            shown={loading || error ? undefined : shownTrailers.length}
+            total={loading || error ? undefined : trailers.length}
           />
         ) : (
           <Toolbar
@@ -312,7 +427,7 @@ export default function FleetScreen() {
                 </Notice>
               ) : null}
               {drivers.length === 0 ? (
-                <EmptyState icon={Users} title={t('v5tabs.fleet.noDrivers', 'No drivers yet')} body={t('v5tabs.fleet.noDriversBody', 'Invite drivers from the web dashboard. They appear here once they sign in.')} />
+                <EmptyState icon={Users} title={t('v5tabs.fleet.noDrivers', 'No drivers yet')} body={canEdit ? t('fleetManage.noDriversBodyEdit', 'Tap + to add your first driver. They get a text with the driver app link.') : t('fleetManage.noDriversBodyView', 'Drivers appear here once the owner or a dispatcher adds them.')} />
               ) : shownDrivers.length === 0 ? noMatch(clearDrivers) : (
                 driverGroups.map((g) => (
                   <View key={g.key}>
@@ -335,8 +450,33 @@ export default function FleetScreen() {
                 ))
               )}
             </>
+          ) : tab === 'trailers' ? (
+            trailers.length === 0 ? (
+              <EmptyState icon={Container} title={t('fleetManage.noTrailers', 'No trailers yet')} body={canEdit ? t('fleetManage.noTrailersBodyEdit', 'Tap + to add a trailer and hook it to a truck.') : t('fleetManage.noTrailersBodyView', 'Trailers appear here once the owner or a dispatcher adds them.')} />
+            ) : shownTrailers.length === 0 ? noMatch(() => setLq('')) : (
+              <>
+                <GroupHeader label={t('fleetManage.trailers', 'Trailers')} count={shownTrailers.length} />
+                <Panel>
+                  {shownTrailers.map((tl) => {
+                    const due = dueFlag(tl.registration_expiry, tl.inspection_due);
+                    return (
+                      <ListRow
+                        key={tl.id}
+                        leading={<IconTile icon={Container} />}
+                        title={<Text style={s.unit}>{t('fleetManage.trailerN', { n: tl.unit_number, defaultValue: 'Trailer {{n}}' })}</Text>}
+                        trailing={<Text style={[s.driver, !tl.current_truck_unit && { color: colors.textTertiary }]} numberOfLines={1}>{tl.current_truck_unit ? t('v5tabs.fleet.unit', { n: tl.current_truck_unit, defaultValue: 'Unit {{n}}' }) : t('fleetManage.notHooked', 'Not hooked')}</Text>}
+                        subtitle={due ? <Text style={{ color: due.color, fontSize: 13.5 }} numberOfLines={1}>{due.text}</Text> : ([eq(tl.trailer_type), tl.length_ft ? `${tl.length_ft} ft` : null, tl.make].filter(Boolean).join(' · ') || t('v5tabs.fleet.noDetails', 'No details yet'))}
+                        trailingSub={tl.plate ? <Text style={s.plate}>{tl.plate}{tl.plate_state ? ` ${tl.plate_state}` : ''}</Text> : undefined}
+                        onPress={canEdit ? () => setTrailerSheet(tl) : undefined}
+                        chevron={canEdit}
+                      />
+                    );
+                  })}
+                </Panel>
+              </>
+            )
           ) : trucks.length === 0 ? (
-            <EmptyState icon={TruckIcon} title={t('v5tabs.fleet.noTrucks', 'No trucks yet')} body={t('v5tabs.fleet.noTrucksBody', 'Add trucks from the web dashboard.')} />
+            <EmptyState icon={TruckIcon} title={t('v5tabs.fleet.noTrucks', 'No trucks yet')} body={canEdit ? t('fleetManage.noTrucksBodyEdit', 'Tap + to add a truck and give it a driver.') : t('fleetManage.noTrucksBodyView', 'Trucks appear here once the owner or a dispatcher adds them.')} />
           ) : shownTrucks.length === 0 ? noMatch(clearTrucks) : (
             <>
               <GroupHeader label={t('v5tabs.fleet.units', 'Units')} count={shownTrucks.length} />
@@ -347,17 +487,70 @@ export default function FleetScreen() {
                     leading={<IconTile icon={TruckIcon} />}
                     title={<Text style={s.unit}>{t('v5tabs.fleet.unit', { n: tr.unit_number || '—', defaultValue: 'Unit {{n}}' })}</Text>}
                     trailing={<Text style={[s.driver, !tr.current_driver_name && { color: colors.textTertiary }]} numberOfLines={1}>{tr.current_driver_name || t('common.unassigned', 'Unassigned')}</Text>}
-                    subtitle={[[tr.year, tr.make, tr.model].filter(Boolean).join(' '), tr.trailer_type].filter(Boolean).join(' · ') || t('v5tabs.fleet.noDetails', 'No details yet')}
+                    subtitle={dueOf(tr)
+                      ? <Text style={{ color: dueOf(tr)!.color, fontSize: 13.5 }} numberOfLines={1}>{dueOf(tr)!.text}</Text>
+                      : ([[tr.year, tr.make, tr.model].filter(Boolean).join(' '), tr.trailer_type].filter(Boolean).join(' · ') || t('v5tabs.fleet.noDetails', 'No details yet'))}
                     trailingSub={tr.plate ? <Text style={s.plate}>{tr.plate}{tr.plate_state ? ` ${tr.plate_state}` : ''}</Text> : undefined}
-                    // A truck has no screen of its own; an assigned one opens its driver.
-                    onPress={tr.current_driver_id ? () => router.push(`/driver/${tr.current_driver_id}`) : undefined}
-                    chevron={!!tr.current_driver_id}
+                    // A truck has no screen of its own: editors get its edit sheet, everyone else its driver.
+                    onPress={canEdit ? () => setTruckSheet(tr) : tr.current_driver_id ? () => router.push(`/driver/${tr.current_driver_id}`) : undefined}
+                    chevron={canEdit || !!tr.current_driver_id}
                   />
                 ))}
               </Panel>
             </>
           )}
+
+        {!loading && !error && removedRows.length ? (
+          <View style={{ marginTop: 22 }}>
+            <Button
+              variant="ghost"
+              label={showRemoved
+                ? t('fleetManage.hideRemoved', 'Hide removed')
+                : t('fleetManage.showRemoved', { n: removedRows.length, defaultValue: 'Show removed · {{n}}' })}
+              onPress={() => setShowRemoved((v) => !v)}
+            />
+            {showRemoved ? (
+              <>
+                <GroupHeader label={t('fleetManage.removed', 'Removed')} count={removedRows.length} />
+                <Panel>
+                  {removedRows.map((r) => (
+                    <ListRow
+                      key={r.id}
+                      title={<Text style={{ fontSize: 15.5, color: colors.textSecondary }}>{r.title}</Text>}
+                      subtitle={r.sub || undefined}
+                      onPress={r.onPress}
+                      trailing={canEdit ? <Button label={t('fleetManage.restore', 'Restore')} variant="secondary" icon={RotateCcw} onPress={r.onRestore} style={{ paddingHorizontal: 12 }} /> : undefined}
+                    />
+                  ))}
+                </Panel>
+              </>
+            ) : null}
+          </View>
+        ) : null}
       </ScrollView>
+
+      <DriverSheet
+        visible={driverSheet}
+        onClose={() => setDriverSheet(false)}
+        role={role}
+        onSaved={(d, note) => { setDriverSheet(false); if (note) toast.success(note); fetchData(); router.push(`/driver/${d.id}`); }}
+      />
+      <TruckSheet
+        visible={truckSheet != null}
+        onClose={() => setTruckSheet(null)}
+        truck={truckSheet === 'new' ? null : truckSheet}
+        drivers={drivers}
+        onSaved={(_tr, note) => { setTruckSheet(null); if (note) toast.success(note); fetchData(); }}
+        onRemove={truckSheet && truckSheet !== 'new' ? () => askRemoveTruck(truckSheet) : undefined}
+      />
+      <TrailerSheet
+        visible={trailerSheet != null}
+        onClose={() => setTrailerSheet(null)}
+        trailer={trailerSheet === 'new' ? null : trailerSheet}
+        trucks={trucks}
+        onSaved={(_tl, note) => { setTrailerSheet(null); if (note) toast.success(note); fetchData(); }}
+        onRemove={trailerSheet && trailerSheet !== 'new' ? () => askRemoveTrailer(trailerSheet) : undefined}
+      />
     </Screen>
   );
 }
