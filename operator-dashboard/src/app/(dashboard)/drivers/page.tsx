@@ -3,8 +3,9 @@
 import { tone } from '@/lib/palette'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Phone, MessageSquare, MapPin, Search, Send, Truck, Users, RefreshCw } from 'lucide-react'
-import { api, type ApiDriver, type ApiLoad, type FleetHos } from '@/lib/api'
+import { Phone, MessageSquare, MapPin, Search, Send, Truck, Users, RefreshCw, UserPlus, Pencil, UserMinus, RotateCcw, CheckCircle2, X } from 'lucide-react'
+import { api, type ApiDriver, type ApiLoad, type FleetHos, type StaffRole } from '@/lib/api'
+import { DriverFormModal, RemoveModal, FLEET_EDITORS, prettyPhone } from '@/components/FleetForms'
 import { cn, takeParam } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import Modal from '@/components/Modal'
@@ -86,7 +87,7 @@ function cityOf(addr: string | null): string {
 }
 const laneOf = (l: ApiLoad) => `${cityOf(l.pickup_location)} → ${cityOf(l.delivery_location)}`
 
-type Chip = 'all' | DriverStateKey | 'attention'
+type Chip = 'all' | DriverStateKey | 'attention' | 'removed'
 type SortKey = 'attention' | 'name' | 'status' | 'ping' | 'cdl' | 'fee'
 type Item = { d: ApiDriver; st: DriverState; attention: boolean }
 
@@ -121,12 +122,23 @@ export default function DriversPage() {
   const [cdl, setCdl] = useState('')
   const [sortKey, setSortKey] = useState<SortKey>('attention')
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [removed, setRemoved] = useState<ApiDriver[]>([])
+  const [role, setRole] = useState<StaffRole | null>(null)
+  /** 'add' opens an empty form; a driver opens it filled in. */
+  const [form, setForm] = useState<'add' | ApiDriver | null>(null)
+  const [removing, setRemoving] = useState<ApiDriver | null>(null)
+  const [flash, setFlash] = useState<string | null>(null)
+  const canEdit = !!role && FLEET_EDITORS.includes(role)
+
+  useEffect(() => { api.me().then(m => setRole(m.role)).catch(() => {}) }, [])
 
   const load = useCallback((silent = false) => {
     if (!silent) setLoading(true)
-    api.drivers()
-      .then(d => {
+    api.drivers(true)
+      .then(all => {
+        const d = all.filter(x => !x.archived_at)
         setDrivers(d)
+        setRemoved(all.filter(x => !!x.archived_at).sort((a, b) => (b.archived_at ?? '').localeCompare(a.archived_at ?? '')))
         setFailed(false)
         setNow(Date.now())
         // Search (⌘K) and other screens link here as /drivers?open=<id> to open that driver.
@@ -202,7 +214,35 @@ export default function DriversPage() {
     { key: 'out_of_contact', label: t('Out of contact'), count: counts.out_of_contact },
     { key: 'no_position', label: t('No position'), count: counts.no_position },
     { key: 'attention', label: t('Needs attention'), count: counts.attention },
+    ...(removed.length ? [{ key: 'removed', label: t('Removed'), count: removed.length }] : []),
   ]
+
+  const removedRows = removed.filter(d => matches(query, d.full_name, d.phone, d.email, d.cdl_number))
+
+  function saved(d: ApiDriver, note?: string) {
+    setForm(null)
+    setFlash(note ?? t('Saved.'))
+    if (d.archived_at) return load(true)
+    setDrivers(prev => prev.some(x => x.id === d.id) ? prev.map(x => (x.id === d.id ? { ...x, ...d } : x)) : [...prev, d])
+    load(true)
+  }
+
+  async function confirmRemove() {
+    if (!removing) return
+    await api.removeDriver(removing.id)
+    setFlash(t('{name} was removed. They can no longer sign in or be put on a load.', { name: removing.full_name }))
+    setRemoving(null)
+    setSelectedId(null)
+    load(true)
+  }
+
+  async function restore(d: ApiDriver) {
+    try {
+      await api.restoreDriver(d.id)
+      setFlash(t('{name} is back on the roster. Send the app invite again if they need to sign in.', { name: d.full_name }))
+      load(true)
+    } catch (e) { setFlash((e as Error).message) }
+  }
 
   return (
     <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
@@ -216,9 +256,14 @@ export default function DriversPage() {
           <button type="button" onClick={() => load(false)} disabled={loading} className={btn.secondary} aria-label={t('Refresh drivers')}>
             <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
           </button>
-          <button type="button" onClick={() => setInviteOpen(true)} className={btn.primary}>
+          <button type="button" onClick={() => setInviteOpen(true)} className={canEdit ? btn.secondary : btn.primary}>
             <Send size={15} /> {t('Invite to driver app')}
           </button>
+          {canEdit && (
+            <button type="button" onClick={() => setForm('add')} className={btn.primary}>
+              <UserPlus size={15} /> {t('Add driver')}
+            </button>
+          )}
         </>}
       />
 
@@ -230,6 +275,14 @@ export default function DriversPage() {
         { value: totals.no_position, label: t('no position') },
         { value: totals.attention, label: t('need attention'), color: totals.attention ? tone.warning : undefined },
       ]} />
+
+      {flash && (
+        <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border border-accent/30 bg-accent/[0.08] px-4 py-3">
+          <CheckCircle2 size={16} className="text-accent mt-0.5 shrink-0" />
+          <p className="flex-1 text-[14.5px] text-t-primary">{flash}</p>
+          <button type="button" onClick={() => setFlash(null)} aria-label={t('Dismiss')} className="text-t-subtle hover:text-t-primary"><X size={15} /></button>
+        </div>
+      )}
 
       {failed && (
         <div className="mt-6">
@@ -270,14 +323,22 @@ export default function DriversPage() {
           { value: 'fee', label: t('Dispatch fee') },
         ] }}
         onClear={clearAll}
-        shown={rows.length}
-        total={drivers.length}
+        shown={chip === 'removed' ? removedRows.length : rows.length}
+        total={chip === 'removed' ? removed.length : drivers.length}
       />
 
       <ListCard ariaLabel={t('Drivers')}>
-        {loading && drivers.length === 0 ? <SkeletonRows n={6} /> : rows.length === 0 ? (
+        {chip === 'removed' ? (
+          removedRows.length === 0
+            ? <EmptyState icon={Search} title={t('No removed drivers match')} body={t('Clear the search to see everyone you removed.')} onClear={clearAll} />
+            : <div>
+                {removedRows.map(d => (
+                  <RemovedRow key={d.id} d={d} canEdit={canEdit} onRestore={() => restore(d)} />
+                ))}
+              </div>
+        ) : loading && drivers.length === 0 ? <SkeletonRows n={6} /> : rows.length === 0 ? (
           drivers.length === 0
-            ? <EmptyState icon={Users} title={t('No drivers yet')} body={t('Drivers added to your carrier show up here.')} />
+            ? <EmptyState icon={Users} title={t('No drivers yet')} body={canEdit ? t('Add your first driver with their name and mobile number.') : t('Drivers added to your carrier show up here.')} />
             : <EmptyState icon={Search} title={t('No drivers match')} body={t('Clear the search or pick a different status.')} onClear={clearAll} />
         ) : (
           <>
@@ -297,7 +358,7 @@ export default function DriversPage() {
           </>
         )}
 
-        <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-[14px] text-t-subtle">
+        {chip !== 'removed' && <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-[14px] text-t-subtle">
           <p>
             {rows.length === drivers.length
               ? (drivers.length === 1 ? t('1 driver') : t('{n} drivers', { n: drivers.length }))
@@ -306,7 +367,7 @@ export default function DriversPage() {
           {drivers.length > 0 && (
             <p>{t('Out of contact means not seen for 12 hours and not on a load.')}</p>
           )}
-        </div>
+        </div>}
       </ListCard>
 
       <SlideOut
@@ -315,10 +376,36 @@ export default function DriversPage() {
         title={selected?.d.full_name ?? ''}
         subtitle={selected?.st.label}
       >
-        {selected && <DriverDetail key={selected.d.id} driver={selected.d} st={selected.st} />}
+        {selected && (
+          <DriverDetail
+            key={selected.d.id}
+            driver={selected.d}
+            st={selected.st}
+            canEdit={canEdit}
+            onEdit={() => setForm(selected.d)}
+            onRemove={() => setRemoving(selected.d)}
+          />
+        )}
       </SlideOut>
 
       <InviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} drivers={drivers} />
+
+      <DriverFormModal
+        open={form !== null}
+        onClose={() => setForm(null)}
+        driver={form && form !== 'add' ? form : null}
+        role={role}
+        onSaved={saved}
+      />
+
+      <RemoveModal
+        open={!!removing}
+        onClose={() => setRemoving(null)}
+        title={t('Remove {name}?', { name: removing?.full_name ?? '' })}
+        body={t('They’re signed out of the driver app, unhooked from their truck, and can’t be put on new loads. A driver on a load right now can’t be removed until it’s delivered or reassigned.')}
+        confirmLabel={t('Remove driver')}
+        onConfirm={confirmRemove}
+      />
     </div>
   )
 }
@@ -435,6 +522,28 @@ function DriverRow({ it, active, onOpen }: { it: Item; active: boolean; onOpen: 
   )
 }
 
+function RemovedRow({ d, canEdit, onRestore }: { d: ApiDriver; canEdit: boolean; onRestore: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const when = d.archived_at ? new Date(d.archived_at).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric', year: 'numeric' }) : null
+  return (
+    <div className="border-t border-border first:border-t-0 flex items-center gap-3 px-4 md:px-5 py-3">
+      <Avatar initials={mkInitials(d.full_name)} size={32} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[15.5px] font-medium text-t-muted">{d.full_name}</p>
+        <p className="truncate text-[13.5px] text-t-subtle mt-0.5">
+          {[prettyPhone(d.phone), when && t('Removed {date}', { date: when })].filter(Boolean).join(' · ')}
+        </p>
+      </div>
+      {canEdit && (
+        <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await onRestore() } finally { setBusy(false) } }}
+          className={cn(btn.secondary, 'h-9 px-3 text-[14.5px]')}>
+          <RotateCcw size={14} /> {busy ? t('Restoring…') : t('Restore')}
+        </button>
+      )}
+    </div>
+  )
+}
+
 /** Sends a driver the SMS with the driver-app link (POST /operator/drivers/{id}/invite). */
 function useInvite(driverId: string) {
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
@@ -515,7 +624,9 @@ function DetailRow({ label, children, mono }: { label: string; children: React.R
   )
 }
 
-function DriverDetail({ driver, st }: { driver: ApiDriver; st: DriverState }) {
+function DriverDetail({ driver, st, canEdit, onEdit, onRemove }: {
+  driver: ApiDriver; st: DriverState; canEdit: boolean; onEdit: () => void; onRemove: () => void
+}) {
   const mins = st.gpsMin
   const cdlDays = daysUntil(driver.cdl_expiry)
   const cdl = cdlKey(driver)
@@ -589,6 +700,9 @@ function DriverDetail({ driver, st }: { driver: ApiDriver; st: DriverState }) {
             <DetailRow label={t('Phone')} mono={!!driver.phone}>{driver.phone || '—'}</DetailRow>
             <DetailRow label={t('Email')}>{driver.email || '—'}</DetailRow>
             <DetailRow label={t('Language')}>{driver.preferred_language === 'es' ? t('Spanish') : t('English')}</DetailRow>
+            <DetailRow label={t('Driver app')}>
+              {driver.has_app_account ? t('Invited or signed in') : <span className="text-t-subtle">{t('Not invited yet')}</span>}
+            </DetailRow>
           </Panel>
         </div>
 
@@ -610,10 +724,20 @@ function DriverDetail({ driver, st }: { driver: ApiDriver; st: DriverState }) {
                 </span>
               ) : '—'}
             </DetailRow>
+            <DetailRow label={t('Medical card expires')}>
+              {driver.medical_card_expiry ? new Date(driver.medical_card_expiry + 'T12:00:00').toLocaleDateString(dateLocale()) : '—'}
+            </DetailRow>
             <DetailRow label={t('Dispatch fee')}>{driver.commission_rate != null ? `${driver.commission_rate}%` : t('Not set')}</DetailRow>
             <DetailRow label={t('ELD')}>{driver.eld_provider ? driver.eld_provider.toUpperCase() : '—'}</DetailRow>
           </Panel>
         </div>
+
+        {driver.notes && (
+          <div>
+            <p className="eyebrow mb-2 px-1">{t('Notes')}</p>
+            <Panel><p className="px-4 py-3 text-[14.5px] text-t-muted whitespace-pre-wrap">{driver.notes}</p></Panel>
+          </div>
+        )}
 
         <TaxIdEditor key={driver.id} driver={driver} />
 
@@ -643,6 +767,16 @@ function DriverDetail({ driver, st }: { driver: ApiDriver; st: DriverState }) {
             </a>
           )}
         </div>
+        {canEdit && (
+          <div className="flex gap-2">
+            <button type="button" onClick={onEdit} className={cn(btn.secondary, 'flex-1')}>
+              <Pencil size={14} /> {t('Edit')}
+            </button>
+            <button type="button" onClick={onRemove} className={cn(btn.danger, 'flex-1')}>
+              <UserMinus size={14} /> {t('Remove')}
+            </button>
+          </div>
+        )}
         {driver.phone && (
           <button type="button" onClick={invite.send} disabled={invite.state !== 'idle'} className={cn(btn.ghost, 'w-full')}>
             <Send size={14} />

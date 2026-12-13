@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Inbox, CheckSquare, Truck, Users,
   Map, BarChart3, Settings, HelpCircle, ChevronLeft, Receipt, Search,
-  Wifi, ClipboardList, AlertCircle, Fuel, Building2, FileText,
+  Wifi, ClipboardList, AlertCircle, Fuel, Building2, FileText, Container,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -28,6 +28,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     title: 'Fleet',
     items: [
       { href: '/drivers',   icon: Users,   label: 'Drivers' },
+      { href: '/equipment', icon: Container, label: 'Trucks & trailers' },
       { href: '/fleet-map', icon: Map,     label: 'Fleet map' },
       { href: '/payroll',   icon: Receipt, label: 'Payroll' },
       { href: '/billing',   icon: FileText, label: 'Billing' },

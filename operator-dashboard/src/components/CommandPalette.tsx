@@ -12,8 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Search, LayoutDashboard, CheckSquare, Inbox, Truck, Users, Map, Receipt, BarChart3,
-  Wifi, Fuel, ClipboardList, AlertCircle, Settings, HelpCircle, Mail, User, Loader2, CornerDownLeft,
-} from 'lucide-react'
+  Wifi, Fuel, ClipboardList, AlertCircle, Settings, HelpCircle, Mail, User, Loader2, CornerDownLeft, Container } from 'lucide-react'
 import { api, type ApiDriver, type ApiLoad, type Thread } from '@/lib/api'
 import { t } from '@/lib/i18n'
 import { cn, brokerName } from '@/lib/utils'
@@ -28,6 +27,7 @@ const PAGES: { href: string; label: string; icon: Icon; also?: string }[] = [
   { href: '/loads',         label: 'Loads',         icon: Truck,           also: 'cargas' },
   { href: '/find-loads',    label: 'Find loads',    icon: Search,          also: 'load board buscar cargas' },
   { href: '/drivers',       label: 'Drivers',       icon: Users,           also: 'conductores choferes' },
+  { href: '/equipment',     label: 'Trucks & trailers', icon: Container,   also: 'trucks trailers equipment units camiones remolques' },
   { href: '/fleet-map',     label: 'Fleet map',     icon: Map,             also: 'mapa flota gps' },
   { href: '/payroll',       label: 'Payroll',       icon: Receipt,         also: 'settlements pay stubs nómina' },
   { href: '/analytics',     label: 'Analytics',     icon: BarChart3,       also: 'reports análisis' },

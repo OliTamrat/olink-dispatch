@@ -105,7 +105,13 @@ export const api = {
   inbox:        () => req<Thread[]>('/operator/inbox'),
   threadDetail: (id: string) => req<ThreadDetail>(`/operator/inbox/${id}`),
   approvals:    () => req<Approval[]>('/operator/approvals'),
-  drivers:      () => req<ApiDriver[]>('/operator/drivers'),
+  drivers:      (includeArchived = false) => req<ApiDriver[]>(`/operator/drivers${includeArchived ? '?include_archived=true' : ''}`),
+  createDriver: (body: DriverInput & { send_invite?: boolean }) =>
+    req<ApiDriver & { invite: 'not_sent' | 'sent' | 'failed' }>('/operator/drivers', { method: 'POST', body: JSON.stringify(body) }),
+  updateDriver: (id: string, body: Partial<DriverInput>) =>
+    req<ApiDriver>(`/operator/drivers/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  removeDriver: (id: string) => req<ApiDriver>(`/operator/drivers/${id}`, { method: 'DELETE' }),
+  restoreDriver: (id: string) => req<ApiDriver>(`/operator/drivers/${id}/restore`, { method: 'POST', body: '{}' }),
   activity:     (limit = 20) => req<ActivityItem[]>(`/operator/activity?limit=${limit}`),
 
   approve: (id: string) => req(`/operator/approvals/${id}/approve`, { method: 'POST', body: '{}' }),
@@ -195,7 +201,18 @@ export const api = {
 
   deleteDocument: (loadId: string, docId: string) =>
     req<{ ok: boolean }>(`/operator/loads/${loadId}/documents/${docId}`, { method: 'DELETE' }),
-  trucks:  () => req<ApiTruck[]>('/operator/trucks'),
+  trucks:  (includeArchived = false) => req<ApiTruck[]>(`/operator/trucks${includeArchived ? '?include_archived=true' : ''}`),
+  createTruck: (body: TruckInput) => req<ApiTruck>('/operator/trucks', { method: 'POST', body: JSON.stringify(body) }),
+  updateTruck: (id: string, body: Partial<TruckInput>) =>
+    req<ApiTruck>(`/operator/trucks/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  removeTruck: (id: string) => req<ApiTruck>(`/operator/trucks/${id}`, { method: 'DELETE' }),
+  restoreTruck: (id: string) => req<ApiTruck>(`/operator/trucks/${id}/restore`, { method: 'POST', body: '{}' }),
+  trailers: (includeArchived = false) => req<ApiTrailer[]>(`/operator/trailers${includeArchived ? '?include_archived=true' : ''}`),
+  createTrailer: (body: TrailerInput) => req<ApiTrailer>('/operator/trailers', { method: 'POST', body: JSON.stringify(body) }),
+  updateTrailer: (id: string, body: Partial<TrailerInput>) =>
+    req<ApiTrailer>(`/operator/trailers/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  removeTrailer: (id: string) => req<ApiTrailer>(`/operator/trailers/${id}`, { method: 'DELETE' }),
+  restoreTrailer: (id: string) => req<ApiTrailer>(`/operator/trailers/${id}/restore`, { method: 'POST', body: '{}' }),
   /** HOS clocks for every driver, from the carrier's ELD; clocks are null with a reason when there is no reading. */
   fleetHos: () => req<FleetHos[]>('/operator/hos'),
   /** Truck-legal route between two places, geocoded and measured by the server's routing provider. */
@@ -343,6 +360,76 @@ export interface ApiDriver {
   /** Masked tax ID for settlements — only the type and last four digits exist. */
   tax_id_type?: 'ssn' | 'ein' | null
   tax_id_last4?: string | null
+  medical_card_expiry?: string | null
+  notes?: string | null
+  /** Set when the driver was removed; removed drivers can't sign in or take loads. */
+  archived_at?: string | null
+  /** True once the driver has signed in to the app or agreed to texts. */
+  has_app_account?: boolean
+}
+
+/** What the add and edit driver form sends. Empty optional fields go as null. */
+export interface DriverInput {
+  full_name: string
+  phone: string
+  email: string | null
+  cdl_number: string | null
+  cdl_state: string | null
+  cdl_expiry: string | null
+  medical_card_expiry: string | null
+  preferred_language: 'en' | 'es'
+  commission_rate: number | null
+  notes: string | null
+}
+
+export type EquipmentType = 'dry_van' | 'reefer' | 'flatbed' | 'step_deck' | 'other'
+
+export interface TruckInput {
+  unit_number: string
+  vin: string | null
+  plate: string | null
+  plate_state: string | null
+  trailer_type: string | null
+  year: number | null
+  make: string | null
+  model: string | null
+  current_driver_id: string | null
+  registration_expiry: string | null
+  inspection_due: string | null
+  notes: string | null
+}
+
+export interface TrailerInput {
+  unit_number: string
+  trailer_type: EquipmentType | null
+  length_ft: number | null
+  vin: string | null
+  plate: string | null
+  plate_state: string | null
+  year: number | null
+  make: string | null
+  registration_expiry: string | null
+  inspection_due: string | null
+  current_truck_id: string | null
+  notes: string | null
+}
+
+export interface ApiTrailer {
+  id: string
+  unit_number: string
+  trailer_type: EquipmentType | null
+  length_ft: number | null
+  vin: string | null
+  plate: string | null
+  plate_state: string | null
+  year: number | null
+  make: string | null
+  registration_expiry: string | null
+  inspection_due: string | null
+  current_truck_id: string | null
+  current_truck_unit: string | null
+  notes: string | null
+  archived_at: string | null
 }
 
 export interface ThreadDetail extends Thread {
@@ -428,6 +515,10 @@ export interface ApiTruck {
   eld_provider: string | null
   current_driver_name: string | null
   current_driver_id: string | null
+  registration_expiry?: string | null
+  inspection_due?: string | null
+  notes?: string | null
+  archived_at?: string | null
 }
 
 export interface Approval {
