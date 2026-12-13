@@ -90,6 +90,8 @@ export interface Load {
   charges?: LoadCharges;
   cancelled_at?: string | null;
   cancel_reason?: string | null;
+  /** The live (not void) invoice, on the single-load fetch only. */
+  invoice?: InvoiceBrief | null;
 }
 
 export type StopKind = 'pickup' | 'delivery';
@@ -257,4 +259,64 @@ export interface StaffPayMember {
   email: string;
   role: string;
   ytd_paid: number;
+}
+
+/* Invoices (api/src/routes/invoices_api.py) */
+export type InvoiceStatus = 'draft' | 'submitted' | 'factored' | 'paid' | 'disputed' | 'void';
+
+export interface InvoiceBrief {
+  id: string;
+  invoice_number: string;
+  status: InvoiceStatus;
+  total: number | null;
+  due_at: string | null;
+  overdue_days: number;
+  paid_at: string | null;
+}
+
+export interface Invoice {
+  id: string;
+  invoice_number: string;
+  status: InvoiceStatus;
+  load_id: string;
+  load_number: string | null;
+  route: string | null;
+  bill_to_name: string | null;
+  bill_to_email: string | null;
+  reference: string | null;
+  lines: { label: string; amount: number; detail: string | null }[];
+  total: number;
+  factoring_company: string | null;
+  factoring_fee_pct: number | null;
+  factoring_fee: number | null;
+  net_amount: number | null;
+  terms_days: number | null;
+  created_at: string | null;
+  submitted_at: string | null;
+  sent_to: string | null;
+  due_at: string | null;
+  overdue_days: number;
+  paid_at: string | null;
+  paid_amount: number | null;
+  short_paid: number | null;
+  disputed_reason: string | null;
+  void_reason: string | null;
+  notes: string | null;
+  editable: boolean;
+  next: InvoiceStatus[];
+}
+
+export interface InvoiceDetail extends Invoice {
+  documents: { id: string; file_name: string; size: number | null }[];
+  factoring_ready: boolean;
+  factoring_company_default: string | null;
+  factoring_email_default: string | null;
+  factoring_fee_pct_default: number | null;
+  mailbox_connected: boolean;
+}
+
+export interface InvoiceList {
+  invoices: Invoice[];
+  totals: Record<'draft' | 'open' | 'overdue' | 'factored' | 'disputed' | 'paid_30d', number>;
+  counts: Record<'draft' | 'open' | 'overdue' | 'factored' | 'disputed' | 'paid_30d', number>;
 }

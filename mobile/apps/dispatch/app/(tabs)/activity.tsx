@@ -23,13 +23,14 @@ import {
 } from '../../src/components/ui';
 import {
   getStats, getSettlements, getCarrier, getDrivers, suggestSettlement, createSettlement, updateCarrier, getSubscription, startCheckout,
-  getLoads, getActivity, getBrief, type ActivityItem, type Brief,
+  getLoads, getActivity, getBrief, getInvoices, type ActivityItem, type Brief,
 } from '../../src/services/operator';
+import { InvoiceSheet, MONEY_ROLES, useInvoiceStatus } from '../../src/components/InvoiceSheets';
 import { getMe } from '../../src/services/auth';
 import { useAuth } from '../../src/services/AuthContext';
 import { money, compactMoney, dateRange, shortDate } from '../../src/lib/format';
 import { useTranslation } from 'react-i18next';
-import type { Stats, Settlement, CarrierProfile, UserProfile, Driver, Subscription, Load } from '../../src/types';
+import type { Stats, Settlement, CarrierProfile, UserProfile, Driver, Subscription, Load, Invoice, InvoiceList } from '../../src/types';
 import { driverSettlementStatement, type SettlementForStatement } from '../../src/lib/payStatement';
 
 type Section = 'hub' | 'settlements' | 'settings' | 'billing' | 'activity';
@@ -92,7 +93,7 @@ function weekStart(): number {
   return d.getTime();
 }
 
-/* ── billing: where a load stands, from loads on file (no invoice records exist yet) ── */
+/* ── billing: loads not invoiced yet, by where they stand; invoices are listed apart ── */
 
 type Bill = 'norate' | 'ready' | 'road';
 const ROAD = ['booked', 'dispatched', 'at_pickup', 'picked_up', 'in_transit', 'at_delivery'];
@@ -106,6 +107,15 @@ const BILL_COLOR: Record<Bill, string> = { norate: colors.warning, ready: colors
 /** The date that matters for billing: delivery once delivered, otherwise pickup. */
 const billDate = (l: Load) => (l.status === 'delivered' ? (l.delivery_time ?? l.created_at) : (l.pickup_time ?? l.delivery_time ?? l.created_at));
 const laneOf = (l: Load) => `${cityOf(l.pickup_location)} → ${cityOf(l.delivery_location)}`;
+
+/** Where an invoice stands for the list: past due comes out of sent and disputed. */
+type InvGroup = 'pastdue' | 'draft' | 'submitted' | 'disputed' | 'factored' | 'paid' | 'void';
+const INV_ORDER: InvGroup[] = ['pastdue', 'draft', 'disputed', 'submitted', 'factored', 'paid', 'void'];
+const INV_COLOR: Record<InvGroup, string> = {
+  pastdue: colors.error, draft: colors.warning, disputed: colors.error, submitted: colors.accent, factored: colors.info, paid: colors.success, void: colors.textMuted,
+};
+const invGroup = (i: Invoice): InvGroup => (i.overdue_days > 0 && (i.status === 'submitted' || i.status === 'disputed') ? 'pastdue' : i.status);
+const invDate = (i: Invoice) => i.paid_at ?? i.due_at ?? i.submitted_at ?? i.created_at;
 
 /* ── activity: feed items, folded into runs of identical entries ── */
 
@@ -184,6 +194,12 @@ export default function BusinessScreen() {
   const [bBroker, setBBroker] = useState('');
   const [bWhen, setBWhen] = useState('');
   const [bSort, setBSort] = useState('smart');
+  const [bView, setBView] = useState<'invoices' | 'toBill' | null>(null);
+  const [iQ, setIQ] = useState('');
+  const [iChip, setIChip] = useState('all');
+  const [invoices, setInvoices] = useState<InvoiceList | null>(null);
+  const [invFailed, setInvFailed] = useState(false);
+  const [invoiceId, setInvoiceId] = useState<string | null>(null);
   // Activity list
   const [aQ, setAQ] = useState('');
   const [aChip, setAChip] = useState('all');
@@ -203,6 +219,7 @@ export default function BusinessScreen() {
     } finally { setLoading(false); }
     // Best-effort — never fail the whole screen if one of these is unavailable.
     getLoads().then((l) => { setLoads(l); setLoadsFailed(false); }).catch(() => setLoadsFailed(true));
+    getInvoices().then((iv) => { setInvoices(iv); setInvFailed(false); }).catch(() => setInvFailed(true));
     getActivity(100).then((a) => { setFeed(a as FeedItem[]); setFeedFailed(false); }).catch(() => setFeedFailed(true));
     getStats().then(setStats).catch(() => {});
     getSubscription().then((sb) => { setSub(sb); if (sb.interval === 'yearly') setBillingInterval('yearly'); }).catch(() => {});
@@ -357,7 +374,9 @@ export default function BusinessScreen() {
 
   /* ── billing figures ── */
   const allLoads = loads ?? [];
-  const billable = useMemo(() => allLoads.filter((l) => billOf(l) !== null), [allLoads]);
+  /** Loads with a live invoice are billed: they leave the to-bill list and show under Invoices. */
+  const billed = useMemo(() => new Set((invoices?.invoices ?? []).filter((i) => i.status !== 'void').map((i) => i.load_id)), [invoices]);
+  const billable = useMemo(() => allLoads.filter((l) => billOf(l) !== null && !billed.has(l.id)), [allLoads, billed]);
   const readyLoads = useMemo(() => billable.filter((l) => billOf(l) === 'ready').sort((a, b) => ts(billDate(b)) - ts(billDate(a))), [billable]);
   const noRateCount = billable.filter((l) => billOf(l) === 'norate').length;
   const readyTotal = readyLoads.reduce((sum, l) => sum + (l.rate ?? 0), 0);
@@ -387,6 +406,38 @@ export default function BusinessScreen() {
     return bNarrowed.filter((l) => bChip === 'all' || billOf(l) === bChip).sort(by[bSort] ?? by.smart);
   }, [bNarrowed, bChip, bSort]);
   const bClear = () => { setBQ(''); setBChip('all'); setBBroker(''); setBWhen(''); };
+
+  /* ── invoices ── */
+  const invStatus = useInvoiceStatus();
+  const canMoney = !!user?.role && MONEY_ROLES.includes(user.role);
+  const allInv = invoices?.invoices ?? [];
+  const billView = bView ?? (allInv.length ? 'invoices' : 'toBill');
+  const invLabel = (g: InvGroup) => (g === 'pastdue' ? t('invoice.group.pastdue', 'Past due') : invStatus.label(g));
+  const iNarrowed = useMemo(() => allInv.filter((i) =>
+    matches(iQ, i.invoice_number, i.bill_to_name, i.load_number, i.route)), [allInv, iQ]);
+  const iCount = (g: InvGroup) => iNarrowed.filter((i) => invGroup(i) === g).length;
+  const iShown = useMemo(() => iNarrowed
+    .filter((i) => iChip === 'all' || invGroup(i) === iChip)
+    .sort((a, b) => INV_ORDER.indexOf(invGroup(a)) - INV_ORDER.indexOf(invGroup(b)) || b.overdue_days - a.overdue_days || ts(invDate(b)) - ts(invDate(a))),
+  [iNarrowed, iChip]);
+  const iClear = () => { setIQ(''); setIChip('all'); };
+  const invoiceRow = (i: Invoice) => (
+    <ListRow
+      key={i.id}
+      title={`${i.invoice_number} · ${i.bill_to_name || t('v5more.bill.noBroker', 'No broker')}`}
+      subtitle={[
+        i.route,
+        i.status === 'paid' && i.paid_at ? t('invoice.paidOn', { date: shortDate(i.paid_at), defaultValue: 'Paid {{date}}' })
+          : i.due_at ? t('invoice.dueOn', { date: shortDate(i.due_at), defaultValue: 'Due {{date}}' })
+          : i.status === 'draft' ? t('invoice.notSent', 'Not sent yet') : null,
+      ].filter(Boolean).join(' · ')}
+      trailing={money(i.total)}
+      trailingSub={invStatus.badge(i)}
+      chevron
+      accessibilityLabel={`${i.invoice_number} ${i.bill_to_name ?? ''}`}
+      onPress={() => setInvoiceId(i.id)}
+    />
+  );
 
   /* ── due soon: CDL expiry is the only expiry on file ── */
   const dueSoon = useMemo(() => drivers
@@ -587,10 +638,22 @@ export default function BusinessScreen() {
                   </Pressable>
                   {readyLoads.slice(0, 3).map(loadRow)}
                   {loads && billable.length ? (
-                    <ListRow title={t('v5more.bill.seeAll', { n: billable.length, defaultValue: 'See all {{n}} loads to bill' })} titleStyle={{ color: colors.accent, fontSize: 15.5 }} chevron onPress={() => go('billing')} />
+                    <ListRow title={t('v5more.bill.seeAll', { n: billable.length, defaultValue: 'See all {{n}} loads to bill' })} titleStyle={{ color: colors.accent, fontSize: 15.5 }} chevron onPress={() => { setBView('toBill'); go('billing'); }} />
+                  ) : null}
+                  {invoices && (invoices.counts.open || invoices.counts.draft || invoices.counts.disputed) ? (
+                    <ListRow
+                      leading={<IconTile icon={Receipt} tone={invoices.counts.overdue ? colors.error : colors.accent} />}
+                      title={t('invoice.waiting', { amt: money(invoices.totals.open), defaultValue: '{{amt}} waiting for payment' })}
+                      subtitle={[
+                        invoices.counts.overdue ? t('invoice.pastDueCount', { count: invoices.counts.overdue, amt: money(invoices.totals.overdue), defaultValue: '{{count}} past due · {{amt}}' }) : null,
+                        invoices.counts.draft ? t('invoice.draftCount', { count: invoices.counts.draft, defaultValue: '{{count}} not sent' }) : null,
+                        invoices.counts.disputed ? t('invoice.disputedCount', { count: invoices.counts.disputed, defaultValue: '{{count}} disputed' }) : null,
+                      ].filter(Boolean).join(' · ') || t('invoice.noneLate', 'None past due')}
+                      chevron
+                      onPress={() => { setBView('invoices'); go('billing'); }}
+                    />
                   ) : null}
                 </Panel>
-                <Text style={s.foot}>{t('v5more.bill.notConnected', 'Invoices aren’t connected to Olink yet, so nothing here is invoiced or tracked as paid. Bill these loads from your own system.')}</Text>
               </View>
 
               <Pressable accessibilityRole="button" onPress={() => { go('settlements'); if (!drafts) openPayroll(); }} style={({ pressed }) => [s.prompt, pressed && { opacity: 0.85 }]}>
@@ -678,7 +741,57 @@ export default function BusinessScreen() {
               <Button label={t('business.signOut', 'Sign out')} variant="danger" icon={LogOut} onPress={handleLogout} style={{ marginTop: 6 }} />
             </View>
           ) : section === 'billing' ? (
-            loads === null && !loadsFailed ? <ListSkeleton count={5} />
+            <>
+            <Segmented
+              style={{ marginBottom: 14 }}
+              value={billView}
+              onChange={setBView}
+              options={[
+                { key: 'invoices', label: t('invoice.tabInvoices', 'Invoices') },
+                { key: 'toBill', label: t('invoice.tabToBill', 'Loads to bill') },
+              ]}
+            />
+            {billView === 'invoices' ? (
+              invoices === null && !invFailed ? <ListSkeleton count={5} />
+                : invoices === null ? <ErrorRetry message={t('invoice.listFailed', 'Could not load your invoices.')} onRetry={fetchData} />
+                : (
+                  <>
+                    <StatRow items={[
+                      { value: compactMoney(invoices.totals.open), label: t('invoice.statWaiting', 'waiting for payment') },
+                      { value: compactMoney(invoices.totals.overdue), label: t('invoice.statPastDue', 'past due'), color: invoices.counts.overdue ? colors.error : undefined },
+                      { value: compactMoney(invoices.totals.paid_30d), label: t('invoice.statPaid', 'paid, last 30 days'), color: colors.success },
+                    ]} />
+                    <Toolbar
+                      search={{ value: iQ, onChange: setIQ, placeholder: t('invoice.search', 'Search invoice #, broker or load #') }}
+                      chips={{
+                        value: iChip, onChange: setIChip,
+                        items: [
+                          { key: 'all', label: t('v5more.common.all', 'All'), count: iNarrowed.length },
+                          ...INV_ORDER.filter((g) => iCount(g)).map((g) => ({ key: g, label: invLabel(g), count: iCount(g) })),
+                        ],
+                      }}
+                      onClear={iClear}
+                      shown={iShown.length}
+                      total={allInv.length}
+                    />
+                    {allInv.length === 0 ? (
+                      <Panel><EmptyState icon={Receipt} title={t('invoice.noneYet', 'No invoices yet')} body={t('invoice.noneYetBody', 'Open a delivered load and tap Create invoice, or pick one under Loads to bill.')} /></Panel>
+                    ) : iShown.length === 0 ? noMatch(iClear, Receipt) : (
+                      INV_ORDER.map((g) => {
+                        const list = iShown.filter((i) => invGroup(i) === g);
+                        if (!list.length) return null;
+                        return (
+                          <View key={g}>
+                            <GroupHeader label={invLabel(g)} count={list.length} color={INV_COLOR[g]} />
+                            <Panel>{list.map(invoiceRow)}</Panel>
+                          </View>
+                        );
+                      })
+                    )}
+                    {canMoney ? <Text style={s.foot}>{t('invoice.webFoot', 'Changing single amounts, invoice settings and the PDF are on the web dashboard under Billing.')}</Text> : null}
+                  </>
+                )
+            ) : loads === null && !loadsFailed ? <ListSkeleton count={5} />
               : loads === null ? <ErrorRetry message={t('v5more.bill.loadsFailedShort', 'Could not load your loads.')} onRetry={fetchData} />
               : (
                 <>
@@ -729,9 +842,10 @@ export default function BusinessScreen() {
                       );
                     })
                   ) : <Panel>{bShown.map(loadRow)}</Panel>}
-                  <Text style={s.foot}>{t('v5more.bill.notConnected', 'Invoices aren’t connected to Olink yet, so nothing here is invoiced or tracked as paid. Bill these loads from your own system.')}</Text>
+                  <Text style={s.foot}>{t('invoice.toBillFoot', 'Open a delivered load to make its invoice. Once it has one, it moves to Invoices.')}</Text>
                 </>
-              )
+              )}
+            </>
           ) : section === 'activity' ? (
             feed === null && !feedFailed ? <ListSkeleton count={5} />
               : feed === null ? <ErrorRetry message={t('v5more.activity.failed', 'Could not load recent activity.')} onRetry={fetchData} />
@@ -948,6 +1062,13 @@ export default function BusinessScreen() {
             </>
           )}
       </ScrollView>
+
+      <InvoiceSheet
+        invoiceId={invoiceId}
+        onClose={() => setInvoiceId(null)}
+        canMoney={canMoney}
+        onChanged={() => getInvoices().then((iv) => { setInvoices(iv); setInvFailed(false); }).catch(() => setInvFailed(true))}
+      />
 
       {/* ── Run payroll ── */}
       <Sheet

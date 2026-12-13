@@ -21,6 +21,7 @@ import {
   LOAD_EDITORS, DESK_ROLES, CHARGE_ROLES, StopsCard, ChargesCard, EditLoadSheet, StopsSheet, StopTimesSheet,
   ChargesSheet, StepSheet, CancelLoadSheet, fmtMoment,
 } from '../../src/components/LoadSheets';
+import { InvoiceCard, InvoiceSheet, MONEY_ROLES } from '../../src/components/InvoiceSheets';
 import { getTruckRoute, type TruckRoute } from '../../src/services/routing';
 import type { Load, Driver, LoadStop } from '../../src/types';
 
@@ -78,6 +79,7 @@ export default function LoadDetailScreen() {
   const [sheet, setSheet] = useState<null | 'edit' | 'stops' | 'times' | 'charges' | 'step' | 'cancel'>(null);
   const [timesStop, setTimesStop] = useState<LoadStop | null>(null);
   const [reopening, setReopening] = useState(false);
+  const [invoiceId, setInvoiceId] = useState<string | null>(null);
 
   const fetchDocs = useCallback(async (loadId: string) => {
     try { setDocuments(await getLoadDocuments(loadId)); } catch { /* docs are optional, don't block load detail */ }
@@ -243,6 +245,7 @@ export default function LoadDetailScreen() {
   const canEdit = !!role && LOAD_EDITORS.includes(role);
   const canDesk = !!role && DESK_ROLES.includes(role);
   const canCharge = !!role && CHARGE_ROLES.includes(role);
+  const canMoney = !!role && MONEY_ROLES.includes(role);
 
   return (
     <Screen>
@@ -341,6 +344,8 @@ export default function LoadDetailScreen() {
         </View>
 
         <ChargesCard load={load} canCharge={canCharge} onEdit={() => setSheet('charges')} />
+        <InvoiceCard load={load} canMoney={canMoney} onOpen={setInvoiceId}
+          onCreated={(inv) => { setInvoiceId(inv.id); fetchData(); }} />
 
         <SectionLabel>{t('v5more.load.driver', 'Driver')}</SectionLabel>
         <Panel>
@@ -463,6 +468,7 @@ export default function LoadDetailScreen() {
       <ChargesSheet visible={sheet === 'charges'} onClose={() => setSheet(null)} load={load} onSaved={onChanged} />
       <StepSheet visible={sheet === 'step'} onClose={() => setSheet(null)} load={load} onSaved={onChanged} />
       <CancelLoadSheet visible={sheet === 'cancel'} onClose={() => setSheet(null)} load={load} onSaved={onChanged} />
+      <InvoiceSheet invoiceId={invoiceId} onClose={() => setInvoiceId(null)} canMoney={canMoney} onChanged={() => fetchData()} />
     </Screen>
   );
 }

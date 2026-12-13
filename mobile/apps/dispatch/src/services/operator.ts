@@ -2,6 +2,10 @@ import api from './api';
 import type {
   Stats,
   Load,
+  Invoice,
+  InvoiceDetail,
+  InvoiceList,
+  InvoiceStatus,
   StopKind,
   LumperPayer,
   Driver,
@@ -80,6 +84,26 @@ export const setStopTimes = (id: string, stopId: string, body: { arrived_at?: st
   api.patch<Load>(`/operator/loads/${id}/stops/${stopId}`, body).then((r) => r.data);
 export const setLoadCharges = (id: string, body: LoadChargesInput) =>
   api.put<Load>(`/operator/loads/${id}/charges`, body).then((r) => r.data);
+
+/* Invoices (api/src/routes/invoices_api.py). */
+export const getInvoices = () => api.get<InvoiceList>('/operator/invoices').then((r) => r.data);
+export const getInvoice = (id: string) => api.get<InvoiceDetail>(`/operator/invoices/${id}`).then((r) => r.data);
+export const createInvoice = (loadId: string) =>
+  api.post<Invoice>(`/operator/loads/${loadId}/invoice`, {}).then((r) => r.data);
+export const refillInvoice = (id: string) =>
+  api.patch<Invoice>(`/operator/invoices/${id}`, { from_load: true }).then((r) => r.data);
+export interface InvoiceSendInput {
+  to?: string | null; subject?: string | null; message?: string | null;
+  document_ids: string[]; factoring?: boolean; factoring_fee_pct?: number | null;
+}
+export const sendInvoice = (id: string, body: InvoiceSendInput) =>
+  api.post<Invoice>(`/operator/invoices/${id}/send`, body).then((r) => r.data);
+export interface InvoiceMarkInput {
+  status: Exclude<InvoiceStatus, 'draft'>; paid_amount?: number | null; paid_at?: string | null;
+  reason?: string | null; factoring_fee_pct?: number | null;
+}
+export const markInvoice = (id: string, body: InvoiceMarkInput) =>
+  api.post<Invoice>(`/operator/invoices/${id}/mark`, body).then((r) => r.data);
 
 export const createLoad = (body: {
   pickup_location: string;
