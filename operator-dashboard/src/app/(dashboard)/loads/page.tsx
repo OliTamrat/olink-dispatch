@@ -3,6 +3,7 @@
 import { tone } from '@/lib/palette'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Search, ChevronRight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Send, Truck, Pencil, Ban, RotateCcw, ListChecks } from 'lucide-react'
 import { ListCard, Toolbar, Chips, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 import { cn, takeParam } from '@/lib/utils'
@@ -14,6 +15,7 @@ import {
   LOAD_EDITORS, DESK_ROLES, CHARGE_ROLES,
 } from '@/components/LoadManage'
 import { LoadInvoiceSection } from '@/components/Invoices'
+import { LoadBrokerPanel } from '@/components/Brokers'
 import { api, type ApiLoad, type ApiDriver, type ApiLoadDocument, type LoadCreate, type LoadStop, type StaffRole } from '@/lib/api'
 import { t, dateLocale } from '@/lib/i18n'
 
@@ -613,6 +615,14 @@ function LoadPanel({ load: listLoad, onChanged }: { load: ApiLoad; onChanged: (p
         <Panel>
           <InfoRow label={t('Company')} muted={!load.broker_name}>{load.broker_name ?? '—'}</InfoRow>
           <InfoRow label={t('Contact')} muted={!load.broker_email}>{load.broker_email ?? '—'}</InfoRow>
+          {/* The saved broker behind this load: verified or blocked, FMCSA, terms. */}
+          {full?.broker
+            ? <div className="border-t border-border"><LoadBrokerPanel broker={full.broker} /></div>
+            : full && (load.broker_name || load.broker_email) && (
+              <Link href="/brokers" className="block border-t border-border px-4 py-3 text-[14px] text-t-subtle hover:bg-raised/60">
+                {t('This broker isn’t saved yet. Save them on Brokers to run the FMCSA check.')}
+              </Link>
+            )}
         </Panel>
 
         {/* Notes */}

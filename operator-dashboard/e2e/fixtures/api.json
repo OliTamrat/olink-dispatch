@@ -1561,5 +1561,212 @@
     "No fuel purchases with a state recorded for 2026-Q4."
    ]
   }
+ },
+ "/operator/brokers": {
+  "brokers": [
+   {
+    "id": "b1000000-0000-4000-8000-000000000001",
+    "company_name": "Summit Transport Brokers",
+    "mc_number": "100001",
+    "dot_number": null,
+    "contact_name": "Sam Rivera",
+    "email": "loads@summittransport.com",
+    "phone": null,
+    "billing_email": "ap@summittransport.com",
+    "billing_address": null,
+    "payment_terms": 30,
+    "domains": [
+     "summittransport.com"
+    ],
+    "is_preferred": true,
+    "is_blocked": false,
+    "block_reason": null,
+    "verification_status": "verified",
+    "verified_at": "2026-12-12T15:05:00Z",
+    "notes": null,
+    "fmcsa": {
+     "status": "ok",
+     "reasons": [
+      "Allowed to operate, with active broker authority."
+     ],
+     "searched": "MC 100001",
+     "legal_name": "SUMMIT TRANSPORT BROKERS LLC",
+     "dba_name": null,
+     "dot_number": "2000001",
+     "mc_number": "100001",
+     "allowed_to_operate": true,
+     "out_of_service": false,
+     "out_of_service_date": null,
+     "status_code": "A",
+     "broker_authority": "A",
+     "common_authority": "N",
+     "contract_authority": "N",
+     "bond_on_file": true,
+     "city": "TESTVILLE",
+     "state": "OH",
+     "phone": null,
+     "complaint_count": null,
+     "checked_at": "2026-12-12T15:00:00Z"
+    },
+    "created_at": "2026-12-01T12:00:00Z",
+    "updated_at": "2026-12-12T15:00:00Z",
+    "stats": {
+     "loads": 4,
+     "open_loads": 2,
+     "revenue": 5725,
+     "last_load_at": "2026-12-10T12:00:00Z",
+     "paid_invoices": 3,
+     "avg_days_to_pay": 24.3,
+     "owed": 1250,
+     "overdue": 0
+    },
+    "load_ids": [
+     "740cec45-bf22-45a8-b3d2-b4888db33419",
+     "ae4a6182-952e-43aa-93ac-e3686ec29dee",
+     "8cb216e6-81d4-4de2-adce-a923ee47311e",
+     "afdf9418-c671-40e2-b2f7-50615a3429f7"
+    ]
+   },
+   {
+    "id": "b1000000-0000-4000-8000-000000000002",
+    "company_name": "Prime Routes LLC",
+    "mc_number": "100002",
+    "dot_number": null,
+    "contact_name": null,
+    "email": "freight@primeroutes.com",
+    "phone": null,
+    "billing_email": null,
+    "billing_address": null,
+    "payment_terms": null,
+    "domains": [
+     "primeroutes.com"
+    ],
+    "is_preferred": false,
+    "is_blocked": true,
+    "block_reason": "No broker authority on FMCSA",
+    "verification_status": "blocked",
+    "verified_at": null,
+    "notes": null,
+    "fmcsa": {
+     "status": "warning",
+     "reasons": [
+      "It has carrier authority but no active broker authority. A carrier selling you a load it booked is a double-brokering sign."
+     ],
+     "searched": "MC 100002",
+     "legal_name": "PRIME ROUTES LLC",
+     "dba_name": null,
+     "dot_number": "2000002",
+     "mc_number": "100002",
+     "allowed_to_operate": true,
+     "out_of_service": false,
+     "out_of_service_date": null,
+     "status_code": "A",
+     "broker_authority": "N",
+     "common_authority": "A",
+     "contract_authority": "N",
+     "bond_on_file": false,
+     "city": "TESTVILLE",
+     "state": "OH",
+     "phone": null,
+     "complaint_count": null,
+     "checked_at": "2026-12-12T15:00:00Z"
+    },
+    "created_at": "2026-12-01T12:00:00Z",
+    "updated_at": "2026-12-12T15:00:00Z",
+    "stats": {
+     "loads": 3,
+     "open_loads": 1,
+     "revenue": 6300,
+     "last_load_at": "2026-12-09T12:00:00Z",
+     "paid_invoices": 1,
+     "avg_days_to_pay": 47,
+     "owed": 2175,
+     "overdue": 2175
+    },
+    "load_ids": [
+     "9b9f490e-5342-45b0-aa8e-aec671b8837e",
+     "063d16b5-b774-4464-a605-34d5e5f35e0f",
+     "81f99a44-a60e-40e9-86b4-9ba12fe02a45"
+    ]
+   }
+  ],
+  "unsaved": [
+   {
+    "key": "cross country brokerage",
+    "company_name": "Cross Country Brokerage",
+    "email": null,
+    "load_ids": [
+     "53ff5496-530d-4ad9-a082-bc4f7a293a3c"
+    ],
+    "loads": 1,
+    "open_loads": 1,
+    "revenue": 1850.0,
+    "last_load_at": null
+   },
+   {
+    "key": "velocity freight",
+    "company_name": "Velocity Freight",
+    "email": null,
+    "load_ids": [
+     "b9c733d6-7a90-4dd6-a8d7-3ade8eb5ae15"
+    ],
+    "loads": 1,
+    "open_loads": 1,
+    "revenue": 1600.0,
+    "last_load_at": null
+   },
+   {
+    "key": "fast freight logistics",
+    "company_name": "Fast Freight Logistics",
+    "email": null,
+    "load_ids": [
+     "283ecb00-2299-46e2-ac04-ece19a3e1a63"
+    ],
+    "loads": 1,
+    "open_loads": 1,
+    "revenue": 1500.0,
+    "last_load_at": null
+   },
+   {
+    "key": "dispatch@fastfreightlogistics.com",
+    "company_name": "FastFreight Logistics LLC",
+    "email": "dispatch@fastfreightlogistics.com",
+    "load_ids": [
+     "d5b8338d-f0e8-4163-9773-c095b32acd77",
+     "aff082fe-bf67-4ae3-877e-59a0cd72510c",
+     "316c5671-23c8-4469-9e10-2525133c5bf6"
+    ],
+    "loads": 3,
+    "open_loads": 0,
+    "revenue": 2950.0,
+    "last_load_at": null
+   },
+   {
+    "key": "carriers@crosscountrybrokerage.com",
+    "company_name": "CrossCountry Brokerage Inc",
+    "email": "carriers@crosscountrybrokerage.com",
+    "load_ids": [
+     "b5668bbb-3176-4cc5-826d-db74b0116a1f",
+     "1e4baac7-724d-4465-8546-3e58a2f5f17b"
+    ],
+    "loads": 2,
+    "open_loads": 0,
+    "revenue": 2500.0,
+    "last_load_at": null
+   },
+   {
+    "key": "ops@velocityfreight.com",
+    "company_name": "Velocity Freight Services",
+    "email": "ops@velocityfreight.com",
+    "load_ids": [
+     "0da131f3-b0f4-4445-b549-faaf19fa79fe"
+    ],
+    "loads": 1,
+    "open_loads": 0,
+    "revenue": 1100.0,
+    "last_load_at": null
+   }
+  ],
+  "fmcsa_ready": true
  }
 }

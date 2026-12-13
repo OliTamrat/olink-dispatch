@@ -30,10 +30,11 @@ import sweepSettings from './sweep-settings.json'
 import fleetManage from './fleet-manage.json'
 import loadManage from './load-manage.json'
 import invoices from './invoices.json'
+import brokers from './brokers.json'
 
 const es: Record<string, string> = {
   ...common, ...dispatch, ...loads, ...fleet, ...payroll, ...settings, ...tools, ...auth, ...redesign, ...listkit,
-  ...sweepHome, ...sweepQueue, ...sweepFleet, ...sweepMoney, ...sweepTools, ...sweepSettings, ...fleetManage, ...loadManage, ...invoices,
+  ...sweepHome, ...sweepQueue, ...sweepFleet, ...sweepMoney, ...sweepTools, ...sweepSettings, ...fleetManage, ...loadManage, ...invoices, ...brokers,
 }
 
 export default es
