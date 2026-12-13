@@ -79,6 +79,13 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("PUT", "/operator/loads/{load_id}/stops"): OPS,
     ("PATCH", "/operator/loads/{load_id}/stops/{stop_id}"): OPS_AND_DRIVERS,
     ("PUT", "/operator/loads/{load_id}/charges"): MONEY,
+    # Invoices (src/routes/invoices_api.py): billing is money work. Where
+    # payment goes and the factoring company are the owner's or bookkeeper's.
+    ("POST", "/operator/loads/{load_id}/invoice"): MONEY,
+    ("PATCH", "/operator/invoices/{invoice_id}"): MONEY,
+    ("POST", "/operator/invoices/{invoice_id}/send"): MONEY,
+    ("POST", "/operator/invoices/{invoice_id}/mark"): MONEY,
+    ("PUT", "/operator/billing-settings"): TAX,
     ("POST", "/operator/drivers/{driver_id}/invite"): OPS_AND_DRIVERS,
     ("PATCH", "/operator/drivers/{driver_id}/tax-id"): MONEY,
     # Fleet: drivers, trucks, trailers (src/routes/fleet_api.py). Changing a

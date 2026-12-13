@@ -278,6 +278,13 @@ async def load_detail(db: AsyncSession, load: Load) -> dict[str, Any]:
         )
         driver_name = dr.scalar_one_or_none()
     stops = await stored_stops(db, load)
+    inv = (
+        await db.execute(
+            select(Invoice)
+            .where(Invoice.load_id == load.id, Invoice.carrier_id == load.carrier_id, Invoice.status != "void")
+            .order_by(Invoice.created_at.desc())
+        )
+    ).scalars().first()
     return {
         "id": str(load.id),
         "load_number": load.load_number,
@@ -307,6 +314,14 @@ async def load_detail(db: AsyncSession, load: Load) -> dict[str, Any]:
         "charges": charges_out(load, stops),
         "cancelled_at": _iso(load.cancelled_at),
         "cancel_reason": load.cancel_reason,
+        "invoice": {
+            "id": str(inv.id),
+            "invoice_number": inv.invoice_number,
+            "status": inv.status,
+            "total": _num(inv.total_amount),
+            "due_at": _iso(inv.due_at),
+            "paid_at": _iso(inv.paid_at),
+        } if inv else None,
     }
 
 
