@@ -1,7 +1,8 @@
 /**
- * Blue Hour parts for the web dashboard (ADR-0017) — the same vocabulary as
- * the mobile kit: serif page headers, mono section labels, hairline panels of
- * rows, serif stat rows, a dot-and-word status, one filled accent button.
+ * Blue Hour parts for the web dashboard (ADR-0017, redesign v5): the same
+ * vocabulary as the mobile kit. Heavy Plus Jakarta headers, mono section
+ * labels, top-lit hairline cards of rows, a dot-and-word status, one filled
+ * accent button, and the lane gradient as the one signature.
  */
 import { t } from '@/lib/i18n'
 import Link from 'next/link'
@@ -16,7 +17,7 @@ export function PageHeader({ eyebrow, title, subtitle, right }: {
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 mb-8">
       <div className="min-w-0">
         {eyebrow && <p className="eyebrow mb-2.5">{eyebrow}</p>}
-        <h1 className="font-display text-[34px] md:text-[44px] leading-[1.05] text-t-primary">{title}</h1>
+        <h1 className="font-display text-[30px] md:text-[38px] leading-[1.04] text-t-primary">{title}</h1>
         {subtitle && <p className="text-[15.5px] text-t-subtle mt-2 max-w-[60ch]">{subtitle}</p>}
       </div>
       {right && <div className="flex items-center gap-2">{right}</div>}
@@ -39,7 +40,7 @@ export function SectionLabel({ children, action, href, onAction, className }: {
 /** One tinted panel; direct children are separated by hairlines. */
 export function Panel({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('rounded-2xl border border-border bg-card/50 overflow-hidden divide-y divide-border', className)}>
+    <div className={cn('card-v5 rounded-[20px] overflow-hidden divide-y divide-border', className)}>
       {children}
     </div>
   )
@@ -140,7 +141,7 @@ export function StatRow({ items }: { items: { value: React.ReactNode; label: str
       {items.map(it => {
         const inner = (
           <>
-            <p className="font-display text-[32px] md:text-[40px] leading-none tabular-nums text-t-primary" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
+            <p className="font-display text-[28px] md:text-[34px] leading-none tabular-nums text-t-primary" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
             <p className="text-[13.5px] md:text-[14px] text-t-subtle mt-2 leading-snug">{it.label}</p>
           </>
         )

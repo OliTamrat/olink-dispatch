@@ -8,9 +8,10 @@ import { api, type Thread, type Approval, type ApiDriver, type ApiLoad, type Act
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import Link from 'next/link'
-import { PageHeader, SectionLabel, Panel, Row, StatRow, StatusDot, Avatar, IntentTile, intentStyle, btn } from '@/components/ui'
+import { PageHeader, SectionLabel, Panel, Row, StatusDot, Avatar, IntentTile, intentStyle, btn } from '@/components/ui'
 import { DriverDetailPanel, apiToMapDriver, mkInitials, type MapDriver } from '@/components/DriverDetailPanel'
 import { t, dateLocale } from '@/lib/i18n'
+import { KpiStrip, LoadRow, money, perMile, rpmOf, weekStart, type Kpi } from '@/components/v5'
 
 // Maps an activity `kind` to its feed icon + accent colour (parity with mobile Command).
 const ACTIVITY_VISUAL: Record<string, { Icon: typeof Zap; color: string }> = {
@@ -375,6 +376,26 @@ export default function DashboardPage() {
   ]
   void KPIS
 
+  // Redesign v5 strip: five numbers from real loads and approvals; each opens its list.
+  const [kpi, setKpi] = useState<string | null>(null)
+  const since = weekStart().getTime()
+  const bookedWeek = loads.filter(l => Date.parse(l.created_at) >= since && l.status !== 'cancelled')
+  const rpmWeek = rpmOf(bookedWeek)
+  const kpis: Kpi[] = [
+    { key: 'week', label: t('Booked this week'), value: money(bookedWeek.reduce((s, l) => s + (l.rate ?? 0), 0)), note: t('{n} loads', { n: bookedWeek.length }) },
+    { key: 'rpm', label: t('Average rate per mile'), value: rpmWeek ? perMile(rpmWeek) : '—', note: t('this week') },
+    { key: 'flight', label: t('Loads in flight'), value: String(inFlight.length), note: money(flightRevenue), tone: 'muted' },
+    { key: 'driver', label: t('Need a driver'), value: String(unassigned.length), tone: unassigned.length ? 'wt' : 'ok', note: unassigned.length ? t('Assign') : t('All set') },
+    { key: 'approve', label: t('To approve'), value: String(approvals.length), tone: approvals.length ? 'wt' : 'ok', note: approvals.length ? t('Review') : t('All clear') },
+  ]
+  const kpiLoads: Record<string, { title: string; sub: string; list: ApiLoad[] }> = {
+    week: { title: t('Booked this week'), sub: t('Loads booked since Monday'), list: bookedWeek },
+    rpm: { title: t('Average rate per mile'), sub: t('Loads booked since Monday with both a rate and miles'), list: bookedWeek.filter(l => l.rate && l.miles) },
+    flight: { title: t('Loads in flight'), sub: t('Booked and not delivered yet'), list: inFlight },
+    driver: { title: t('Need a driver'), sub: t('In flight with nobody assigned'), list: unassigned },
+  }
+  const drill = kpi && kpi !== 'approve' ? kpiLoads[kpi] : null
+
   const [firstName, setFirstName] = useState('')
   useEffect(() => {
     try { setFirstName((localStorage.getItem('olink_user') || '').trim().split(/\s+/)[0] || '') } catch { /* private mode */ }
@@ -400,12 +421,23 @@ export default function DashboardPage() {
         }
       />
 
-      <StatRow items={[
-        { value: inFlight.length, label: t('loads in flight'), href: '/loads' },
-        { value: unassigned.length, label: t('need a driver'), href: '/loads', color: unassigned.length ? tone.warning : undefined },
-        { value: approvals.length, label: t('to approve'), href: '/approvals', color: approvals.length ? tone.warning : undefined },
-        { value: `$${flightRevenue.toLocaleString('en-US', { maximumFractionDigits: 0 })}`, label: t('revenue in flight'), href: '/loads' },
-      ]} />
+      {(approvals.length > 0 || drivers.length > 0) && (
+        <p className="-mt-5 mb-6 text-[15.5px] text-t-muted">
+          {approvals.length > 0 && (
+            <button type="button" onClick={() => setKpi('approve')} className="text-accent hover:underline">
+              {approvals.length === 1 ? t('1 load offer is waiting') : t('{n} load offers are waiting', { n: approvals.length })}
+            </button>
+          )}
+          {approvals.length > 0 && drivers.length > 0 && <span className="text-t-subtle"> · </span>}
+          {drivers.length > 0 && (
+            <Link href="/drivers" className="hover:underline">
+              {t('{n} of {total} drivers are on loads', { n: onLoadDrivers, total: drivers.length })}
+            </Link>
+          )}
+        </p>
+      )}
+
+      <KpiStrip items={kpis} onOpen={setKpi} />
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-x-6">
         <div className="min-w-0">
@@ -533,6 +565,33 @@ export default function DashboardPage() {
           }}
         />
       )}
+    </SlideOut>
+    <SlideOut open={!!drill} onClose={() => setKpi(null)} title={drill?.title ?? ''} subtitle={drill?.sub} width="w-full sm:w-[480px]">
+      {drill && (
+        <div className="px-5 sm:px-6 pt-5 pb-8">
+          <p className="text-[14px] text-t-subtle mb-3">{t('{n} loads · {total}', { n: drill.list.length, total: money(drill.list.reduce((s, l) => s + (l.rate ?? 0), 0)) })}</p>
+          <Panel>
+            {drill.list.length === 0
+              ? <p className="px-4 py-6 text-[14.5px] text-t-subtle">{t('Nothing here right now.')}</p>
+              : [...drill.list].sort((x, y) => y.created_at.localeCompare(x.created_at)).map(l => <LoadRow key={l.id} load={l} />)}
+          </Panel>
+          <Link href="/loads" className="inline-block mt-4 text-[14.5px] text-accent hover:underline">{t('Open all loads')} ›</Link>
+        </div>
+      )}
+    </SlideOut>
+    <SlideOut open={kpi === 'approve'} onClose={() => setKpi(null)} title={t('To approve')} subtitle={t('Replies Olink drafted that wait for your yes')} width="w-full sm:w-[480px]">
+      <div className="px-5 sm:px-6 pt-5 pb-8">
+        <Panel>
+          {approvals.length === 0
+            ? <p className="px-4 py-6 text-[14.5px] text-t-subtle">{t('Nothing is waiting on you.')}</p>
+            : approvals.map(a => (
+              <Row key={a.id} href="/approvals" leading={<IntentTile intent={a.intent} size={30} />}
+                title={a.subject || intentStyle(a.intent).label} subtitle={a.broker_email ?? undefined}
+                trailingSub={<span className="text-[13px] text-t-subtle">{relTime(a.created_at)}</span>} />
+            ))}
+        </Panel>
+        <Link href="/approvals" className="inline-block mt-4 text-[14.5px] text-accent hover:underline">{t('Open approvals')} ›</Link>
+      </div>
     </SlideOut>
     </>
   )

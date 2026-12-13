@@ -21,6 +21,8 @@ const PAGES = [
   ['/failed-emails', /Failed emails/],
   ['/settings', /Settings/],
   ['/support', /Support/],
+  ['/brokers', /Brokers/],
+  ['/billing', /Billing/],
 ] as const
 
 for (const [path, title] of PAGES) {
@@ -35,6 +37,16 @@ for (const [path, title] of PAGES) {
     expect(errors, 'uncaught errors').toEqual([])
   })
 }
+
+test('landing page renders and fits the screen', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.goto('/')
+  await expect(page.locator('h1').first()).toContainText('Every broker email.')
+  await expect(page.getByRole('contentinfo')).toContainText('Olink Technologies LLC')
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow, 'page scrolls sideways').toBeLessThanOrEqual(1)
+  expect(errors).toEqual([])
+})
 
 test('sign-in page renders', async ({ page }) => {
   const errors = collectErrors(page)

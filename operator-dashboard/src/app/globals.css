@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Schibsted+Grotesk:wght@400..900&family=DM+Mono:wght@400;500&display=swap');
+/* Fonts (Dispatch kit, redesign v5): Plus Jakarta Sans and JetBrains Mono,
+   self-hosted by next/font in app/layout.tsx as --font-sans and --font-mono. */
 
 @tailwind base;
 @tailwind components;
@@ -29,36 +30,44 @@
 
   --glow-cool:   rgba(91, 69, 214, 0.06);
   --glow-warm:   rgba(232, 152, 82, 0.08);
+
+  /* The lane: the Dispatch signature, dusk blue to lilac to evening peach. */
+  --lane: linear-gradient(90deg, #6E8BFF, #B9A8FF 55%, #F3A98E);
+  --lane-v: linear-gradient(180deg, #6E8BFF, #B9A8FF 55%, #F3A98E);
+  --ease: cubic-bezier(.2, .75, .2, 1);
+  --card-top: #FFFFFF;
+  --card-bot: #FBFAF7;
 }
 
 .dark {
-  /* Blue Hour */
+  /* Blue Hour, redesign v5 */
   --bg:        10 11 14;
   --surface:   15 17 22;
-  --raised:    25 28 35;
-  --card:      19 21 27;
-  --border:    40 43 54;
-  --subtle:    170 165 156;
+  --raised:    29 33 43;
+  --card:      18 20 26;
+  --border:    38 40 47;
+  --subtle:    158 153 145;
   --t-primary: 255 255 255;
-  --t-muted:   232 228 221;
-  --t-subtle:  178 173 165;
+  --t-muted:   207 202 194;
+  --t-subtle:  158 153 145;
 
   --accent:      185 168 255;
   --accent-ink:  20 15 44;
   --success:     95 207 155;
-  --warning:     232 194 106;
+  --warning:     233 184 132;
   --error:       240 140 127;
   --info:        142 200 221;
 
   --glow-cool:   rgba(72, 92, 196, 0.26);
   --glow-warm:   rgba(232, 152, 82, 0.18);
+  --card-top:    #14161D;
+  --card-bot:    #101217;
 }
 
 * { box-sizing: border-box; }
 
-/* One face on every OS. Leading with SF Pro made the dashboard render
-   differently on macOS than on Windows, and left the downloaded webfont unused. */
-html { font-family: 'Schibsted Grotesk', 'Segoe UI', system-ui, sans-serif; }
+/* One face on every OS: Plus Jakarta Sans, the Dispatch kit's typeface. */
+html { font-family: var(--font-sans), 'Segoe UI', system-ui, sans-serif; }
 
 body {
   background:
@@ -70,16 +79,24 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Schibsted Grotesk's tabular figures also widen commas and full stops
-   ("$1 , 350"), so the utility keeps plain lining figures instead. */
-.tabular-nums { font-variant-numeric: lining-nums !important; }
+/* Figures stay lining so totals and rates line up the same in every row. */
+.tabular-nums { font-variant-numeric: lining-nums tabular-nums !important; }
 
+/* Titles, greetings and headline numbers: Plus Jakarta Sans heavy and tight,
+   as the v5 kit sets them. */
+.font-display { font-family: var(--font-sans), 'Segoe UI', system-ui, sans-serif; font-weight: 700; letter-spacing: -0.035em; line-height: 1.04; }
+.eyebrow { font-family: var(--font-mono), ui-monospace, monospace; font-size: 11.5px; font-weight: 500; letter-spacing: 0.11em; text-transform: uppercase; color: rgb(var(--t-subtle)); }
 
-/* Page titles and headline numbers use the serif (fonts.display on mobile). */
-/* Titles, greetings and headline numbers: Instrument Serif at its one weight,
-   as Kintale sets it. Never fake-bold or outline it — size and space carry it. */
-.font-display { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; letter-spacing: -0.01em; font-synthesis: none; }
-.eyebrow { font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; letter-spacing: 0.16em; text-transform: uppercase; color: rgb(var(--t-subtle)); }
+/* v5 card: a faint top-lit gradient on a hairline. */
+.card-v5 { background: linear-gradient(180deg, var(--card-top), var(--card-bot)); border: 1px solid rgb(var(--border)); }
+/* The lane as a rule, a bar and text. */
+.lane-rule { height: 2px; border-radius: 2px; background: var(--lane); box-shadow: 0 0 12px rgba(185, 168, 255, .35); }
+.lane-bar { background: var(--lane-v); }
+.lane-text { background: var(--lane); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -87,7 +104,7 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: rgb(var(--subtle)); }
 
 /* Leaflet */
-.leaflet-container { background: rgb(var(--bg)) !important; font-family: 'Schibsted Grotesk', 'Segoe UI', system-ui, sans-serif !important; }
+.leaflet-container { background: rgb(var(--bg)) !important; font-family: var(--font-sans), 'Segoe UI', system-ui, sans-serif !important; }
 
 /* No tile filter: Esri Canvas serves a real dark basemap, so inverting would
    double-darken it. The tileset is swapped in the map components instead. */

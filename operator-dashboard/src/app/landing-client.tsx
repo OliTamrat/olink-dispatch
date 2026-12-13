@@ -1,19 +1,306 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Truck } from 'lucide-react'
-import { initLanding } from './landing-motion'
-import './landing.css'
+/**
+ * olinkgo.us landing, redesign v5: Blue Hour lilac with the dusk lane, in the
+ * Dispatch kit (Plus Jakarta Sans and JetBrains Mono, from next/font). The
+ * hero demo, the console and the two phones show sample data and say so.
+ * Prices stay blank until they are agreed.
+ */
+import { useEffect, useId, useRef, useState } from 'react'
+import './landing-v5.css'
 
-/* CSS custom properties are not part of React.CSSProperties. */
-const sv = (o: Record<string, string>) => o as React.CSSProperties
+/* ---------- icons: the Dispatch v5 set, 24px grid, 1.75 stroke ---------- */
+const P = {
+  truck: '<path d="M3 6.5h10.5v9H3zM13.5 9.5h4l3.5 3.5v2.5h-7.5"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  inbox: '<path d="M3 13h5l1.5 2.5h5L16 13h5M5.5 5h13L21 13v6H3v-6z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  map: '<path d="M9 4L3 6.5V20l6-2.5 6 2.5 6-2.5V4l-6 2.5zM9 4v13.5M15 6.5V20"/>',
+  nav: '<path d="M4 11l16-7-7 16-2-7z"/>',
+  fuel: '<path d="M5 21V5.5A1.5 1.5 0 016.5 4h7A1.5 1.5 0 0115 5.5V21M4 21h12M15 9h2l2 2v6.5a1.5 1.5 0 01-3 0V14h-1M7.5 8h5"/>',
+  pay: '<path d="M3 7h18v11H3zM3 11h18M7 15h3"/>',
+  chart: '<path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/>',
+  file: '<path d="M6 3h8.5L19 7.5V21H6zM14 3v5h5M9 13h6M9 17h6"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a6.5 6.5 0 013.5 6"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0115 0"/>',
+  layers: '<path d="M12 4l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5"/>',
+  ar: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  play: '<path d="M8 5v14l11-7z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  mail: '<path d="M3 6h18v12H3zM3 7l9 6 9-6"/>',
+  container: '<path d="M2 6.5h16v9H2zM18 13.5h3M6 17.5h.01"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="11" cy="17.5" r="1.8"/>',
+} as const
+type IconName = keyof typeof P
+
+function I({ n, className = '' }: { n: IconName; className?: string }) {
+  return (
+    <svg className={`i ${className}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: P[n] }} />
+  )
+}
+
+/* ---------- the lane mark: a rounded tile with the dusk lane crossing it ---------- */
+function Mark() {
+  const g = useId().replace(/:/g, '')
+  const d = 'M5 26C12 26 13 17 18 13.5S25 7 27.5 7'
+  return (
+    <span className="mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32">
+        <defs><linearGradient id={g} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#6E8BFF" /><stop offset=".5" stopColor="#B9A8FF" /><stop offset="1" stopColor="#F3A98E" /></linearGradient></defs>
+        <path d={d} fill="none" stroke={`url(#${g})`} strokeWidth={3.4} strokeLinecap="round" />
+        <path d={d} fill="none" stroke="#fff" strokeWidth={1.2} strokeLinecap="round" strokeDasharray="1.5 4" opacity={0.55} />
+        <circle cx="27" cy="7.2" r="2.7" fill="#fff" />
+      </svg>
+    </span>
+  )
+}
+
+function Brand({ href = '#top' }: { href?: string }) {
+  return <a className="brand" href={href} aria-label="Olink Dispatch home"><Mark /><span className="word">Olink Dispatch</span></a>
+}
+
+/* ---------- lane map: real cities, sample trucks ---------- */
+const C: Record<string, [number, number]> = { CHI: [470, 112], GRR: [566, 80], CLE: [668, 120], IND: [516, 202], STL: [396, 228], KC: [268, 206], OMA: [214, 126], DSM: [322, 128], MEM: [412, 334], NSH: [512, 300], ATL: [604, 384], DAL: [168, 412] }
+const ROADS: [string, string][] = [['OMA', 'DSM'], ['DSM', 'CHI'], ['CHI', 'GRR'], ['CHI', 'IND'], ['IND', 'CLE'], ['GRR', 'CLE'], ['KC', 'STL'], ['STL', 'IND'], ['STL', 'MEM'], ['MEM', 'NSH'], ['NSH', 'ATL'], ['NSH', 'IND'], ['DAL', 'MEM'], ['KC', 'DAL'], ['OMA', 'KC'], ['DSM', 'KC'], ['MEM', 'ATL']]
+const LIVE = [{ a: 'ATL', b: 'CHI', t: '12', dur: 22 }, { a: 'KC', b: 'STL', t: '07', dur: 16 }, { a: 'DAL', b: 'MEM', t: '03', dur: 19 }, { a: 'GRR', b: 'CHI', t: '21', dur: 12 }, { a: 'NSH', b: 'ATL', t: '15', dur: 14 }]
+const curve = (a: string, b: string, bend = 0.18) => {
+  const [x1, y1] = C[a], [x2, y2] = C[b]
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1
+  return `M${x1} ${y1}Q${(mx - dy * bend).toFixed(1)} ${(my + dx * bend).toFixed(1)} ${x2} ${y2}`
+}
+
+function LaneMap({ offer = false, slice = false, still = false }: { offer?: boolean; slice?: boolean; still?: boolean }) {
+  const id = useId().replace(/:/g, '')
+  return (
+    <svg className="lanes" viewBox="0 0 800 460" preserveAspectRatio={slice ? 'xMidYMid slice' : 'xMidYMid meet'} role="img" aria-label="Map of loads moving on their lanes, sample data">
+      <defs>
+        <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1="120" y1="430" x2="700" y2="60"><stop offset="0" stopColor="#6E8BFF" /><stop offset=".5" stopColor="#B9A8FF" /><stop offset="1" stopColor="#F3A98E" /></linearGradient>
+        <pattern id={`${id}d`} width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(238,234,227,.07)" /></pattern>
+        <radialGradient id={`${id}v`} cx="50%" cy="50%" r="60%"><stop offset=".55" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#0A0B0E" stopOpacity=".85" /></radialGradient>
+      </defs>
+      <rect width="800" height="460" fill={`url(#${id}d)`} />
+      <g fill="none" stroke="rgba(238,234,227,.12)" strokeWidth={1.4}>{ROADS.map(([a, b]) => <path key={a + b} d={curve(a, b, 0.08)} />)}</g>
+      {LIVE.map((l, n) => {
+        const d = curve(l.a, l.b)
+        return (
+          <g key={n} fill="none" strokeLinecap="round">
+            <path id={`${id}p${n}`} d={d} className="glow" stroke={`url(#${id}g)`} />
+            <path d={d} className="core" stroke={`url(#${id}g)`} />
+            <path d={d} className="flow" />
+          </g>
+        )
+      })}
+      {offer && (
+        <path d={curve('IND', 'CLE')} fill="none" stroke="#B9A8FF" strokeWidth={2.4} strokeDasharray="6 7" opacity={0.9} strokeLinecap="round">
+          {!still && <animate attributeName="stroke-dashoffset" from="0" to="-26" dur="1.2s" repeatCount="indefinite" />}
+        </path>
+      )}
+      <g className="city">{Object.entries(C).map(([k, [x, y]]) => <g key={k}><circle cx={x} cy={y} r={4.5} /><text x={x + 9} y={y - 8}>{k}</text></g>)}</g>
+      {LIVE.map((l, n) => {
+        const [sx, sy] = C[l.a], [ex, ey] = C[l.b]
+        return (
+          <g key={n} className="trk" transform={still ? `translate(${(sx + ex) / 2} ${(sy + ey) / 2})` : undefined}>
+            <circle r={13} fill="rgba(185,168,255,.16)" />
+            <circle r={8.5} fill="#0A0B0E" stroke="#fff" strokeWidth={2} />
+            <text y={3.4} textAnchor="middle">{l.t}</text>
+            {!still && <animateMotion dur={`${l.dur}s`} repeatCount="indefinite"><mpath href={`#${id}p${n}`} /></animateMotion>}
+          </g>
+        )
+      })}
+      {offer && (
+        <g transform={`translate(${C.IND[0]} ${C.IND[1]})`}>
+          <circle r={16} fill="none" stroke="#B9A8FF" strokeWidth={1.5} opacity={0.7}>
+            {!still && <animate attributeName="r" values="8;22" dur="1.8s" repeatCount="indefinite" />}
+            {!still && <animate attributeName="opacity" values=".8;0" dur="1.8s" repeatCount="indefinite" />}
+          </circle>
+        </g>
+      )}
+      <rect width="800" height="460" fill={`url(#${id}v)`} pointerEvents="none" />
+    </svg>
+  )
+}
+
+/* ---------- console snapshot, sample data ---------- */
+function ConsoleMock({ still }: { still: boolean }) {
+  const side: [IconName, string][] = [['layers', 'Command'], ['inbox', 'Inbox'], ['truck', 'Loads'], ['map', 'Fleet map'], ['users', 'Brokers'], ['file', 'Billing'], ['pay', 'Payroll']]
+  return (
+    <div className="mc">
+      <aside className="mc-side" aria-hidden="true">
+        <span className="brand"><Mark /><span className="word">Olink Dispatch</span></span>
+        {side.map(([ic, label], i) => <a key={label} className={i === 0 ? 'on' : ''}><I n={ic} />{label}</a>)}
+      </aside>
+      <div className="mc-main">
+        <div className="mc-hi">
+          <p className="lab">Wednesday · sample data</p>
+          <h4 style={{ marginTop: 8 }}>Good morning, Dana</h4>
+          <p><b>3 load offers are waiting</b> · 4 of 6 trucks are on loads</p>
+        </div>
+        <div className="kpis card">
+          <div><p>Booked this week</p><b className="num">$18,420</b><em>+12%</em></div>
+          <div><p>Rate per mile</p><b className="num">$3.96</b><em>+$0.14</em></div>
+          <div><p>Deadhead</p><b className="num">7.8%</b><em>−1.1 pts</em></div>
+          <div><p>Loaded miles today</p><b className="num">2,140</b><em>on pace</em></div>
+          <div><p>Reply time</p><b className="num">2 min</b><em className="w">3 waiting</em></div>
+        </div>
+        <div className="mc-grid">
+          <div className="mc-map card"><span className="lab">Live lanes</span><LaneMap offer slice still={still} /></div>
+          <div className="q card">
+            <div className="top"><span className="lab">Clear the queue · 1 of 3</span><span className="st wt">Waiting on you</span></div>
+            <div className="prog"><i /></div>
+            <h5>Load offer · Pine Ridge Freight</h5>
+            <div className="ln"><span>IND</span><i /><span>CLE</span></div>
+            <div className="kv"><div>Rate<b>$1,120</b></div><div>Per mile<b>$3.54</b></div><div>Pickup<b>Wed 6 AM</b></div></div>
+            <span className="st ok chip">Broker check passed</span>
+            <p className="dr">Thanks, we can cover IND to CLE Wednesday 6 AM with a 53&apos; dry van at $1,120.</p>
+            <div className="act"><span className="btn g">Pass</span><span className="btn g">Edit</span><span className="btn p">Approve and send</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- phone screens, sample data ---------- */
+function DispatchPhone() {
+  const tabs: [IconName, string][] = [['layers', 'Command'], ['inbox', 'Inbox'], ['truck', 'Loads'], ['map', 'Fleet'], ['chart', 'Business']]
+  return (
+    <div className="scr">
+      <div className="sb"><span>6:02</span><span>●●●</span></div>
+      <div className="hd2"><p className="lab">3 waiting · sample</p><h4>Command</h4></div>
+      <div className="body">
+        <div style={{ position: 'relative', paddingTop: 8 }}>
+          <div className="oc card back" />
+          <div className="oc card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h5>Pine Ridge Freight</h5><span className="st wt">Offer</span></div>
+            <div className="ln"><span>IND</span><i /><span>CLE</span></div>
+            <div className="kv"><div>Rate<b>$1,120</b></div><div>Per mile<b>$3.54</b></div><div>Pickup<b>Wed 6 AM</b></div></div>
+          </div>
+        </div>
+        <div className="sw"><span>← Pass</span><span className="r">Approve →</span></div>
+        <div className="row2 card"><p>Truck 21 fits</p><span>22 mi deadhead</span></div>
+        <div className="row2 card"><p>Check call answered</p><span>5:48</span></div>
+      </div>
+      <div className="spot" aria-hidden="true">
+        <span className="cone" />
+        {tabs.map(([ic, label], i) => <span key={label} className={`tb${i === 0 ? ' on' : ''}`}><I n={ic} />{label}{i === 1 && <em>3</em>}</span>)}
+      </div>
+    </div>
+  )
+}
+
+function DriverPhone() {
+  const tabs: [IconName, string][] = [['nav', 'Drive'], ['container', 'Loads'], ['fuel', 'Fuel'], ['pay', 'Pay'], ['user', 'Me']]
+  return (
+    <div className="scr">
+      <div className="sb"><span>5:40</span><span>●●●</span></div>
+      <div className="hd2"><p className="lab">Truck 21 · sample</p><h4>Drive</h4></div>
+      <div className="body">
+        <div className="big card">
+          <p className="lab">Next stop · pickup</p>
+          <h5>Indianapolis, IN</h5>
+          <p>Wed 6:00 AM · Dock 4 · 22 mi</p>
+          <span className="btn p">Start navigation</span>
+        </div>
+        <div className="hos">
+          <div className="card"><b className="num">6h 10m</b><span>Drive left</span><div className="bar-hos"><i style={{ width: '56%' }} /></div></div>
+          <div className="card"><b className="num">9h 40m</b><span>Shift left</span><div className="bar-hos"><i style={{ width: '70%' }} /></div></div>
+          <div className="card"><b className="num">41h</b><span>Week left</span><div className="bar-hos"><i style={{ width: '58%' }} /></div></div>
+        </div>
+      </div>
+      <div className="notch" aria-hidden="true">
+        <svg className="edge" viewBox="0 0 240 84" preserveAspectRatio="none">
+          <path d="M0 54.0 L2 44.0 L4 41.7 L6 43.4 L8 45.0 L10 46.5 L12 47.9 L14 49.1 L16 50.1 L18 50.9 L20 51.5 L22 51.9 L24 52.0 L26 51.9 L28 51.5 L30 50.9 L32 50.1 L34 49.1 L36 47.9 L38 46.5 L40 45.0 L42 43.4 L44 41.7 L46 40.0 L48 38.3 L50 36.6 L52 35.0 L54 33.5 L56 32.1 L58 30.9 L60 29.9 L62 29.1 L64 28.5 L66 28.1 L68 28.0 L70 28.0 L72 28.0 L74 28.0 L76 28.0 L78 28.0 L80 28.0 L82 28.0 L84 28.0 L86 28.0 L88 28.0 L90 28.0 L92 28.0 L94 28.0 L96 28.0 L98 28.0 L100 28.0 L102 28.0 L104 28.0 L106 28.0 L108 28.0 L110 28.0 L112 28.0 L114 28.0 L116 28.0 L118 28.0 L120 28.0 L122 28.0 L124 28.0 L126 28.0 L128 28.0 L130 28.0 L132 28.0 L134 28.0 L136 28.0 L138 28.0 L140 28.0 L142 28.0 L144 28.0 L146 28.0 L148 28.0 L150 28.0 L152 28.0 L154 28.0 L156 28.0 L158 28.0 L160 28.0 L162 28.0 L164 28.0 L166 28.0 L168 28.0 L170 28.0 L172 28.0 L174 28.0 L176 28.0 L178 28.0 L180 28.0 L182 28.0 L184 28.0 L186 28.0 L188 28.0 L190 28.0 L192 28.0 L194 28.0 L196 28.0 L198 28.0 L200 28.0 L202 28.0 L204 28.0 L206 28.0 L208 28.0 L210 28.0 L212 28.0 L214 28.0 L216 28.1 L218 28.3 L220 28.7 L222 29.3 L224 30.0 L226 30.9 L228 32.1 L230 33.5 L232 35.2 L234 37.4 L236 40.1 L238 44.0 L240 54.0 L240 58 Q240 84 214 84 L26 84 Q0 84 0 58 Z" fill="#14171F" stroke="rgba(238,234,227,.14)" />
+        </svg>
+        <span className="orb"><I n="nav" /></span>
+        <div className="tabs">{tabs.map(([ic, label], i) => <span key={label} className={`tb${i === 0 ? ' on' : ''}`}><I n={ic} />{label}</span>)}</div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- page ---------- */
+const DRAFT = "Thanks, we can cover IND to CLE Wednesday 6 AM with a 53' dry van at $1,120. Truck 21, driver on site by 5:45."
+const STOPS = [['console', 'Console'], ['rules', 'Rules'], ['apps', 'Apps'], ['how', 'Setup'], ['pricing', 'Pricing']] as const
 
 export default function LandingClient() {
   const [menu, setMenu] = useState(false)
+  const [still, setStill] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const [mailOn, setMailOn] = useState(false)
+  const [offerOn, setOfferOn] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [press, setPress] = useState(false)
+  const [draft, setDraft] = useState('')
+  const railRef = useRef<HTMLDivElement>(null)
+  const fillRef = useRef<HTMLDivElement>(null)
+  const dotRef = useRef<HTMLDivElement>(null)
+  const heroRef = useRef<HTMLElement>(null)
+  const stopRefs = useRef<(HTMLDivElement | null)[]>([])
 
-  useEffect(() => initLanding(), [])
+  /* reduced motion: show the finished demo, park the trucks */
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const set = () => setStill(mq.matches)
+    set()
+    mq.addEventListener('change', set)
+    return () => mq.removeEventListener('change', set)
+  }, [])
 
-  /* mobile sheet: lock the page behind it, close on Escape */
+  /* hero demo: mail arrives, offer pops in, draft writes itself, approve, sent */
+  useEffect(() => {
+    if (still) { setMailOn(false); setOfferOn(true); setSent(false); setDraft(DRAFT); return }
+    let timers: ReturnType<typeof setTimeout>[] = []
+    let typer: ReturnType<typeof setInterval> | null = null
+    const at = (ms: number, f: () => void) => timers.push(setTimeout(f, ms))
+    const run = () => {
+      timers.forEach(clearTimeout); timers = []
+      if (typer) clearInterval(typer)
+      setOfferOn(false); setSent(false); setMailOn(false); setDraft(''); setPress(false)
+      at(500, () => setMailOn(true))
+      at(1700, () => { setMailOn(false); setOfferOn(true) })
+      at(2300, () => {
+        let i = 0
+        typer = setInterval(() => { i += 3; setDraft(DRAFT.slice(0, i)); if (i >= DRAFT.length && typer) clearInterval(typer) }, 28)
+      })
+      at(6200, () => setPress(true))
+      at(6600, () => { setPress(false); setSent(true) })
+      at(10500, run)
+    }
+    run()
+    return () => { timers.forEach(clearTimeout); if (typer) clearInterval(typer) }
+  }, [still])
+
+  /* header blur and the scroll rail */
+  useEffect(() => {
+    const secs = STOPS.map(([id]) => document.getElementById(id))
+    const tick = () => {
+      const y = window.scrollY, vh = window.innerHeight
+      const max = Math.max(1, document.documentElement.scrollHeight - vh)
+      setScrolled(y > 24)
+      const rail = railRef.current, hero = heroRef.current
+      if (!rail || !hero) return
+      const H = rail.clientHeight
+      rail.classList.toggle('on', y > hero.offsetHeight * 0.55)
+      const p = y / max
+      if (fillRef.current) fillRef.current.style.height = `${p * H}px`
+      if (dotRef.current) dotRef.current.style.top = `${p * H - 13}px`
+      secs.forEach((s, i) => {
+        const el = stopRefs.current[i]
+        if (!s || !el) return
+        const a = Math.min(1, Math.max(0, (s.offsetTop - vh * 0.4) / max))
+        el.style.top = `${a * H - 5}px`
+        el.classList.toggle('hit', p >= a - 0.001)
+      })
+    }
+    window.addEventListener('scroll', tick, { passive: true })
+    window.addEventListener('resize', tick)
+    tick()
+    return () => { window.removeEventListener('scroll', tick); window.removeEventListener('resize', tick) }
+  }, [])
+
+  /* mobile menu: lock the page behind it, close on Escape */
   useEffect(() => {
     if (!menu) return
     const prev = document.body.style.overflow
@@ -23,445 +310,236 @@ export default function LandingClient() {
     return () => { window.removeEventListener('keydown', esc); document.body.style.overflow = prev }
   }, [menu])
 
-  return (
-    <>
-      <div className="grain" aria-hidden="true"></div>
-      
-      <nav className="nav" id="nav">
-        <a className="nav-brand" href="#c1">
-          <span className="nav-mark"><Truck size={15} color="#fffdf7" /></span>
-          Olink Dispatch
-        </a>
-        <div className="nav-links">
-          <a className="nav-link" href="#c3">Product</a>
-          <a className="nav-link" href="#c4">How it runs</a>
-          <a className="nav-link" href="#c6">Pricing</a>
-          <a className="nav-link" href="#c7">Questions</a>
-        </div>
-        <div className="nav-cta">
-          <a className="nav-in" href="/login">Sign in</a>
-          <a className="nav-go" href="/register">Start free trial</a>
-          <button
-            className={`nav-burger${menu ? ' on' : ''}`}
-            id="nav-burger"
-            aria-label={menu ? 'Close menu' : 'Open menu'}
-            aria-expanded={menu}
-            aria-controls="nav-sheet"
-            onClick={() => setMenu(v => !v)}
-          ><i></i><i></i></button>
-        </div>
+  const nav: [string, string][] = [['#console', 'Product'], ['#how', 'How it works'], ['#apps', 'Apps'], ['#pricing', 'Pricing'], ['#faq', 'Questions']]
+  const dl = (ms: number) => ({ ['--dl' as string]: `${ms}ms` }) as React.CSSProperties
 
-        <div className={`nav-sheet${menu ? ' on' : ''}`} id="nav-sheet" aria-hidden={!menu}>
-          <a href="#c3" onClick={() => setMenu(false)}><span className="ns-n">01</span>Product</a>
-          <a href="#c4" onClick={() => setMenu(false)}><span className="ns-n">02</span>How it runs</a>
-          <a href="#c5" onClick={() => setMenu(false)}><span className="ns-n">03</span>What sends itself</a>
-          <a href="#c6" onClick={() => setMenu(false)}><span className="ns-n">04</span>Pricing</a>
-          <a href="#c7" onClick={() => setMenu(false)}><span className="ns-n">05</span>Questions</a>
-          <div className="ns-foot">
-            <a className="ns-in" href="/login">Sign in</a>
-            <a className="ns-go" href="/register">Start free trial</a>
-            <span className="ns-note">Seven days free · no card</span>
+  return (
+    <div className="lv5">
+      <header className={`hd${scrolled || menu ? ' sc' : ''}`}>
+        <div className="in row">
+          <Brand />
+          <nav className="nav" aria-label="Main">{nav.map(([h, l]) => <a key={h} href={h}>{l}</a>)}</nav>
+          <div className="hr">
+            <a className="btn q sm si" href="/login">Sign in</a>
+            <a className="btn p sm" href="/register">Start free trial</a>
+            <button className="menu-b" aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu} aria-controls="lv5-sheet" onClick={() => setMenu(v => !v)}>
+              <I n={menu ? 'x' : 'menu'} />
+            </button>
           </div>
         </div>
-      </nav>
-      <div className={`nav-scrim${menu ? ' on' : ''}`} onClick={() => setMenu(false)} aria-hidden="true"></div>
-      {/* the lane, rebuilt for a phone: the route runs along the bottom edge */}
-      <div className="mroad" id="mroad" aria-hidden="true">
-        <div className="mroad-strip">
-          <i className="mroad-done" id="mroad-done"></i>
-          <span className="mroad-rig" id="mroad-rig">
-            <Truck size={16} strokeWidth={1.9} aria-hidden="true" />
-          </span>
+        <div id="lv5-sheet" className={`sheet${menu ? ' on' : ''}`} hidden={!menu}>
+          {nav.map(([h, l]) => <a key={h} href={h} onClick={() => setMenu(false)}>{l}</a>)}
+          <a href="/login" onClick={() => setMenu(false)}>Sign in</a>
+          <a className="btn p" href="/register">Start free trial</a>
         </div>
-        <div className="mroad-meta"><b id="mroad-mi">0</b> mi · <span id="mroad-state">Parked</span></div>
-      </div>
-      
-      
-      
-      {/* the lane: one route, drawn by scroll */}
-      <svg className="lane-svg" id="lane" aria-hidden="true">
-        <defs>
-          <linearGradient id="beamGrad" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stopColor="#ffd9a8" stopOpacity=".85"/>
-            <stop offset="100%" stopColor="#ffd9a8" stopOpacity="0"/>
-          </linearGradient>
-        </defs>
-        <g id="lane-map"></g>
-      </svg>
-      <div className="hud" id="hud">
-        <div className="hud-mi" id="hud-mi">0</div>
-        <div className="hud-u">miles run</div>
-        <div className="hud-s"><em></em><span id="hud-state">Parked</span></div>
-      </div>
-      
-      {/* ══════ NIGHT ══════ */}
-      <div className="night">
-      
-      <header className="hero" id="c1">
-        <div className="hero-img" data-par="0.16">
-          <video className="hero-vid" data-src="/hero-720.mp4" poster="/hero-poster.jpg"
-                 muted loop playsInline preload="none" aria-hidden="true" />
-        </div>
-        <div className="hero-veil"></div>
-        <div className="mile" aria-hidden="true">
-          <div className="mile-sign"><span className="mile-w">MILE</span><span className="mile-n" id="mile-n">0</span></div>
-          <div className="mile-post"></div>
-          <span className="mile-l">Scroll</span>
-        </div>
-        <div className="hero-in">
-          <span className="chap">Olink Dispatch</span>
-          <h1 data-split>Automate your dispatch. Win every load.</h1>
-          <div className="hero-foot">
-            <p>Olink reads every broker email, drafts a professional reply in seconds, and queues load offers for your review — so nothing arrives at midnight that has to be answered at midnight.</p>
-            <div className="hero-live">
-              <a className="pill hero-pill" href="/register">Start free trial<i>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-                <svg className="ghost" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              </i></a>
-              <div className="hero-live-r"><em></em> Running live with Nehm Trucking, Chicago</div>
-              <div className="hero-live-r" style={sv({color:'var(--n-ink4)'})}>Seven days free · no card</div>
-            </div>
-            
-          </div>
-        </div>
+        <div className="lane-rule" />
       </header>
-      
-      <section className="ledger" id="c2">
-        <div className="ledger-row">
-          <div className="lcell rv">
-            <div className="lcell-top">
-              <div className="num"><span data-to="3" data-pre="&lt;" data-suf="s">&lt;0s</span></div>
-              <svg className="viz" width="52" height="26" viewBox="0 0 52 26" aria-hidden="true">
-                <path className="spark" d="M2 4 L11 9 L20 6 L29 15 L38 19 L50 22"/>
-              </svg>
-            </div>
-            <div className="lcell-l">Average reply time</div>
-            <div className="lcell-s">From the moment a broker email lands to a draft being ready.</div>
-          </div>
-          <div className="lcell rv" style={sv({'--d':'90ms'})}>
-            <div className="lcell-top">
-              <div className="num"><span data-to="100" data-suf="%">0%</span></div>
-              <svg className="viz" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-                <circle className="ringbg" cx="16" cy="16" r="14"/>
-                <circle className="ringfg" cx="16" cy="16" r="14"/>
-              </svg>
-            </div>
-            <div className="lcell-l">Emails logged</div>
-            <div className="lcell-s">Every inbound message classified and written to the audit trail.</div>
-          </div>
-          <div className="lcell rv" style={sv({'--d':'180ms'})}>
-            <div className="lcell-top">
-              <div className="num">24/7</div>
-              <svg className="viz wk" width="52" height="26" viewBox="0 0 52 26" aria-hidden="true">
-                <rect x="0"  y="6" width="5" height="14" rx="1.5"/><rect x="8"  y="3" width="5" height="20" rx="1.5"/>
-                <rect x="16" y="8" width="5" height="12" rx="1.5"/><rect x="24" y="2" width="5" height="22" rx="1.5"/>
-                <rect x="32" y="7" width="5" height="13" rx="1.5"/><rect x="40" y="4" width="5" height="18" rx="1.5"/>
-                <rect x="47" y="9" width="5" height="10" rx="1.5"/>
-              </svg>
-            </div>
-            <div className="lcell-l">Inbox monitoring</div>
-            <div className="lcell-s">Gmail push, not polling. Nothing waits for a cron job to notice it.</div>
-          </div>
-          <div className="lcell rv" style={sv({'--d':'270ms'})}>
-            <div className="lcell-top">
-              <div className="num">0</div>
-              <svg className="viz" width="28" height="32" viewBox="0 0 28 32" aria-hidden="true">
-                <path className="shield" d="M14 2 L25 7 V16 C25 23 20 28 14 30 C8 28 3 23 3 16 V7 Z"/>
-                <path className="shield" d="M9.5 16 L13 19.5 L19 12.5" style={sv({strokeDasharray:'40', strokeDashoffset:'40'})}/>
-              </svg>
-            </div>
-            <div className="lcell-l">Missed load offers</div>
-            <div className="lcell-s">Offers never auto-send. They queue until you approve them.</div>
-          </div>
-        </div>
-      </section>
-      
-      <section className="prod" id="c3">
-        <div className="prod-top">
-          <div className="rv">
-            <span className="chap">The product</span>
-            <h2>Not a screenshot. The actual thing.</h2>
-          </div>
-          <p className="rv" style={sv({'--d':'100ms'})}>Everything below runs in your browser right now. Click a broker email and watch it get classified, approve a load, follow the fleet, run a settlement.</p>
-        </div>
-      
-        <div className="prod-stage">
-          <nav className="frail" id="frail" aria-label="Product areas">
-            <button className="fitem on" data-v="inbox"><span className="fitem-n">01</span><span><span className="fitem-t">AI Email Auto-Reply</span><span className="fitem-d"><span>Gemini classifies every broker email and drafts a reply from your verified carrier data only.</span></span></span><span className="fitem-bar"><i></i></span></button>
-            <button className="fitem" data-v="approvals"><span className="fitem-n">02</span><span><span className="fitem-t">Approval Queue</span><span className="fitem-d"><span>Every load offer waits for your sign-off. Approve, edit or reject — nothing sends without you.</span></span></span><span className="fitem-bar"><i></i></span></button>
-            <button className="fitem" data-v="fleet"><span className="fitem-n">03</span><span><span className="fitem-t">Live Fleet Map</span><span className="fitem-d"><span>GPS pings straight from the driver app. Assign loads and advance status from the map.</span></span></span><span className="fitem-bar"><i></i></span></button>
-            <button className="fitem" data-v="pay"><span className="fitem-n">04</span><span><span className="fitem-t">Settlements</span><span className="fitem-d"><span>Completed loads pull into payroll automatically, with fuel and dispatch fee deducted.</span></span></span><span className="fitem-bar"><i></i></span></button>
-          </nav>
-          <p className="frail-note" id="frail-note" aria-live="polite"></p>
-      
-          <div className="rv" style={sv({'--d':'140ms'})}>
-            <div className="win" id="win">
-              <div className="win-bar">
-                <div className="dots"><i></i><i></i><i></i></div>
-                <span className="win-url">dispatch.olinkgo.us</span>
-                <span className="win-badge" id="clock">09:41</span>
+
+      <div className="rail" ref={railRef} aria-hidden="true">
+        <div className="fill" ref={fillRef} />
+        <div className="dot" ref={dotRef}><I n="truck" /></div>
+        {STOPS.map(([id, label], i) => <div key={id} className="stop" ref={el => { stopRefs.current[i] = el }}><span>{label}</span></div>)}
+      </div>
+
+      <main id="top">
+        <section className="hero" ref={heroRef} aria-labelledby="ht">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="poster" src="/hero-poster.jpg" alt="" />
+          {!still && <video autoPlay muted loop playsInline poster="/hero-poster.jpg" aria-hidden="true"><source src="/hero-720.mp4" type="video/mp4" /></video>}
+          <div className="sh" />
+          <div className="in hg">
+            <div>
+              <p className="pill glass rise" style={dl(60)}><span className="live" />Running live with Nehm Trucking, Chicago</p>
+              <h1 id="ht" className="d rise" style={dl(140)}><span>Every broker email.</span><span>Every load offer.</span><span className="dusk">Handled before sunrise.</span></h1>
+              <p className="sub rise" style={dl(220)}>Olink reads every broker email, writes the reply in seconds and puts each load offer in front of you with the truck that fits. You approve. It sends.</p>
+              <div className="ctas rise" style={dl(300)}>
+                <a className="btn p lg" href="/register">Start free trial<I n="ar" /></a>
+                <a className="btn g lg" href="#console"><I n="play" />See the console</a>
               </div>
-              <div className="win-body">
-                <nav className="sidebar" id="sidebar" aria-label="Sections">
-                  <button className="sb on" data-v="inbox" aria-label="Inbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg></button>
-                  <button className="sb" data-v="approvals" aria-label="Approvals"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></button>
-                  <button className="sb" data-v="fleet" aria-label="Fleet"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.25 8 12 8 12s8-6.75 8-12a8 8 0 0 0-8-8z"/></svg></button>
-                  <button className="sb" data-v="pay" aria-label="Settlements"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></button>
-                </nav>
-                <div className="stage">
-                  <div className="view on" data-view="inbox">
-                    <div className="vhead"><span className="vtitle">Inbox</span><span className="vsub">monitoring</span></div>
-                    <div id="mail-list"></div>
-                    <div className="draft" id="draft-box" hidden={true}>
-                      <div className="draft-h">Drafted by <b>Gemini</b> · <span id="draft-ms">2.4s</span></div>
-                      <div className="draft-t" id="typer"></div>
-                      <div className="draft-acts"><button className="db pri" id="send-btn">Approve &amp; send</button><button className="db">Edit draft</button></div>
-                    </div>
-                  </div>
-                  <div className="view" data-view="approvals">
-                    <div className="vhead"><span className="vtitle">Approval queue</span><span className="vsub" id="apv-count">3 waiting</span></div>
-                    <div id="apv-list"></div>
-                  </div>
-                  <div className="view" data-view="fleet">
-                    <div className="vhead"><span className="vtitle">Fleet map</span><span className="vsub">3 on load</span></div>
-                    <div className="map">
-                      <svg viewBox="0 0 660 256" preserveAspectRatio="xMidYMid slice">
-                        <path id="ln1" className="mlane" d="M60 204 C 170 184, 226 120, 330 126 S 500 164, 604 78"/>
-                        <path id="ln2" className="mlane" d="M74 82 C 190 62, 250 136, 360 152 S 520 100, 610 174"/>
-                        <path id="ln3" className="mlane" d="M50 134 C 190 224, 300 48, 420 100 S 540 216, 620 134"/>
-                        <circle className="city" cx="60" cy="204" r="3"/><text className="city-t" x="70" y="214">ATL</text>
-                        <circle className="city" cx="604" cy="78" r="3"/><text className="city-t" x="556" y="70">CHI</text>
-                        <circle className="city" cx="74" cy="82" r="3"/><text className="city-t" x="84" y="74">DAL</text>
-                        <circle className="city" cx="610" cy="174" r="3"/><text className="city-t" x="560" y="190">MEM</text>
-                        <g id="trucks"></g>
-                      </svg>
-                    </div>
-                    <div className="fleet-list">
-                      <div className="fcard"><div className="fcard-n"><em></em> Ahmad K.</div><div className="fcard-m">ATL → CHI · <span>184</span> mi</div></div>
-                      <div className="fcard"><div className="fcard-n"><em style={sv({background:'var(--sky)'})}></em> Marcus D.</div><div className="fcard-m">DAL → MEM · <span>312</span> mi</div></div>
-                      <div className="fcard"><div className="fcard-n"><em style={sv({background:'var(--sun)'})}></em> Yonas T.</div><div className="fcard-m">IND → CLE · <span>97</span> mi</div></div>
-                    </div>
-                  </div>
-                  <div className="view" data-view="pay">
-                    <div className="vhead"><span className="vtitle">Settlement · Ahmad K.</span><span className="vsub">week 34</span></div>
-                    <div className="pay" id="pay-sheet">
-                      <div className="pay-r"><span>Load 44812 · ATL → CHI</span><b>$2,800.00</b></div>
-                      <div className="pay-r"><span>Load 44819 · CHI → IND</span><b>$1,240.00</b></div>
-                      <div className="pay-r"><span>Load 44826 · IND → CLE</span><b>$1,610.00</b></div>
-                      <div className="pay-r neg"><span>Fuel card deductions</span><b>−$842.35</b></div>
-                      <div className="pay-r neg"><span>Dispatch fee · 9%</span><b>−$509.40</b></div>
-                      <div className="pay-tot"><span>Net pay</span><b id="net">$0.00</b></div>
-                    </div>
-                  </div>
+              <p className="lab fine rise" style={dl(360)}>Seven days free · no card</p>
+            </div>
+
+            <div className="demo glass rise" style={dl(420)} aria-label="Live demo with sample data">
+              <div className="bar"><span className="live" /><b>Live lanes · Ridgeway Haulers</b><span className="lab">Sample data</span></div>
+              <div className="mapw">
+                <LaneMap offer slice still={still} />
+                <div className={`mail glass${mailOn ? ' on' : ''}`} aria-hidden={!mailOn}><I n="mail" /><span>New load offer from <b>Pine Ridge Freight</b></span></div>
+                <div className={`offer${offerOn ? ' on' : ''}${sent ? ' sent' : ''}`}>
+                  <div className="t"><h3>Load offer · Pine Ridge Freight</h3><span className={`st ${sent ? 'ok' : 'wt'}`}>{sent ? 'Sent' : 'Waiting on you'}</span></div>
+                  <div className="ln"><span>IND</span><i /><span>CLE</span></div>
+                  <div className="kv"><div>Rate<b>$1,120</b></div><div>Per mile<b>$3.54</b></div><div>Pickup<b>Wed 6 AM</b></div></div>
+                  <p className="fit"><I n="check" />Truck 21 fits · 22 mi deadhead · 6h 10m drive left</p>
+                  <p className="dr">{draft}</p>
+                  <div className="act"><span className="btn g sm">Edit</span><span className={`btn p sm${press ? ' press' : ''}`}>Approve and send</span></div>
+                  <p className="done"><I n="check" />Sent at 6:04 AM · rate confirmation on its way</p>
                 </div>
               </div>
-              <div className="toasts" id="toasts"></div>
+              <div className="foot"><div><p>On loads now</p><b className="num">4 of 6</b></div><div><p>Avg rate per mile</p><b className="num">$3.96</b></div><div><p>Deadhead this week</p><b className="num">7.8%</b></div></div>
             </div>
           </div>
-        </div>
-      </section>
-      
-      <div className="pin-outer" id="c4">
-        <div className="pin">
-          <div className="pin-img" data-par="0.1"></div>
-          <div className="pin-veil"></div>
-          <div className="pin-in">
-            <div className="pin-l">
-              <span className="chap">How it runs</span>
-              <h2>Three steps, then it runs without you.</h2>
-              <p>No forwarding rules, no IT work, no dispatcher salary. You authorize Gmail once and Olink starts reading the inbox the same minute.</p>
-            </div>
-            <div className="psteps" id="psteps">
-              <div className="pstep on"><span className="pstep-n">01</span><div><h3>Connect Gmail</h3><p>One click authorizes read access to your dispatch inbox. Monitoring starts immediately through the Gmail API — nothing to forward, nothing to configure.</p></div></div>
-              <div className="pstep"><span className="pstep-n">02</span><div><h3>Review and approve</h3><p>Info requests and check calls reply on their own. Load offers land in your queue with a finished draft waiting on a single tap.</p></div></div>
-              <div className="pstep"><span className="pstep-n">03</span><div><h3>Track and settle</h3><p>Watch drivers live on the map, advance load status, and generate the week's settlements from completed loads in one click.</p></div></div>
-            </div>
-          </div>
-          <div className="pin-prog"><i id="pin-bar"></i></div>
-        </div>
-      </div>
-      
-      </div>{/* /night */}
-      
-      {/* ══════ HALL ══════ */}
-      <div className="hall">
-      
-      <section className="split" id="c5">
-        <div className="split-head">
-          <div className="rv">
-            <span className="chap">The rule</span>
-            <h2>What sends itself, and what always waits.</h2>
-          </div>
-          <p className="rv" style={sv({'--d':'100ms'})}>This is the line the whole product is built on. Olink will never accept a rate or commit to a date on your behalf. The split below is enforced in the system, not a setting you have to remember to turn on.</p>
-        </div>
-        <div className="yard">
-          <svg className="yard-road" id="yard-road" aria-hidden="true"><g id="yard-g"></g></svg>
-      
-          <div className="gate"><span className="gate-t">Gemini</span><span className="gate-s">classify</span></div>
-          <span className="gate-lbl">Every inbound email</span>
-      
-          <div className="exit ex-auto rv" style={sv({'--d':'90ms'})} id="ex-auto">
-            <div className="sign sign-green"><span className="sign-x">EXIT</span><span className="sign-t">Sends itself</span></div>
-            <div className="exit-chips">
-              <span className="echip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Info requests</span>
-              <span className="echip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Check calls</span>
-              <span className="echip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Document requests</span>
-            </div>
-            <p className="exit-note">No money, no promise. Drawn only from verified carrier data &mdash; MC, DOT, insurance, availability. The model cannot invent a field that is not in the record.</p>
-          </div>
-      
-          <div className="exit ex-hold rv" style={sv({'--d':'150ms'})} id="ex-hold">
-            <div className="sign sign-amber"><span className="sign-x">EXIT</span><span className="sign-t">Waits for you</span></div>
-            <div className="exit-chips">
-              <span className="echip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Load offers</span>
-              <span className="echip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Rate confirmations</span>
-              <span className="echip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Anything unclassified</span>
-            </div>
-            <p className="exit-note">Queued with a finished draft attached. Unclassifiable mail is never guessed at &mdash; it stays in your inbox, flagged, until a person reads it.</p>
-          </div>
-        </div>
         </section>
-      
-      <section className="cost" id="c6">
-        <div className="cost-grid">
-          <div className="cost-l rv">
-            <span className="chap">What it costs</span>
-            <h2>Starts at $99. Grows when you do.</h2>
-            <p>Everything is included at every size &mdash; the only thing that changes is how many drivers you run. Move the slider to find your number.</p>
-            <div className="ctable">
-              <div className="ctr"><span>AI inbox monitoring</span><b>included</b></div>
-              <div className="ctr"><span>Load-offer drafting</span><b>included</b></div>
-              <div className="ctr"><span>Driver app, iOS and Android</span><b>included</b></div>
-              <div className="ctr"><span>Payroll and settlements</span><b>included</b></div>
-              <div className="ctr"><span>Setup fee</span><b>$0</b></div>
-              <div className="ctr"><span>Contract</span><b>none</b></div>
-              <div className="ctr tot"><span>First seven days</span><b>free</b></div>
+
+        <section className="stats" aria-label="What it does today">
+          <div className="in sg">
+            <div><b className="num">Draft first</b><p>Each load offer arrives with a reply written for you to check.</p></div>
+            <div><b className="num">You approve</b><p>Nothing goes to a broker until you tap Approve.</p></div>
+            <div><b className="num">Day or night</b><p>New broker mail is read as it comes in.</p></div>
+            <div><b className="num">On the record</b><p>Each offer, reply and change is kept in a history you can check.</p></div>
+          </div>
+        </section>
+
+        <section id="console" className="sec" aria-labelledby="ct">
+          <div className="in">
+            <div className="kick"><i /><span className="lab">The console</span></div>
+            <h2 id="ct" className="d">Your whole morning, on one map.</h2>
+            <p className="lede">Every truck on its lane, every offer with the reply already written, and the hours each driver has left. Clear the queue in one pass.</p>
+            <div className="browser" aria-label="Dispatcher console, sample data">
+              <div className="fbar2"><i /><i /><i /><span>dispatch.olinkgo.us</span></div>
+              <ConsoleMock still={still} />
             </div>
           </div>
-      
-          <div className="price-card rv" style={sv({'--d':'100ms'})}>
-            <span className="pc-tier" id="tier-name">Starter</span>
-            <div className="pc-amt"><span className="pc-cur">$</span><span className="pc-num" id="price-amt">99</span></div>
-            <div className="pc-per">per month · billed monthly</div>
+        </section>
+
+        <section id="rules" className="sec tight" aria-labelledby="rt">
+          <div className="in">
+            <div className="kick"><i /><span className="lab">The line it never crosses</span></div>
+            <h2 id="rt" className="d">What sends itself, and what always waits.</h2>
+            <p className="lede">Olink never accepts a rate or commits to a date for you. The split is built into the system, not a setting you have to remember.</p>
+            <div className="split">
+              <div className="sp card"><span className="st ok">Sends itself</span><h3 className="d">No money, no promise.</h3><p>Answered only from your verified carrier record. Nothing is made up.</p><ul><li><I n="check" />Info requests</li><li><I n="check" />Document requests</li><li><I n="check" />Check calls</li></ul></div>
+              <div className="sp card wait"><span className="st wt">Waits for you</span><h3 className="d">Queued with the draft attached.</h3><p>Approve, edit or pass in one move. Mail it can&apos;t sort stays in your inbox, flagged.</p><ul><li><I n="clock" />Load offers</li><li><I n="clock" />Rate confirmations</li><li><I n="clock" />Anything unclear</li></ul></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="apps" className="sec tight" aria-labelledby="at">
+          <div className="in ag">
             <div>
-              <div className="slider-top">
-                <label className="slider-lbl" htmlFor="drivers">How many drivers?</label>
-                <span className="slider-val"><span id="drv-n">2</span> drivers</span>
-              </div>
-              <input type="range" id="drivers" min="1" max="40" defaultValue="2" step="1" aria-label="Number of drivers" />
-              <div className="slider-ticks"><span>1</span><span>10</span><span>20</span><span>30</span><span>40+</span></div>
+              <div className="kick"><i /><span className="lab">Two apps, one fleet</span></div>
+              <h2 id="at" className="d">The office in your pocket. The load in your driver&apos;s.</h2>
+              <ul className="feat">
+                <li><span className="ic"><I n="check" /></span><div><b>Olink Dispatch, for owners</b><span>Swipe right to approve and send, left to pass. The queue is clear before the coffee is.</span></div></li>
+                <li><span className="ic"><I n="nav" /></span><div><b>Olink Driver, made for the cab</b><span>Next stop and hours left always in view. Big buttons a thumb can hit at a fuel island.</span></div></li>
+                <li><span className="ic"><I n="pay" /></span><div><b>Pay drivers can read</b><span>Every settlement line in plain words, fuel and dispatch fee shown.</span></div></li>
+              </ul>
             </div>
-            <ul className="pc-feats">
-              <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Unlimited broker email</li>
-              <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Live fleet map</li>
-              <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Document storage</li>
-              <li><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Full audit trail</li>
-            </ul>
-            <a href="/register" className="pill">Start free trial<i>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              <svg className="ghost" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-            </i></a>
-            <p className="pc-note">No card to start. Cancel any time.</p>
-          </div>
-        </div>
-      </section>
-      
-      <section className="quote">
-        <div className="quote-grid">
-        <div className="quote-img"><div data-par="0.08"></div></div>
-        <div className="quote-body">
-          <blockquote className="rv">Before Olink I was replying to broker emails at midnight. Now I <span>only touch the load offers.</span></blockquote>
-          <div className="who rv" style={sv({'--d':'100ms'})}>
-            <div className="who-av">NH</div>
-            <div><div className="who-n">Nehm H.</div><div className="who-r">Owner, Nehm Trucking · Chicago</div></div>
-          </div>
-        </div>
-        </div>
-      </section>
-      
-      <section className="faq" id="c7">
-        <div className="faq-grid">
-          <div className="faq-side rv">
-            <span className="chap">Questions</span>
-            <h2>Everything worth asking first.</h2>
-            <p>Still unsure? Reply to the trial email and a person answers — there is no chatbot on the other end.</p>
-          </div>
-          <div>
-            <div className="qa rv"><h3>Will Olink ever accept a load or commit to a rate?</h3><p>Never — it is a hard rule in the system. Olink will not accept a rate, commit to a pickup date, or sign a document without your explicit approval. Every load offer goes to your queue first.</p></div>
-            <div className="qa rv" style={sv({'--d':'70ms'})}><h3>Do my drivers need to download an app?</h3><p>No. You text them a link and it opens in their phone browser. Native apps for iOS and Android exist for drivers who want them, but nothing is required to get started this week.</p></div>
-          </div>
-          <div>
-            <div className="qa rv" style={sv({'--d':'140ms'})}><h3>How long does setup take?</h3><p>About an hour. You authorize Gmail in one click, add your carrier details once — MC, DOT, insurance — and invite your drivers. There are no forwarding rules to maintain and no IT work.</p></div>
-            <div className="qa rv" style={sv({'--d':'210ms'})}><h3>What happens to emails it cannot classify?</h3><p>They stay in your inbox untouched and are flagged in the dashboard. Olink never guesses. Anything outside the five known intents waits for a human, and every decision lands in the audit log either way.</p></div>
-          </div>
-        </div>
-      </section>
-      </div>{/* /hall */}
-      
-      {/* ══════ NIGHT ══════ */}
-      <div className="night">
-      <section className="cta" id="c8">
-        <div className="cta-img" data-par="0.12"></div>
-        <div className="cta-veil"></div>
-        <div className="cta-in">
-          <div>
-            <span className="chap rv">Begin</span>
-            <h2 className="rv" style={sv({'--d':'60ms'})}>Stop replying at midnight.</h2>
-            <p className="rv" style={sv({'--d':'120ms'})}>Seven days free. No setup fee, no card, no contract. Your inbox is monitored within the hour.</p>
-            <div className="rv" style={sv({'--d':'180ms'})}>
-              <a href="/register" className="pill">Start free trial<i>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-                <svg className="ghost" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              </i></a>
+            <div className="phones" aria-label="Sample app screens">
+              <div><div className="phone"><DispatchPhone /></div><p className="lab cap">Olink Dispatch</p></div>
+              <div><div className="phone"><DriverPhone /></div><p className="lab cap">Olink Driver</p></div>
             </div>
           </div>
-          <div className="cta-side rv" style={sv({'--d':'220ms'})}>
-            <div><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Gmail authorized in one click — no forwarding rules</div>
-            <div><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Drivers invited by text, no app store required</div>
-            <div><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg>Every AI action written to an audit trail</div>
+        </section>
+
+        <section id="how" className="sec tight" aria-labelledby="st">
+          <div className="in">
+            <div className="kick"><i /><span className="lab">Setup</span></div>
+            <h2 id="st" className="d">Three stops, then it runs without you.</h2>
+            <p className="lede">No forwarding rules, no IT work. Authorize Gmail once and Olink starts reading the inbox the same minute.</p>
+            <div className="stops">
+              <div className="so"><span className="pin"><I n="mail" /></span><p className="lab n">Stop 1</p><h3 className="d">Connect Gmail</h3><p>One click gives read access to your dispatch inbox. Watching starts right away.</p></div>
+              <div className="so"><span className="pin"><I n="check" /></span><p className="lab n">Stop 2</p><h3 className="d">Review and approve</h3><p>Info requests and check calls answer themselves. Load offers wait with a finished draft.</p></div>
+              <div className="so"><span className="pin"><I n="truck" /></span><p className="lab n">Stop 3</p><h3 className="d">Track and settle</h3><p>Watch drivers on the map, move load status and build the week&apos;s settlements in one click.</p></div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <section id="pricing" className="sec tight" aria-labelledby="pt">
+          <div className="in">
+            <div className="kick"><i /><span className="lab">What it costs</span></div>
+            <h2 id="pt" className="d">One plan per fleet size. Everything included.</h2>
+            <p className="lede">The only thing that changes is how many drivers you run.</p>
+            <div className="tiers">
+              <div className="tier card"><div className="top"><h3 className="d">Starter</h3><span className="ph-tag">Price to be set</span></div><div className="amt"><b className="num">$—</b><span>per month · up to 3 drivers</span></div><ul><li><I n="check" />Inbox watching and drafts</li><li><I n="check" />Both apps</li><li><I n="check" />Payroll and settlements</li></ul><a className="btn g" href="/register">Start free trial</a></div>
+              <div className="tier card mid"><div className="top"><h3 className="d">Growth</h3><span className="ph-tag">Price to be set</span></div><div className="amt"><b className="num">$—</b><span>per month · up to 10 drivers</span></div><ul><li><I n="check" />Everything in Starter</li><li><I n="check" />Live fleet map and hours</li><li><I n="check" />IFTA reports</li></ul><a className="btn p" href="/register">Start free trial</a></div>
+              <div className="tier card"><div className="top"><h3 className="d">Enterprise</h3><span className="ph-tag">Price to be set</span></div><div className="amt"><b className="num">$—</b><span>per month · 11 drivers and up</span></div><ul><li><I n="check" />Everything in Growth</li><li><I n="check" />Several dispatchers</li><li><I n="check" />Priority help</li></ul><a className="btn g" href="mailto:support@olinkgo.us?subject=Olink%20Dispatch%20Enterprise">Talk to us</a></div>
+            </div>
+            <p className="pnote">Prices are not set yet. Start the free trial and we will confirm your price before any charge.</p>
+          </div>
+        </section>
+
+        <section className="quote" aria-label="From a customer">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/road-cta.jpg" alt="" loading="lazy" />
+          <div className="sh" />
+          <div className="in">
+            <blockquote>&ldquo;Before Olink I was replying to broker emails at midnight. Now I <em className="dusk">only touch the load offers.</em>&rdquo;</blockquote>
+            <p className="lab cite">Nehm H. · Owner, Nehm Trucking · Chicago</p>
+          </div>
+        </section>
+
+        <section id="faq" className="sec" aria-labelledby="ft">
+          <div className="in faq">
+            <div><div className="kick"><i /><span className="lab">Questions</span></div><h2 id="ft" className="d">Everything worth asking first.</h2><p className="lede">Reply to the trial email and a person answers.</p></div>
+            <div>
+              <details open><summary>Will Olink ever accept a load or commit to a rate?<I n="plus" /></summary><p>Never. Olink won&apos;t accept a rate, commit to a pickup date or sign a document without your approval. Every load offer goes to your queue first.</p></details>
+              <details><summary>Do my drivers need to download an app?<I n="plus" /></summary><p>No. You text them a link and it opens in their phone browser. Native apps for iOS and Android are there for drivers who want them.</p></details>
+              <details><summary>How long does setup take?<I n="plus" /></summary><p>About an hour. Authorize Gmail, add your carrier details once and invite your drivers.</p></details>
+              <details><summary>What happens to emails it can&apos;t sort?<I n="plus" /></summary><p>They stay in your inbox untouched and are flagged in the console. Every decision lands in the audit trail either way.</p></details>
+            </div>
+          </div>
+        </section>
+
+        <section className="end" aria-labelledby="et">
+          <div className="in">
+            <h2 id="et" className="d">Stop replying at midnight.</h2>
+            <p className="lede">Seven days free. No setup fee, no card, no contract.</p>
+            <div className="ctas"><a className="btn p lg" href="/register">Start free trial</a><a className="btn g lg" href="#console">See the console</a></div>
+          </div>
+        </section>
+      </main>
+
       <footer>
-        <div className="f-grid">
-          <div className="f-brand">
-            <div className="f-brand-n">Olink Dispatch</div>
-            <p>AI dispatch for small US trucking fleets. Reads the broker inbox, drafts the replies, tracks the drivers, runs the settlements.</p>
-            <span className="f-live"><em></em> Running live with Nehm Trucking, Chicago</span>
+        <div className="in fw">
+          <div className="fb">
+            <Brand />
+            <p>The dispatch desk for small fleets. Every truck on its lane, every offer answered, every load billed.</p>
+            <a className="fmail" href="mailto:support@olinkgo.us"><I n="mail" />support@olinkgo.us</a>
+            <div className="stores" aria-label="Mobile apps, coming soon">
+              <span className="store" role="img" aria-label="App Store, coming soon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.5-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-4zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3z" /></svg>
+                <span><small>Download on the</small><b>App Store</b></span><em>Coming soon</em>
+              </span>
+              <span className="store" role="img" aria-label="Google Play, coming soon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#6E8BFF" d="M4 2.6 13.4 12 4 21.4c-.4-.2-.6-.6-.6-1.1V3.7c0-.5.2-.9.6-1.1z" /><path fill="#B9A8FF" d="m16.6 8.8-3.2 3.2L4 2.6c.3-.1.7-.1 1 .1l11.6 6.1z" /><path fill="#F3A98E" d="M16.6 15.2 5 21.3c-.3.2-.7.2-1 .1l9.4-9.4 3.2 3.2z" /><path fill="#9AA7FF" d="m20.1 10.8-3.5-2-3.2 3.2 3.2 3.2 3.5-2c.9-.5.9-1.9 0-2.4z" /></svg>
+                <span><small>Get it on</small><b>Google Play</b></span><em>Coming soon</em>
+              </span>
+            </div>
           </div>
-          <div className="f-col">
-            <div className="f-h">Product</div>
-            <ul>
-              <li><a href="#c3">The product</a></li>
-              <li><a href="#c4">How it runs</a></li>
-              <li><a href="#c5">What sends itself</a></li>
-              <li><a href="#c6">Pricing</a></li>
-            </ul>
-          </div>
-          <div className="f-col">
-            <div className="f-h">Sign in</div>
-            <ul>
-              <li><a href="https://dispatch.olinkgo.us">Operator dashboard</a></li>
-              <li><a href="https://driver.olinkgo.us">Driver app</a></li>
-              <li><a href="#c7">Questions</a></li>
-            </ul>
-          </div>
-          <div className="f-col">
-            <div className="f-h">Contact</div>
-            <ul>
-              <li><a href="mailto:support@olinkgo.us">support@olinkgo.us</a></li>
-              <li><a href="mailto:support@olinkgo.us?subject=Olink%20Dispatch%20demo">Book a demo</a></li>
-              <li><a href="/help">Support centre</a></li>
-            </ul>
-          </div>
+          <nav className="fcol" aria-label="Product"><h3>Product</h3><ul>
+            <li><a href="https://dispatch.olinkgo.us">Web console</a></li>
+            <li><a href="#apps">Dispatch app</a></li>
+            <li><a href="#apps">Driver app</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+          </ul></nav>
+          <nav className="fcol" aria-label="Company"><h3>Company</h3><ul>
+            <li><span className="plain">Olink Technologies</span></li>
+            <li><span className="plain">About</span><span className="soon">Soon</span></li>
+            <li><a href="mailto:support@olinkgo.us">Contact</a></li>
+          </ul></nav>
+          <nav className="fcol" aria-label="Resources"><h3>Resources</h3><ul>
+            <li><a href="#faq">FAQ</a></li>
+            <li><a href="/help">Support</a></li>
+            <li><span className="plain">Status</span><span className="soon">Soon</span></li>
+          </ul></nav>
+          <nav className="fcol" aria-label="Legal"><h3>Legal</h3><ul>
+            <li><a href="/privacy">Privacy</a></li>
+            <li><span className="plain">Terms</span><span className="soon">Soon</span></li>
+          </ul></nav>
         </div>
-        <div className="f-bar">
-          <span>&copy; 2026 Olink Technologies &middot; olinkgo.us</span>
-          <span className="f-end"><i></i> End of route &middot; mile 620</span>
-          <span><a href="/privacy">Privacy</a> &nbsp;&middot;&nbsp; <a href="/help">Support</a></span>
+        <div className="froad" aria-hidden="true">
+          <svg viewBox="0 0 1440 72" preserveAspectRatio="none">
+            <defs><linearGradient id="lv5-fln" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1440" y2="0"><stop offset="0" stopColor="#6E8BFF" /><stop offset=".5" stopColor="#B9A8FF" /><stop offset="1" stopColor="#F3A98E" /></linearGradient></defs>
+            <line x1="0" y1="14" x2="1440" y2="14" stroke="rgba(255,255,255,.07)" />
+            <line x1="0" y1="58" x2="1440" y2="58" stroke="rgba(255,255,255,.07)" />
+            <line className="dash" x1="0" y1="36" x2="1440" y2="36" stroke="url(#lv5-fln)" strokeWidth={2} opacity={0.85} />
+          </svg>
+          <span className="rig"><Mark /></span>
+        </div>
+        <div className="in fbar">
+          <span>&copy; 2026 Olink Technologies LLC. All rights reserved.</span>
+          <span className="r"><span>A product of Olink Technologies</span><a href="mailto:support@olinkgo.us">support@olinkgo.us</a></span>
         </div>
       </footer>
-      </div>
-    </>
+    </div>
   )
 }

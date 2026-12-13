@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, Inbox, CheckSquare, Truck, Users,
   Map, BarChart3, Settings, HelpCircle, ChevronLeft, Receipt, Search,
-  Wifi, ClipboardList, AlertCircle, Fuel,
+  Wifi, ClipboardList, AlertCircle, Fuel, Building2, FileText,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +21,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
       { href: '/inbox',      icon: Inbox,           label: 'Inbox',     badge: true },
       { href: '/loads',      icon: Truck,           label: 'Loads' },
       { href: '/find-loads', icon: Search,          label: 'Find loads' },
+      { href: '/brokers',    icon: Building2,       label: 'Brokers' },
     ],
   },
   {
@@ -29,6 +30,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
       { href: '/drivers',   icon: Users,   label: 'Drivers' },
       { href: '/fleet-map', icon: Map,     label: 'Fleet map' },
       { href: '/payroll',   icon: Receipt, label: 'Payroll' },
+      { href: '/billing',   icon: FileText, label: 'Billing' },
     ],
   },
   {
@@ -74,11 +76,11 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
       {/* Wordmark */}
       <div className="flex items-center gap-3 px-4 h-14 shrink-0">
         <div className="w-8 h-8 rounded-[9px] bg-accent flex items-center justify-center shrink-0">
-          <span className="font-display text-[22px] leading-none text-accent-ink -mt-0.5">O</span>
+          <span className="font-display text-[19px] leading-none text-accent-ink">O</span>
         </div>
         {!collapsed && (
           <div className="min-w-0">
-            <p className="font-display text-[18px] leading-none text-t-primary">Olink Dispatch</p>
+            <p className="font-display text-[16px] leading-none text-t-primary">Olink Dispatch</p>
             <p className="eyebrow mt-1.5 truncate">{carrierName || t('Carrier ops')}</p>
           </div>
         )}
@@ -102,10 +104,12 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
                     className={cn(
                       'flex items-center gap-3 px-2.5 py-[7px] rounded-md text-[15px] font-medium transition-colors duration-150 group relative',
                       active
-                        ? 'bg-accent/10 text-accent'
+                        ? 'bg-accent/[0.09] text-t-primary'
                         : 'text-t-subtle hover:bg-raised hover:text-t-primary'
                     )}
                   >
+                    {/* v5: the active page carries the lane as a short bar on its left edge. */}
+                    {active && <span aria-hidden className="lane-bar absolute left-0 top-2 bottom-2 w-[2px] rounded-full" />}
                     <Icon size={16} strokeWidth={1.8} className={cn('shrink-0', active ? 'text-accent' : 'text-t-subtle group-hover:text-t-primary')} />
                     {!collapsed && (
                       <>

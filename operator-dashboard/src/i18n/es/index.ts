@@ -19,9 +19,10 @@ import payroll from './payroll.json'
 import settings from './settings.json'
 import tools from './tools.json'
 import auth from './auth.json'
+import redesign from './redesign.json'
 
 const es: Record<string, string> = {
-  ...common, ...dispatch, ...loads, ...fleet, ...payroll, ...settings, ...tools, ...auth,
+  ...common, ...dispatch, ...loads, ...fleet, ...payroll, ...settings, ...tools, ...auth, ...redesign,
 }
 
 export default es

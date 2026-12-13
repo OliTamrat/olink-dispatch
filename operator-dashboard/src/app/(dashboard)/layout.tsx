@@ -97,6 +97,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <Header
         sidebarWidth={sidebarW}
         pendingApprovals={counts.approvals}
+        pendingInbox={counts.inbox}
         onMenuToggle={() => setSidebarOpen(o => !o)}
         isMobile={isMobile}
       />

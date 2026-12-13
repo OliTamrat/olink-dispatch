@@ -2,7 +2,7 @@
 
 /**
  * Blue Hour sign-in frame shared by /login, /register and /accept-invite:
- * the page glow, the wordmark, the serif headline beside a dimmed video,
+ * the page glow, the wordmark, the headline (its first words on the lane gradient) beside a dimmed video,
  * hairline inputs and one lilac button.
  */
 import { useEffect, useRef } from 'react'
@@ -57,7 +57,7 @@ function LanguageSwitch() {
 export function BrandHeadline({ lead, rest, className }: { lead: string; rest: string; className?: string }) {
   return (
     <h2 className={cn('font-display text-t-primary text-[50px] xl:text-[58px] leading-[1.04] xl:leading-[1.04] max-w-[15ch]', className)} style={{ textWrap: 'balance' } as React.CSSProperties}>
-      <em className="text-accent italic">{lead}</em> {rest}
+      <em className="lane-text not-italic">{lead}</em> {rest}
     </h2>
   )
 }

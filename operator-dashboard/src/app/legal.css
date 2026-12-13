@@ -12,11 +12,11 @@
   --l-ink4:#7d766c;
   --l-line:#dbd4c4;
   --l-line2:#c6bda9;
-  --l-ember:#b8501f;
+  --l-ember:#6E56CF; /* Dispatch fill (v5); was another kit's ember */
 
   background: var(--l-0);
   color: var(--l-ink2);
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -61,7 +61,7 @@
 
 /* the "last updated" line reads as metadata, so set it like the page's other labels */
 .legal main > p:first-of-type {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: .16em;
   text-transform: uppercase;

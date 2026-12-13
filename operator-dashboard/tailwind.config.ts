@@ -44,11 +44,10 @@ const config: Config = {
         critical:  "rgb(var(--error) / <alpha-value>)",
       },
       fontFamily: {
-        // Must match globals.css. `sans` previously named Inter, which was
-        // never loaded, so every font-sans utility silently fell back.
-        sans: ["Schibsted Grotesk", "Segoe UI", "system-ui", "sans-serif"],
-        mono: ["DM Mono", "Consolas", "ui-monospace", "monospace"],
-        display: ["Instrument Serif", "Georgia", "serif"],
+        // Dispatch kit (redesign v5), loaded by next/font in app/layout.tsx.
+        sans: ["var(--font-sans)", "Segoe UI", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "Consolas", "ui-monospace", "monospace"],
+        display: ["var(--font-sans)", "Segoe UI", "system-ui", "sans-serif"],
       },
       borderRadius: {
         sm: "6px",
