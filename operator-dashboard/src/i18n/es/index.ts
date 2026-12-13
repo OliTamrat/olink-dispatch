@@ -20,9 +20,17 @@ import settings from './settings.json'
 import tools from './tools.json'
 import auth from './auth.json'
 import redesign from './redesign.json'
+import listkit from './listkit.json'
+import sweepHome from './sweep-home.json'
+import sweepQueue from './sweep-queue.json'
+import sweepFleet from './sweep-fleet.json'
+import sweepMoney from './sweep-money.json'
+import sweepTools from './sweep-tools.json'
+import sweepSettings from './sweep-settings.json'
 
 const es: Record<string, string> = {
-  ...common, ...dispatch, ...loads, ...fleet, ...payroll, ...settings, ...tools, ...auth, ...redesign,
+  ...common, ...dispatch, ...loads, ...fleet, ...payroll, ...settings, ...tools, ...auth, ...redesign, ...listkit,
+  ...sweepHome, ...sweepQueue, ...sweepFleet, ...sweepMoney, ...sweepTools, ...sweepSettings,
 }
 
 export default es

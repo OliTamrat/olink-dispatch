@@ -168,5 +168,16 @@
   "Read it before it goes": "Léelo antes de enviarlo",
   "Message": "Mensaje",
   "Change rate": "Cambiar tarifa",
-  "Send email": "Enviar correo"
+  "Send email": "Enviar correo",
+  "No driver yet": "Sin conductor aún",
+  "Every step": "Todas las etapas",
+  "booked": "reservadas",
+  "Loads didn’t load": "Las cargas no se cargaron",
+  "The server didn’t answer. What you see may be out of date.": "El servidor no respondió. Lo que ves puede estar desactualizado.",
+  "By status, then date": "Por estado y luego fecha",
+  "Pickup, newest first": "Recogida, más reciente primero",
+  "Pickup, soonest first": "Recogida, más próxima primero",
+  "Rate, highest first": "Tarifa, más alta primero",
+  "Per mile, highest first": "Por milla, más alta primero",
+  "Step on the road": "Etapa en camino"
 }

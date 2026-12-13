@@ -1,8 +1,9 @@
 'use client'
 
 import { tone } from '@/lib/palette'
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
-import { Search, ChevronRight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Send } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { Search, ChevronRight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Send, Truck } from 'lucide-react'
+import { ListCard, Toolbar, Chips, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 import { cn, takeParam } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
@@ -786,23 +787,57 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
   )
 }
 
-const FILTER_KEYS = ['all', 'offered', 'booked', 'in_transit', 'delivered'] as const
-type FilterKey = typeof FILTER_KEYS[number]
+/* ── the list: grouped by where each load is, with filters and sort ── */
 
-const FILTER_LABELS: Record<FilterKey, string> = {
-  all:        'All',
-  offered:    'Offered',
-  booked:     'Booked',
-  in_transit: 'In transit',
-  delivered:  'Delivered',
+const ON_ROAD = ['dispatched', 'at_pickup', 'picked_up', 'in_transit', 'at_delivery']
+const STAGE_KEYS = ['all', 'road', 'booked', 'offered', 'delivered', 'cancelled'] as const
+type StageKey = typeof STAGE_KEYS[number]
+const STAGE_LABEL: Record<StageKey, string> = {
+  all: 'All', road: 'On the road', booked: 'Booked', offered: 'Offered', delivered: 'Delivered', cancelled: 'Cancelled',
+}
+function stageOf(s: string): Exclude<StageKey, 'all'> {
+  if (ON_ROAD.includes(s)) return 'road'
+  if (s === 'booked' || s === 'offered' || s === 'delivered' || s === 'cancelled') return s
+  return 'booked'
+}
+const GROUP_ORDER: Exclude<StageKey, 'all'>[] = ['road', 'booked', 'offered', 'delivered', 'cancelled']
+const GROUP_COLOR: Record<string, string> = {
+  road: tone.accent, booked: tone.info, offered: tone.warning, delivered: tone.success, cancelled: tone.muted,
 }
 
-const COLS = 'grid-cols-[minmax(110px,140px)_minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_96px_124px_20px]'
+/** "Dallas, TX" from a full street address; falls back to the text as given. */
+function cityOf(addr: string | null): string {
+  if (!addr) return '—'
+  const parts = addr.split(',').map(s => s.trim()).filter(Boolean)
+  if (parts.length >= 3 && /^(USA|US|United States)$/i.test(parts[parts.length - 1])) parts.pop()
+  if (parts.length >= 2) return `${parts[parts.length - 2]}, ${parts[parts.length - 1].replace(/\s*\d{5}(-\d{4})?$/, '')}`
+  return addr
+}
+const laneOf = (l: ApiLoad) => `${cityOf(l.pickup_location)} → ${cityOf(l.delivery_location)}`
+const ts = (iso: string | null | undefined) => (iso ? new Date(iso).getTime() || 0 : 0)
+const rpmNum = (l: ApiLoad) => (l.rate && l.miles ? l.rate / l.miles : -1)
+
+type SortKey = 'smart' | 'pickup_new' | 'pickup_old' | 'rate' | 'rpm' | 'number'
+
+/** Within a group: on the road by delivery due soonest, booked/offered by pickup soonest, delivered newest first. */
+function smartCompare(a: ApiLoad, b: ApiLoad): number {
+  const g = stageOf(a.status)
+  if (g === 'road') return (ts(a.delivery_time) || Infinity) - (ts(b.delivery_time) || Infinity)
+  if (g === 'booked' || g === 'offered') return (ts(a.pickup_time) || Infinity) - (ts(b.pickup_time) || Infinity)
+  return (ts(b.delivery_time) || ts(b.updated_at)) - (ts(a.delivery_time) || ts(a.updated_at))
+}
 
 export default function LoadsPage() {
   const [loads,       setLoads]       = useState<ApiLoad[]>([])
   const [loading,     setLoading]     = useState(true)
-  const [filter,      setFilter]      = useState<FilterKey>('all')
+  const [failed,      setFailed]      = useState(false)
+  const [stage,       setStage]       = useState<StageKey>('all')
+  const [step,        setStep]        = useState('')
+  const [driver,      setDriver]      = useState('')
+  const [broker,      setBroker]      = useState('')
+  const [lane,        setLane]        = useState('')
+  const [when,        setWhen]        = useState('')
+  const [sort,        setSort]        = useState<SortKey>('smart')
   const [search,      setSearch]      = useState('')
   const [selected,    setSelected]    = useState<ApiLoad | null>(null)
   const [showAddLoad, setShowAddLoad] = useState(false)
@@ -816,11 +851,12 @@ export default function LoadsPage() {
     if (!silent) setLoading(true)
     api.loads().then(d => {
       setLoads(d)
+      setFailed(false)
       // Search (⌘K) links here as /loads?open=<id> to open that load.
       const want = takeParam('open')
       setSelected(prev => (prev ? (d.find(x => x.id === prev.id) ?? prev) : (want ? d.find(x => x.id === want) ?? null : null)))
       setLoading(false)
-    }).catch(() => setLoading(false))
+    }).catch(() => { setFailed(true); setLoading(false) })
   }
   useEffect(() => {
     load()
@@ -829,24 +865,56 @@ export default function LoadsPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const filtered = loads.filter(l => {
-    const matchFilter = filter === 'all' || l.status === filter
-    const q = search.toLowerCase()
-    const matchSearch = !q ||
-      (l.load_number ?? '').toLowerCase().includes(q) ||
-      (l.pickup_location ?? '').toLowerCase().includes(q) ||
-      (l.delivery_location ?? '').toLowerCase().includes(q) ||
-      (l.driver_name ?? '').toLowerCase().includes(q) ||
-      (l.broker_name ?? '').toLowerCase().includes(q)
-    return matchFilter && matchSearch
-  })
+  // Everything but the stage chip, so the chip counts answer "how many of these are on the road?".
+  const narrowed = useMemo(() => loads.filter(l =>
+    (!driver || (driver === '__none' ? !l.driver_name : l.driver_name === driver)) &&
+    (!broker || l.broker_name === broker) &&
+    (!lane || laneOf(l) === lane) &&
+    (inWindow(l.pickup_time, when) || inWindow(l.delivery_time, when)) &&
+    matches(search, l.load_number, l.pickup_location, l.delivery_location, l.driver_name, l.broker_name, l.commodity),
+  ), [loads, driver, broker, lane, when, search])
 
-  const counts: Record<string, number> = { all: loads.length }
-  FILTER_KEYS.forEach(k => { if (k !== 'all') counts[k] = loads.filter(l => l.status === k).length })
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: narrowed.length, road: 0, booked: 0, offered: 0, delivered: 0, cancelled: 0 }
+    for (const l of narrowed) { c[stageOf(l.status)]++; c[l.status] = (c[l.status] ?? 0) + 1 }
+    return c
+  }, [narrowed])
 
+  const filtered = useMemo(() => {
+    let out = narrowed.filter(l => (stage === 'all' || stageOf(l.status) === stage) && (!step || l.status === step))
+    const by: Record<Exclude<SortKey, 'smart'>, (a: ApiLoad, b: ApiLoad) => number> = {
+      pickup_new: (a, b) => ts(b.pickup_time) - ts(a.pickup_time),
+      pickup_old: (a, b) => (ts(a.pickup_time) || Infinity) - (ts(b.pickup_time) || Infinity),
+      rate:       (a, b) => (b.rate ?? -1) - (a.rate ?? -1),
+      rpm:        (a, b) => rpmNum(b) - rpmNum(a),
+      number:     (a, b) => (a.load_number ?? '~').localeCompare(b.load_number ?? '~', undefined, { numeric: true }),
+    }
+    out = [...out].sort(sort === 'smart'
+      ? (a, b) => GROUP_ORDER.indexOf(stageOf(a.status)) - GROUP_ORDER.indexOf(stageOf(b.status)) || smartCompare(a, b)
+      : by[sort])
+    return out
+  }, [narrowed, stage, step, sort])
+
+  // Totals for the header come from every load, whatever is filtered.
+  const all = useMemo(() => {
+    const c: Record<string, number> = { road: 0, offered: 0, delivered: 0, booked: 0 }
+    for (const l of loads) c[stageOf(l.status)] = (c[stageOf(l.status)] ?? 0) + 1
+    return c
+  }, [loads])
   const totalRevenue = loads.reduce((s, l) => s + (l.rate ?? 0), 0)
-  const activeLoads  = loads.filter(l => ['in_transit', 'dispatched', 'at_pickup', 'picked_up', 'at_delivery'].includes(l.status)).length
   const filteredRevenue = filtered.reduce((s, l) => s + (l.rate ?? 0), 0)
+
+  const driverOpts = useMemo(() => {
+    const o = optionsFrom(loads, l => l.driver_name, t('All drivers'))
+    if (loads.some(l => !l.driver_name)) o.splice(1, 0, { value: '__none', label: t('No driver yet') })
+    return o
+  }, [loads])
+  const brokerOpts = useMemo(() => optionsFrom(loads, l => l.broker_name, t('All brokers')), [loads])
+  const laneOpts = useMemo(() => optionsFrom(loads, laneOf, t('All lanes')), [loads])
+
+  function clearAll() {
+    setStage('all'); setStep(''); setDriver(''); setBroker(''); setLane(''); setWhen(''); setSearch('')
+  }
 
   function patchLoad(id: string, patch: Partial<ApiLoad>) {
     setLoads(prev => prev.map(l => (l.id === id ? { ...l, ...patch } : l)))
@@ -857,8 +925,29 @@ export default function LoadsPage() {
   const subtitle = loading && loads.length === 0
     ? t('Every load on the board, from offer to delivery.')
     : loads.length === 1
-      ? t('1 load on the board, {active} on the road and {delivered} delivered.', { active: activeLoads, delivered: counts['delivered'] ?? 0 })
-      : t('{n} loads on the board, {active} on the road and {delivered} delivered.', { n: loads.length, active: activeLoads, delivered: counts['delivered'] ?? 0 })
+      ? t('1 load on the board, {active} on the road and {delivered} delivered.', { active: all.road, delivered: all.delivered })
+      : t('{n} loads on the board, {active} on the road and {delivered} delivered.', { n: loads.length, active: all.road, delivered: all.delivered })
+
+  const stageChips = STAGE_KEYS
+    .filter(k => k === 'all' || k !== 'cancelled' || counts.cancelled > 0)
+    .map(k => ({ key: k, label: t(STAGE_LABEL[k]) /* i18n-ok */, count: counts[k] ?? 0 }))
+
+  // Steps inside "On the road", so "At delivery" has its own count instead of vanishing.
+  const stepChips = stage === 'road'
+    ? [{ key: '', label: t('Every step'), count: counts.road }, ...ON_ROAD.filter(s => counts[s]).map(s => ({ key: s, label: t(STATUS_LABEL[s]) /* i18n-ok */, count: counts[s] }))]
+    : []
+
+  // Group headers only when the order is the grouped one.
+  const rows: ({ kind: 'group'; key: string; n: number } | { kind: 'load'; l: ApiLoad })[] = []
+  let last = ''
+  for (const l of filtered) {
+    const g = stageOf(l.status)
+    if (sort === 'smart' && g !== last) {
+      rows.push({ kind: 'group', key: g, n: filtered.filter(x => stageOf(x.status) === g).length })
+      last = g
+    }
+    rows.push({ kind: 'load', l })
+  }
 
   return (
     <>
@@ -879,164 +968,60 @@ export default function LoadsPage() {
 
         <StatRow items={[
           { value: loads.length, label: t('loads in total') },
-          { value: activeLoads, label: t('on the road') },
-          { value: counts['offered'] ?? 0, label: t('offered') },
-          { value: counts['delivered'] ?? 0, label: t('delivered') },
+          { value: all.road, label: t('on the road') },
+          { value: all.booked, label: t('booked') },
+          { value: all.delivered, label: t('delivered') },
           { value: fmtRate(totalRevenue) ?? '$0', label: t('total revenue') },
         ]} />
 
-        {/* Filters + search */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mt-7 mb-3">
-          <div className="flex items-center gap-1 max-w-full overflow-x-auto rounded-lg border border-border bg-card/60 p-1" role="tablist" aria-label={t('Filter by status')}>
-            {FILTER_KEYS.map(f => (
-              <button
-                key={f}
-                role="tab"
-                aria-selected={filter === f}
-                onClick={() => setFilter(f)}
-                className={cn(
-                  'h-8 px-3 shrink-0 whitespace-nowrap rounded-md text-[14.5px] transition-colors',
-                  filter === f ? 'bg-raised text-accent font-medium' : 'text-t-muted hover:text-t-primary',
-                )}
-              >
-                {t(FILTER_LABELS[f]) /* i18n-ok */}
-                <span className={cn('ml-1.5 tabular-nums text-[13.5px]', filter === f ? 'text-accent/80' : 'text-t-subtle')}>
-                  {counts[f] ?? 0}
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2 h-10 w-full sm:w-72 rounded-lg border border-border bg-card/60 px-3 focus-within:border-accent transition-colors">
-            <Search size={14} className="text-t-subtle shrink-0" />
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder={t('Search loads, brokers, drivers')}
-              aria-label={t('Search loads')}
-              className="bg-transparent text-[15px] text-t-primary placeholder:text-subtle outline-none w-full"
-            />
-            {search && (
-              <button onClick={() => setSearch('')} aria-label={t('Clear search')} className="text-t-subtle hover:text-t-primary">
-                <X size={13} />
-              </button>
-            )}
-          </div>
-        </div>
+        {failed && <div className="mt-6"><ErrorBanner title={t('Loads didn’t load')} body={t('The server didn’t answer. What you see may be out of date.')} onRetry={() => load(false)} /></div>}
 
-        {/* Table */}
-        <div className="rounded-2xl border border-border bg-card/50 overflow-hidden">
-          {/* Phones: two-line rows, as in the brand board's Loads screen */}
-          {!loading && filtered.length > 0 && (
-            <div className="md:hidden divide-y divide-border">
-              {filtered.map(l => {
-                const pu = fmtDay(l.pickup_time)
-                return (
-                  <button
-                    key={l.id}
-                    onClick={() => startTransition(() => setSelected(l))}
-                    className="w-full text-left px-4 py-3 hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised"
-                  >
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="font-mono text-[14.5px] font-medium text-t-primary truncate">{l.load_number ?? l.id.slice(0, 8)}</span>
-                      <span className={cn('text-[15.5px] tabular-nums shrink-0', l.rate ? 'text-t-primary font-semibold' : 'text-t-subtle')}>{fmtRate(l.rate) ?? '—'}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 mt-1">
-                      <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">
-                        {l.pickup_location ?? '—'} → {l.delivery_location ?? '—'}
-                        {' · '}{l.driver_name ?? t('unassigned')}{pu ? ` · ${pu}` : ''}
-                      </span>
-                      <span className="shrink-0">{l.driver_name ? <LoadStatus status={l.status} /> : <StatusDot color={tone.warning} label={t('Needs driver')} />}</span>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          <div className={cn('overflow-x-auto', !loading && filtered.length > 0 && 'hidden md:block')}>
-            <div className="min-w-[860px]">
-              <div className={cn('grid gap-4 px-5 py-3 border-b border-border', COLS)}>
-                {['Load', 'Route', 'Driver', 'Broker', 'Rate', 'Status', ''].map((h, i) => (
+        <Toolbar
+          className="mt-7 mb-3"
+          chips={{ items: stageChips, value: stage, onChange: k => { setStage(k as StageKey); setStep('') }, label: t('Filter by status') }}
+          search={{ value: search, onChange: setSearch, placeholder: t('Search loads, brokers, drivers') }}
+          filters={[
+            { key: 'driver', label: t('Driver'), value: driver, onChange: setDriver, options: driverOpts },
+            { key: 'broker', label: t('Broker'), value: broker, onChange: setBroker, options: brokerOpts },
+            { key: 'lane', label: t('Lane'), value: lane, onChange: setLane, options: laneOpts },
+            { key: 'when', label: t('Dates'), value: when, onChange: setWhen, options: dateWindowOptions() },
+          ]}
+          sort={{ value: sort, onChange: v => setSort(v as SortKey), options: [
+            { value: 'smart', label: t('By status, then date') },
+            { value: 'pickup_new', label: t('Pickup, newest first') },
+            { value: 'pickup_old', label: t('Pickup, soonest first') },
+            { value: 'rate', label: t('Rate, highest first') },
+            { value: 'rpm', label: t('Per mile, highest first') },
+            { value: 'number', label: t('Load number') },
+          ] }}
+          onClear={clearAll}
+          shown={filtered.length}
+          total={loads.length}
+        />
+        {stepChips.length > 2 && (
+          <div className="mb-3"><Chips items={stepChips} value={step} onChange={setStep} label={t('Step on the road')} /></div>
+        )}
+
+        <ListCard ariaLabel={t('Loads')}>
+          {loading && loads.length === 0 ? <SkeletonRows n={6} /> : filtered.length === 0 ? (
+            loads.length === 0
+              ? <EmptyState icon={Truck} title={t('No loads yet')} body={t('Loads appear here once they are booked from the inbox or created by hand.')} />
+              : <EmptyState icon={Search} title={t('Nothing matches')} body={t('Try another status or clear the search.')} onClear={clearAll} />
+          ) : (
+            <>
+              <div className={cn('hidden md:grid gap-4 px-5 py-3 border-b border-border', COLS)}>
+                {['Lane', 'Dates', 'Driver', 'Broker', 'Rate', 'Status', ''].map((h, i) => (
                   <p key={i} className={cn('eyebrow', h === 'Rate' && 'text-right')}>{h && t(h) /* i18n-ok */}</p>
                 ))}
               </div>
+              <div>
+                {rows.map(r => r.kind === 'group'
+                  ? <GroupHeader key={'g' + r.key} label={t(STAGE_LABEL[r.key as StageKey]) /* i18n-ok */} count={r.n} color={GROUP_COLOR[r.key]} />
+                  : <LoadListRow key={r.l.id} l={r.l} active={selected?.id === r.l.id} onOpen={() => startTransition(() => setSelected(r.l))} />)}
+              </div>
+            </>
+          )}
 
-              {loading ? (
-                <div className="divide-y divide-border">
-                  {Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} className={cn('grid gap-4 px-5 h-[60px] items-center', COLS)}>
-                      <div className="h-3.5 w-20 skeleton rounded" />
-                      <div><div className="h-3.5 w-3/4 skeleton rounded" /><div className="h-3 w-1/3 skeleton rounded mt-2" /></div>
-                      <div className="h-3.5 w-2/3 skeleton rounded" />
-                      <div className="h-3.5 w-1/2 skeleton rounded" />
-                      <div className="h-3.5 w-12 skeleton rounded ml-auto" />
-                      <div className="h-3.5 w-16 skeleton rounded" />
-                      <div />
-                    </div>
-                  ))}
-                </div>
-              ) : filtered.length === 0 ? (
-                <div className="px-6 py-14 text-center">
-                  <p className="font-display text-[27px] text-t-primary">
-                    {loads.length === 0 ? t('No loads yet') : t('Nothing matches')}
-                  </p>
-                  <p className="text-[15px] text-t-subtle mt-1">
-                    {loads.length === 0
-                      ? t('Loads appear here once they are booked from the inbox or created by hand.')
-                      : t('Try another status or clear the search.')}
-                  </p>
-                </div>
-              ) : (
-                <div className="divide-y divide-border">
-                  {filtered.map(l => {
-                    const pu = fmtDay(l.pickup_time)
-                    const del = fmtDay(l.delivery_time)
-                    const dates = pu && del ? `${pu} → ${del}` : pu ? t('Pickup {date}', { date: pu }) : del ? t('Delivery {date}', { date: del }) : null
-                    return (
-                      <button
-                        key={l.id}
-                        onClick={() => startTransition(() => setSelected(l))}
-                        className={cn(
-                          'w-full text-left grid gap-4 px-5 min-h-[60px] py-2.5 items-center hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised',
-                          COLS,
-                          selected?.id === l.id && 'bg-raised/70',
-                        )}
-                      >
-                        <span className="font-mono text-[14.5px] font-medium text-t-primary truncate">
-                          {l.load_number ?? l.id.slice(0, 8)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[15.5px] text-t-primary truncate">
-                            {l.pickup_location ?? '—'}
-                            <span className="text-t-subtle mx-1.5">→</span>
-                            {l.delivery_location ?? '—'}
-                          </p>
-                          {dates && <p className="text-[14px] text-t-subtle mt-0.5 truncate">{dates}</p>}
-                        </div>
-                        <div className="min-w-0 flex items-center gap-2.5">
-                          {l.driver_name ? (
-                            <>
-                              <Avatar initials={mkInitials(l.driver_name)} size={26} />
-                              <span className="text-[15px] text-t-muted truncate">{l.driver_name}</span>
-                            </>
-                          ) : (
-                            <StatusDot color={tone.warning} label={t('Needs driver')} />
-                          )}
-                        </div>
-                        <span className="text-[15px] text-t-subtle truncate">{l.broker_name ?? '—'}</span>
-                        <span className={cn('text-[15.5px] text-right tabular-nums', l.rate ? 'text-t-primary font-medium' : 'text-t-subtle')}>
-                          {fmtRate(l.rate) ?? '—'}
-                        </span>
-                        <LoadStatus status={l.status} />
-                        <ChevronRight size={15} className="text-t-subtle" />
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Footer */}
           <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-[14px] text-t-subtle">
             <p>
               {filtered.length === loads.length
@@ -1048,20 +1033,17 @@ export default function LoadsPage() {
                 {t('Revenue shown')} <span className="text-t-muted tabular-nums">{fmtRate(filteredRevenue) ?? '$0'}</span>
                 <span className="mx-2">·</span>
                 {t('Total revenue')} <span className="text-t-muted tabular-nums">{fmtRate(totalRevenue) ?? '$0'}</span>
-                <span className="mx-2">·</span>
-                {t('Active loads')} <span className="text-t-muted tabular-nums">{activeLoads}</span>
               </p>
             )}
           </div>
-        </div>
+        </ListCard>
       </div>
 
-      {/* Slide-out */}
       <SlideOut
         open={selected !== null}
         onClose={() => setSelected(null)}
-        title={selected?.load_number ? t('Load {ref}', { ref: selected.load_number }) : t('Load detail')}
-        subtitle={selected ? `${selected.pickup_location ?? '—'} → ${selected.delivery_location ?? '—'}` : ''}
+        title={selected?.load_number ? t('Load {ref}', { ref: selected.load_number }) : selected ? laneOf(selected) : t('Load detail')}
+        subtitle={selected ? (selected.load_number ? laneOf(selected) : (selected.broker_name ?? '')) : ''}
         width="w-[520px]"
       >
         {selected && <LoadPanel load={selected} onChanged={patch => patchLoad(selected.id, patch)} />}
@@ -1078,5 +1060,69 @@ export default function LoadsPage() {
         />
       )}
     </>
+  )
+}
+
+const COLS = 'grid-cols-[minmax(0,2.2fr)_minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1fr)_104px_124px_20px]'
+
+/** One load: the lane is the title (city, state to city, state); the load number sits beside it when there is one. */
+function LoadListRow({ l, active, onOpen }: { l: ApiLoad; active: boolean; onOpen: () => void }) {
+  const pu = fmtDay(l.pickup_time)
+  const del = fmtDay(l.delivery_time)
+  const dates = pu && del ? `${pu} → ${del}` : pu ? t('Pickup {date}', { date: pu }) : del ? t('Delivery {date}', { date: del }) : null
+  const rpm = ratePerMile(l.rate, l.miles)
+  const status = l.driver_name || !ON_ROAD.concat('booked').includes(l.status)
+    ? <LoadStatus status={l.status} />
+    : <StatusDot color={tone.warning} label={t('Needs driver')} />
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        'w-full text-left border-t border-border first:border-t-0 hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised',
+        active && 'bg-raised/70 shadow-[inset_2px_0_0_rgb(var(--accent))]',
+      )}
+    >
+      {/* Phone: lane on top, then dates, driver and broker; rate and status on the right */}
+      <div className="md:hidden px-4 py-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[15.5px] font-medium text-t-primary min-w-0 truncate">{laneOf(l)}</span>
+          <span className={cn('text-[15.5px] tabular-nums shrink-0', l.rate ? 'text-t-primary font-semibold' : 'text-t-subtle')}>{fmtRate(l.rate) ?? '—'}</span>
+        </div>
+        <div className="flex items-center justify-between gap-3 mt-1">
+          <span className="min-w-0 flex-1 truncate text-[13.5px] text-t-subtle">
+            {[l.load_number && `#${l.load_number}`, dates, l.driver_name ?? t('No driver yet'), l.broker_name].filter(Boolean).join(' · ')}
+          </span>
+          <span className="shrink-0 text-[13px] text-t-subtle tabular-nums">{rpm}</span>
+        </div>
+        <div className="mt-1.5">{status}</div>
+      </div>
+
+      {/* Desktop */}
+      <div className={cn('hidden md:grid gap-4 px-5 min-h-[60px] py-2.5 items-center', COLS)}>
+        <div className="min-w-0">
+          <p className="text-[15.5px] text-t-primary truncate">{laneOf(l)}</p>
+          <p className="text-[13px] text-t-subtle mt-0.5 truncate font-mono">
+            {[l.load_number && `#${l.load_number}`, l.miles && `${Math.round(l.miles).toLocaleString('en-US')} mi`, l.commodity].filter(Boolean).join(' · ') || '—'}
+          </p>
+        </div>
+        <span className="text-[14px] text-t-muted truncate">{dates ?? '—'}</span>
+        <div className="min-w-0 flex items-center gap-2.5">
+          {l.driver_name ? (
+            <>
+              <Avatar initials={mkInitials(l.driver_name)} size={26} />
+              <span className="text-[15px] text-t-muted truncate">{l.driver_name}</span>
+            </>
+          ) : <span className="text-[14.5px] text-t-subtle">{t('No driver yet')}</span>}
+        </div>
+        <span className="text-[14.5px] text-t-subtle truncate">{l.broker_name ?? '—'}</span>
+        <span className="text-right">
+          <span className={cn('block text-[15.5px] tabular-nums', l.rate ? 'text-t-primary font-medium' : 'text-t-subtle')}>{fmtRate(l.rate) ?? '—'}</span>
+          {rpm && <span className="block text-[12.5px] text-t-subtle tabular-nums">{rpm}</span>}
+        </span>
+        {status}
+        <ChevronRight size={15} className="text-t-subtle" />
+      </div>
+    </button>
   )
 }
