@@ -41,8 +41,11 @@
 .lv5 .lanes .core{stroke-width:2.6}
 .lv5 .lanes .flow{stroke:#fff;stroke-width:2.6;stroke-dasharray:2 22;opacity:.55;animation:lv5flow 2.4s linear infinite}
 @keyframes lv5flow{to{stroke-dashoffset:-48}}
+.lv5 .lanes .land{fill:rgba(238,234,227,.045);stroke:rgba(185,168,255,.34);stroke-width:.9;stroke-linejoin:round}
+.lv5 .lanes .states{fill:none;stroke:rgba(238,234,227,.17);stroke-width:.8;stroke-linejoin:round}
+.lv5 .lanes .hwy{fill:none;stroke:rgba(238,234,227,.09);stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
 .lv5 .city circle{fill:var(--bg);stroke:var(--tx2);stroke-width:1.6}
-.lv5 .city text{font:600 11px var(--mono);fill:var(--tx3);letter-spacing:.06em}
+.lv5 .city text{font:600 12.5px var(--mono);paint-order:stroke;stroke:var(--map);stroke-width:3px;stroke-linejoin:round;fill:var(--tx3);letter-spacing:.06em}
 .lv5 .trk text{font:700 8.5px var(--mono);fill:#fff}
 .lv5 .in{width:min(1200px,100% - 48px);margin-inline:auto}
 /* header */
@@ -145,7 +148,7 @@
 .lv5 .q .dr{padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.035);border:1px solid var(--ln);font-size:var(--t12);color:var(--tx2)}
 .lv5 .q .act{display:flex;gap:6px}
 .lv5 .q .act .btn{flex:1;height:34px;padding:0 10px;font-size:var(--t12)}
-@media (max-width:900px){.lv5 .mc{grid-template-columns:1fr}.lv5 .mc-side{display:none}.lv5 .mc-main{padding:18px 16px}.lv5 .kpis{grid-template-columns:repeat(2,1fr)}.lv5 .kpis div:nth-child(2n){border-right:0}.lv5 .kpis div{border-bottom:1px solid var(--ln)}.lv5 .kpis div:last-child{grid-column:1/-1;border-bottom:0}.lv5 .mc-grid{grid-template-columns:1fr}.lv5 .mc-map{min-height:240px}}
+@media (max-width:900px){.lv5 .mc{grid-template-columns:1fr}.lv5 .mc-side{display:none}.lv5 .mc-main{padding:18px 16px}.lv5 .kpis{grid-template-columns:repeat(2,1fr)}.lv5 .kpis div:nth-child(2n){border-right:0}.lv5 .kpis div{border-bottom:1px solid var(--ln)}.lv5 .kpis div:last-child{grid-column:1/-1;border-bottom:0}.lv5 .mc-grid{grid-template-columns:1fr}.lv5 .mc-map{min-height:300px}}
 /* split */
 .lv5 .split{margin-top:48px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .lv5 .sp{padding:30px}

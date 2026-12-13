@@ -8,6 +8,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import './landing-v5.css'
+import { BORDERS, CITY, HIGHWAYS, LAND, LANE, MAP_H, MAP_W } from './lane-map-data'
 
 /* ---------- icons: the Dispatch v5 set, 24px grid, 1.75 stroke ---------- */
 const P = {
@@ -61,63 +62,62 @@ function Brand({ href = '#top' }: { href?: string }) {
   return <a className="brand" href={href} aria-label="Olink Dispatch home"><Mark /><span className="word">Olink Dispatch</span></a>
 }
 
-/* ---------- lane map: real cities, sample trucks ---------- */
-const C: Record<string, [number, number]> = { CHI: [470, 112], GRR: [566, 80], CLE: [668, 120], IND: [516, 202], STL: [396, 228], KC: [268, 206], OMA: [214, 126], DSM: [322, 128], MEM: [412, 334], NSH: [512, 300], ATL: [604, 384], DAL: [168, 412] }
-const ROADS: [string, string][] = [['OMA', 'DSM'], ['DSM', 'CHI'], ['CHI', 'GRR'], ['CHI', 'IND'], ['IND', 'CLE'], ['GRR', 'CLE'], ['KC', 'STL'], ['STL', 'IND'], ['STL', 'MEM'], ['MEM', 'NSH'], ['NSH', 'ATL'], ['NSH', 'IND'], ['DAL', 'MEM'], ['KC', 'DAL'], ['OMA', 'KC'], ['DSM', 'KC'], ['MEM', 'ATL']]
-const LIVE = [{ a: 'ATL', b: 'CHI', t: '12', dur: 22 }, { a: 'KC', b: 'STL', t: '07', dur: 16 }, { a: 'DAL', b: 'MEM', t: '03', dur: 19 }, { a: 'GRR', b: 'CHI', t: '21', dur: 12 }, { a: 'NSH', b: 'ATL', t: '15', dur: 14 }]
-const curve = (a: string, b: string, bend = 0.18) => {
-  const [x1, y1] = C[a], [x2, y2] = C[b]
-  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1
-  return `M${x1} ${y1}Q${(mx - dy * bend).toFixed(1)} ${(my + dx * bend).toFixed(1)} ${x2} ${y2}`
+/* ---------- lane map: Census state lines, real cities, loads on real interstates (sample trucks) ---------- */
+const LIVE = [{ k: 'ATL-CHI', t: '12', dur: 26 }, { k: 'KC-STL', t: '07', dur: 14 }, { k: 'DAL-MEM', t: '03', dur: 20 }, { k: 'GRR-CHI', t: '21', dur: 11 }, { k: 'NSH-ATL', t: '15', dur: 14 }]
+/* label side for each city, so names sit clear of the lanes */
+const LBL: Record<string, [number, number, 'start' | 'end']> = {
+  CHI: [-10, -8, 'end'], GRR: [9, -7, 'start'], CLE: [9, -7, 'start'], IND: [10, 4, 'start'], STL: [-10, -7, 'end'], KC: [-10, -7, 'end'],
+  OMA: [-10, -7, 'end'], DSM: [9, -7, 'start'], MEM: [-10, 4, 'end'], NSH: [-10, -6, 'end'], ATL: [10, 4, 'start'], DAL: [-10, 4, 'end'],
+}
+const mid = (d: string) => {
+  const p = d.slice(1).split('L').map((s) => s.split(' ').map(Number))
+  return p[Math.floor(p.length / 2)]
 }
 
 function LaneMap({ offer = false, slice = false, still = false }: { offer?: boolean; slice?: boolean; still?: boolean }) {
   const id = useId().replace(/:/g, '')
   return (
-    <svg className="lanes" viewBox="0 0 800 460" preserveAspectRatio={slice ? 'xMidYMid slice' : 'xMidYMid meet'} role="img" aria-label="Map of loads moving on their lanes, sample data">
+    <svg className="lanes" viewBox={`0 0 ${MAP_W} ${MAP_H}`} preserveAspectRatio={slice ? 'xMidYMid slice' : 'xMidYMid meet'} role="img" aria-label="Map of the Midwest and South with sample loads on their interstate routes">
       <defs>
-        <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1="120" y1="430" x2="700" y2="60"><stop offset="0" stopColor="#6E8BFF" /><stop offset=".5" stopColor="#B9A8FF" /><stop offset="1" stopColor="#F3A98E" /></linearGradient>
-        <pattern id={`${id}d`} width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(238,234,227,.07)" /></pattern>
-        <radialGradient id={`${id}v`} cx="50%" cy="50%" r="60%"><stop offset=".55" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#0A0B0E" stopOpacity=".85" /></radialGradient>
+        <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1="200" y1="420" x2="600" y2="60"><stop offset="0" stopColor="#6E8BFF" /><stop offset=".5" stopColor="#B9A8FF" /><stop offset="1" stopColor="#F3A98E" /></linearGradient>
+        <radialGradient id={`${id}v`} cx="50%" cy="50%" r="62%"><stop offset=".6" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#0A0B0E" stopOpacity=".8" /></radialGradient>
       </defs>
-      <rect width="800" height="460" fill={`url(#${id}d)`} />
-      <g fill="none" stroke="rgba(238,234,227,.12)" strokeWidth={1.4}>{ROADS.map(([a, b]) => <path key={a + b} d={curve(a, b, 0.08)} />)}</g>
-      {LIVE.map((l, n) => {
-        const d = curve(l.a, l.b)
-        return (
-          <g key={n} fill="none" strokeLinecap="round">
-            <path id={`${id}p${n}`} d={d} className="glow" stroke={`url(#${id}g)`} />
-            <path d={d} className="core" stroke={`url(#${id}g)`} />
-            <path d={d} className="flow" />
-          </g>
-        )
-      })}
+      <path className="land" d={LAND} />
+      <path className="states" d={BORDERS} />
+      <path className="hwy" d={HIGHWAYS} />
+      {LIVE.map((l, n) => (
+        <g key={l.k} fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <path id={`${id}p${n}`} d={LANE[l.k]} className="glow" stroke={`url(#${id}g)`} />
+          <path d={LANE[l.k]} className="core" stroke={`url(#${id}g)`} />
+          <path d={LANE[l.k]} className="flow" />
+        </g>
+      ))}
       {offer && (
-        <path d={curve('IND', 'CLE')} fill="none" stroke="#B9A8FF" strokeWidth={2.4} strokeDasharray="6 7" opacity={0.9} strokeLinecap="round">
+        <path d={LANE['IND-CLE']} fill="none" stroke="#B9A8FF" strokeWidth={2.4} strokeDasharray="6 7" opacity={0.9} strokeLinecap="round" strokeLinejoin="round">
           {!still && <animate attributeName="stroke-dashoffset" from="0" to="-26" dur="1.2s" repeatCount="indefinite" />}
         </path>
       )}
-      <g className="city">{Object.entries(C).map(([k, [x, y]]) => <g key={k}><circle cx={x} cy={y} r={4.5} /><text x={x + 9} y={y - 8}>{k}</text></g>)}</g>
+      <g className="city">{Object.entries(CITY).map(([k, [x, y]]) => { const [dx, dy, an] = LBL[k]; return <g key={k}><circle cx={x} cy={y} r={4.5} /><text x={x + dx} y={y + dy} textAnchor={an}>{k}</text></g> })}</g>
       {LIVE.map((l, n) => {
-        const [sx, sy] = C[l.a], [ex, ey] = C[l.b]
+        const [mx, my] = mid(LANE[l.k])
         return (
-          <g key={n} className="trk" transform={still ? `translate(${(sx + ex) / 2} ${(sy + ey) / 2})` : undefined}>
+          <g key={l.k} className="trk" transform={still ? `translate(${mx} ${my})` : undefined}>
             <circle r={13} fill="rgba(185,168,255,.16)" />
             <circle r={8.5} fill="#0A0B0E" stroke="#fff" strokeWidth={2} />
             <text y={3.4} textAnchor="middle">{l.t}</text>
-            {!still && <animateMotion dur={`${l.dur}s`} repeatCount="indefinite"><mpath href={`#${id}p${n}`} /></animateMotion>}
+            {!still && <animateMotion dur={`${l.dur}s`} repeatCount="indefinite" rotate="0"><mpath href={`#${id}p${n}`} /></animateMotion>}
           </g>
         )
       })}
       {offer && (
-        <g transform={`translate(${C.IND[0]} ${C.IND[1]})`}>
+        <g transform={`translate(${CITY.IND[0]} ${CITY.IND[1]})`}>
           <circle r={16} fill="none" stroke="#B9A8FF" strokeWidth={1.5} opacity={0.7}>
             {!still && <animate attributeName="r" values="8;22" dur="1.8s" repeatCount="indefinite" />}
             {!still && <animate attributeName="opacity" values=".8;0" dur="1.8s" repeatCount="indefinite" />}
           </circle>
         </g>
       )}
-      <rect width="800" height="460" fill={`url(#${id}v)`} pointerEvents="none" />
+      <rect width={MAP_W} height={MAP_H} fill={`url(#${id}v)`} pointerEvents="none" />
     </svg>
   )
 }
