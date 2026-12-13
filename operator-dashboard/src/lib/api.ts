@@ -178,6 +178,20 @@ export const api = {
     req<{ ok: boolean; status: string; driver_name: string | null }>(`/operator/loads/${loadId}/assign`, {
       method: 'PATCH', body: JSON.stringify({ driver_id: driverId }),
     }),
+  // Changing a load after booking (api/src/routes/load_changes_api.py). Each returns the full load.
+  editLoad: (id: string, body: LoadEdit) =>
+    req<ApiLoad>(`/operator/loads/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  cancelLoad: (id: string, reason: string, tonuAmount: number | null) =>
+    req<ApiLoad>(`/operator/loads/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason, tonu_amount: tonuAmount }) }),
+  reopenLoad: (id: string) => req<ApiLoad>(`/operator/loads/${id}/reopen`, { method: 'POST' }),
+  setLoadStatus: (id: string, status: string) =>
+    req<ApiLoad>(`/operator/loads/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) }),
+  setLoadStops: (id: string, stops: LoadStopInput[]) =>
+    req<ApiLoad>(`/operator/loads/${id}/stops`, { method: 'PUT', body: JSON.stringify({ stops }) }),
+  setStopTimes: (id: string, stopId: string, body: { arrived_at?: string | null; departed_at?: string | null; notes?: string | null }) =>
+    req<ApiLoad>(`/operator/loads/${id}/stops/${stopId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  setLoadCharges: (id: string, body: LoadChargesInput) =>
+    req<ApiLoad>(`/operator/loads/${id}/charges`, { method: 'PUT', body: JSON.stringify(body) }),
   loadDocuments: (loadId: string) => req<ApiLoadDocument[]>(`/operator/loads/${loadId}/documents`),
   uploadDocument: async (loadId: string, file: File): Promise<ApiLoadDocument> => {
     const form = new FormData()
@@ -489,7 +503,93 @@ export interface ApiLoad {
   special_requirements: string | null
   created_at: string
   updated_at?: string
+  /** Only on the single-load fetch (GET /operator/loads/{id}) and the change routes. */
+  stops?: LoadStop[]
+  charges?: LoadCharges
+  cancelled_at?: string | null
+  cancel_reason?: string | null
 }
+
+export type StopKind = 'pickup' | 'delivery'
+
+export interface LoadStop {
+  /** "derived-0" / "derived-1" for a load whose stops were never written down. */
+  id: string
+  seq: number
+  kind: StopKind
+  location: string
+  /** Wall-clock appointment as typed. */
+  appt_start: string | null
+  appt_end: string | null
+  reference: string | null
+  contact_phone: string | null
+  notes: string | null
+  /** UTC moments (no offset in the string). */
+  arrived_at: string | null
+  departed_at: string | null
+  derived: boolean
+}
+
+export interface LoadStopInput {
+  id?: string | null
+  kind: StopKind
+  location: string
+  appt_start?: string | null
+  appt_end?: string | null
+  reference?: string | null
+  contact_phone?: string | null
+  notes?: string | null
+}
+
+export type LumperPayer = 'driver' | 'carrier' | 'broker' | 'shipper'
+
+export interface LoadCharges {
+  linehaul: number | null
+  detention: {
+    rate: number | null
+    free_hours: number
+    free_hours_default: boolean
+    billable_hours: number
+    computed_amount: number | null
+    amount: number | null
+    typed_in: boolean
+    per_stop: { stop_id: string; seq: number; hours_on_site: number; billable_hours: number }[]
+  }
+  lumper_amount: number | null
+  lumper_paid_by: LumperPayer | null
+  lumper_billable: number
+  tonu_amount: number | null
+  total_billable: number
+}
+
+export interface LoadChargesInput {
+  detention_rate?: number | null
+  detention_free_hours?: number | null
+  detention_amount?: number | null
+  lumper_amount?: number | null
+  lumper_paid_by?: LumperPayer | null
+  tonu_amount?: number | null
+}
+
+export type LoadEdit = Partial<{
+  load_number: string | null
+  broker_name: string | null
+  broker_email: string | null
+  pickup_location: string
+  pickup_time: string | null
+  delivery_location: string
+  delivery_time: string | null
+  rate: number | null
+  commodity: string | null
+  weight_lbs: number | null
+  equipment_type: string | null
+  miles: number | null
+  pickup_number: string | null
+  delivery_number: string | null
+  temperature_f: number | null
+  driver_instructions: string | null
+  special_requirements: string | null
+}>
 
 export interface ApiLoadDocument {
   id: string

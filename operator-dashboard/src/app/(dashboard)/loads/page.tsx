@@ -2,13 +2,17 @@
 
 import { tone } from '@/lib/palette'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
-import { Search, ChevronRight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Send, Truck } from 'lucide-react'
+import { Search, ChevronRight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Send, Truck, Pencil, Ban, RotateCcw, ListChecks } from 'lucide-react'
 import { ListCard, Toolbar, Chips, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 import { cn, takeParam } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
 import { mkInitials } from '@/components/DriverDetailPanel'
-import { api, type ApiLoad, type ApiDriver, type ApiLoadDocument, type LoadCreate } from '@/lib/api'
+import {
+  StopsPanel, ChargesPanel, EditLoadModal, StopsModal, StopTimesModal, ChargesModal, StepModal, CancelLoadModal,
+  LOAD_EDITORS, DESK_ROLES, CHARGE_ROLES,
+} from '@/components/LoadManage'
+import { api, type ApiLoad, type ApiDriver, type ApiLoadDocument, type LoadCreate, type LoadStop, type StaffRole } from '@/lib/api'
 import { t, dateLocale } from '@/lib/i18n'
 
 // Sentence-case status words; the dot colour comes from StatusDot's shared map.
@@ -437,15 +441,61 @@ function AssignDriver({ load, onCancel, onAssigned }: {
   )
 }
 
-function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Partial<ApiLoad>) => void }) {
+/** The list row's fields that a change can touch, passed back so the list stays true. */
+function listFields(l: ApiLoad): Partial<ApiLoad> {
+  return {
+    status: l.status, load_number: l.load_number, broker_name: l.broker_name, broker_email: l.broker_email,
+    pickup_location: l.pickup_location, pickup_time: l.pickup_time,
+    delivery_location: l.delivery_location, delivery_time: l.delivery_time,
+    rate: l.rate, miles: l.miles, weight_lbs: l.weight_lbs, commodity: l.commodity, equipment_type: l.equipment_type,
+    temperature_f: l.temperature_f, pickup_number: l.pickup_number, delivery_number: l.delivery_number,
+    driver_instructions: l.driver_instructions, special_requirements: l.special_requirements,
+    driver_name: l.driver_name,
+  }
+}
+
+type LoadDialog = 'edit' | 'stops' | 'times' | 'charges' | 'step' | 'cancel' | null
+
+function LoadPanel({ load: listLoad, onChanged }: { load: ApiLoad; onChanged: (patch: Partial<ApiLoad>) => void }) {
   const [showDocs, setShowDocs] = useState(false)
   const [docCount, setDocCount] = useState<number | null>(null)
   const [assigning, setAssigning] = useState(false)
+  // The single-load fetch adds stops and charges; the list row has neither.
+  const [full, setFull] = useState<ApiLoad | null>(null)
+  const [role, setRole] = useState<StaffRole | null>(null)
+  const [dialog, setDialog] = useState<LoadDialog>(null)
+  const [timesStop, setTimesStop] = useState<LoadStop | null>(null)
+  const [reopening, setReopening] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   useEffect(() => {
     setAssigning(false)
-    api.loadDocuments(load.id).then(d => setDocCount(d.length)).catch(() => {})
-  }, [load.id])
+    setFull(null)
+    setDialog(null)
+    setActionError(null)
+    api.loadDocuments(listLoad.id).then(d => setDocCount(d.length)).catch(() => {})
+    api.load(listLoad.id).then(setFull).catch(() => {})
+  }, [listLoad.id])
+  useEffect(() => { api.me().then(m => setRole(m.role)).catch(() => {}) }, [])
+
+  const load: ApiLoad = full ? { ...full, ...pickLive(listLoad, full) } : listLoad
+  const canEdit = !!role && LOAD_EDITORS.includes(role)
+  const canDesk = !!role && DESK_ROLES.includes(role)
+  const canCharge = !!role && CHARGE_ROLES.includes(role)
+  const cancelled = load.status === 'cancelled'
+  const delivered = load.status === 'delivered'
+
+  function saved(l: ApiLoad) {
+    setFull(l)
+    onChanged(listFields(l))
+  }
+
+  async function reopen() {
+    setReopening(true); setActionError(null)
+    try { saved(await api.reopenLoad(load.id)) } catch (e) {
+      setActionError(e instanceof Error && e.message ? e.message : t('Could not reopen the load. Try again.'))
+    } finally { setReopening(false) }
+  }
 
   const rpm = ratePerMile(load.rate, load.miles)
   const equipment = load.equipment_type
@@ -462,6 +512,48 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
           {load.load_number && <span className="text-[14px] font-mono text-t-subtle">#{load.load_number}</span>}
         </div>
 
+        {(canEdit || canDesk) && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {canEdit && !cancelled && (
+              <button onClick={() => setDialog('edit')} className={cn(btn.secondary, 'h-9 px-3.5 text-[14.5px]')}>
+                <Pencil size={13} /> {t('Edit')}
+              </button>
+            )}
+            {canDesk && !cancelled && (
+              <button onClick={() => setDialog('step')} className={cn(btn.secondary, 'h-9 px-3.5 text-[14.5px]')}>
+                <ListChecks size={13} /> {t('Change step')}
+              </button>
+            )}
+            {canEdit && !cancelled && !delivered && (
+              <button onClick={() => setDialog('cancel')} className={cn(btn.danger, 'h-9 px-3.5 text-[14.5px]')}>
+                <Ban size={13} /> {t('Cancel load')}
+              </button>
+            )}
+            {canEdit && cancelled && (
+              <button onClick={reopen} disabled={reopening} className={cn(btn.ghost, 'h-9 px-3.5 text-[14.5px]')}>
+                {reopening ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />} {t('Reopen load')}
+              </button>
+            )}
+          </div>
+        )}
+        {actionError && <div className="mt-3"><Notice kind="error">{actionError}</Notice></div>}
+
+        {cancelled && (
+          <div className="mt-4 rounded-xl border border-border bg-raised px-4 py-3">
+            <p className="text-[15px] font-medium text-t-primary">{t('Cancelled')}{load.cancelled_at ? ` · ${fmtDate(load.cancelled_at + 'Z')}` : ''}</p>
+            {load.cancel_reason && <p className="text-[14.5px] text-t-muted mt-1">{load.cancel_reason}</p>}
+          </div>
+        )}
+
+        {full?.stops && full.stops.length > 0 ? (
+          <StopsPanel
+            load={load}
+            canDesk={canDesk}
+            canEdit={canEdit}
+            onEditStops={() => setDialog('stops')}
+            onTimes={s => { setTimesStop(s); setDialog('times') }}
+          />
+        ) : (<>
         {/* Route */}
         <SectionLabel>{t('Route')}</SectionLabel>
         <Panel>
@@ -479,6 +571,7 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
             </div>
           ))}
         </Panel>
+        </>)}
 
         {/* Rate */}
         {load.rate ? (
@@ -492,6 +585,8 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
             </Panel>
           </>
         ) : null}
+
+        {full?.charges && <ChargesPanel load={load} canCharge={canCharge} onEdit={() => setDialog('charges')} />}
 
         {/* Details */}
         <SectionLabel>{t('Details')}</SectionLabel>
@@ -537,7 +632,7 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
           <AssignDriver
             load={load}
             onCancel={() => setAssigning(false)}
-            onAssigned={(driverName, status) => { setAssigning(false); onChanged({ driver_name: driverName, status }) }}
+            onAssigned={(driverName, status) => { setAssigning(false); onChanged({ driver_name: driverName, status }); api.load(load.id).then(setFull).catch(() => {}) }}
           />
         )}
       </div>
@@ -565,8 +660,27 @@ function LoadPanel({ load, onChanged }: { load: ApiLoad; onChanged: (patch: Part
           onClose={(count) => { setShowDocs(false); if (count !== undefined) setDocCount(count) }}
         />
       )}
+
+      {full && (<>
+        <EditLoadModal open={dialog === 'edit'} onClose={() => setDialog(null)} load={load} onSaved={saved} />
+        <StopsModal open={dialog === 'stops'} onClose={() => setDialog(null)} load={load} onSaved={saved} />
+        <StopTimesModal open={dialog === 'times'} onClose={() => setDialog(null)} load={load} stop={timesStop} onSaved={saved} />
+        <ChargesModal open={dialog === 'charges'} onClose={() => setDialog(null)} load={load} onSaved={saved} />
+        <StepModal open={dialog === 'step'} onClose={() => setDialog(null)} load={load} onSaved={saved} />
+        <CancelLoadModal open={dialog === 'cancel'} onClose={() => setDialog(null)} load={load} onSaved={saved} />
+      </>)}
     </div>
   )
+}
+
+/**
+ * The list row can be newer than the single-load fetch (a driver assigned from
+ * the panel, a live update from the stream), so its status and driver win.
+ */
+function pickLive(row: ApiLoad, full: ApiLoad): Partial<ApiLoad> {
+  return row.status !== full.status || row.driver_name !== full.driver_name
+    ? { status: row.status, driver_name: row.driver_name }
+    : {}
 }
 
 function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
