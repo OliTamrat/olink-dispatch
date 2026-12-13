@@ -1,0 +1,199 @@
+/* Fleet map: dispatcher map on our own vector basemap (US Census states,
+   Natural Earth roads and cities). Dispatch lilac kit, no yellow. Every colour
+   comes from the theme tokens, so Daylight and Blue Hour both work. Leaflet's
+   own stylesheet loads after this file, so rules here carry .fm-map for weight. */
+
+.fm-shell {
+  --fm-water: color-mix(in srgb, rgb(var(--accent)) 7%, rgb(var(--bg)));
+  --fm-land: rgb(var(--card));
+  --fm-line: rgb(var(--border));
+  --fm-road: color-mix(in srgb, rgb(var(--accent)) 30%, rgb(var(--border)));
+  --fm-ink: rgb(var(--t-muted));
+  --fm-halo: rgb(var(--card));
+  --fm-route: rgb(var(--accent));
+  background: var(--fm-water);
+}
+.dark .fm-shell {
+  --fm-water: rgb(var(--bg));
+  --fm-land: rgb(var(--raised) / 0.62);
+  --fm-line: rgb(var(--t-subtle) / 0.38);
+  --fm-road: color-mix(in srgb, rgb(var(--accent)) 38%, rgb(var(--raised)));
+  --fm-halo: rgb(var(--bg));
+}
+
+.fm-map .leaflet-container {
+  background: var(--fm-water) !important;
+  font-family: var(--font-sans), 'Segoe UI', system-ui, sans-serif !important;
+  outline: none;
+}
+
+/* ── Basemap shapes ────────────────────────────────────────────────────── */
+.fm-map path.fm-nb { fill: var(--fm-land); fill-opacity: 0.45; stroke: var(--fm-line); stroke-width: 0.8; stroke-opacity: 0.6; }
+.fm-map path.fm-st { fill: var(--fm-land); fill-opacity: 1; stroke: var(--fm-line); stroke-width: 1; stroke-opacity: 1; stroke-linejoin: round; }
+.fm-map path.fm-is { fill: none; stroke: var(--fm-road); stroke-width: 1.6; stroke-opacity: 0.9; stroke-linecap: round; stroke-linejoin: round; }
+.fm-map path.fm-us { fill: none; stroke: var(--fm-road); stroke-width: 0.9; stroke-opacity: 0; stroke-linecap: round; }
+.fm-map .zge5 path.fm-is { stroke-width: 2.2; }
+.fm-map .zge7 path.fm-is { stroke-width: 3.2; }
+.fm-map .zge6 path.fm-us { stroke-opacity: 0.6; }
+.fm-map .zge8 path.fm-us { stroke-width: 1.6; }
+
+/* ── Labels ────────────────────────────────────────────────────────────── */
+.fm-map .fm-state, .fm-map .fm-city, .fm-map .fm-shield { background: none; border: 0; white-space: nowrap; pointer-events: none; }
+.fm-map .fm-state span, .fm-map .fm-city span {
+  display: block; transform: translate(-50%, -50%);
+  text-shadow: 0 0 2px var(--fm-halo), 0 0 3px var(--fm-halo), 0 0 6px var(--fm-halo);
+}
+.fm-map .fm-state span {
+  font: 600 10.5px/1 var(--font-mono), ui-monospace, monospace;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: rgb(var(--t-subtle)); opacity: 0.95;
+}
+.fm-map .fm-state .nm { display: none; }
+.fm-map .zge5 .fm-state .ab { display: none; }
+.fm-map .zge5 .fm-state .nm { display: block; font-size: 11.5px; }
+.fm-map .zge8 .fm-state { display: none; }
+
+.fm-map .fm-city { display: none; }
+.fm-map .fm-city i {
+  position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--fm-ink); box-shadow: 0 0 0 1.5px var(--fm-halo);
+}
+.fm-map .fm-city span {
+  position: absolute; left: 7px; top: 0; transform: translateY(-50%);
+  font: 600 12px/1 var(--font-sans), system-ui, sans-serif; color: rgb(var(--t-primary));
+}
+.fm-map .fm-city.r1 { display: block; }
+.fm-map .fm-city.r1 span { display: none; }
+.fm-map .zge4 .fm-city.r1 span { display: block; }
+.fm-map .zge5 .fm-city.r2 { display: block; }
+.fm-map .zge6 .fm-city.r3 { display: block; }
+.fm-map .zge7 .fm-city.r4 { display: block; }
+.fm-map .zge6 .fm-city.r1 span { font-size: 13.5px; }
+.fm-map .fm-city.r3 span, .fm-map .fm-city.r4 span { font-weight: 500; color: var(--fm-ink); }
+
+.fm-map .fm-shield { display: none; }
+.fm-map .zge6 .fm-shield { display: block; }
+.fm-map .fm-shield span {
+  display: block; transform: translate(-50%, -50%);
+  font: 700 10px/1 var(--font-mono), ui-monospace, monospace; letter-spacing: 0.02em;
+  color: rgb(var(--accent-ink)); background: color-mix(in srgb, rgb(var(--accent)) 82%, rgb(var(--t-primary)));
+  padding: 3px 5px 2px; border-radius: 5px 5px 8px 8px;
+  box-shadow: 0 0 0 1.5px var(--fm-halo);
+}
+
+/* ── Load routes ───────────────────────────────────────────────────────── */
+.fm-map path.fm-rt-glow { fill: none; stroke: var(--fm-route); stroke-opacity: 0.14; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.fm-map path.fm-rt-todo { fill: none; stroke: var(--fm-route); stroke-opacity: 0.85; stroke-width: 2.6; stroke-dasharray: 7 6; stroke-linecap: round; stroke-linejoin: round; }
+.fm-map path.fm-rt-done { fill: none; stroke: var(--fm-route); stroke-opacity: 1; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.fm-map path.fm-rt-glow.is-sel { stroke-opacity: 0.28; stroke-width: 14; }
+.fm-map path.fm-rt-todo.is-sel { stroke-width: 3.4; stroke-opacity: 1; }
+.fm-map path.fm-rt-done.is-sel { stroke-width: 4.6; }
+
+.fm-map .fm-stop { background: none; border: 0; }
+.fm-map .fm-stop span {
+  display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 7px;
+  font: 700 11px/1 var(--font-mono), ui-monospace, monospace;
+  background: rgb(var(--card)); color: rgb(var(--accent)); border: 2px solid rgb(var(--accent));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); cursor: pointer;
+}
+.fm-map .fm-stop.is-sel span { background: rgb(var(--accent)); color: rgb(var(--accent-ink)); }
+
+/* ── Driver pins: colour is the status, dashed hollow ring is an old GPS ─ */
+.fm-map .fm-pin-wrap { background: none; border: 0; }
+.fm-pin { --c: rgb(var(--t-subtle)); position: relative; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.fm-pin.b-on_load { --c: rgb(var(--accent)); }
+.fm-pin.b-available { --c: rgb(var(--success)); }
+.fm-pin.b-off_duty { --c: rgb(var(--t-subtle)); }
+.fm-pin .dot {
+  width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font: 700 11.5px/1 var(--font-sans), system-ui, sans-serif; letter-spacing: 0.02em;
+  background: var(--c); color: rgb(var(--bg)); border: 2.5px solid rgb(var(--card));
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.3);
+  transition: transform .18s var(--ease);
+}
+.fm-pin:hover .dot { transform: scale(1.08); }
+.fm-pin.is-stale .dot {
+  background: rgb(var(--card)); color: var(--c);
+  border: 2.5px dashed var(--c); box-shadow: none; opacity: 0.88;
+}
+.fm-pin .age {
+  position: absolute; left: 50%; top: 36px; transform: translateX(-50%);
+  font: 600 10.5px/1 var(--font-mono), ui-monospace, monospace; white-space: nowrap;
+  color: rgb(var(--warning)); background: rgb(var(--card)); border: 1px solid rgb(var(--warning) / 0.5);
+  padding: 2px 5px; border-radius: 6px;
+}
+.fm-pin.is-sel .dot { transform: scale(1.12); box-shadow: 0 0 0 3px rgb(var(--card)), 0 0 0 6px var(--c), 0 6px 18px rgb(0 0 0 / 0.35); }
+.fm-pin.is-sel.is-stale .dot { box-shadow: 0 0 0 3px rgb(var(--card)), 0 0 0 5px var(--c); opacity: 1; }
+
+/* ── Leaflet chrome in the kit ─────────────────────────────────────────── */
+.fm-map .leaflet-tooltip {
+  background: rgb(var(--card)); color: rgb(var(--t-primary)); border: 1px solid rgb(var(--border));
+  border-radius: 9px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.28); padding: 5px 9px;
+  font: 500 13px/1.35 var(--font-sans), system-ui, sans-serif;
+}
+.fm-map .leaflet-tooltip-top::before { border-top-color: rgb(var(--card)); }
+.fm-map .leaflet-bar { border: 1px solid rgb(var(--border)) !important; border-radius: 12px !important; overflow: hidden; box-shadow: 0 4px 14px rgb(0 0 0 / 0.18) !important; }
+.fm-map .leaflet-bar a {
+  width: 36px !important; height: 36px !important; line-height: 34px !important;
+  background: rgb(var(--card)) !important; color: rgb(var(--t-primary)) !important; border-color: rgb(var(--border)) !important;
+}
+.fm-map .leaflet-bar a:hover { background: rgb(var(--raised)) !important; }
+.fm-map .leaflet-control-attribution { opacity: 0.7 !important; color: rgb(var(--t-subtle)) !important; font-size: 10.5px !important; }
+.fm-map .leaflet-control-attribution a { color: inherit !important; }
+
+/* ── Overlays on the map ───────────────────────────────────────────────── */
+.fm-key {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center;
+  font-size: 12.5px; color: rgb(var(--t-muted));
+  background: rgb(var(--card) / 0.9); backdrop-filter: blur(8px);
+  border: 1px solid rgb(var(--border)); border-radius: 11px; padding: 6px 10px;
+}
+.fm-key span { display: inline-flex; align-items: center; gap: 6px; }
+.fm-key .ln { width: 22px; height: 0; border-top: 2.5px dashed rgb(var(--accent)); }
+.fm-key .pd {
+  display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 5px;
+  font: 700 9.5px/1 var(--font-mono), ui-monospace, monospace; font-style: normal;
+  color: rgb(var(--accent)); border: 1.5px solid rgb(var(--accent)); background: rgb(var(--card));
+}
+.fm-note {
+  font-size: 13.5px; color: rgb(var(--t-muted)); line-height: 1.4;
+  background: rgb(var(--card) / 0.94); backdrop-filter: blur(8px);
+  border: 1px solid rgb(var(--border)); border-radius: 12px; padding: 8px 12px;
+}
+
+.fm-card {
+  background: rgb(var(--card) / 0.97); backdrop-filter: blur(12px);
+  border: 1px solid rgb(var(--border)); border-radius: 18px; padding: 14px 16px 14px;
+  box-shadow: 0 14px 44px rgb(0 0 0 / 0.32);
+  max-height: calc(100% - 24px); overflow-y: auto;
+}
+.fm-facts { display: grid; gap: 7px; }
+.fm-facts > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.fm-facts dt { font-size: 13px; color: rgb(var(--t-subtle)); }
+.fm-facts dd { font-size: 14px; color: rgb(var(--t-primary)); min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+/* ── Status filters ────────────────────────────────────────────────────── */
+.fm-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.fm-chips::-webkit-scrollbar { display: none; }
+.fm-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid rgb(var(--border)); background: rgb(var(--card));
+  font-size: 14px; font-weight: 500; color: rgb(var(--t-muted)); white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.fm-chip:hover { border-color: rgb(var(--accent) / 0.5); color: rgb(var(--t-primary)); }
+.fm-chip .key { width: 9px; height: 9px; border-radius: 50%; }
+.fm-chip .key.stale { background: none; border: 1.5px dashed rgb(var(--warning)); width: 11px; height: 11px; }
+.fm-chip .n { font-variant-numeric: tabular-nums; font-size: 13px; color: rgb(var(--t-subtle)); }
+.fm-chip.on { background: rgb(var(--accent) / 0.14); border-color: rgb(var(--accent) / 0.65); color: rgb(var(--t-primary)); }
+.fm-chip.on .n { color: rgb(var(--accent)); }
+
+/* ── List rows ─────────────────────────────────────────────────────────── */
+.fm-row { position: relative; transition: background .15s; }
+.fm-row.is-sel { background: rgb(var(--accent) / 0.1); }
+.fm-row.is-sel::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: rgb(var(--accent)); }
+
+@media (max-width: 640px) {
+  .fm-key { font-size: 11.5px; gap: 3px 9px; padding: 5px 8px; }
+  .fm-facts > div { grid-template-columns: 92px minmax(0, 1fr); }
+}

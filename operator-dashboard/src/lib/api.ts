@@ -196,6 +196,11 @@ export const api = {
   deleteDocument: (loadId: string, docId: string) =>
     req<{ ok: boolean }>(`/operator/loads/${loadId}/documents/${docId}`, { method: 'DELETE' }),
   trucks:  () => req<ApiTruck[]>('/operator/trucks'),
+  /** HOS clocks for every driver, from the carrier's ELD; clocks are null with a reason when there is no reading. */
+  fleetHos: () => req<FleetHos[]>('/operator/hos'),
+  /** Truck-legal route between two places, geocoded and measured by the server's routing provider. */
+  truckRoute: (origin: string, destination: string) =>
+    req<TruckRouteResponse>(`/operator/route?${new URLSearchParams({ origin, destination })}`),
   stats:   () => req<ApiStats>('/operator/stats'),
   simulateEmail: (body: { from_email: string; subject: string; body: string }) =>
     req<{ status: string; intent: string; confidence: number; queued: boolean }>('/operator/simulate-email', { method: 'POST', body: JSON.stringify(body) }),
@@ -710,6 +715,35 @@ export interface EldProvider {
   name: string
   description: string | null
   logo_url: string | null
+}
+
+export interface FleetHos {
+  driver_id: string
+  driver_name: string
+  status: string
+  source: 'eld' | 'none'
+  duty_status: 'driving' | 'on_duty' | 'sleeper' | 'off_duty' | string | null
+  drive_remaining_min: number | null
+  shift_remaining_min: number | null
+  cycle_remaining_min: number | null
+  break_remaining_min: number | null
+  updated_at: string | null
+  provider: string | null
+  reason: string | null
+  severity: 'ok' | 'warning' | 'critical' | 'violation' | 'unknown'
+  can_drive: boolean | null
+}
+
+export interface TruckRouteStop { lat: number; lng: number; city: string; state: string }
+export interface TruckRouteResponse {
+  route: {
+    totalMiles: number
+    totalTimeMinutes: number
+    stops: TruckRouteStop[]
+    provider: string
+  } | null
+  provider: string | null
+  reason: string | null
 }
 
 export interface HosClock {
