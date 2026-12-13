@@ -12,12 +12,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
-import { FileText, Users, X, Plus, Package, Phone, MessageSquare } from 'lucide-react-native';
+import { FileText, Users, X, Plus, Package, Phone, MessageSquare, Pencil, ListChecks, Ban, RotateCcw } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import StatusBadge from '../../src/components/StatusBadge';
-import { getLoad, getDrivers, assignLoad, getLoadDocuments, uploadLoadDocument, deleteLoadDocument } from '../../src/services/operator';
+import { getLoad, getDrivers, assignLoad, getLoadDocuments, uploadLoadDocument, deleteLoadDocument, reopenLoad, apiError } from '../../src/services/operator';
+import useMyRole from '../../src/hooks/useMyRole';
+import {
+  LOAD_EDITORS, DESK_ROLES, CHARGE_ROLES, StopsCard, ChargesCard, EditLoadSheet, StopsSheet, StopTimesSheet,
+  ChargesSheet, StepSheet, CancelLoadSheet, fmtMoment,
+} from '../../src/components/LoadSheets';
 import { getTruckRoute, type TruckRoute } from '../../src/services/routing';
-import type { Load, Driver } from '../../src/types';
+import type { Load, Driver, LoadStop } from '../../src/types';
 
 interface LoadDoc { id: string; file_name: string; content_type: string; file_size_bytes: number; created_at: string; url: string; }
 
@@ -69,6 +74,10 @@ export default function LoadDetailScreen() {
   const [uploading, setUploading] = useState(false);
   const loaded = useRef(false);
   const routed = useRef(false);
+  const role = useMyRole();
+  const [sheet, setSheet] = useState<null | 'edit' | 'stops' | 'times' | 'charges' | 'step' | 'cancel'>(null);
+  const [timesStop, setTimesStop] = useState<LoadStop | null>(null);
+  const [reopening, setReopening] = useState(false);
 
   const fetchDocs = useCallback(async (loadId: string) => {
     try { setDocuments(await getLoadDocuments(loadId)); } catch { /* docs are optional, don't block load detail */ }
@@ -173,6 +182,31 @@ export default function LoadDetailScreen() {
     }
   };
 
+  /** Every change route returns the whole load; show it and close the sheet. */
+  const onChanged = (updated: Load) => {
+    setLoad(updated);
+    setSheet(null);
+    setTimesStop(null);
+    toast.success(t('loadManage.saved', 'Saved'));
+  };
+
+  const handleReopen = () => {
+    if (!load) return;
+    Alert.alert(t('loadManage.reopenTitle', 'Reopen this load?'), t('loadManage.reopenBody', 'It goes back to booked, or to dispatched if its driver is still free.'), [
+      { text: t('v5more.common.cancel', 'Cancel'), style: 'cancel' },
+      { text: t('loadManage.reopen', 'Reopen load'), onPress: async () => {
+        setReopening(true);
+        try {
+          setLoad(await reopenLoad(load.id));
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          toast.success(t('loadManage.reopened', 'Load reopened'));
+        } catch (e) {
+          toast.error(apiError(e, t('loadManage.reopenFailed', 'Could not reopen the load. Try again.')));
+        } finally { setReopening(false); }
+      }},
+    ]);
+  };
+
   const formatDate = (iso: string | null) => {
     if (!iso) return t('v5more.load.noTime', 'No time set');
     return new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -205,6 +239,10 @@ export default function LoadDetailScreen() {
     ? t('v5more.load.title', { n: load.load_number, defaultValue: 'Load {{n}}' })
     : `${cityOf(load.pickup_location)} → ${cityOf(load.delivery_location)}`;
   const rpm = load.miles && load.rate ? load.rate / load.miles : truckRoute?.ratePerMile ?? null;
+  const cancelled = load.status === 'cancelled';
+  const canEdit = !!role && LOAD_EDITORS.includes(role);
+  const canDesk = !!role && DESK_ROLES.includes(role);
+  const canCharge = !!role && CHARGE_ROLES.includes(role);
 
   return (
     <Screen>
@@ -244,6 +282,32 @@ export default function LoadDetailScreen() {
           </ScrollView>
         ) : null}
 
+        {cancelled ? (
+          <View style={{ marginTop: 4 }}>
+            <Notice tone="error">
+              {load.cancelled_at
+                ? t('loadManage.cancelledOn', { when: fmtMoment(load.cancelled_at), defaultValue: 'Cancelled {{when}}' })
+                : t('loadManage.cancelled', 'Cancelled')}
+              {load.cancel_reason ? ` · ${load.cancel_reason}` : ''}
+            </Notice>
+          </View>
+        ) : null}
+
+        {canEdit || canDesk ? (
+          <View style={[s.actions, { flexWrap: 'wrap', marginTop: 12 }]}>
+            {canEdit && !cancelled ? <Button label={t('loadManage.edit', 'Edit')} variant="secondary" icon={Pencil} style={s.manageBtn} onPress={() => setSheet('edit')} /> : null}
+            {canDesk && !cancelled ? <Button label={t('loadManage.changeStep', 'Change step')} variant="secondary" icon={ListChecks} style={s.manageBtn} onPress={() => setSheet('step')} /> : null}
+            {canEdit && !cancelled && load.status !== 'delivered' ? <Button label={t('loadManage.cancelLoad', 'Cancel load')} variant="danger" icon={Ban} style={s.manageBtn} onPress={() => setSheet('cancel')} /> : null}
+            {canEdit && cancelled ? <Button label={t('loadManage.reopen', 'Reopen load')} variant="secondary" icon={RotateCcw} loading={reopening} style={s.manageBtn} onPress={handleReopen} /> : null}
+          </View>
+        ) : null}
+
+        {load.stops && load.stops.length ? (
+          <View style={{ marginTop: 2 }}>
+            <StopsCard load={load} canDesk={canDesk} canEdit={canEdit}
+              onEdit={() => setSheet('stops')} onTimes={(st) => { setTimesStop(st); setSheet('times'); }} />
+          </View>
+        ) : (
         <Panel style={{ marginTop: 14 }}>
           <View style={s.stops}>
             {[
@@ -263,6 +327,7 @@ export default function LoadDetailScreen() {
             ))}
           </View>
         </Panel>
+        )}
 
         <View style={{ marginTop: 12 }}>
           <Panel>
@@ -274,6 +339,8 @@ export default function LoadDetailScreen() {
             ]} />
           </Panel>
         </View>
+
+        <ChargesCard load={load} canCharge={canCharge} onEdit={() => setSheet('charges')} />
 
         <SectionLabel>{t('v5more.load.driver', 'Driver')}</SectionLabel>
         <Panel>
@@ -293,13 +360,13 @@ export default function LoadDetailScreen() {
         <View style={s.actions}>
           {driver?.phone ? <Button label={t('v5more.driver.call', 'Call')} variant="secondary" icon={Phone} style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${driver.phone}`)} /> : null}
           {driver?.phone ? <Button label={t('v5more.driver.text', 'Text')} variant="secondary" icon={MessageSquare} style={{ flex: 1 }} onPress={() => Linking.openURL(`sms:${driver.phone}`)} /> : null}
-          <Button
+          {cancelled ? null : <Button
             label={load.driver_id ? t('v5more.load.reassign', 'Reassign') : t('v5more.load.assign', 'Assign a driver')}
             variant={load.driver_id ? 'secondary' : 'primary'}
             icon={Users}
             style={{ flex: load.driver_id ? 1 : undefined, width: load.driver_id ? undefined : '100%' }}
             onPress={() => setShowAssign(true)}
-          />
+          />}
         </View>
 
         {routeLoading ? (
@@ -389,6 +456,13 @@ export default function LoadDetailScreen() {
           </Panel>
         )}
       </Sheet>
+
+      <EditLoadSheet visible={sheet === 'edit'} onClose={() => setSheet(null)} load={load} onSaved={onChanged} />
+      <StopsSheet visible={sheet === 'stops'} onClose={() => setSheet(null)} load={load} onSaved={onChanged} />
+      <StopTimesSheet visible={sheet === 'times'} onClose={() => { setSheet(null); setTimesStop(null); }} load={load} stop={timesStop} onSaved={onChanged} />
+      <ChargesSheet visible={sheet === 'charges'} onClose={() => setSheet(null)} load={load} onSaved={onChanged} />
+      <StepSheet visible={sheet === 'step'} onClose={() => setSheet(null)} load={load} onSaved={onChanged} />
+      <CancelLoadSheet visible={sheet === 'cancel'} onClose={() => setSheet(null)} load={load} onSaved={onChanged} />
     </Screen>
   );
 }
@@ -422,6 +496,7 @@ const s = StyleSheet.create({
   factLabel: { fontSize: 13, color: colors.textTertiary },
   factValue: { fontSize: 18, fontWeight: '700', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   actions: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  manageBtn: { flexGrow: 1, flexBasis: '30%' },
   routeLoading: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
   muted: { fontSize: 14.5, color: colors.textMuted },
   foot: { fontSize: 13, color: colors.textTertiary, marginTop: 8, paddingHorizontal: 4 },

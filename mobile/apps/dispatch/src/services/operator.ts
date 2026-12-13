@@ -2,6 +2,8 @@ import api from './api';
 import type {
   Stats,
   Load,
+  StopKind,
+  LumperPayer,
   Driver,
   Truck,
   ApprovalItem,
@@ -49,6 +51,35 @@ export const getBrief = (period: 'today' | 'week' | 'month', lang: string, refre
 
 export const getLoad = (id: string) =>
   api.get<Load>(`/operator/loads/${id}`).then((r) => r.data);
+
+/* Changing a load after booking (api/src/routes/load_changes_api.py). Each returns the whole load. */
+export interface LoadEdit {
+  load_number?: string | null; broker_name?: string | null; broker_email?: string | null;
+  pickup_location?: string; pickup_time?: string | null; delivery_location?: string; delivery_time?: string | null;
+  rate?: number | null; commodity?: string | null; weight_lbs?: number | null; equipment_type?: string | null;
+  miles?: number | null; pickup_number?: string | null; delivery_number?: string | null; temperature_f?: number | null;
+  driver_instructions?: string | null; special_requirements?: string | null;
+}
+export interface LoadStopInput {
+  id?: string | null; kind: StopKind; location: string; appt_start?: string | null; appt_end?: string | null;
+  reference?: string | null; contact_phone?: string | null; notes?: string | null;
+}
+export interface LoadChargesInput {
+  detention_rate?: number | null; detention_free_hours?: number | null; detention_amount?: number | null;
+  lumper_amount?: number | null; lumper_paid_by?: LumperPayer | null; tonu_amount?: number | null;
+}
+export const editLoad = (id: string, body: LoadEdit) => api.patch<Load>(`/operator/loads/${id}`, body).then((r) => r.data);
+export const cancelLoad = (id: string, reason: string, tonu_amount: number | null) =>
+  api.post<Load>(`/operator/loads/${id}/cancel`, { reason, tonu_amount }).then((r) => r.data);
+export const reopenLoad = (id: string) => api.post<Load>(`/operator/loads/${id}/reopen`, {}).then((r) => r.data);
+export const setLoadStatus = (id: string, status: string) =>
+  api.post<Load>(`/operator/loads/${id}/status`, { status }).then((r) => r.data);
+export const setLoadStops = (id: string, stops: LoadStopInput[]) =>
+  api.put<Load>(`/operator/loads/${id}/stops`, { stops }).then((r) => r.data);
+export const setStopTimes = (id: string, stopId: string, body: { arrived_at?: string | null; departed_at?: string | null }) =>
+  api.patch<Load>(`/operator/loads/${id}/stops/${stopId}`, body).then((r) => r.data);
+export const setLoadCharges = (id: string, body: LoadChargesInput) =>
+  api.put<Load>(`/operator/loads/${id}/charges`, body).then((r) => r.data);
 
 export const createLoad = (body: {
   pickup_location: string;

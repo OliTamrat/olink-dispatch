@@ -18,14 +18,16 @@ import moreEn from './locales/v5more.en.json';
 import moreEs from './locales/v5more.es.json';
 import manageEn from './locales/manage.en.json';
 import manageEs from './locales/manage.es.json';
+import loadsEn from './locales/loads.en.json';
+import loadsEs from './locales/loads.es.json';
 
 const LANG_KEY = 'olink_language';
 
 i18n.use(initReactI18next).init({
   // v5 screen strings live in their own files under their own top-level key.
   resources: {
-    en: { translation: { ...en, ...listEn, ...tabsEn, ...moreEn, ...manageEn } },
-    es: { translation: { ...es, ...listEs, ...tabsEs, ...moreEs, ...manageEs } },
+    en: { translation: { ...en, ...listEn, ...tabsEn, ...moreEn, ...manageEn, ...loadsEn } },
+    es: { translation: { ...es, ...listEs, ...tabsEs, ...moreEs, ...manageEs, ...loadsEs } },
   },
   lng: 'en',
   fallbackLng: 'en',

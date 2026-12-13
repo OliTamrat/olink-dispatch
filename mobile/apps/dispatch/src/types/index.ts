@@ -85,6 +85,52 @@ export interface Load {
   driver_instructions: string | null;
   special_requirements: string | null;
   created_at: string;
+  /** Only on the single-load fetch and the change routes. */
+  stops?: LoadStop[];
+  charges?: LoadCharges;
+  cancelled_at?: string | null;
+  cancel_reason?: string | null;
+}
+
+export type StopKind = 'pickup' | 'delivery';
+
+export interface LoadStop {
+  /** "derived-0" / "derived-1" for a load whose stops were never written down. */
+  id: string;
+  seq: number;
+  kind: StopKind;
+  location: string;
+  /** Wall-clock appointment as typed. */
+  appt_start: string | null;
+  appt_end: string | null;
+  reference: string | null;
+  contact_phone: string | null;
+  notes: string | null;
+  /** UTC moments, written without an offset. */
+  arrived_at: string | null;
+  departed_at: string | null;
+  derived: boolean;
+}
+
+export type LumperPayer = 'driver' | 'carrier' | 'broker' | 'shipper';
+
+export interface LoadCharges {
+  linehaul: number | null;
+  detention: {
+    rate: number | null;
+    free_hours: number;
+    free_hours_default: boolean;
+    billable_hours: number;
+    computed_amount: number | null;
+    amount: number | null;
+    typed_in: boolean;
+    per_stop: { stop_id: string; seq: number; hours_on_site: number; billable_hours: number }[];
+  };
+  lumper_amount: number | null;
+  lumper_paid_by: LumperPayer | null;
+  lumper_billable: number;
+  tonu_amount: number | null;
+  total_billable: number;
 }
 
 export interface Driver {
