@@ -21,6 +21,7 @@ export interface Basemap {
   /** [lng, lat, interstate number] */
   shields: [number, number, string][]
   /** [lng, lat, name, population], largest first */
+  /** [lng, lat, name, rank 1-5]: 1 shows at every zoom, 5 only close in */
   cities: [number, number, string, number][]
 }
 

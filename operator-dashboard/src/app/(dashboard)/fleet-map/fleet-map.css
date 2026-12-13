@@ -68,8 +68,9 @@
 .fm-map .zge5 .fm-city.r2 { display: block; }
 .fm-map .zge6 .fm-city.r3 { display: block; }
 .fm-map .zge7 .fm-city.r4 { display: block; }
+.fm-map .zge8 .fm-city.r5 { display: block; }
 .fm-map .zge6 .fm-city.r1 span { font-size: 13.5px; }
-.fm-map .fm-city.r3 span, .fm-map .fm-city.r4 span { font-weight: 500; color: var(--fm-ink); }
+.fm-map .fm-city.r3 span, .fm-map .fm-city.r4 span, .fm-map .fm-city.r5 span { font-weight: 500; color: var(--fm-ink); }
 
 .fm-map .fm-shield { display: none; }
 .fm-map .zge6 .fm-shield { display: block; }

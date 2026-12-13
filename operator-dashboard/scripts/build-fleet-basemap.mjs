@@ -47,9 +47,19 @@ function simplify(p, tol) {
   }
   return p.filter((_, i) => keep[i])
 }
-const simpRing = (ring, tol) => { const s = simplify(ring, tol).map(rc); return s.length >= 4 ? s : null }
-function simpGeom(g, tol) {
-  const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates
+/* A ring starts and ends on the same point, which gives Douglas-Peucker a zero-length
+   baseline and drops everything; split it at the point farthest from the start first. */
+function simpRing(ring, tol) {
+  let k = 0, md = -1
+  for (let i = 1; i < ring.length - 1; i++) { const d = Math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]); if (d > md) { md = d; k = i } }
+  if (k === 0) return null
+  const s = [...simplify(ring.slice(0, k + 1), tol), ...simplify(ring.slice(k), tol).slice(1)].map(rc)
+  return s.length >= 4 ? s : null
+}
+/* minSpan (degrees) drops islands too small to see at the zooms a dispatcher uses */
+const span = (r) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of r) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y) } return Math.max(b - a, d - c) }
+function simpGeom(g, tol, minSpan = 0) {
+  const polys = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).filter((p) => span(p[0]) >= minSpan)
   const out = polys.map((poly) => poly.map((r) => simpRing(r, tol)).filter(Boolean)).filter((p) => p.length)
   return { type: 'MultiPolygon', coordinates: out }
 }
@@ -63,7 +73,7 @@ const states = [], stateLabels = []
 for (const f of stateFeatures) {
   const a = ABBR[String(f.id).padStart(2, '0')]
   if (!a || ['AS', 'GU', 'MP', 'VI'].includes(a)) continue
-  const geometry = simpGeom(f.geometry, 0.008)
+  const geometry = simpGeom(f.geometry, a === 'AK' ? 0.04 : 0.008, a === 'AK' ? 0.5 : 0.02)
   states.push({ type: 'Feature', properties: { a }, geometry })
   const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates
   const big = polys.map((p) => ({ type: 'Polygon', coordinates: p })).sort((x, y) => geoArea(y) - geoArea(x))[0]
@@ -74,7 +84,7 @@ for (const f of stateFeatures) {
 /* ---- Canada and Mexico, faint, so a truck near the border is not in the sea ---- */
 const neighbours = countries.features
   .filter((f) => ['CAN', 'MEX'].includes(f.properties.ADM0_A3))
-  .map((f) => ({ type: 'Feature', properties: { a: f.properties.ADM0_A3 }, geometry: simpGeom(f.geometry, 0.02) }))
+  .map((f) => ({ type: 'Feature', properties: { a: f.properties.ADM0_A3 }, geometry: simpGeom(f.geometry, 0.07, 1) }))
 
 /* ---- roads ---- */
 const usRoads = roads.features.filter((f) => f.properties.sov_a3 === 'USA' && f.properties.type !== 'Ferry Route')
@@ -116,8 +126,19 @@ for (const [n, ls] of byName) {
 /* ---- cities: 50,000 people and up, and every state capital ---- */
 const cities = places.features
   .filter((f) => f.properties.adm0_a3 === 'USA' && (f.properties.pop_max >= 50000 || f.properties.adm1cap === 1 || f.properties.featurecla === 'Admin-1 capital'))
-  .map((f) => [r3(f.properties.longitude), r3(f.properties.latitude), f.properties.name, f.properties.pop_max])
+  .map((f) => [r3(f.properties.longitude), r3(f.properties.latitude), f.properties.name.replace(/\s+/g, ' '), f.properties.pop_max])
   .sort((a, b) => b[3] - a[3])
+/* Rank 1 shows from the widest zoom, 5 only close in. A city counts its metro population,
+   so suburbs (Mesa, Fort Worth, Oakland) would sit on top of the main city's name: a city
+   is pushed down a rank while a bigger one of that rank or higher is too close. */
+const NEAR_KM = [0, 140, 70, 35, 18, 0]
+const kmApart = (a, b) => { const r = Math.PI / 180, x = (b[0] - a[0]) * r * Math.cos(((a[1] + b[1]) / 2) * r), y = (b[1] - a[1]) * r; return 6371 * Math.hypot(x, y) }
+const placed = []
+for (const c of cities) {
+  let rank = c[3] >= 1_000_000 ? 1 : c[3] >= 300_000 ? 2 : c[3] >= 120_000 ? 3 : 4
+  while (rank < 5 && placed.some((o) => o[3] <= rank && kmApart(o, c) < NEAR_KM[rank])) rank++
+  c[3] = rank; placed.push(c)
+}
 
 const basemap = {
   source: 'US Census Bureau (states, 2017) via us-atlas; Natural Earth (roads, cities, Canada, Mexico). Public domain.',

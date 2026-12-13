@@ -56,9 +56,6 @@ function ensureLeaflet(): Promise<Any> {
   })
 }
 
-/** City label rank: which zoom first shows it. */
-const cityRank = (pop: number) => (pop >= 1_000_000 ? 1 : pop >= 300_000 ? 2 : pop >= 120_000 ? 3 : 4)
-
 export default function FleetLeaflet({
   pins, routes, selectedId, focusTick, fitKey, onSelect, onBaseError, attribution,
 }: {
@@ -129,8 +126,8 @@ export default function FleetLeaflet({
         for (const [lng, lat, name, abbr] of b.stateLabels)
           lab(lat, lng, `<span class="ab">${esc(abbr)}</span><span class="nm">${esc(name)}</span>`, 'fm-state')
         for (const [lng, lat, n] of b.shields) lab(lat, lng, `<span>${esc(n)}</span>`, 'fm-shield')
-        for (const [lng, lat, name, pop] of b.cities)
-          lab(lat, lng, `<i></i><span>${esc(name)}</span>`, `fm-city r${cityRank(pop)}`)
+        for (const [lng, lat, name, rank] of b.cities)
+          lab(lat, lng, `<i></i><span>${esc(name)}</span>`, `fm-city r${rank}`)
       }).catch(() => onBaseErrorRef.current?.())
 
       setTimeout(() => m.invalidateSize(), 200)
