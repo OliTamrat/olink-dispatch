@@ -20,7 +20,7 @@ export function PageHeader({ eyebrow, title, subtitle, right }: {
         <h1 className="font-display text-[30px] md:text-[38px] leading-[1.04] text-t-primary">{title}</h1>
         {subtitle && <p className="text-[15.5px] text-t-subtle mt-2 max-w-[60ch]">{subtitle}</p>}
       </div>
-      {right && <div className="flex items-center gap-2">{right}</div>}
+      {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
     </div>
   )
 }
