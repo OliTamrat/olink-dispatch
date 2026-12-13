@@ -1,0 +1,133 @@
+name: EAS Update (mobile OTA)
+
+# Publishes an over-the-air JS update for the Dispatch and Driver apps.
+# No native build, no Expo build credit. Deliberate trigger only:
+#
+#   1. Actions tab → Run workflow → pick app / channel.
+#   2. Create a branch named  eas-update/<channel>-<app>[-anything]
+#      e.g. eas-update/production-both-20261213
+#      (works through the GitHub API's create-ref endpoint; the workflow
+#      deletes the trigger branch when it finishes).
+#
+# Safety:
+#   - Refuses to publish unless the app's runtimeVersion is the one the
+#     installed store builds use (EXPECTED_RUNTIME below), so an update can
+#     never reach a build whose native code doesn't match.
+#   - Prints the channel and the newest update groups before and after
+#     publishing, so the previous group is in the log for a one-step rollback:
+#       eas update:republish --group <previous group id>   (from the app folder)
+#
+# Required repo secret: EXPO_TOKEN (same token as eas-build.yml).
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which app to update
+        type: choice
+        options: [dispatch, driver, both]
+        default: both
+      channel:
+        description: Update channel
+        type: choice
+        options: [preview, production]
+        default: preview
+  push:
+    branches: ['eas-update/**']
+
+permissions:
+  contents: write   # lets the cleanup step delete the eas-update/* branch
+
+env:
+  EXPECTED_RUNTIME: '1.4.0'
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        app: [dispatch, driver]
+    steps:
+      - name: Resolve parameters
+        id: params
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "app=${{ github.event.inputs.app }}" >> "$GITHUB_OUTPUT"
+            echo "channel=${{ github.event.inputs.channel }}" >> "$GITHUB_OUTPUT"
+          else
+            SPEC="${GITHUB_REF#refs/heads/eas-update/}"
+            CHANNEL=$(echo "$SPEC" | cut -d- -f1)
+            APP=$(echo "$SPEC" | cut -d- -f2)
+            case "$CHANNEL" in preview|production) ;; *) echo "::error::Bad channel '$CHANNEL' in $SPEC (expected eas-update/<channel>-<app>)"; exit 1 ;; esac
+            case "$APP" in dispatch|driver|both) ;; *) echo "::error::Bad app '$APP' in $SPEC"; exit 1 ;; esac
+            echo "app=$APP" >> "$GITHUB_OUTPUT"
+            echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Skip apps not selected
+        id: gate
+        run: |
+          if [ "${{ steps.params.outputs.app }}" != "both" ] && \
+             [ "${{ steps.params.outputs.app }}" != "${{ matrix.app }}" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Require EXPO_TOKEN secret
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
+            echo "::error::The EXPO_TOKEN repository secret is not set."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.skip != 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: expo/expo-github-action@v8
+        if: steps.gate.outputs.skip != 'true'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install workspace deps
+        if: steps.gate.outputs.skip != 'true'
+        working-directory: mobile
+        run: npm install
+      - name: Check runtime version
+        if: steps.gate.outputs.skip != 'true'
+        working-directory: mobile/apps/${{ matrix.app }}
+        run: |
+          RT=$(npx expo config --type public --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const c=JSON.parse(s);const r=c.runtimeVersion;console.log(typeof r==="string"?r:(r&&r.policy==="appVersion"?c.version:JSON.stringify(r)))})')
+          echo "runtime=$RT"
+          if [ "$RT" != "$EXPECTED_RUNTIME" ]; then
+            echo "::error::Runtime is '$RT', expected '$EXPECTED_RUNTIME'. Not publishing."
+            exit 1
+          fi
+      - name: Before publishing (channel and newest update groups)
+        if: steps.gate.outputs.skip != 'true'
+        working-directory: mobile/apps/${{ matrix.app }}
+        run: |
+          eas channel:view ${{ steps.params.outputs.channel }} --json --non-interactive || true
+          eas update:list --branch ${{ steps.params.outputs.channel }} --json --non-interactive --limit 10 || true
+      - name: Publish update
+        if: steps.gate.outputs.skip != 'true'
+        working-directory: mobile/apps/${{ matrix.app }}
+        run: |
+          MSG="$(git log -1 --format=%s)"
+          eas update --channel ${{ steps.params.outputs.channel }} --environment production \
+            --platform all --message "$MSG" --non-interactive --json
+      - name: After publishing (newest update groups)
+        if: steps.gate.outputs.skip != 'true'
+        working-directory: mobile/apps/${{ matrix.app }}
+        run: |
+          eas update:list --branch ${{ steps.params.outputs.channel }} --json --non-interactive --limit 5 || true
+      - name: Clean up trigger branch
+        if: always() && startsWith(github.ref, 'refs/heads/eas-update/') && matrix.app == 'driver'
+        run: |
+          curl -sS -X DELETE \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "${{ github.api_url }}/repos/${{ github.repository }}/git/refs/${GITHUB_REF#refs/}" || true
