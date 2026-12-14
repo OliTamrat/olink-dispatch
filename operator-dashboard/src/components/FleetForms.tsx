@@ -54,9 +54,9 @@ export function prettyPhone(p: string | null | undefined): string {
   return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`
 }
 
-const inputCls = 'h-10 w-full min-w-0 rounded-lg border border-border bg-bg px-3 text-[15px] text-t-primary placeholder:text-subtle focus:border-accent/60 focus:outline-none disabled:opacity-60'
+export const inputCls = 'h-10 w-full min-w-0 rounded-lg border border-border bg-bg px-3 text-[15px] text-t-primary placeholder:text-subtle focus:border-accent/60 focus:outline-none disabled:opacity-60'
 
-function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
+export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={cn('block min-w-0', className)}>
       <span className="block text-[13.5px] font-medium text-t-muted mb-1.5">{label}</span>
@@ -66,11 +66,11 @@ function Field({ label, hint, children, className }: { label: string; hint?: str
   )
 }
 
-function Text({ value, onChange, ...rest }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+export function Text({ value, onChange, ...rest }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
   return <input {...rest} value={value} onChange={e => onChange(e.target.value)} className={cn(inputCls, rest.className)} />
 }
 
-function Select({ value, onChange, children, ariaLabel }: { value: string; onChange: (v: string) => void; children: React.ReactNode; ariaLabel?: string }) {
+export function Select({ value, onChange, children, ariaLabel }: { value: string; onChange: (v: string) => void; children: React.ReactNode; ariaLabel?: string }) {
   return (
     <select value={value} onChange={e => onChange(e.target.value)} aria-label={ariaLabel} className={inputCls}>
       {children}
@@ -87,7 +87,7 @@ function StateSelect({ value, onChange, label }: { value: string; onChange: (v: 
   )
 }
 
-function FormError({ text }: { text: string | null }) {
+export function FormError({ text }: { text: string | null }) {
   if (!text) return null
   return (
     <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/[0.08] px-3.5 py-2.5 text-[14px] text-danger">
@@ -97,9 +97,9 @@ function FormError({ text }: { text: string | null }) {
   )
 }
 
-const orNull = (v: string) => (v.trim() ? v.trim() : null)
-const numOrNull = (v: string) => (v.trim() === '' ? null : Number(v))
-const day = (v: string | null | undefined) => (v ? v.slice(0, 10) : '')
+export const orNull = (v: string) => (v.trim() ? v.trim() : null)
+export const numOrNull = (v: string) => (v.trim() === '' ? null : Number(v))
+export const day = (v: string | null | undefined) => (v ? v.slice(0, 10) : '')
 
 // --------------------------------------------------------------------------- //
 // Driver                                                                       //
@@ -553,13 +553,15 @@ export function TrailerFormModal({ open, onClose, trailer, trucks, onSaved }: {
 // --------------------------------------------------------------------------- //
 
 /** Confirm a soft remove. Shows the server's reason when it refuses (a driver still on a load). */
-export function RemoveModal({ open, onClose, title, body, confirmLabel, onConfirm }: {
+export function RemoveModal({ open, onClose, title, body, confirmLabel, onConfirm, note }: {
   open: boolean
   onClose: () => void
   title: string
   body: string
   confirmLabel: string
   onConfirm: () => Promise<void>
+  /** The small print under the body; null hides it. Defaults to the soft-remove note. */
+  note?: string | null
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -584,7 +586,7 @@ export function RemoveModal({ open, onClose, title, body, confirmLabel, onConfir
       <div className="px-6 py-5 space-y-3">
         <FormError text={error} />
         <p className="text-[15px] text-t-muted">{body}</p>
-        <p className="text-[13.5px] text-t-subtle">{t('Past loads, settlements and the audit log keep the record. You can bring it back from Removed.')}</p>
+        {note !== null && <p className="text-[13.5px] text-t-subtle">{note ?? t('Past loads, settlements and the audit log keep the record. You can bring it back from Removed.')}</p>}
       </div>
     </Modal>
   )

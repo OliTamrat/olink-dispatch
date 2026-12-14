@@ -6,13 +6,14 @@ import { useRouter } from 'next/navigation'
 import Sidebar from '@/components/Sidebar'
 import Header  from '@/components/Header'
 import RenewalWall from '@/components/RenewalWall'
-import { api } from '@/lib/api'
+import { api, type StaffRole } from '@/lib/api'
 import { connect, disconnect, subscribe } from '@/lib/sse'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const [collapsed,    setCollapsed]    = useState(false)
   const [sidebarOpen,  setSidebarOpen]  = useState(false)
+  const [role, setRole] = useState<StaffRole | null>(null)
   const [isMobile,     setIsMobile]     = useState(false)
   const [counts,       setCounts]       = useState({ inbox: 0, approvals: 0 })
   const [authed,       setAuthed]       = useState(false)
@@ -54,6 +55,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     api.me().then(me => {
       localStorage.setItem('olink_user', me.full_name || me.email || 'Operator')
       setCarrierName(me.carrier_name || '')
+      setRole(me.role)
     }).catch(() => {})
 
     // SSE real-time push
@@ -79,6 +81,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         onToggle={() => isMobile ? setSidebarOpen(false) : setCollapsed(c => !c)}
         counts={counts}
         carrierName={carrierName}
+        role={role}
         isMobile={isMobile}
         mobileOpen={sidebarOpen}
         onMobileClose={() => setSidebarOpen(false)}

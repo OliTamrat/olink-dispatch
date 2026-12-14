@@ -23,6 +23,9 @@ const PAGES = [
   ['/support', /Support/],
   ['/brokers', /Brokers/],
   ['/billing', /Billing/],
+  ['/profit', /Profit/],
+  ['/maintenance', /Service log/],
+  ['/renewals', /Renewals/],
 ] as const
 
 for (const [path, title] of PAGES) {

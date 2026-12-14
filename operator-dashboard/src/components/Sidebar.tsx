@@ -7,11 +7,13 @@ import {
   LayoutDashboard, Inbox, CheckSquare, Truck, Users,
   Map, BarChart3, Settings, HelpCircle, ChevronLeft, Receipt, Search,
   Wifi, ClipboardList, AlertCircle, Fuel, Building2, FileText, Container,
+  TrendingUp, Wrench, CalendarClock,
 } from 'lucide-react'
+import type { StaffRole } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 // Same order as the mobile apps (ADR-0017): the work first, the tools after.
-type NavItem = { href: string; icon: typeof LayoutDashboard; label: string; badge?: boolean }
+type NavItem = { href: string; icon: typeof LayoutDashboard; label: string; badge?: boolean; roles?: StaffRole[] }
 const SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Dispatch',
@@ -32,6 +34,9 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
       { href: '/fleet-map', icon: Map,     label: 'Fleet map' },
       { href: '/payroll',   icon: Receipt, label: 'Payroll' },
       { href: '/billing',   icon: FileText, label: 'Billing' },
+      { href: '/profit',    icon: TrendingUp, label: 'Profit', roles: ['owner', 'accountant'] },
+      { href: '/maintenance', icon: Wrench, label: 'Service log' },
+      { href: '/renewals',  icon: CalendarClock, label: 'Renewals' },
     ],
   },
   {
@@ -59,9 +64,11 @@ interface SidebarProps {
   isMobile?: boolean
   mobileOpen?: boolean
   onMobileClose?: () => void
+  /** Hides pages the server won't show this role (profit). Unknown: shown, the page explains. */
+  role?: StaffRole | null
 }
 
-export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName = '', isMobile = false, mobileOpen = false, onMobileClose }: SidebarProps) {
+export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName = '', isMobile = false, mobileOpen = false, onMobileClose, role = null }: SidebarProps) {
   const path = usePathname()
 
   return (
@@ -93,7 +100,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
           <div key={section.title} className="mt-2.5">
             {!collapsed && <p className="eyebrow px-2.5 pb-1.5">{t(section.title) /* i18n-ok */}</p>}
             <div className="space-y-0.5">
-              {section.items.map(({ href, icon: Icon, label, badge }) => {
+              {section.items.filter(it => !it.roles || !role || it.roles.includes(role)).map(({ href, icon: Icon, label, badge }) => {
                 const active = path === href || path.startsWith(href + '/')
                 const count  = badge ? (href === '/inbox' ? counts.inbox : counts.approvals) : undefined
                 return (

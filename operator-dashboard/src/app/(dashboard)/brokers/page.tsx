@@ -475,6 +475,7 @@ export default function BrokersPage() {
       <VerifyBrokerModal open={!!verifying} broker={verifying} onClose={() => setVerifying(null)} onSaved={b => { setVerifying(null); upsert(b) }} />
       <BlockBrokerModal open={!!blocking} broker={blocking} onClose={() => setBlocking(null)} onSaved={b => { setBlocking(null); upsert(b) }} />
       <RemoveModal
+        note={null}
         open={!!removing}
         onClose={() => setRemoving(null)}
         title={t('Remove {name}?', { name: removing?.company_name ?? '' })}
