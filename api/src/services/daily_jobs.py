@@ -207,6 +207,87 @@ async def run_review_demo_refresh_once(
     return result
 
 
+# ── Renewal reminders ────────────────────────────────────────────────────────
+
+RENEWAL_REMINDERS = "renewal_reminders"
+
+
+async def run_renewal_reminders_once(
+    db: AsyncSession, *, source: str, now: datetime | None = None
+) -> dict[str, Any] | None:
+    """Push the office about renewal dates coming up, once per slot.
+
+    A carrier's office phones get one push listing every CDL, medical card,
+    registration, inspection, insurance or service date that is a month, two
+    weeks, a week or a day away, due today, or a whole number of weeks overdue
+    (services/renewals.py). Only carriers with the Dispatch app signed in on a
+    phone are looked at. Returns {"carriers": n, "items": n}, or None when this
+    slot already ran.
+    """
+    from src.db.models import Carrier, DeviceToken
+    from src.integrations.push import notify_devices
+    from src.routes.owner_api import collect_renewals, renewal_items
+    from src.services.renewals import due_for_reminder, reminder_text
+    from src.utils.time import local_today
+
+    now = now or utcnow()
+    slot = current_slot(now)
+    if not await claim(db, RENEWAL_REMINDERS, slot, source):
+        return None
+    sent_carriers = 0
+    sent_items = 0
+    try:
+        carrier_ids = list((await db.execute(
+            select(DeviceToken.carrier_id).where(DeviceToken.role == "operator").distinct()
+        )).scalars().all())
+        for cid in carrier_ids:
+            carrier = (
+                await db.execute(select(Carrier).where(Carrier.id == cid))
+            ).scalar_one_or_none()
+            if carrier is None:
+                continue
+            try:
+                today = local_today(carrier.timezone)
+            except Exception:  # noqa: BLE001 — a bad zone name falls back to New York
+                today = local_today(None)
+            items = [
+                i for i in renewal_items(await collect_renewals(db, carrier), today)
+                if due_for_reminder(i["days_left"])
+            ]
+            if not items:
+                continue
+            title, body = reminder_text(items)
+            await notify_devices(
+                db, cid, title, body, operator=True, data={"type": "renewals"}
+            )
+            db.add(AuditLog(
+                carrier_id=cid,
+                actor="system",
+                action="renewal_reminder_sent",
+                entity_type="carrier",
+                entity_id=str(cid),
+                log_metadata={"items": [i["key"] for i in items]},
+            ))
+            sent_carriers += 1
+            sent_items += len(items)
+        result = {"carriers": sent_carriers, "items": sent_items}
+        await db.execute(
+            update(CronRun)
+            .where(CronRun.job == RENEWAL_REMINDERS, CronRun.slot == slot)
+            .values(finished_at=utcnow(), result=result)
+        )
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        await db.execute(
+            delete(CronRun).where(CronRun.job == RENEWAL_REMINDERS, CronRun.slot == slot)
+        )
+        await db.commit()
+        raise
+    log.info("renewal_reminders_sent", source=source, slot=slot.isoformat(), **result)
+    return result
+
+
 # ── Request-driven trigger ───────────────────────────────────────────────────
 
 _done_slot: date | None = None      # slot this server copy knows is finished
@@ -229,6 +310,8 @@ async def _run_in_background(slot: date) -> None:
             if settings.location_purge_enabled:
                 await run_location_purge_once(db, source="api")
             await run_review_demo_refresh_once(db, source="api")
+            if settings.renewal_reminders_enabled:
+                await run_renewal_reminders_once(db, source="api")
         _done_slot = slot  # ran it, or another copy / the workflow already had
     except Exception as e:  # noqa: BLE001 — background work must never surface
         _next_attempt = _time.monotonic() + RETRY_AFTER_S

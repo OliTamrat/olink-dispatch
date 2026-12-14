@@ -21,6 +21,7 @@ from src.routes import (
     invoices_api,
     load_changes_api,
     operator_api,
+    owner_api,
     sse_api,
     staff_pay_api,
     team_api,
@@ -101,6 +102,7 @@ app.include_router(fleet_api.router, prefix="/operator", tags=["fleet"])
 app.include_router(load_changes_api.router, prefix="/operator", tags=["loads"])
 app.include_router(invoices_api.router, prefix="/operator", tags=["invoices"])
 app.include_router(brokers_api.router, prefix="/operator", tags=["brokers"])
+app.include_router(owner_api.router, prefix="/operator", tags=["owner"])
 app.include_router(staff_pay_api.router, prefix="/operator", tags=["staff-pay"])
 app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
 app.include_router(eld_api.router, prefix="/operator", tags=["eld"])

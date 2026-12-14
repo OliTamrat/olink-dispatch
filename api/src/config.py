@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     # Deletes driver location history older than 90 days (ADR-0021). Off until
     # the owner decides: the first run removes pilot history and can't be undone.
     location_purge_enabled: bool = False
+    # One push a day to the office phones when a CDL, medical card, registration,
+    # inspection, insurance or service date is coming up (services/renewals.py).
+    renewal_reminders_enabled: bool = True
     resend_api_key: str = ""  # Resend API key — resend.com
     resend_from_email: str = "dispatch@olinkgo.us"  # verified sender domain in Resend
 

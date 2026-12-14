@@ -105,6 +105,15 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("PATCH", "/operator/trucks/{truck_id}"): OPS_AND_DRIVERS,
     ("DELETE", "/operator/trucks/{truck_id}"): OPS_AND_DRIVERS,
     ("POST", "/operator/trucks/{truck_id}/restore"): OPS_AND_DRIVERS,
+    # Owner tools (src/routes/owner_api.py). Truck costs are the owner's books;
+    # the service log and renewal dates are everyday fleet upkeep.
+    ("POST", "/operator/truck-costs"): TAX,
+    ("PATCH", "/operator/truck-costs/{cost_id}"): TAX,
+    ("DELETE", "/operator/truck-costs/{cost_id}"): TAX,
+    ("POST", "/operator/maintenance"): ANY_EDITOR,
+    ("PATCH", "/operator/maintenance/{record_id}"): ANY_EDITOR,
+    ("DELETE", "/operator/maintenance/{record_id}"): ANY_EDITOR,
+    ("PATCH", "/operator/carrier/insurance"): ANY_EDITOR,
     ("POST", "/operator/trailers"): OPS_AND_DRIVERS,
     ("PATCH", "/operator/trailers/{trailer_id}"): OPS_AND_DRIVERS,
     ("DELETE", "/operator/trailers/{trailer_id}"): OPS_AND_DRIVERS,
@@ -152,6 +161,9 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
 # Reads that are NOT open to every office role. Everything else a GET can reach
 # is shared team data. (Each person's own stubs are at /operator/staff-pay/me.)
 READ_POLICY: dict[str, frozenset[str]] = {
+    # The owner's books: what the business makes and spends (routes/owner_api.py).
+    "/operator/profit": TAX,
+    "/operator/truck-costs": TAX,
     "/operator/staff-pay/profiles": STAFF_PAY,
     "/operator/staff-pay/preview": STAFF_PAY,
     "/operator/staff-pay/stubs": STAFF_PAY,

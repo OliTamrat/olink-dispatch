@@ -168,6 +168,8 @@ class Carrier(Base):
     contact_email: Mapped[str | None] = mapped_column(Text)
     contact_phone: Mapped[str | None] = mapped_column(Text)
     insurance_cert_url: Mapped[str | None] = mapped_column(Text)
+    # When the carrier's insurance policy runs out (migration 0039), for renewal reminders.
+    insurance_expiry: Mapped[date | None] = mapped_column(Date)
     w9_url: Mapped[str | None] = mapped_column(Text)
 
     # Email provider abstraction (renamed from gmail_address / gmail_oauth)
@@ -1725,3 +1727,110 @@ class RecurringDeduction(Base):
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now()
     )
+
+
+# =========================================================================== #
+# Owner tools: truck costs and the maintenance log (migration 0039)            #
+# =========================================================================== #
+
+TRUCK_COST_CATEGORIES = (
+    "truck_payment", "insurance", "repair", "tires", "tolls", "permits",
+    "parking", "registration", "other",
+)
+MAINTENANCE_SERVICES = (
+    "oil_change", "pm_service", "tires", "brakes", "inspection", "repair", "other",
+)
+
+
+class TruckCost(Base):
+    """Money the carrier spends to run its trucks, entered by the owner.
+
+    A cost is paid once (a repair, a toll bill) or repeats every week or month
+    (a truck payment, an insurance premium) from `starts_on` until `ends_on`.
+    `truck_id` NULL is a cost for the whole fleet; `load_id` ties a one-off
+    cost such as tolls to the load it was spent on. Nothing here is estimated:
+    every row is an amount someone typed in.
+    """
+
+    __tablename__ = "truck_costs"
+    __table_args__ = (
+        CheckConstraint(
+            "category IN ('truck_payment','insurance','repair','tires','tolls','permits',"
+            "'parking','registration','other')",
+            name="ck_truck_cost_category",
+        ),
+        CheckConstraint("repeats IN ('once','weekly','monthly')", name="ck_truck_cost_repeats"),
+        CheckConstraint("amount > 0", name="ck_truck_cost_amount"),
+        Index("idx_truck_costs_carrier", "carrier_id", "starts_on"),
+        Index("idx_truck_costs_truck", "truck_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    truck_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("trucks.id", ondelete="SET NULL")
+    )
+    load_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("loads.id", ondelete="SET NULL")
+    )
+    category: Mapped[str] = mapped_column(Text, nullable=False)
+    label: Mapped[str | None] = mapped_column(Text)
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    repeats: Mapped[str] = mapped_column(Text, nullable=False, server_default="once")
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    ends_on: Mapped[date | None] = mapped_column(Date)
+    vendor: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class MaintenanceRecord(Base):
+    """One service done on a truck or a trailer, and when the next one is due.
+
+    The cost, when entered, counts toward the truck's costs on the profit
+    report. `next_due_on` drives the maintenance reminders.
+    """
+
+    __tablename__ = "maintenance_records"
+    __table_args__ = (
+        CheckConstraint(
+            "service IN ('oil_change','pm_service','tires','brakes','inspection','repair','other')",
+            name="ck_maintenance_service",
+        ),
+        CheckConstraint("num_nonnulls(truck_id, trailer_id) = 1", name="ck_maintenance_unit"),
+        CheckConstraint("cost IS NULL OR cost >= 0", name="ck_maintenance_cost"),
+        Index("idx_maintenance_carrier", "carrier_id", "performed_on"),
+        Index("idx_maintenance_truck", "truck_id"),
+        Index("idx_maintenance_trailer", "trailer_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    truck_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("trucks.id", ondelete="CASCADE")
+    )
+    trailer_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("trailers.id", ondelete="CASCADE")
+    )
+    service: Mapped[str] = mapped_column(Text, nullable=False)
+    label: Mapped[str | None] = mapped_column(Text)
+    performed_on: Mapped[date] = mapped_column(Date, nullable=False)
+    odometer_miles: Mapped[int | None] = mapped_column(Integer)
+    cost: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    vendor: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    next_due_on: Mapped[date | None] = mapped_column(Date)
+    next_due_miles: Mapped[int | None] = mapped_column(Integer)
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
