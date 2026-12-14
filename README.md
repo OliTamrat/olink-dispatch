@@ -1,3 +1,16 @@
+> ## Status: on hold since December 2, 2026
+>
+> Olink Dispatch is **paused, not shut down**. Building and promotion stopped on December 2, 2026 so I can focus on Olink School Bus, which is my priority product. The site and mail keep running, and existing customers keep being served — Nehm Trucking is a real customer and his testimonial is genuine.
+>
+> What the hold means:
+>
+> - No new features and no marketing while the hold lasts. The trucking apps' App Store review state is tracked separately and does not unpause the product.
+> - Pricing stands as published: $99/month scaled by driver count, 7-day free trial, no setup fee, no contract.
+> - **Hard rule, hold or no hold: Dispatch never accepts a rate or commits to a date without my explicit approval.**
+> - Design work on a redesign of the dashboard, landing page, and both mobile apps (dispatch and driver) to a lilac brand kit began December 13, 2026. That design work does not lift the hold: building and promotion stay stopped, and no redesigned feature ships while the hold lasts. The lilac direction is already in these docs (#B9A8FF lilac, #6E56CF violet, "Blue Hour"); exact hex values are confirmed from my kit, not sampled from screenshots, before anything is built on them.
+>
+> Dispatch and School Bus are separate product lines. Their status, builds, and store state are never mixed in one report.
+
 <p align="center">
   <img src="https://img.shields.io/badge/Olink_Dispatch-AI_Powered_Fleet_Management-7c3aed?style=for-the-badge&labelColor=0a0908" alt="Olink Dispatch" />
 </p>
