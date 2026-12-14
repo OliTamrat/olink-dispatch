@@ -438,3 +438,159 @@ export interface LoadBroker {
   fmcsa_checked_at: string | null;
   fmcsa_reasons: string[];
 }
+
+
+// ── Owner tools (api/src/routes/owner_api.py) ────────────────────────────────
+export type TruckCostCategory =
+  | 'truck_payment' | 'insurance' | 'repair' | 'tires' | 'tolls' | 'permits' | 'parking' | 'registration' | 'other'
+  | 'maintenance';  // only in the profit report: service log costs
+export type CostRepeats = 'once' | 'weekly' | 'monthly';
+
+export interface ProfitTotals {
+  loads: number;
+  miles: number;
+  revenue: number;
+  driver_pay: number;
+  deductions: number;
+  factoring: number;
+  load_costs: number;
+  truck_costs: number;
+  /** Fleet-card fuel, shown for reference: drivers pay it back on their statements. */
+  fuel: number;
+  profit: number;
+  profit_per_mile: number | null;
+}
+
+export interface ProfitTruckRow extends ProfitTotals {
+  truck_id: string | null;
+  truck_unit: string | null;
+}
+
+export interface ProfitLoadRow {
+  id: string;
+  load_number: string | null;
+  pickup_location: string | null;
+  delivery_location: string | null;
+  pickup_time: string | null;
+  status: string;
+  truck_id: string | null;
+  truck_unit: string | null;
+  driver_id: string | null;
+  driver_name: string | null;
+  miles: number | null;
+  fee_rate: number | null;
+  revenue: number;
+  driver_pay: number;
+  deductions: number;
+  factoring: number;
+  load_costs: number;
+  profit: number;
+  profit_per_mile: number | null;
+}
+
+export type ProfitWarning =
+  | { code: 'no_fee_rate'; drivers: string[] }
+  | { code: 'no_miles'; count: number }
+  | { code: 'no_truck'; count: number };
+
+export interface ProfitReport {
+  period: { start: string; end: string };
+  totals: ProfitTotals;
+  by_truck: ProfitTruckRow[];
+  loads: ProfitLoadRow[];
+  costs_by_category: { category: TruckCostCategory; amount: number }[];
+  warnings: ProfitWarning[];
+}
+
+export interface TruckCost {
+  id: string;
+  category: TruckCostCategory;
+  label: string | null;
+  amount: number;
+  repeats: CostRepeats;
+  starts_on: string;
+  ends_on: string | null;
+  truck_id: string | null;
+  truck_unit: string | null;
+  load_id: string | null;
+  load_number: string | null;
+  vendor: string | null;
+  notes: string | null;
+  created_at: string | null;
+  /** With a start and end date: the part of this cost inside them. */
+  in_period?: number;
+}
+
+export interface TruckCostList { costs: TruckCost[]; total: number }
+
+export interface TruckCostInput {
+  category: TruckCostCategory;
+  amount: number;
+  starts_on: string;
+  repeats?: CostRepeats;
+  ends_on?: string | null;
+  truck_id?: string | null;
+  load_id?: string | null;
+  label?: string | null;
+  vendor?: string | null;
+  notes?: string | null;
+}
+
+export type ServiceKind = 'oil_change' | 'pm_service' | 'tires' | 'brakes' | 'inspection' | 'repair' | 'other';
+
+export interface ServiceRecord {
+  id: string;
+  service: ServiceKind;
+  label: string | null;
+  performed_on: string;
+  truck_id: string | null;
+  truck_unit: string | null;
+  trailer_id: string | null;
+  trailer_unit: string | null;
+  odometer_miles: number | null;
+  cost: number | null;
+  vendor: string | null;
+  notes: string | null;
+  next_due_on: string | null;
+  next_due_miles: number | null;
+  created_at: string | null;
+}
+
+export interface ServiceInput {
+  service: ServiceKind;
+  performed_on: string;
+  truck_id?: string | null;
+  trailer_id?: string | null;
+  label?: string | null;
+  odometer_miles?: number | null;
+  cost?: number | null;
+  vendor?: string | null;
+  notes?: string | null;
+  next_due_on?: string | null;
+  next_due_miles?: number | null;
+}
+
+export type RenewalKind =
+  | 'cdl' | 'medical_card' | 'registration_truck' | 'registration_trailer'
+  | 'inspection_truck' | 'inspection_trailer' | 'insurance' | 'maintenance';
+export type RenewalState = 'overdue' | 'soon' | 'missing' | 'later';
+
+export interface RenewalItem {
+  key: string;
+  kind: RenewalKind;
+  subject_type: 'driver' | 'truck' | 'trailer' | 'carrier';
+  subject_id: string;
+  subject: string;
+  service: ServiceKind | null;
+  record_id: string | null;
+  due_on: string | null;
+  days_left: number | null;
+  state: RenewalState;
+}
+
+export interface RenewalList {
+  today: string;
+  insurance_expiry: string | null;
+  counts: Record<RenewalState, number>;
+  items: RenewalItem[];
+}

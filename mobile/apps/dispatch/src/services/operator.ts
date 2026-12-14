@@ -23,6 +23,13 @@ import type {
   Plan,
   StaffPayMember,
   StaffPayStub,
+  ProfitReport,
+  TruckCost,
+  TruckCostInput,
+  TruckCostList,
+  ServiceRecord,
+  ServiceInput,
+  RenewalList,
 } from '../types';
 
 // Dashboard
@@ -470,3 +477,33 @@ export const revokeTeamInvite = (id: string) => api.delete(`/operator/team/invit
 export const changeTeamRole = (userId: string, role: StaffRole) =>
   api.patch(`/operator/team/members/${userId}`, { role }).then((r) => r.data);
 export const removeTeamMember = (userId: string) => api.delete(`/operator/team/members/${userId}`).then((r) => r.data);
+
+// ── Owner tools (api/src/routes/owner_api.py) ───────────────────────────────
+// Profit and truck costs are for the owner and accountant; the service log and
+// renewals are for the whole office. The server checks every role.
+const ownerParams = (q: Record<string, string | undefined>) => {
+  const out: Record<string, string> = {};
+  Object.entries(q).forEach(([k, v]) => { if (v) out[k] = v; });
+  return Object.keys(out).length ? out : undefined;
+};
+export const getProfit = (q: { start?: string; end?: string } = {}) =>
+  api.get<ProfitReport>('/operator/profit', { params: ownerParams(q) }).then((r) => r.data);
+export const getTruckCosts = (q: { start?: string; end?: string; truck_id?: string } = {}) =>
+  api.get<TruckCostList>('/operator/truck-costs', { params: ownerParams(q) }).then((r) => r.data);
+export const createTruckCost = (body: TruckCostInput) =>
+  api.post<TruckCost>('/operator/truck-costs', body).then((r) => r.data);
+export const editTruckCost = (id: string, body: Partial<TruckCostInput>) =>
+  api.patch<TruckCost>(`/operator/truck-costs/${id}`, body).then((r) => r.data);
+export const deleteTruckCost = (id: string) =>
+  api.delete(`/operator/truck-costs/${id}`).then((r) => r.data);
+export const getServiceLog = (q: { truck_id?: string; trailer_id?: string } = {}) =>
+  api.get<{ records: ServiceRecord[] }>('/operator/maintenance', { params: ownerParams(q) }).then((r) => r.data);
+export const createService = (body: ServiceInput) =>
+  api.post<ServiceRecord>('/operator/maintenance', body).then((r) => r.data);
+export const editService = (id: string, body: Partial<ServiceInput>) =>
+  api.patch<ServiceRecord>(`/operator/maintenance/${id}`, body).then((r) => r.data);
+export const deleteService = (id: string) =>
+  api.delete(`/operator/maintenance/${id}`).then((r) => r.data);
+export const getRenewals = () => api.get<RenewalList>('/operator/renewals').then((r) => r.data);
+export const setInsuranceExpiry = (insurance_expiry: string | null) =>
+  api.patch<{ insurance_expiry: string | null }>('/operator/carrier/insurance', { insurance_expiry }).then((r) => r.data);

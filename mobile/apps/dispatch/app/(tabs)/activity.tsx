@@ -11,7 +11,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import {
   Wallet, Settings, LogOut, ChevronLeft, ChevronRight, ChevronDown, Search, Receipt, TruckIcon, Briefcase, Download, Printer, Share2, Send, FileText,
-  CreditCard, RefreshCw, LifeBuoy, Shield, Mail, Truck, IdCard, Activity, CheckCircle, BadgeDollarSign, Sparkles, MapPin, Package, UsersRound, Handshake } from 'lucide-react-native';
+  CreditCard, RefreshCw, LifeBuoy, Shield, Mail, Truck, IdCard, Activity, CheckCircle, BadgeDollarSign, Sparkles, MapPin, Package, UsersRound, Handshake, TrendingUp, Wrench, CalendarClock } from 'lucide-react-native';
 import StatusBadge from '../../src/components/StatusBadge';
 import StaffPayStubs from '../../src/components/StaffPayStubs';
 import PayrollWeek from '../../src/components/PayrollWeek';
@@ -26,6 +26,7 @@ import {
   getLoads, getActivity, getBrief, getInvoices, type ActivityItem, type Brief,
 } from '../../src/services/operator';
 import { InvoiceSheet, MONEY_ROLES, useInvoiceStatus } from '../../src/components/InvoiceSheets';
+import { MONEY_VIEWERS } from '../../src/components/OwnerSheets';
 import { getMe } from '../../src/services/auth';
 import { useAuth } from '../../src/services/AuthContext';
 import { money, compactMoney, dateRange, shortDate } from '../../src/lib/format';
@@ -410,6 +411,7 @@ export default function BusinessScreen() {
   /* ── invoices ── */
   const invStatus = useInvoiceStatus();
   const canMoney = !!user?.role && MONEY_ROLES.includes(user.role);
+  const canProfit = !!user?.role && MONEY_VIEWERS.includes(user.role);
   const allInv = invoices?.invoices ?? [];
   const billView = bView ?? (allInv.length ? 'invoices' : 'toBill');
   const invLabel = (g: InvGroup) => (g === 'pastdue' ? t('invoice.group.pastdue', 'Past due') : invStatus.label(g));
@@ -710,10 +712,18 @@ export default function BusinessScreen() {
               <View>
                 <SectionLabel style={{ marginTop: 0 }}>{t('business.money', 'Money')}</SectionLabel>
                 <Panel>
+                  {canProfit ? <ListRow leading={<IconTile icon={TrendingUp} />} title={t('owner.profit.title', 'Profit')} subtitle={t('owner.profit.rowSub', 'By truck and by load, with truck costs')} chevron onPress={() => router.push('/profit')} /> : null}
                   <ListRow leading={<IconTile icon={Receipt} />} title={t('v5more.bill.title', 'Billing')} subtitle={t('v5more.bill.rowSub', 'Delivered loads, ready to bill')} chevron onPress={() => go('billing')} />
                   <ListRow leading={<IconTile icon={Wallet} />} title={t('business.payrollRow', 'Payroll & settlements')} subtitle={t('business.payrollSub', 'Drivers and office staff')} chevron onPress={() => go('settlements')} />
                   <ListRow leading={<IconTile icon={Receipt} />} title={t('business.deductions', 'Recurring deductions')} subtitle={t('business.deductionsSub', 'Weekly charges on every settlement')} chevron onPress={() => router.push('/deductions')} />
                   <ListRow leading={<IconTile icon={Handshake} />} title={t('broker.title', 'Brokers')} subtitle={t('broker.rowSub', 'FMCSA checks and how fast they pay')} chevron onPress={() => router.push('/brokers')} />
+                </Panel>
+              </View>
+              <View>
+                <SectionLabel style={{ marginTop: 0 }}>{t('owner.upkeep', 'Trucks and paperwork')}</SectionLabel>
+                <Panel>
+                  <ListRow leading={<IconTile icon={CalendarClock} />} title={t('owner.ren.title', 'Renewals')} subtitle={t('owner.ren.rowSub', 'CDLs, medical cards, registrations, insurance')} chevron onPress={() => router.push('/renewals')} />
+                  <ListRow leading={<IconTile icon={Wrench} />} title={t('owner.svc.title', 'Service log')} subtitle={t('owner.svc.rowSub', 'Oil changes, PM services and repairs')} chevron onPress={() => router.push('/maintenance')} />
                 </Panel>
               </View>
               <View>
