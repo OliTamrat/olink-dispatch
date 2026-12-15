@@ -212,6 +212,8 @@ class Carrier(Base):
     # Phase 7: Encrypted credential columns (AES-256-GCM, base64-encoded)
     email_oauth_encrypted: Mapped[str | None] = mapped_column(Text)
     eld_credentials_encrypted: Mapped[str | None] = mapped_column(Text)
+    # Sender domains the office marked as fraud (0041).
+    fraud_domains: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
 
     # Phase 7: Per-tenant agent config
     auto_reply_intents: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
@@ -1028,6 +1030,8 @@ class EmailThread(Base):
     classifier_confidence: Mapped[float | None] = mapped_column(Float)
     status: Mapped[str | None] = mapped_column(Text)
     last_message_at: Mapped[datetime | None] = mapped_column()
+    # Fraud warnings found on this thread's emails (0041, services/fraud_shield.py).
+    risk_flags: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     carrier: Mapped["Carrier"] = relationship(back_populates="email_threads")

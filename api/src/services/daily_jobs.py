@@ -288,6 +288,43 @@ async def run_renewal_reminders_once(
     return result
 
 
+# ── Broker FMCSA re-check ────────────────────────────────────────────────────
+
+BROKER_RECHECK = "broker_fmcsa_recheck"
+
+
+async def run_broker_recheck_once(
+    db: AsyncSession, *, source: str, now: datetime | None = None
+) -> dict[str, Any] | None:
+    """Re-check saved brokers with FMCSA once per slot and flag changed records
+    (services/broker_watch.py). Returns the counts, or None when this slot
+    already ran. Does nothing without an FMCSA key."""
+    from src.services.broker_watch import recheck_due_brokers
+
+    now = now or utcnow()
+    slot = current_slot(now)
+    if not settings.fmcsa_api_key:
+        return {"checked": 0, "changed": 0, "skipped_no_key": 1}
+    if not await claim(db, BROKER_RECHECK, slot, source):
+        return None
+    try:
+        result = await recheck_due_brokers(db, now=now)
+        await db.execute(
+            update(CronRun)
+            .where(CronRun.job == BROKER_RECHECK, CronRun.slot == slot)
+            .values(finished_at=utcnow(), result=result)
+        )
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        await db.execute(
+            delete(CronRun).where(CronRun.job == BROKER_RECHECK, CronRun.slot == slot)
+        )
+        await db.commit()
+        raise
+    return result
+
+
 # ── Request-driven trigger ───────────────────────────────────────────────────
 
 _done_slot: date | None = None      # slot this server copy knows is finished
@@ -312,6 +349,11 @@ async def _run_in_background(slot: date) -> None:
             await run_review_demo_refresh_once(db, source="api")
             if settings.renewal_reminders_enabled:
                 await run_renewal_reminders_once(db, source="api")
+            try:
+                await run_broker_recheck_once(db, source="api")
+            except Exception as e:  # noqa: BLE001 — retried by the next slot
+                await db.rollback()
+                log.error("broker_recheck_failed", error=str(e))
         _done_slot = slot  # ran it, or another copy / the workflow already had
     except Exception as e:  # noqa: BLE001 — background work must never surface
         _next_attempt = _time.monotonic() + RETRY_AFTER_S

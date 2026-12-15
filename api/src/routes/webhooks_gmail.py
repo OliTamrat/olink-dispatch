@@ -66,6 +66,10 @@ from src.services.broker_verify import (
     verify_sender,
 )
 from src.services.encryption import encrypt_json
+from src.services.fraud_inbox import CarrierFraudContext, scan_new_messages
+from src.services.fraud_inbox import apply_flags as apply_fraud_flags
+from src.services.fraud_inbox import load_context as load_fraud_context
+from src.services.fraud_shield import summary_line
 from src.services.rate_con_reader import pdf_candidates
 from src.services.rate_con_reader import process_message as read_rate_cons
 from src.services.relevance import assess
@@ -161,6 +165,7 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
     await _save_history_id(db, carrier, history_id)
 
     processed = 0
+    fraud_ctx: CarrierFraudContext | None = None
     for meta in thread_metas:
         thread_id: str = meta.get("id", "")
         if not thread_id:
@@ -170,6 +175,14 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
             thread_row, is_new, new_ids = await _upsert_thread(db, carrier, provider_thread)
             first = provider_thread.messages[0] if provider_thread.messages else None
             pdf_on_first = bool(first is not None and pdf_candidates(first))
+            # Fraud shield: check every email new to us before anything can reply.
+            new_flags: list[dict[str, Any]] = []
+            if thread_row is not None and new_ids:
+                if fraud_ctx is None:
+                    fraud_ctx = await load_fraud_context(db, carrier)
+                new_flags = scan_new_messages(
+                    fraud_ctx, thread_row, provider_thread.messages, new_ids
+                )
             if is_new and thread_row is not None:
                 # Pass the first inbound message's headers for sender verification
                 first_inbound_headers = _get_first_inbound_headers(provider_thread)
@@ -184,6 +197,8 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
                     db, carrier, provider, thread_row, provider_thread, new_ids,
                     body_fallback=is_new and pdf_on_first,
                 )
+            if thread_row is not None and new_flags and fraud_ctx is not None:
+                await _apply_fraud_flags(db, carrier, fraud_ctx, thread_row, provider_thread, new_flags)
             await db.commit()
         except Exception as e:
             log.error("pipeline_error", thread_id=thread_id, error=str(e))
@@ -452,6 +467,32 @@ async def _run_pipeline(
             ),
         )
         # Log agent action: escalated due to low confidence
+        await _log_agent_action(
+            db, carrier, thread_row, msg,
+            intent=classification.intent,
+            confidence=classification.confidence,
+            action="escalated",
+            verification_status=verification.status,
+            outbound_body=None,
+            fields_sent=None,
+        )
+        msg.processing_status = "queued"
+        return
+
+    # Step 3b — Fraud shield: a thread with any fraud warning never gets an
+    # automatic reply, whatever the sender verification or strictness says.
+    if classification.auto_reply and thread_row.risk_flags:
+        fraud_note = summary_line(thread_row.risk_flags)
+        log.warning(
+            "auto_reply_blocked_by_fraud_shield",
+            thread_id=str(thread_row.id),
+            codes=sorted({str(f.get("code")) for f in thread_row.risk_flags}),
+        )
+        await _handle_approval_queue(
+            db, carrier, carrier_id, thread_row,
+            classification.intent, subject, body,
+            verification_note=fraud_note,
+        )
         await _log_agent_action(
             db, carrier, thread_row, msg,
             intent=classification.intent,
@@ -1055,6 +1096,30 @@ async def _announce_rate_cons(
     await _write_audit(
         db, carrier, "queued_for_approval",
         extra={"thread_id": str(thread_row.id), "intent": "rate_confirmation", "source": "pdf"},
+    )
+
+
+async def _apply_fraud_flags(
+    db: AsyncSession,
+    carrier: Carrier,
+    fraud_ctx: CarrierFraudContext,
+    thread_row: EmailThread,
+    provider_thread: ProviderThread,
+    new_flags: list[dict[str, Any]],
+) -> None:
+    """Show the fraud shield's new flags on the thread's approval items, or raise a warning."""
+    flagged_ids = {f.get("message_id") for f in new_flags}
+    msg = next(
+        (m for m in reversed(provider_thread.messages) if m.provider_message_id in flagged_ids),
+        None,
+    )
+    from_addr = msg.from_addr if msg else ""
+    await apply_fraud_flags(
+        db, carrier, thread_row, new_flags,
+        from_addr=from_addr,
+        subject=(msg.subject if msg else "") or "",
+        body=(msg.body_text if msg else "") or "",
+        known_sender=fraud_ctx.broker_for(from_addr) is not None,
     )
 
 

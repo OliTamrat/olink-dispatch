@@ -64,6 +64,7 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/operator/approvals/{approval_id}/edit"): OPS,
     ("POST", "/operator/approvals/{approval_id}/reject"): OPS,
     ("POST", "/operator/approvals/{approval_id}/counter"): OPS,
+    ("POST", "/operator/approvals/{approval_id}/fraud"): OPS,
     ("POST", "/operator/simulate-email"): OPS,
     ("POST", "/operator/failed-emails/{failed_id}/resolve"): OPS,
     # Loads and drivers

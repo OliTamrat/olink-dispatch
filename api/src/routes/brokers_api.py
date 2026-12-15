@@ -38,6 +38,8 @@ from src.auth.deps import ActiveSubscription, CurrentUser
 from src.config import settings
 from src.db.models import AuditLog, Broker, Invoice, Load, RateConfirmation, User
 from src.db.session import get_db
+from src.services.broker_watch import apply_check as apply_fmcsa_check
+from src.services.broker_watch import record_change as record_fmcsa_change
 from src.services.brokers import (
     FREE_MAIL_DOMAINS,
     best_broker,
@@ -531,21 +533,12 @@ class BrokerPatch(BaseModel):
     block_reason: str | None = None
 
 
-async def _run_check(b: Broker) -> None:
+async def _run_check(b: Broker) -> list[dict[str, Any]]:
+    """Check the broker with FMCSA now. Returns what changed since the last check."""
     if not (b.mc_number or b.dot_number):
-        return
+        return []
     result = await check_broker(mc=b.mc_number, dot=None if b.mc_number else b.dot_number)
-    if result.status in ("not_configured",):
-        return
-    if result.status == "error" and b.fmcsa_status:
-        return  # keep the last real answer rather than overwrite it with "no answer"
-    data = result.to_dict()
-    data.pop("status", None)
-    b.fmcsa_status = result.status
-    b.fmcsa_checked_at = utcnow()
-    b.fmcsa_data = data
-    if not b.dot_number and result.dot_number:
-        b.dot_number = clean_number(result.dot_number) or None
+    return apply_fmcsa_check(b, result)
 
 
 @router.post("/brokers", status_code=201)
@@ -771,9 +764,11 @@ async def check_saved_broker(
         raise HTTPException(
             status_code=503, detail="FMCSA checks aren't switched on for this account yet."
         )
-    await _run_check(b)
+    changes = await _run_check(b)
     if b.fmcsa_status:
         db.add(_audit(carrier_id, user, "broker_fmcsa_checked", b, {"status": b.fmcsa_status}))
+    if changes:
+        await record_fmcsa_change(db, b, changes, actor=getattr(user, "email", None) or "operator")
     b.updated_at = utcnow()
     await db.commit()
     await db.refresh(b)

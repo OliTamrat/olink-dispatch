@@ -35,41 +35,44 @@ from src.agents.load_agent import _draft_load_reply
 from src.agents.reply_composer import compose_reply
 from src.auth.deps import ActiveSubscription, CurrentUser
 from src.config import settings
-from src.routes.sse_api import broadcast
 from src.db.models import (
     AgentAction,
     ApprovalQueue,
     AuditLog,
+    Broker,
     Carrier,
     DeviceToken,
     Driver,
-    EldEvent,
     DriverCurrentLocation,
     DriverSettlement,
+    EldEvent,
     EmailMessage,
     EmailThread,
     FailedEmail,
     FuelTransaction,
     Load,
     LoadDocument,
-    Truck,
     RecurringDeduction,
+    Truck,
 )
 from src.db.session import get_db
 from src.integrations import storage, stripe_client
-from src.integrations.routing import get_truck_route, routing_provider
 from src.integrations.email.factory import get_email_provider
 from src.integrations.push import notify_devices
+from src.integrations.routing import get_truck_route, routing_provider
 from src.routes.fleet_api import driver_fleet_fields, truck_out
 from src.routes.load_changes_api import load_detail
-from src.services.tax_id import TaxId, masked
+from src.routes.sse_api import broadcast
 from src.services.brief import build_facts, to_payload, write_headline
+from src.services.fraud_inbox import block_domain_for as fraud_block_domain
+from src.services.fraud_shield import has_high
+from src.services.hos import from_eld_payload, unavailable
 from src.services.load_summary import PERIODS, LoadRow, Period, summarize
 from src.services.metrics import compute_metrics_range, get_metrics_summary
 from src.services.plans import is_valid_tier, plan_for_tier
-from src.services.hos import from_eld_payload, unavailable
 from src.services.settlement import build_breakdown, resolve_recurring
 from src.services.subscription import access_blocked, days_remaining, normalize_interval
+from src.services.tax_id import TaxId, masked
 from src.utils.time import as_naive_utc, utcnow
 
 log = structlog.get_logger()
@@ -152,6 +155,7 @@ async def list_inbox(
             "intent": t.intent,
             "confidence": t.classifier_confidence,
             "created_at": t.created_at.isoformat() if t.created_at else None,
+            "risk_flags": t.risk_flags or [],
         }
         for t in threads
     ]
@@ -218,6 +222,7 @@ async def get_thread_detail(
         ],
         "draft_reply": draft.draft_reply if draft else None,
         "action_summary": draft.action_summary if draft else None,
+        "risk_flags": thread.risk_flags or [],
     }
 
 
@@ -474,6 +479,24 @@ async def _get_approval_item(
     return aq, thread, carrier
 
 
+def _guard_fraud(aq: ApprovalQueue) -> None:
+    """Refuse to send while a serious fraud warning on the item hasn't been checked."""
+    ctx = aq.context_json or {}
+    if ctx.get("source") == "fraud_shield":
+        raise HTTPException(
+            status_code=409,
+            detail="This is a fraud warning. There's nothing to send: mark it real or fraud.",
+        )
+    if has_high(ctx.get("fraud_flags")) and not ctx.get("fraud_checked_at"):
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This email has a fraud warning. Call the sender on a number you already "
+                "had, mark it checked, then send."
+            ),
+        )
+
+
 def _send_reply(carrier: Carrier, thread: EmailThread, reply_body: str) -> None:
     """Send reply via the carrier's email provider.
 
@@ -545,6 +568,7 @@ async def approve_reply(
     """Send the draft reply exactly as composed by the agent."""
     user, carrier_uuid = current
     aq, thread, carrier = await _get_approval_item(approval_id, str(carrier_uuid), db)
+    _guard_fraud(aq)
 
     try:
         _send_reply(carrier, thread, aq.draft_reply)
@@ -572,6 +596,7 @@ async def edit_and_send(
 
     _, carrier_uuid = current
     aq, thread, carrier = await _get_approval_item(approval_id, str(carrier_uuid), db)
+    _guard_fraud(aq)
 
     try:
         _send_reply(carrier, thread, body.edited_reply)
@@ -608,6 +633,89 @@ async def reject_reply(
     log.info("approval_rejected", approval_id=approval_id, operator=body.operator_id)
     await broadcast(carrier_uuid, "approval_resolved", {"approval_id": approval_id, "action": "reject"})
     return {"status": "rejected", "approval_id": approval_id}
+
+
+class FraudVerdictBody(BaseModel):
+    verdict: str  # "safe": checked by phone, it's real | "fraud"
+    operator_id: str = "operator"
+
+
+@router.post("/approvals/{approval_id}/fraud")
+async def fraud_verdict(
+    approval_id: str,
+    body: FraudVerdictBody,
+    current: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """The office's answer to a fraud warning.
+
+    safe:  they called the sender on a number they already had and it's real.
+           On a warning with nothing to send, that closes it; on an email with a
+           draft, the draft can now be sent.
+    fraud: nothing is sent, the thread is filed away and the sender's domain is
+           remembered (unless it's free mail or a saved broker's own domain, where
+           the broker's real mailbox was used: block the broker instead).
+    """
+    if body.verdict not in ("safe", "fraud"):
+        raise HTTPException(status_code=400, detail="verdict must be 'safe' or 'fraud'")
+    user, carrier_uuid = current
+    aq, thread, carrier = await _get_approval_item(approval_id, str(carrier_uuid), db)
+    ctx = dict(aq.context_json or {})
+    flags = ctx.get("fraud_flags") or thread.risk_flags or []
+    if not flags:
+        raise HTTPException(status_code=400, detail="This item has no fraud warning.")
+    who = getattr(user, "email", None) or body.operator_id
+    now = utcnow()
+    blocked: str | None = None
+
+    if body.verdict == "fraud":
+        from_addr = ctx.get("from") or thread.broker_email or ""
+        brokers = list(
+            (await db.execute(select(Broker).where(Broker.carrier_id == carrier.id)))
+            .scalars()
+            .all()
+        )
+        blocked = fraud_block_domain(carrier, brokers, from_addr)
+        if blocked and blocked not in (carrier.fraud_domains or []):
+            carrier.fraud_domains = [*(carrier.fraud_domains or []), blocked][-200:]
+        ctx["fraud_verdict"] = "fraud"
+        aq.context_json = ctx
+        thread.status = "ignored"
+        await _record_decision(db, aq, thread, carrier, "reject", body.operator_id)
+        action = "fraud_confirmed"
+    else:
+        ctx["fraud_checked_at"] = now.isoformat()
+        ctx["fraud_checked_by"] = who
+        ctx["fraud_verdict"] = "safe"
+        aq.context_json = ctx
+        if ctx.get("source") == "fraud_shield":
+            thread.status = "approved"
+            await _record_decision(db, aq, thread, carrier, "reject", body.operator_id)
+        action = "fraud_cleared"
+
+    db.add(AuditLog(
+        carrier_id=carrier.id,
+        actor=who,
+        action=action,
+        entity_type="approval_queue",
+        entity_id=str(aq.id),
+        log_metadata={
+            "thread_id": str(thread.id),
+            "codes": sorted({str(f.get("code")) for f in flags}),
+            "blocked_domain": blocked,
+        },
+    ))
+    await db.commit()
+    closed = aq.decision is not None
+    if closed:
+        await broadcast(carrier_uuid, "approval_resolved", {"approval_id": approval_id, "action": action})
+    log.info("fraud_verdict", approval_id=approval_id, verdict=body.verdict, blocked=blocked)
+    return {
+        "status": body.verdict,
+        "approval_id": approval_id,
+        "closed": closed,
+        "blocked_domain": blocked,
+    }
 
 
 class CounterBody(BaseModel):
