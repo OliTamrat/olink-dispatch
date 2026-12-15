@@ -193,21 +193,21 @@ def lookalike(sender_domain: str, known: Iterable[KnownDomain]) -> dict[str, Any
                 "lookalike_domain", "high",
                 f"The sender's address starts like {kd} but really belongs to {reg}. "
                 f"It is not {who}.",
-                sender=d, looks_like=kd, owner=who, how="hidden_domain", source=k.source,
+                sender=d, real=reg, looks_like=kd, owner=who, how="hidden_domain", source=k.source,
             ))
             continue
         if name == kname and suffix != ksuffix:
             keep(_flag(
                 "lookalike_domain", "high",
                 f"{reg} is not {kreg}: same name, different ending. It may be pretending to be {who}.",
-                sender=d, looks_like=kreg, owner=who, how="other_ending", source=k.source,
+                sender=d, real=reg, looks_like=kreg, owner=who, how="other_ending", source=k.source,
             ))
             continue
         if skeleton(name) == skeleton(kname) and suffix == ksuffix:
             keep(_flag(
                 "lookalike_domain", "high",
                 f"{reg} is made to look like {kreg} ({who}).",
-                sender=d, looks_like=kreg, owner=who, how="look_alike_letters", source=k.source,
+                sender=d, real=reg, looks_like=kreg, owner=who, how="look_alike_letters", source=k.source,
             ))
             continue
         if len(kname) >= 3 and name != kname:
@@ -225,7 +225,7 @@ def lookalike(sender_domain: str, known: Iterable[KnownDomain]) -> dict[str, Any
                     "lookalike_domain", "medium",
                     f"{reg} adds a word to {kreg} ({who}). Big companies rarely email "
                     "from a second domain like that.",
-                    sender=d, looks_like=kreg, owner=who, how="added_word", source=k.source,
+                    sender=d, real=reg, looks_like=kreg, owner=who, how="added_word", source=k.source,
                 ))
                 continue
         if len(kname) >= 5 and suffix in (ksuffix, "com", "net", "co", "org", "us"):
@@ -234,7 +234,7 @@ def lookalike(sender_domain: str, known: Iterable[KnownDomain]) -> dict[str, Any
                 keep(_flag(
                     "lookalike_domain", "high" if suffix == ksuffix else "medium",
                     f"{reg} is one or two letters off {kreg} ({who}).",
-                    sender=d, looks_like=kreg, owner=who, how="typo", source=k.source,
+                    sender=d, real=reg, looks_like=kreg, owner=who, how="typo", source=k.source,
                 ))
                 continue
     return best
@@ -427,6 +427,7 @@ def broker_fmcsa_flags(
             f"FMCSA's record for {broker_name} has a problem"
             + (f": {reasons[0]}" if reasons else ".")
             + " Don't book or send paperwork until it's cleared up.",
+            broker=broker_name, reasons=[str(r) for r in reasons[:3]],
         ))
     changed_at = data.get("changed_at")
     changes = data.get("changes") or []
@@ -442,7 +443,7 @@ def broker_fmcsa_flags(
                 "fmcsa_changed", sev,
                 f"{broker_name}'s FMCSA record changed on {when.date().isoformat()} ({what}). "
                 "Check the contact is still who you know before you reply.",
-                changes=changes[:6],
+                changes=changes[:6], broker=broker_name, on=when.date().isoformat(),
             ))
     return flags
 
@@ -505,7 +506,7 @@ def check_email(
         flags.append(_flag(
             "known_fraud", "high",
             f"Your office marked {registrable(sender)} as fraud before.",
-            sender=sender,
+            sender=sender, domain=registrable(sender),
         ))
     if sender:
         look = lookalike(sender, ctx.known)

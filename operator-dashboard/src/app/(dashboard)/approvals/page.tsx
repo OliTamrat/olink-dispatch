@@ -10,6 +10,7 @@ import { ListCard, Toolbar, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, 
 import { shortAgo } from '@/lib/driverState'
 import { t } from '@/lib/i18n'
 import { RateConPanel } from './RateConPanel'
+import { FraudPanel, needsFraudCheck } from './FraudPanel'
 
 type LoadData = NonNullable<NonNullable<Approval['context']>['load_data']>
 type LaneHistory = NonNullable<NonNullable<Approval['context']>['lane_history']>
@@ -157,7 +158,7 @@ function DriverAvailability({ drivers }: { drivers: { id: string; name: string; 
 
 /* ── the queue: search, type chips, filters, sort and groups ── */
 
-type Handled = 'sent' | 'rejected'
+type Handled = 'sent' | 'rejected' | 'fraud' | 'cleared'
 type SortKey = 'oldest' | 'newest' | 'type' | 'broker' | 'rate'
 type StatusKey = '' | 'handled' | 'everything'
 
@@ -172,6 +173,14 @@ const AGE_ORDER = ['today', 'yesterday', 'earlier', 'none'] as const
 type AgeKey = typeof AGE_ORDER[number]
 const AGE_LABEL: Record<AgeKey, string> = { today: 'Today', yesterday: 'Yesterday', earlier: 'Earlier', none: 'No date' }
 const AGE_COLOR: Record<AgeKey, string> = { today: tone.accent, yesterday: tone.warning, earlier: tone.error, none: tone.muted }
+
+function HandledDot({ handled, waitingLabel }: { handled?: Handled; waitingLabel: string }) {
+  if (handled === 'sent') return <StatusDot color={tone.success} label={t('Sent')} />
+  if (handled === 'rejected') return <StatusDot color={tone.muted} label={t('Rejected')} />
+  if (handled === 'fraud') return <StatusDot color={tone.error} label={t('Marked fraud')} />
+  if (handled === 'cleared') return <StatusDot color={tone.success} label={t('Checked, real')} />
+  return <StatusDot status="awaiting_approval" label={waitingLabel} />
+}
 
 const msOf = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0)
 function ageOf(iso: string | null | undefined): AgeKey {
@@ -213,11 +222,9 @@ function QueueRow({ q, active, handled, onOpen }: { q: Approval; active: boolean
           </div>
           <div className="flex items-center justify-between gap-3 mt-1">
             <span className="min-w-0 flex-1 truncate text-[14px] text-t-subtle">{meta}</span>
-            {handled === 'sent'
-              ? <StatusDot color={tone.success} label={t('Sent')} />
-              : handled === 'rejected'
-                ? <StatusDot color={tone.muted} label={t('Rejected')} />
-                : <StatusDot status="awaiting_approval" label={t('Waiting')} />}
+            {!handled && needsFraudCheck(q.context)
+              ? <StatusDot color={tone.error} label={t('Possible fraud')} />
+              : <HandledDot handled={handled} waitingLabel={t('Waiting')} />}
           </div>
         </div>
       </div>
@@ -346,6 +353,10 @@ export default function ApprovalsPage() {
 
   async function act(kind: 'approve' | 'reject') {
     if (!item || itemHandled) return
+    if (kind === 'approve' && needsFraudCheck(item.context)) {
+      showToast(t('Check this email by phone first, then send.'), false)
+      return
+    }
     setActing(true)
     try {
       if (kind === 'approve') {
@@ -359,16 +370,33 @@ export default function ApprovalsPage() {
         await api.reject(item.id)
         showToast(t('Draft rejected'), false)
       }
-      // Move on to the next one still waiting, in the order shown.
-      const after = visible.slice(pos + 1).find(q => !handled[q.id] && q.id !== item.id)
-        ?? visible.slice(0, Math.max(pos, 0)).find(q => !handled[q.id] && q.id !== item.id)
-      setHandled(h => ({ ...h, [item.id]: kind === 'approve' ? 'sent' : 'rejected' }))
-      if (after) setSelectedId(after.id)
+      markHandled(item.id, kind === 'approve' ? 'sent' : 'rejected')
     } catch (e) {
       showToast(String(e), false)
     } finally {
       setActing(false)
     }
+  }
+
+  /** Move on to the next one still waiting, in the order shown. */
+  function markHandled(id: string, how: Handled) {
+    const after = visible.slice(pos + 1).find(q => !handled[q.id] && q.id !== id)
+      ?? visible.slice(0, Math.max(pos, 0)).find(q => !handled[q.id] && q.id !== id)
+    setHandled(h => ({ ...h, [id]: how }))
+    if (after) setSelectedId(after.id)
+  }
+
+  function fraudChecked(id: string, checkedAt: string) {
+    setQueue(q => q.map(a => a.id === id ? { ...a, context: { ...(a.context ?? {}), fraud_checked_at: checkedAt, fraud_checked_by: t('You'), fraud_verdict: 'safe' } } : a))
+  }
+
+  function fraudClosed(id: string, verdict: 'safe' | 'fraud', blocked: string | null) {
+    if (verdict === 'fraud') {
+      showToast(blocked ? t('Marked as fraud. New mail from {domain} will be flagged.', { domain: blocked }) : t('Marked as fraud. Nothing was sent.'), true)
+    } else {
+      showToast(t('Marked as real. Nothing was sent.'), true)
+    }
+    markHandled(id, verdict === 'fraud' ? 'fraud' : 'cleared')
   }
 
   async function handleCounter() {
@@ -398,6 +426,8 @@ export default function ApprovalsPage() {
   const availDrivers = ctx.available_drivers
   const isLoadOffer = ctx.intent === 'load_offer'
   const isRateConPdf = ctx.source === 'pdf'
+  const isFraudWarning = ctx.source === 'fraud_shield'
+  const mustCheck = needsFraudCheck(ctx)
   const remaining = waitingAll.length
   const moreAfter = pos < 0 ? 0 : visible.slice(pos + 1).filter(q => !handled[q.id]).length
   const oldestWait = waitingAll.reduce((m, q) => (msOf(q.created_at) && (!m || msOf(q.created_at) < m) ? msOf(q.created_at) : m), 0)
@@ -548,18 +578,14 @@ export default function ApprovalsPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <IntentTile intent={ctx.intent ?? item.intent} size={28} />
-                    <p className="eyebrow truncate" style={{ color: intentStyle(ctx.intent ?? item.intent).color }}>{t('{intent} · AI draft', { intent: intentLabel(ctx.intent ?? item.intent) })}</p>
+                    <p className="eyebrow truncate" style={{ color: intentStyle(ctx.intent ?? item.intent).color }}>{isFraudWarning ? t('Fraud warning') : t('{intent} · AI draft', { intent: intentLabel(ctx.intent ?? item.intent) })}</p>
                   </div>
                   <span className="text-[14px] text-t-subtle shrink-0">{fmtTime(item.created_at)}</span>
                 </div>
                 <h2 className="font-display text-[26px] md:text-[31px] leading-[1.15] text-t-primary mt-2 break-words">{item.subject ?? t('(no subject)')}</h2>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
                   <p className="text-[15px] text-t-subtle break-all">{item.broker_email ?? t('Unknown broker')}</p>
-                  {itemHandled === 'sent'
-                    ? <StatusDot color={tone.success} label={t('Sent')} />
-                    : itemHandled === 'rejected'
-                      ? <StatusDot color={tone.muted} label={t('Rejected')} />
-                      : <StatusDot status="awaiting_approval" label={t('Waiting on you')} />}
+                  <HandledDot handled={itemHandled} waitingLabel={t('Waiting on you')} />
                   {ctx.counter_rate ? <StatusDot color={tone.warning} label={t('Counter at {rate}', { rate: money(ctx.counter_rate) })} /> : null}
                 </div>
                 {item.action_summary && (
@@ -569,8 +595,19 @@ export default function ApprovalsPage() {
 
               {/* Body */}
               <div className="px-5 md:px-6 py-6">
+                {(ctx.fraud_flags?.length ?? 0) > 0 && !itemHandled && (
+                  <FraudPanel
+                    key={`fraud-${item.id}`}
+                    approvalId={item.id}
+                    ctx={ctx}
+                    warningOnly={isFraudWarning}
+                    onChecked={at => fraudChecked(item.id, at)}
+                    onClosed={(v, blocked) => fraudClosed(item.id, v, blocked)}
+                    onToast={showToast}
+                  />
+                )}
                 {isRateConPdf && item && (
-                  <RateConPanel key={item.id} ctx={ctx} onDone={m => showToast(m, true)} onToast={showToast} />
+                  <RateConPanel key={item.id} ctx={ctx} locked={mustCheck} onDone={m => showToast(m, true)} onToast={showToast} />
                 )}
 
                 {isLoadOffer && (loadData || laneHist) && (
@@ -613,7 +650,7 @@ export default function ApprovalsPage() {
                 )}
 
                 {/* Broker email */}
-                <SectionLabel className={isLoadOffer || isRateConPdf ? undefined : 'mt-0'}>{t("Broker's email")}</SectionLabel>
+                <SectionLabel className={isLoadOffer || isRateConPdf || (ctx.fraud_flags?.length && !itemHandled) ? undefined : 'mt-0'}>{isFraudWarning ? t('The email') : t("Broker's email")}</SectionLabel>
                 <Panel>
                   <div className="px-5 py-4">
                     {ctx.body_preview ? (
@@ -625,6 +662,7 @@ export default function ApprovalsPage() {
                 </Panel>
 
                 {/* Draft reply */}
+                {!isFraudWarning && <>
                 <SectionLabel action={itemHandled ? undefined : editing ? t('Preview') : t('Edit')} onAction={() => setEditing(e => !e)}>{t('Draft reply')}</SectionLabel>
                 <div className="border-l-2 border-accent pl-5 py-1">
                   {editing && !itemHandled ? (
@@ -644,18 +682,24 @@ export default function ApprovalsPage() {
                 {editing && !itemHandled && (
                   <p className="text-[14px] text-t-subtle mt-2 pl-5">{t('You are editing the draft. Your version is what will be sent.')}</p>
                 )}
+                </>}
               </div>
 
               {/* Footer actions */}
               <div className="sticky bottom-0 z-10 px-5 md:px-6 py-4 rounded-b-[20px] border-t border-border bg-card flex flex-wrap items-center justify-between gap-3">
                 {itemHandled ? (
                   <p className="text-[14.5px] text-t-subtle">
-                    {itemHandled === 'sent' ? t('You sent this reply.') : t('You rejected this draft.')}
+                    {itemHandled === 'sent' ? t('You sent this reply.')
+                      : itemHandled === 'fraud' ? t('You marked this email as fraud. Nothing was sent.')
+                      : itemHandled === 'cleared' ? t('You marked this email as real. Nothing was sent.')
+                      : t('You rejected this draft.')}
                   </p>
+                ) : isFraudWarning ? (
+                  <p className="text-[14.5px] text-t-subtle">{t('Nothing to send. Answer the fraud check above.')}</p>
                 ) : (
                   <>
                     <p className="text-[14.5px] text-t-subtle">
-                      {moreAfter === 1 ? t('1 more after this one') : t('{n} more after this one', { n: moreAfter })}
+                      {mustCheck ? t('Check by phone before sending.') : moreAfter === 1 ? t('1 more after this one') : t('{n} more after this one', { n: moreAfter })}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <button onClick={() => act('reject')} disabled={acting} className={btn.secondary}>
@@ -671,7 +715,7 @@ export default function ApprovalsPage() {
                           {counterLoading ? t('Drafting') : t('Counter')}
                         </button>
                       )}
-                      <button onClick={() => act('approve')} disabled={acting} className={btn.primary}>
+                      <button onClick={() => act('approve')} disabled={acting || mustCheck} className={btn.primary} title={mustCheck ? t('Check this email by phone first, then send.') : undefined}>
                         {editing ? t('Send edited reply') : t('Approve and send')}
                       </button>
                     </div>

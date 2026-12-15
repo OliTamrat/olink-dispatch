@@ -1,0 +1,47 @@
+{
+  "fraud": {
+    "title": "Revisión de fraude",
+    "checked": "Revisado por teléfono",
+    "scam": "Esto podría ser una estafa. Llama antes de responder o cambiar algo.",
+    "checkSender": "Revisa a este remitente antes de responder.",
+    "howToCheck": "Llámalos a un número que ya tenías, no a uno de este correo. No se envía nada, y no debe cambiar ningún dato de banco o de cobro, hasta que lo hagas.",
+    "real": "Los llamé, es real",
+    "fraud": "Es fraude",
+    "checkedToast": "Marcado como revisado. Ya puedes enviar la respuesta.",
+    "failed": "No se pudo guardar. Inténtalo de nuevo.",
+    "yourCompany": "tu empresa",
+    "checkFirst": "Revisa por teléfono antes de enviar",
+    "closedFraud": "Marcado como fraude. No se envió nada.",
+    "closedFraudDomain": "Marcado como fraude. Los correos nuevos de {{domain}} se marcarán.",
+    "closedReal": "Marcado como real. No se envió nada.",
+    "how": {
+      "hidden_domain": "La dirección del remitente empieza como {{known}}, pero en realidad es de {{real}}. No es {{who}}.",
+      "other_ending": "{{real}} no es {{known}}: el mismo nombre con otra terminación. Puede estar haciéndose pasar por {{who}}.",
+      "look_alike_letters": "{{real}} está hecho para parecerse a {{known}} ({{who}}).",
+      "added_word": "{{real}} le agrega una palabra a {{known}} ({{who}}). Las empresas reales casi nunca escriben desde un segundo dominio así.",
+      "typo": "{{real}} difiere en una o dos letras de {{known}} ({{who}})."
+    },
+    "knownFraud": "Tu oficina ya marcó {{domain}} como fraude.",
+    "replyTo": "Las respuestas a este correo irían a {{domain}}, no al remitente. Las nuestras siempre van al remitente, pero tómalo como una señal de alerta.",
+    "paymentChange": "Este correo habla de datos de pago, de banco o de dirección de cobro nuevos o cambiados.",
+    "newBilling": "Pide que las facturas o los papeles vayan a {{address}}, que no es la dirección de cobro que tienes para este bróker.",
+    "papers": "Trae un archivo con nombre de papeles de banco o de pago ({{file}}).",
+    "fmcsaBad": "El registro de FMCSA de {{broker}} tiene un problema.",
+    "fmcsaBadReason": "El registro de FMCSA de {{broker}} tiene un problema: {{reason}}",
+    "fmcsaChanged": "El registro de FMCSA de {{broker}} cambió el {{date}} ({{what}}).",
+    "field": {
+      "verdict": "nuestra revisión",
+      "legal_name": "nombre legal",
+      "dba_name": "nombre comercial",
+      "phone": "teléfono",
+      "city": "ciudad",
+      "state": "estado",
+      "broker_authority": "autoridad de bróker",
+      "allowed_to_operate": "autorizado para operar",
+      "out_of_service": "fuera de servicio",
+      "status_code": "estado del USDOT",
+      "dot_number": "número USDOT",
+      "bond_on_file": "fianza registrada"
+    }
+  }
+}

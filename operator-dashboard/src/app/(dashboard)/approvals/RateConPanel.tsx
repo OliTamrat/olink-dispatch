@@ -57,8 +57,10 @@ function agreedLabel(ctx: Ctx): string {
   return a.answered ? t('Compared with the offer you answered in this email') : t('Compared with the offer in this email')
 }
 
-export function RateConPanel({ ctx, onDone, onToast }: {
+export function RateConPanel({ ctx, onDone, onToast, locked = false }: {
   ctx: Ctx
+  /** A fraud warning nobody has checked yet: accepting would book the load. */
+  locked?: boolean
   onDone: (msg: string) => void
   onToast: (msg: string, ok: boolean) => void
 }) {
@@ -187,7 +189,7 @@ export function RateConPanel({ ctx, onDone, onToast }: {
               {t('I’ve read the differences and want to accept it anyway')}
             </label>
           )}
-          <button onClick={accept} disabled={busy !== '' || (high.length > 0 && !seen)} className={btn.secondary}>
+          <button onClick={accept} disabled={locked || busy !== '' || (high.length > 0 && !seen)} title={locked ? t('Check this email by phone first, then accept.') : undefined} className={btn.secondary}>
             {busy === 'accept' && <RefreshCw size={14} className="animate-spin" />}
             {t('Accept rate con')}
           </button>

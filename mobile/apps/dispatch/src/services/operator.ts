@@ -172,6 +172,10 @@ export const approveItem = (id: string) =>
 export const rejectItem = (id: string) =>
   api.post(`/operator/approvals/${id}/reject`, { operator_id: 'operator' }).then((r) => r.data);
 
+export interface FraudVerdictResult { status: string; approval_id: string; closed: boolean; blocked_domain: string | null }
+export const fraudVerdict = (id: string, verdict: 'safe' | 'fraud') =>
+  api.post<FraudVerdictResult>(`/operator/approvals/${id}/fraud`, { verdict, operator_id: 'operator' }).then((r) => r.data);
+
 export const counterOffer = (id: string, rate: number) =>
   api.post(`/operator/approvals/${id}/counter`, { counter_rate: rate, operator_id: 'operator' }).then((r) => r.data);
 

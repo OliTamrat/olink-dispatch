@@ -29,8 +29,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.deps import ActiveSubscription
-from src.db.models import AuditLog, EmailThread, Load, LoadDocument, LoadStop, RateConfirmation
+from src.db.models import (
+    ApprovalQueue,
+    AuditLog,
+    EmailThread,
+    Load,
+    LoadDocument,
+    LoadStop,
+    RateConfirmation,
+)
 from src.db.session import get_db
+from src.services.fraud_shield import has_high
 from src.utils.time import utcnow
 
 log = structlog.get_logger()
@@ -188,6 +197,21 @@ async def accept_rate_con(
         thread = (
             await db.execute(select(EmailThread).where(EmailThread.id == rc.email_thread_id))
         ).scalar_one_or_none()
+    # Accepting books the load. Not on an email with a fraud warning nobody checked.
+    if thread is not None and has_high(thread.risk_flags):
+        items = (
+            await db.execute(
+                select(ApprovalQueue.context_json).where(ApprovalQueue.thread_id == thread.id)
+            )
+        ).scalars().all()
+        if not any((c or {}).get("fraud_checked_at") for c in items):
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "This email has a fraud warning. Call the broker on a number you already "
+                    "had and mark it checked before you accept the rate con."
+                ),
+            )
 
     load_id = body.load_id or (str(rc.load_id) if rc.load_id else None)
     created = False

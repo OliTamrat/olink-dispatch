@@ -34,7 +34,7 @@ export function differenceText(d: Difference, t: TFunction): string {
 
 const SEV_COLOR: Record<Severity, string> = { high: colors.error, warn: colors.warning, info: colors.textMuted };
 
-export default function RateConCard({ ctx, onDone }: { ctx: RateConContext; onDone: () => void }) {
+export default function RateConCard({ ctx, onDone, locked = false }: { ctx: RateConContext; onDone: () => void; locked?: boolean }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<'' | 'file' | 'accept' | 'void'>('');
   const [done, setDone] = useState(false);
@@ -129,7 +129,7 @@ export default function RateConCard({ ctx, onDone }: { ctx: RateConContext; onDo
       {id && !done ? (
         <View style={st.actions}>
           <Button style={{ flex: 1 }} variant="secondary" label={t('ratecon.openPdf', 'Open the PDF')} onPress={openFile} loading={busy === 'file'} disabled={!!busy} />
-          <Button style={{ flex: 1 }} variant="secondary" label={t('ratecon.accept', 'Accept rate con')} onPress={accept} loading={busy === 'accept'} disabled={!!busy} />
+          <Button style={{ flex: 1 }} variant="secondary" label={t('ratecon.accept', 'Accept rate con')} onPress={accept} loading={busy === 'accept'} disabled={!!busy || locked} />
           <Button style={{ flex: 1 }} variant="ghost" label={t('ratecon.notOurs', 'Not ours')} onPress={voidIt} loading={busy === 'void'} disabled={!!busy} />
         </View>
       ) : null}

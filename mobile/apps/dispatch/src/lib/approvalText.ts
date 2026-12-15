@@ -19,6 +19,8 @@ export function readSummary(item: Pick<ApprovalItem, 'action_summary'>, t: TFunc
     if (/^Intent:/i.test(line) || /^Subject:/i.test(line) || /^Auto-draft for intent=/i.test(line)) continue;
     const sec = line.match(/^\[SECURITY\]\s*(.*)$/i);
     if (sec) {
+      // The fraud card shows these warnings one by one, with its own buttons.
+      if (/^Possible fraud:/i.test(sec[1])) continue;
       const domain = sec[1].match(/New broker domain \(([^)]+)\)/i);
       flags.push(domain
         ? { kind: 'new_broker', text: t('inbox.flagNewBroker', 'First email from this address ({{domain}}). Check who it is before you send.', { domain: domain[1] }) }

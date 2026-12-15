@@ -16,6 +16,7 @@ import { readSummary, intentLabel, cleanSubject } from '../../src/lib/approvalTe
 import { timeAgo } from '../../src/lib/format';
 import type { ApprovalItem } from '../../src/types';
 import RateConCard, { type RateConContext } from '../../src/components/RateConCard';
+import FraudCard, { needsFraudCheck, type FraudContext } from '../../src/components/FraudCard';
 
 const detail = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || fallback;
@@ -73,6 +74,20 @@ export default function ApprovalScreen() {
   }
 
   const { flags, notes } = readSummary(item, t);
+  const fctx = (item.context ?? {}) as FraudContext;
+  const isWarning = fctx.source === 'fraud_shield';
+  const mustCheck = needsFraudCheck(fctx);
+  const fraudChecked = () => setItem({ ...item, context: { ...(item.context ?? {}), fraud_checked_at: new Date().toISOString() } });
+  const fraudClosed = (verdict: 'safe' | 'fraud', blocked: string | null) => {
+    if (verdict === 'fraud') {
+      toast.info(blocked
+        ? t('fraud.closedFraudDomain', 'Marked as fraud. New mail from {{domain}} will be flagged.', { domain: blocked })
+        : t('fraud.closedFraud', 'Marked as fraud. Nothing was sent.'));
+    } else {
+      toast.info(t('fraud.closedReal', 'Marked as real. Nothing was sent.'));
+    }
+    router.back();
+  };
   const send = () => act('send', async () => {
     if (editing && draft.trim() !== (item.draft_reply ?? '').trim()) await editDraft(item.id, draft.trim());
     await approveItem(item.id);
@@ -123,8 +138,10 @@ export default function ApprovalScreen() {
           ))}
           {notes.map((n, i) => <Text key={i} style={s.note}>{n}</Text>)}
 
+          <FraudCard key={`fraud-${item.id}`} approvalId={item.id} ctx={fctx} onChecked={fraudChecked} onClosed={fraudClosed} />
+
           {(item.context as RateConContext | null)?.source === 'pdf' && (
-            <RateConCard ctx={item.context as RateConContext} onDone={() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)} />
+            <RateConCard ctx={item.context as RateConContext} locked={mustCheck} onDone={() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)} />
           )}
 
           <View>
@@ -136,6 +153,11 @@ export default function ApprovalScreen() {
             </Panel>
           </View>
 
+          {isWarning ? (
+            <Pressable accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => router.push(`/thread/${item.thread_id}`)}>
+              <Text style={s.link}>{t('approval.original', 'Show the original email')}</Text>
+            </Pressable>
+          ) : (
           <View style={{ gap: 8 }}>
             <View style={s.labelRow}>
               <Text style={s.label}>{t('approval.yourReply', 'Your reply')}</Text>
@@ -161,8 +183,9 @@ export default function ApprovalScreen() {
               <Text style={s.link}>{t('approval.original', 'Show the original email')}</Text>
             </Pressable>
           </View>
+          )}
 
-          {item.intent === 'load_offer' ? (
+          {item.intent === 'load_offer' && !isWarning ? (
             countering ? (
               <View style={s.counterRow}>
                 <Text style={s.dollar}>$</Text>
@@ -187,14 +210,16 @@ export default function ApprovalScreen() {
           ) : null}
         </ScrollView>
 
-        <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
-          <Button size="lg" icon={Check} label={t('approval.send', 'Approve & send')} onPress={send} loading={busy === 'send'} disabled={!!busy && busy !== 'send'} />
+        {!isWarning && <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+          <Button size="lg" icon={Check}
+            label={mustCheck ? t('fraud.checkFirst', 'Check by phone before sending') : t('approval.send', 'Approve & send')}
+            onPress={send} loading={busy === 'send'} disabled={mustCheck || (!!busy && busy !== 'send')} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button style={{ flex: 1 }} variant="secondary" label={editing ? t('approval.cancelEdit', 'Undo edits') : t('approval.editReply', 'Edit reply')}
               onPress={() => { if (editing) { setDraft(item.draft_reply ?? ''); setEditing(false); } else setEditing(true); }} />
             <Button style={{ flex: 1 }} variant="danger" label={t('inbox.reject', 'Reject')} onPress={reject} loading={busy === 'reject'} disabled={!!busy && busy !== 'reject'} />
           </View>
-        </View>
+        </View>}
       </KeyboardAvoidingView>
     </Screen>
   );

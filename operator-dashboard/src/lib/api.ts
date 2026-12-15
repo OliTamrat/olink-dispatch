@@ -128,6 +128,9 @@ export const api = {
   acceptRateCon: (id: string, body: { differences_seen?: boolean; load_id?: string } = {}) =>
     req<{ status: string; load_id: string; load_created: boolean }>(`/operator/rate-cons/${id}/accept`, { method: 'POST', body: JSON.stringify(body) }),
   voidRateCon: (id: string) => req<{ status: string }>(`/operator/rate-cons/${id}/void`, { method: 'POST', body: '{}' }),
+  fraudVerdict: (id: string, verdict: 'safe' | 'fraud') =>
+    req<{ status: string; approval_id: string; closed: boolean; blocked_domain: string | null }>(
+      `/operator/approvals/${id}/fraud`, { method: 'POST', body: JSON.stringify({ verdict }) }),
   counterOffer: (id: string, rate: number) =>
     req<{ draft_reply: string }>(`/operator/approvals/${id}/counter`, { method: 'POST', body: JSON.stringify({ counter_rate: rate }) }),
 
@@ -731,8 +734,31 @@ export interface Approval {
     extracted?: RateConExtracted
     agreed?: RateConAgreed | null
     differences?: RateConDifference[]
+    // Fraud shield: warnings on this email, and the office's phone check.
+    fraud_flags?: FraudFlag[]
+    fraud_checked_at?: string
+    fraud_checked_by?: string
+    fraud_verdict?: 'safe' | 'fraud'
+    from?: string
   } | null
   created_at: string | null
+}
+
+export interface FraudFlag {
+  code: 'lookalike_domain' | 'known_fraud' | 'reply_to_elsewhere' | 'payment_change' | 'new_billing_address'
+    | 'payment_papers' | 'fmcsa_bad' | 'fmcsa_changed' | string
+  severity: 'high' | 'medium'
+  /** The server's English sentence, used when the code is one this screen doesn't know. */
+  text: string
+  detail?: {
+    sender?: string; real?: string; looks_like?: string; owner?: string
+    how?: 'hidden_domain' | 'other_ending' | 'look_alike_letters' | 'added_word' | 'typo'
+    source?: 'saved_broker' | 'own' | 'major'
+    domain?: string; reply_to?: string; address?: string; files?: string[]
+    broker?: string; reasons?: string[]; on?: string
+    changes?: { field: string; label?: string; before?: string; after?: string; severity?: string }[]
+  }
+  message_id?: string
 }
 
 export interface RateConStop {

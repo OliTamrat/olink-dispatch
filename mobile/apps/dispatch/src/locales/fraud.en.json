@@ -1,0 +1,47 @@
+{
+  "fraud": {
+    "title": "Fraud check",
+    "checked": "Checked by phone",
+    "scam": "This could be a scam. Call before you reply or change anything.",
+    "checkSender": "Check this sender before you reply.",
+    "howToCheck": "Call them on a number you already had, not one from this email. Nothing is sent, and no bank or billing detail should change, until you do.",
+    "real": "I called them, it’s real",
+    "fraud": "It’s fraud",
+    "checkedToast": "Marked as checked. You can send the reply now.",
+    "failed": "Couldn’t save that. Try again.",
+    "yourCompany": "your company",
+    "checkFirst": "Check by phone before sending",
+    "closedFraud": "Marked as fraud. Nothing was sent.",
+    "closedFraudDomain": "Marked as fraud. New mail from {{domain}} will be flagged.",
+    "closedReal": "Marked as real. Nothing was sent.",
+    "how": {
+      "hidden_domain": "The sender’s address starts like {{known}} but really belongs to {{real}}. It is not {{who}}.",
+      "other_ending": "{{real}} is not {{known}}: same name, different ending. It may be pretending to be {{who}}.",
+      "look_alike_letters": "{{real}} is made to look like {{known}} ({{who}}).",
+      "added_word": "{{real}} adds a word to {{known}} ({{who}}). Real companies rarely email from a second domain like that.",
+      "typo": "{{real}} is one or two letters off {{known}} ({{who}})."
+    },
+    "knownFraud": "Your office marked {{domain}} as fraud before.",
+    "replyTo": "Replies to this email would go to {{domain}}, not to the sender. Ours always go to the sender, but treat it as a warning sign.",
+    "paymentChange": "This email talks about new or changed payment, bank or remit-to details.",
+    "newBilling": "It asks for invoices or paperwork to go to {{address}}, which isn’t the billing address you have for this broker.",
+    "papers": "It has a file named like banking or payment papers ({{file}}).",
+    "fmcsaBad": "FMCSA’s record for {{broker}} has a problem.",
+    "fmcsaBadReason": "FMCSA’s record for {{broker}} has a problem: {{reason}}",
+    "fmcsaChanged": "{{broker}}’s FMCSA record changed on {{date}} ({{what}}).",
+    "field": {
+      "verdict": "our check",
+      "legal_name": "legal name",
+      "dba_name": "trade name",
+      "phone": "phone",
+      "city": "city",
+      "state": "state",
+      "broker_authority": "broker authority",
+      "allowed_to_operate": "allowed to operate",
+      "out_of_service": "out of service",
+      "status_code": "USDOT status",
+      "dot_number": "USDOT number",
+      "bond_on_file": "bond on file"
+    }
+  }
+}

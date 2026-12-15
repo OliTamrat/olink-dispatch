@@ -455,3 +455,32 @@ async def test_dispute_and_void(
     other, other_user, _ = await _setup(db_session)
     r = await client.get(f"/operator/rate-cons/{rc.id}", headers=_h(other_user, other))
     assert r.status_code == 404
+
+
+@requires_postgres
+async def test_a_rate_con_on_a_flagged_email_waits_for_a_phone_check(
+    client: AsyncClient, db_session: AsyncSession, fakes: dict[str, Any]
+) -> None:
+    carrier, user, thread = await _setup(db_session)
+    load = Load(
+        carrier_id=carrier.id, load_number="88123", rate=Decimal("2450.00"),
+        pickup_location="Columbus, OH", delivery_location="Atlanta, GA", status="offered",
+    )
+    db_session.add(load)
+    await db_session.commit()
+    fakes["extracted"] = _con(total_rate_usd=2450.0)
+    rc = (await rate_con_reader.process_message(db_session, carrier, FakeProvider(), thread, _msg()))[0]
+    thread.risk_flags = [{"code": "lookalike_domain", "severity": "high", "text": "Look-alike sender."}]
+    await db_session.commit()
+    h = _h(user, carrier)
+
+    body = {"differences_seen": True}
+    r = await client.post(f"/operator/rate-cons/{rc.id}/accept", json=body, headers=h)
+    assert r.status_code == 409 and "fraud warning" in r.json()["detail"]
+    await db_session.refresh(load)
+    assert load.status == "offered"
+
+    r = await client.post(f"/operator/approvals/{rc.approval_id}/fraud", json={"verdict": "safe"}, headers=h)
+    assert r.status_code == 200, r.text
+    r = await client.post(f"/operator/rate-cons/{rc.id}/accept", json=body, headers=h)
+    assert r.status_code == 200, r.text

@@ -33,10 +33,11 @@ import invoices from './invoices.json'
 import brokers from './brokers.json'
 import ownerTools from './owner-tools.json'
 import rateCons from './rate-cons.json'
+import fraud from './fraud.json'
 
 const es: Record<string, string> = {
   ...common, ...dispatch, ...loads, ...fleet, ...payroll, ...settings, ...tools, ...auth, ...redesign, ...listkit,
-  ...sweepHome, ...sweepQueue, ...sweepFleet, ...sweepMoney, ...sweepTools, ...sweepSettings, ...fleetManage, ...loadManage, ...invoices, ...brokers, ...ownerTools, ...rateCons,
+  ...sweepHome, ...sweepQueue, ...sweepFleet, ...sweepMoney, ...sweepTools, ...sweepSettings, ...fleetManage, ...loadManage, ...invoices, ...brokers, ...ownerTools, ...rateCons, ...fraud,
 }
 
 export default es

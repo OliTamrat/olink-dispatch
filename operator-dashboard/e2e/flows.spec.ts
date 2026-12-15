@@ -206,3 +206,87 @@ test('rate con: a PDF that pays less than agreed is flagged and needs a second l
   expect(acceptBody).toEqual({ differences_seen: true })
   expect(errors, 'uncaught errors').toEqual([])
 })
+
+const LOOKALIKE = {
+  code: 'lookalike_domain', severity: 'high',
+  text: 'surnmittransport.com is made to look like summittransport.com (Summit Transport Brokers).',
+  detail: {
+    sender: 'surnmittransport.com', real: 'surnmittransport.com', looks_like: 'summittransport.com',
+    owner: 'Summit Transport Brokers', how: 'look_alike_letters', source: 'saved_broker',
+  },
+}
+
+test('fraud shield: a look-alike sender blocks sending until the office checks by phone', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page, {
+    overrides: {
+      '/operator/approvals': [{
+        id: 'f1a00000-0000-4000-8000-000000000001',
+        thread_id: 'f1a00000-0000-4000-8000-0000000000aa',
+        broker_email: 'dana@surnmittransport.com',
+        subject: 'Truck for Friday?',
+        intent: 'info_request',
+        draft_reply: 'Hi Dana,\n\nYes, we have a dry van open Friday.\n\nBest regards,\nGet It Trucking Dispatch',
+        action_summary: '[SECURITY] Possible fraud: surnmittransport.com is made to look like summittransport.com (Summit Transport Brokers).',
+        created_at: '2026-12-15T15:00:00+00:00',
+        context: { intent: 'info_request', body_preview: 'Do you have a truck Friday?', fraud_flags: [LOOKALIKE] },
+      }],
+    },
+  })
+  let verdict: unknown = null
+  await page.route('**/api/proxy/operator/approvals/*/fraud', async route => {
+    verdict = route.request().postDataJSON()
+    await route.fulfill({ json: { status: 'safe', approval_id: 'f1a00000-0000-4000-8000-000000000001', closed: false, blocked_domain: null } })
+  })
+  await page.goto('/approvals')
+  const panel = page.getByTestId('fraud-panel')
+  await expect(panel.getByText('surnmittransport.com is made to look like summittransport.com (Summit Transport Brokers).')).toBeVisible()
+  const send = page.getByRole('button', { name: 'Approve and send' })
+  await expect(send).toBeDisabled()
+  await panel.getByRole('button', { name: 'I called them, it’s real' }).click()
+  await expect(panel.getByText('Checked by phone')).toBeVisible()
+  await expect(send).toBeEnabled()
+  expect(verdict).toEqual({ verdict: 'safe' })
+  expect(errors, 'uncaught errors').toEqual([])
+})
+
+test('fraud shield: a bank-change warning has nothing to send and can be marked as fraud', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page, {
+    lang: 'es',
+    overrides: {
+      '/operator/approvals': [{
+        id: 'f1a00000-0000-4000-8000-000000000002',
+        thread_id: 'f1a00000-0000-4000-8000-0000000000bb',
+        broker_email: 'ap@summittransport.com',
+        subject: 'Updated remit info',
+        intent: 'other',
+        draft_reply: '',
+        action_summary: '[SECURITY] Possible fraud: This email talks about new or changed payment, bank or remit-to details.',
+        created_at: '2026-12-15T15:05:00+00:00',
+        context: {
+          source: 'fraud_shield', intent: 'other', from: 'AP <ap@summittransport.com>',
+          body_preview: 'Our bank account has changed. Please update your records.',
+          fraud_flags: [
+            { code: 'payment_change', severity: 'high', text: 'This email talks about new or changed payment, bank or remit-to details.', detail: {} },
+            { code: 'payment_papers', severity: 'medium', text: 'It has a file named like banking or payment papers (new_ACH_form.pdf).', detail: { files: ['new_ACH_form.pdf'] } },
+          ],
+        },
+      }],
+    },
+  })
+  let verdict: unknown = null
+  await page.route('**/api/proxy/operator/approvals/*/fraud', async route => {
+    verdict = route.request().postDataJSON()
+    await route.fulfill({ json: { status: 'fraud', approval_id: 'f1a00000-0000-4000-8000-000000000002', closed: true, blocked_domain: null } })
+  })
+  await page.goto('/approvals')
+  const panel = page.getByTestId('fraud-panel')
+  await expect(panel.getByText('Este correo habla de datos de pago, de banco o de dirección de cobro nuevos o cambiados.')).toBeVisible()
+  await expect(panel.getByText('Trae un archivo con nombre de papeles de banco o de pago (new_ACH_form.pdf).')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Aprobar y enviar' })).toHaveCount(0)
+  await panel.getByRole('button', { name: 'Es fraude' }).click()
+  await expect(page.getByText('Marcaste este correo como fraude. No se envió nada.')).toBeVisible()
+  expect(verdict).toEqual({ verdict: 'fraud' })
+  expect(errors, 'uncaught errors').toEqual([])
+})
