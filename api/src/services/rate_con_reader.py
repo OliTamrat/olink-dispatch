@@ -23,7 +23,7 @@ import hashlib
 import json
 import re
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -44,6 +44,7 @@ from src.db.models import (
 )
 from src.integrations.email.base import AttachmentMeta
 from src.integrations.email.base import EmailMessage as ProviderMessage
+from src.utils.time import as_naive_utc, utcnow
 
 log = structlog.get_logger()
 
@@ -104,7 +105,7 @@ def pdf_candidates(msg: ProviderMessage, now: datetime | None = None) -> list[At
     if msg.direction != "inbound":
         return []
     sent = _parse_date(msg.sent_at)
-    if sent is not None and (now or datetime.now(UTC)) - sent > MAX_AGE:
+    if sent is not None and (now or utcnow()) - sent > MAX_AGE:
         return []
     out = []
     for a in msg.attachments or []:
@@ -124,9 +125,8 @@ def _parse_date(raw: str | None) -> datetime | None:
             dt = datetime.fromisoformat(raw)
         except ValueError:
             return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=UTC)
-    return dt
+    # Naive UTC, to compare with utcnow() and to store in the ORM's columns.
+    return as_naive_utc(dt)
 
 
 # --------------------------------------------------------------------------- #
@@ -615,7 +615,7 @@ async def _queue(
         detention_per_hr=_money(extracted.get("detention_per_hr")),
         tonu_amount=_money(extracted.get("tonu_usd")),
         status="disputed" if high else "received",
-        received_at=datetime.now(UTC).replace(tzinfo=None),
+        received_at=utcnow(),
         email_thread_id=thread_row.id,
         source_message_id=msg.provider_message_id,
         file_name=file_name,

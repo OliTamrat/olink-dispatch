@@ -19,6 +19,17 @@ from src.db.models import Base, Carrier, Driver, Load
 from tests.conftest import requires_postgres, TEST_DATABASE_URL
 
 
+async def _seed_as(session: AsyncSession, carrier_id: uuid.UUID, *rows: object) -> None:
+    """Insert rows the way the app does: inside their own tenant's context.
+
+    With FORCE ROW LEVEL SECURITY the policy also checks new rows, so a row
+    can only be written while app.current_carrier_id names its carrier.
+    """
+    await session.execute(text(f"SET LOCAL app.current_carrier_id = '{carrier_id}'"))
+    session.add_all(list(rows))
+    await session.commit()
+
+
 @pytest_asyncio.fixture
 async def rls_engine():
     """Create a test engine and apply schema + RLS policies."""
@@ -88,8 +99,8 @@ async def test_rls_blocks_cross_tenant_driver_access(rls_session: AsyncSession) 
         full_name="Driver Beta",
         phone="+12025551002",
     )
-    rls_session.add_all([driver_a, driver_b])
-    await rls_session.commit()
+    await _seed_as(rls_session, carrier_a.id, driver_a)
+    await _seed_as(rls_session, carrier_b.id, driver_b)
 
     # Set RLS context to Carrier A
     await rls_session.execute(
@@ -128,8 +139,8 @@ async def test_rls_blocks_cross_tenant_load_access(rls_session: AsyncSession) ->
         pickup_location="Miami, FL",
         delivery_location="Atlanta, GA",
     )
-    rls_session.add_all([load_a, load_b])
-    await rls_session.commit()
+    await _seed_as(rls_session, carrier_a.id, load_a)
+    await _seed_as(rls_session, carrier_b.id, load_b)
 
     # Set RLS context to Carrier A
     await rls_session.execute(
@@ -162,8 +173,7 @@ async def test_rls_explicit_cross_tenant_query_blocked(rls_session: AsyncSession
         full_name="Driver Zeta",
         phone="+12025551003",
     )
-    rls_session.add(driver_b)
-    await rls_session.commit()
+    await _seed_as(rls_session, carrier_b.id, driver_b)
 
     # Set RLS to Carrier A
     await rls_session.execute(
