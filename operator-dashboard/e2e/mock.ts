@@ -41,7 +41,7 @@ export async function mockApi(page: Page, opts: MockOptions = {}) {
   })
 
   // Keep runs offline and deterministic: no map tiles or other third parties
-  // (Google Fonts are allowed so text measures the same as in production).
+  // (fonts ship with the app, so text measures the same as in production).
   await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1|fonts\.(googleapis|gstatic)\.com)/, r => r.abort())
 }
 

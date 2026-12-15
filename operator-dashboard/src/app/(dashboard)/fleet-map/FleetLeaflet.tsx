@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { loadBasemap, type LatLng } from './fleet-geo'
+import 'leaflet/dist/leaflet.css'
 
-// Leaflet is loaded from its CDN at runtime, like before, so it has no types here.
+// Leaflet's map objects are used loosely here, as before.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any
 
@@ -37,23 +38,9 @@ export interface RouteDraw {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 
+/** Leaflet ships with the app (no CDN), so the map works on networks that block unpkg. */
 function ensureLeaflet(): Promise<Any> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const w = window as any
-  if (!document.getElementById('leaflet-css')) {
-    const link = document.createElement('link')
-    link.id = 'leaflet-css'; link.rel = 'stylesheet'
-    link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
-    document.head.appendChild(link)
-  }
-  if (w.L) return Promise.resolve(w.L)
-  return new Promise((res, rej) => {
-    const s = document.createElement('script')
-    s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
-    s.onload = () => res(w.L)
-    s.onerror = rej
-    document.head.appendChild(s)
-  })
+  return import('leaflet').then(m => (m as Any).default ?? m)
 }
 
 export default function FleetLeaflet({
@@ -166,7 +153,8 @@ export default function FleetLeaflet({
 
       setTimeout(() => m.invalidateSize(), 200)
       setReady(true)
-    })
+    // Leaflet's own chunk failed to load (offline mid-visit): the list beside the map still works.
+    }).catch(() => {})
     return () => { dead = true; map.current?.remove(); map.current = null }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

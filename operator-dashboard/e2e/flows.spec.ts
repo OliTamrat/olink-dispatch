@@ -23,7 +23,8 @@ test('search: Ctrl+K finds a driver and opens their panel', async ({ page }) => 
   await expect(box.getByText('Drivers', { exact: true })).toBeVisible()
   await driver.click()
   await expect(page).toHaveURL(/\/drivers/)
-  await expect(page.getByText('Kebede Haile').first()).toBeVisible()
+  // The driver's panel opens on the drivers page (the list also has a phone-only copy of the name, hidden on laptop).
+  await expect(page.getByRole('dialog', { name: 'Kebede Haile' })).toBeVisible()
 })
 
 test('spanish: the dashboard reads in Spanish when chosen', async ({ page }) => {

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
-import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import { I18nProvider } from '@/lib/i18n'
 
-// Dispatch kit typefaces, self-hosted at build time (no request to Google from the browser).
-const sans = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-sans', display: 'swap' })
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-mono', display: 'swap' })
+// Dispatch kit typefaces, kept in the repo (latin, variable weight; SIL OFL, see src/fonts).
+// Builds no longer download from Google, and the browser never asks Google either.
+const sans = localFont({ src: '../fonts/PlusJakartaSans-latin.woff2', weight: '200 800', variable: '--font-sans', display: 'swap' })
+const mono = localFont({ src: '../fonts/JetBrainsMono-latin.woff2', weight: '100 800', variable: '--font-mono', display: 'swap' })
 
 export const metadata: Metadata = {
   title: 'Olink Dispatch — Operator Console',
