@@ -413,12 +413,17 @@ test('drivers: the owner pays a company driver by the mile and the carrier pays 
   await mockApi(page)
   const id = '34e17d3b-5c4c-4c7c-a585-b7c4e02380ef'
   let sent: Record<string, unknown> | null = null
+  const drivers = (fixtures as Record<string, unknown>)['/operator/drivers'] as Record<string, unknown>[]
+  const paid = (d: Record<string, unknown>) => (d.id === id ? { ...d, pay_type: 'per_mile', pay_rate: 0.65, fuel_from_pay: null } : d)
   await page.route(`**/api/proxy/operator/drivers/${id}`, async route => {
     if (route.request().method() !== 'PATCH') return route.fallback()
     sent = route.request().postDataJSON()
-    const drivers = (fixtures as Record<string, unknown>)['/operator/drivers'] as Record<string, unknown>[]
-    const before = drivers.find(d => d.id === id)
-    await route.fulfill({ json: { ...before, pay_type: 'per_mile', pay_rate: 0.65, fuel_from_pay: null } })
+    await route.fulfill({ json: paid(drivers.find(d => d.id === id)!) })
+  })
+  // The page reloads the list after a save: answer with the saved pay.
+  await page.route(/\/api\/proxy\/operator\/drivers(\?.*)?$/, async route => {
+    if (route.request().method() !== 'GET' || !sent) return route.fallback()
+    await route.fulfill({ json: drivers.map(paid) })
   })
   await page.goto('/drivers')
   await page.getByText('Kebede Haile').filter({ visible: true }).first().click()
