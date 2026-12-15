@@ -10,8 +10,9 @@ as a sign-in token (and a sign-in token can never pass as a state).
 from __future__ import annotations
 
 import hashlib
+import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from typing import Any
 
 from jose import JWTError, jwt
@@ -36,7 +37,7 @@ def make_state(purpose: str, carrier_id: uuid.UUID, user_id: uuid.UUID) -> str:
         "c": str(carrier_id),
         "u": str(user_id),
         "n": uuid.uuid4().hex,
-        "exp": datetime.now(timezone.utc) + TTL,
+        "exp": int(time.time() + TTL.total_seconds()),
     }
     return jwt.encode(payload, _key(), algorithm=ALGORITHM)
 

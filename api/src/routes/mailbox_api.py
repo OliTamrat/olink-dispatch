@@ -323,7 +323,8 @@ async def outlook_finish(
         raise HTTPException(
             status_code=502, detail="Couldn't reach Microsoft. Try again in a moment."
         ) from None
-    if not address or "@" not in address:
+    address = (address or "").strip().lower()
+    if "@" not in address:
         raise HTTPException(status_code=400, detail="That Microsoft account has no mailbox.")
 
     carrier = await _carrier(db, carrier_id)

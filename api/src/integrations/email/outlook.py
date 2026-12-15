@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import base64
 import time
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -27,6 +27,7 @@ from src.config import settings
 from src.integrations.email.base import AttachmentMeta, EmailMessage, EmailProvider, EmailThread
 from src.integrations.email.imap import MailboxConnectError, MailboxLoginError
 from src.services.encryption import decrypt, encrypt
+from src.utils.time import utcnow
 
 log = structlog.get_logger()
 
@@ -220,7 +221,7 @@ class OutlookProvider(EmailProvider):
                     "cursor": newest[0].get("receivedDateTime"),
                     "cursor_ids": [newest[0].get("id")],
                 }
-            now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            now = utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")  # naive UTC
             return {"threads": [], "cursor": now, "cursor_ids": []}
 
         resp = self._call("GET", inbox, params={
