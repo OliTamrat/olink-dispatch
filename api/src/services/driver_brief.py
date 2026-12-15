@@ -325,6 +325,13 @@ def build_week_facts(summary: dict[str, Any], lang: Lang) -> Facts:
             if es
             else "Your dispatch fee rate is not set yet.",
         ))
+    if summary.get("pay_rate_missing") and w["loads"]:
+        f.points.append(Point(
+            "info",
+            "Tu tarifa de pago aún no está configurada, así que tu pago estimado es $0."
+            if es
+            else "Your pay rate is not set yet, so your estimated pay is $0.",
+        ))
     f.points = f.points[:3]
     return f
 

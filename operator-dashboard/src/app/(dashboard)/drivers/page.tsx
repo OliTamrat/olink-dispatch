@@ -4,8 +4,8 @@ import { tone } from '@/lib/palette'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Phone, MessageSquare, MapPin, Search, Send, Truck, Users, RefreshCw, UserPlus, Pencil, UserMinus, RotateCcw, CheckCircle2, X } from 'lucide-react'
-import { api, type ApiDriver, type ApiLoad, type FleetHos, type StaffRole } from '@/lib/api'
-import { DriverFormModal, RemoveModal, FLEET_EDITORS, prettyPhone } from '@/components/FleetForms'
+import { api, fuelFromPay, type ApiDriver, type ApiLoad, type FleetHos, type StaffRole } from '@/lib/api'
+import { DriverFormModal, RemoveModal, FLEET_EDITORS, prettyPhone, payText } from '@/components/FleetForms'
 import { cn, takeParam } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import Modal from '@/components/Modal'
@@ -347,7 +347,7 @@ export default function DriversPage() {
               <p className="eyebrow">{t('State')}</p>
               <p className="eyebrow">{t('Current load')}</p>
               <p className="eyebrow hidden lg:block">{t('CDL')}</p>
-              <p className="eyebrow hidden lg:block text-right">{t('Fee')}</p>
+              <p className="eyebrow hidden lg:block text-right">{t('Pay')}</p>
               <p className="eyebrow" />
             </div>
             <div>
@@ -512,9 +512,11 @@ function DriverRow({ it, active, onOpen }: { it: Item; active: boolean; onOpen: 
         </div>
         <div className="hidden lg:block min-w-0"><CdlCell d={d} /></div>
         <div className="hidden lg:block text-right">
-          {d.commission_rate != null
-            ? <p className="text-[14.5px] text-t-muted"><span className="tabular-nums text-t-primary">{d.commission_rate}%</span></p>
-            : <p className="text-[13.5px] text-t-subtle">{t('No fee set')}</p>}
+          {(d.pay_type ?? 'dispatch_fee') === 'dispatch_fee'
+            ? d.commission_rate != null
+              ? <p className="text-[14.5px] text-t-muted"><span className="tabular-nums text-t-primary">{d.commission_rate}%</span></p>
+              : <p className="text-[13.5px] text-t-subtle">{t('No fee set')}</p>
+            : <p className={d.pay_rate != null ? 'text-[14px] text-t-primary tabular-nums' : 'text-[13.5px] text-t-subtle'}>{payText(d)}</p>}
         </div>
         <div className="flex items-center justify-end gap-1">{actions}</div>
       </div>
@@ -727,7 +729,12 @@ function DriverDetail({ driver, st, canEdit, onEdit, onRemove }: {
             <DetailRow label={t('Medical card expires')}>
               {driver.medical_card_expiry ? new Date(driver.medical_card_expiry + 'T12:00:00').toLocaleDateString(dateLocale()) : '—'}
             </DetailRow>
-            <DetailRow label={t('Dispatch fee')}>{driver.commission_rate != null ? `${driver.commission_rate}%` : t('Not set')}</DetailRow>
+            {(driver.pay_type ?? 'dispatch_fee') === 'dispatch_fee'
+              ? <DetailRow label={t('Dispatch fee')}>{driver.commission_rate != null ? `${driver.commission_rate}%` : t('Not set')}</DetailRow>
+              : <DetailRow label={t('Pay')}>{payText(driver)}</DetailRow>}
+            <DetailRow label={t('Fleet-card fuel')}>
+              {fuelFromPay(driver.pay_type, driver.fuel_from_pay) ? t('Comes out of their pay') : t('The company pays it')}
+            </DetailRow>
             <DetailRow label={t('ELD')}>{driver.eld_provider ? driver.eld_provider.toUpperCase() : '—'}</DetailRow>
           </Panel>
         </div>

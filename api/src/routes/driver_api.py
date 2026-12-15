@@ -478,6 +478,9 @@ async def _pay_week(
         fuel_amounts=fuel,
         commission_rate=driver.commission_rate,
         recurring=recurring,
+        pay_type=driver.pay_type,
+        pay_rate=driver.pay_rate,
+        fuel_from_pay=driver.fuel_from_pay,
     )
     return week, loads
 

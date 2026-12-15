@@ -470,6 +470,12 @@ export interface ApiDriver {
   gps_source: string | null
   /** Per-driver dispatch fee percentage. */
   commission_rate: number | null
+  /** How the driver is paid. Missing on older servers: treat as dispatch_fee. */
+  pay_type?: PayType
+  /** Percent of load pay, dollars a mile or dollars a week, by pay_type. */
+  pay_rate?: number | null
+  /** Whether fleet-card fuel comes out of pay; null follows the pay type. */
+  fuel_from_pay?: boolean | null
   /** Masked tax ID for settlements — only the type and last four digits exist. */
   tax_id_type?: 'ssn' | 'ein' | null
   tax_id_last4?: string | null
@@ -492,7 +498,23 @@ export interface DriverInput {
   medical_card_expiry: string | null
   preferred_language: 'en' | 'es'
   commission_rate: number | null
+  pay_type: PayType
+  pay_rate: number | null
+  fuel_from_pay: boolean | null
   notes: string | null
+}
+
+/**
+ * dispatch_fee: an owner-operator keeps the load's pay minus a dispatch fee.
+ * percent, per_mile, salary: a company driver paid a share of each load, by
+ * the loaded mile, or a weekly salary.
+ */
+export type PayType = 'dispatch_fee' | 'percent' | 'per_mile' | 'salary'
+
+/** Fuel comes out of pay for a dispatch-fee driver unless the owner says otherwise. */
+export function fuelFromPay(payType: PayType | undefined, choice: boolean | null | undefined): boolean {
+  if (choice !== null && choice !== undefined) return choice
+  return (payType ?? 'dispatch_fee') === 'dispatch_fee'
 }
 
 export type EquipmentType = 'dry_van' | 'reefer' | 'flatbed' | 'step_deck' | 'other'
@@ -1023,6 +1045,15 @@ export interface SettlementSuggestion {
   }
   /** Things the operator must act on, e.g. a driver with no commission rate. */
   warnings: string[]
+  /** How the driver is paid (missing on older servers: dispatch_fee). */
+  pay_type?: PayType
+  pay_rate?: number | null
+  /** "28% of load pay", "$0.65 a mile", "$1,200.00 a week"; null for a dispatch fee. */
+  pay_label?: string | null
+  /** The loads' own pay, before the driver's share. */
+  load_gross?: number
+  /** False when the carrier pays this driver's fleet-card fuel. */
+  fuel_deducted?: boolean
 }
 
 export interface ApiStats {
@@ -1659,6 +1690,10 @@ export interface ProfitTotals {
   truck_costs: number
   /** Fleet-card fuel, shown for reference: drivers pay it back on their statements. */
   fuel: number
+  /** Fleet-card fuel the carrier pays for its company drivers: a real cost. */
+  fuel_cost?: number
+  /** Salaried drivers' pay for the days in the period. */
+  salaries?: number
   profit: number
   profit_per_mile: number | null
 }
@@ -1681,6 +1716,8 @@ export interface ProfitLoadRow {
   driver_name: string | null
   miles: number | null
   fee_rate: number | null
+  pay_type?: PayType
+  pay_rate?: number | null
   revenue: number
   driver_pay: number
   deductions: number
@@ -1692,6 +1729,7 @@ export interface ProfitLoadRow {
 
 export type ProfitWarning =
   | { code: 'no_fee_rate'; drivers: string[] }
+  | { code: 'no_pay_rate'; drivers: string[] }
   | { code: 'no_miles'; count: number }
   | { code: 'no_truck'; count: number }
 

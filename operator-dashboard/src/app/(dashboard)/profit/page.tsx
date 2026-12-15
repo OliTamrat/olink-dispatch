@@ -6,9 +6,11 @@
  * The server does the math (api/src/services/owner_profit.py) with the same
  * pay rule as pay statements, so the numbers here match what drivers are
  * paid: revenue from the invoice (or the load's charges before it is billed),
- * minus driver pay after the dispatch fee, plus weekly deductions drivers pay
- * back, minus factoring, load costs and truck costs. Fleet-card fuel is shown
- * but not subtracted: drivers pay it back on their statements.
+ * minus driver pay by each driver's pay type (load pay after the dispatch fee,
+ * a percent, by the mile, or a salary for the days in the period), plus weekly
+ * deductions drivers pay back, minus factoring, load costs and truck costs.
+ * Fleet-card fuel a driver pays back is shown but not subtracted; fuel the
+ * company pays for its drivers is a cost.
  *
  * Truck costs are entered here. Only owners and accountants see this page.
  */
@@ -98,7 +100,7 @@ export default function ProfitPage() {
   }
 
   const tot = report?.totals
-  const costTotal = tot ? tot.truck_costs + tot.load_costs + tot.factoring : 0
+  const costTotal = tot ? tot.truck_costs + tot.load_costs + tot.factoring + (tot.fuel_cost ?? 0) : 0
   const shownCosts = (costs ?? []).filter(c => c.in_period == null || c.in_period > 0 || c.repeats !== 'once')
 
   return (
@@ -133,7 +135,7 @@ export default function ProfitPage() {
 
       <StatRow items={[
         { value: tot ? cash(tot.revenue) : '—', label: t('revenue') },
-        { value: tot ? cash(tot.driver_pay - tot.deductions) : '—', label: t('driver pay, after deductions') },
+        { value: tot ? cash(tot.driver_pay + (tot.salaries ?? 0) - tot.deductions) : '—', label: t('driver pay, after deductions') },
         { value: tot ? cash(costTotal) : '—', label: t('costs and factoring') },
         { value: tot ? cash(tot.profit) : '—', label: t('profit'), color: tot && tot.profit < 0 ? 'rgb(var(--error))' : undefined },
         { value: tot ? perMi(tot.profit_per_mile) : '—', label: t('profit per mile') },
@@ -145,6 +147,8 @@ export default function ProfitPage() {
           <span>
             {w.code === 'no_fee_rate'
               ? t('No dispatch fee on file for {names}, so their loads show no profit. Add it on Drivers.', { names: w.drivers.join(', ') })
+              : w.code === 'no_pay_rate'
+                ? t('No pay rate on file for {names}, so their pay shows as $0 and profit looks higher than it is. Add it on Drivers.', { names: w.drivers.join(', ') })
               : w.code === 'no_miles'
                 ? (w.count === 1 ? t('1 load has no miles, so it isn’t in profit per mile.') : t('{n} loads have no miles, so they aren’t in profit per mile.', { n: w.count }))
                 : (w.count === 1 ? t('1 load has no truck, so it isn’t in any truck’s numbers.') : t('{n} loads have no truck, so they aren’t in any truck’s numbers.', { n: w.count }))}
@@ -194,6 +198,9 @@ export default function ProfitPage() {
 
       <div className="mt-8 max-w-[75ch] space-y-1.5 text-[13.5px] text-t-subtle">
         <p>{t('How it is figured: revenue is the invoice total, or the load’s charges before it is invoiced, without lumper. Driver pay follows pay statements, load pay minus the dispatch fee, and weekly deductions drivers pay back are added in.')}</p>
+        {tot && ((tot.salaries ?? 0) > 0 || (tot.fuel_cost ?? 0) > 0) && (
+          <p>{t('Company drivers are paid their percent or rate per mile on each load. Salaries ({salaries}) and fleet-card fuel the company pays ({fuel}) come off at the truck level.', { salaries: cash(tot.salaries ?? 0), fuel: cash(tot.fuel_cost ?? 0) })}</p>
+        )}
         <p>{t('Factoring fees, costs tagged to a load and truck costs come off. Monthly and weekly costs are spread over the days in the period.')}</p>
         {tot && tot.fuel > 0 && <p>{t('Fleet-card fuel this period: {amount}. Drivers pay it back on their statements, so it isn’t subtracted.', { amount: cash(tot.fuel) })}</p>}
       </div>
@@ -233,7 +240,7 @@ function TruckTable({ rows }: { rows: ProfitReport['by_truck'] }) {
         ))}
       </div>
       {rows.map(r => {
-        const costs = r.driver_pay - r.deductions + r.factoring + r.load_costs + r.truck_costs
+        const costs = r.driver_pay + (r.salaries ?? 0) - r.deductions + r.factoring + r.load_costs + r.truck_costs + (r.fuel_cost ?? 0)
         const name = r.truck_id ? t('Truck {unit}', { unit: r.truck_unit ?? '' }) : t('No truck or whole fleet')
         return (
           <div key={r.truck_id ?? 'none'} className="border-t border-border first:border-t-0">

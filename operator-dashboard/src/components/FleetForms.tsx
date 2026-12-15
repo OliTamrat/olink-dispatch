@@ -10,6 +10,7 @@ import {
   api,
   type ApiDriver, type ApiTruck, type ApiTrailer, type StaffRole,
   type DriverInput, type TruckInput, type TrailerInput, type EquipmentType,
+  type PayType, fuelFromPay,
 } from '@/lib/api'
 
 /**
@@ -70,9 +71,9 @@ export function Text({ value, onChange, ...rest }: { value: string; onChange: (v
   return <input {...rest} value={value} onChange={e => onChange(e.target.value)} className={cn(inputCls, rest.className)} />
 }
 
-export function Select({ value, onChange, children, ariaLabel }: { value: string; onChange: (v: string) => void; children: React.ReactNode; ariaLabel?: string }) {
+export function Select({ value, onChange, children, ariaLabel, disabled }: { value: string; onChange: (v: string) => void; children: React.ReactNode; ariaLabel?: string; disabled?: boolean }) {
   return (
-    <select value={value} onChange={e => onChange(e.target.value)} aria-label={ariaLabel} className={inputCls}>
+    <select value={value} onChange={e => onChange(e.target.value)} aria-label={ariaLabel} disabled={disabled} className={inputCls}>
       {children}
     </select>
   )
@@ -109,6 +110,35 @@ type DriverDraft = {
   full_name: string; phone: string; email: string; cdl_number: string; cdl_state: string
   cdl_expiry: string; medical_card_expiry: string; preferred_language: 'en' | 'es'
   commission_rate: string; notes: string
+  pay_type: PayType; pay_rate: string
+  /** Who pays fleet-card fuel: taken out of the driver's pay, or paid by the company. */
+  fuel_from_pay: 'pay' | 'company'
+}
+
+/** How a driver is paid, in a few words, for the driver list and profile. */
+export function payText(d: Pick<ApiDriver, 'commission_rate' | 'pay_type' | 'pay_rate'>): string {
+  const kind = d.pay_type ?? 'dispatch_fee'
+  if (kind === 'dispatch_fee') {
+    return d.commission_rate != null ? t('{rate}% dispatch fee', { rate: d.commission_rate }) : t('No fee set')
+  }
+  if (d.pay_rate == null) return t('No pay rate set')
+  if (kind === 'percent') return t('{rate}% of each load', { rate: d.pay_rate })
+  if (kind === 'per_mile') return t('${rate} a mile', { rate: d.pay_rate.toFixed(2) })
+  return t('${rate} a week', { rate: d.pay_rate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
+}
+
+const PAY_RATE_LIMIT: Record<Exclude<PayType, 'dispatch_fee'>, number> = { percent: 100, per_mile: 20, salary: 100_000 }
+
+function payRateLabel(kind: PayType): string {
+  if (kind === 'percent') return t('Their share of each load (%)')
+  if (kind === 'per_mile') return t('Pay per loaded mile ($)')
+  return t('Weekly salary ($)')
+}
+
+function payRateError(kind: Exclude<PayType, 'dispatch_fee'>): string {
+  if (kind === 'percent') return t('A percent of the load must be between 0 and 100.')
+  if (kind === 'per_mile') return t('A per-mile rate must be between $0 and $20 a mile.')
+  return t('A weekly salary must be between $0 and $100,000.')
 }
 
 function driverDraft(d?: ApiDriver | null): DriverDraft {
@@ -123,6 +153,9 @@ function driverDraft(d?: ApiDriver | null): DriverDraft {
     preferred_language: d?.preferred_language === 'es' ? 'es' : 'en',
     commission_rate: d?.commission_rate != null ? String(d.commission_rate) : '',
     notes: d?.notes ?? '',
+    pay_type: d?.pay_type ?? 'dispatch_fee',
+    pay_rate: d?.pay_rate != null ? String(d.pay_rate) : '',
+    fuel_from_pay: fuelFromPay(d?.pay_type, d?.fuel_from_pay) ? 'pay' : 'company',
   }
 }
 
@@ -155,6 +188,15 @@ export function DriverFormModal({ open, onClose, driver, role, onSaved }: {
     }
     const fee = numOrNull(f.commission_rate)
     if (fee !== null && (Number.isNaN(fee) || fee < 0 || fee > 100)) { setError(t('Dispatch fee must be between 0 and 100 percent.')); return }
+    const payRate = f.pay_type === 'dispatch_fee' ? null : numOrNull(f.pay_rate)
+    if (f.pay_type !== 'dispatch_fee' && canFee) {
+      if (payRate === null) { setError(t('Enter their pay rate. Without one their pay statement shows $0.')); return }
+      if (Number.isNaN(payRate) || payRate < 0 || payRate > PAY_RATE_LIMIT[f.pay_type]) { setError(payRateError(f.pay_type)); return }
+    }
+    // Only send a fuel choice that differs from the pay type's usual rule, so
+    // the rule keeps applying if the pay type changes later.
+    const fuelChoice = f.fuel_from_pay === 'pay'
+    const fuelFromPayValue = fuelChoice === fuelFromPay(f.pay_type, null) ? null : fuelChoice
 
     const body: DriverInput = {
       full_name: f.full_name.trim(),
@@ -166,6 +208,9 @@ export function DriverFormModal({ open, onClose, driver, role, onSaved }: {
       medical_card_expiry: orNull(f.medical_card_expiry),
       preferred_language: f.preferred_language,
       commission_rate: fee,
+      pay_type: f.pay_type,
+      pay_rate: payRate,
+      fuel_from_pay: fuelFromPayValue,
       notes: orNull(f.notes),
     }
     setBusy(true); setError(null)
@@ -177,12 +222,22 @@ export function DriverFormModal({ open, onClose, driver, role, onSaved }: {
         for (const k of Object.keys(before) as (keyof DriverDraft)[]) {
           if (before[k] !== f[k]) (patch as Record<string, unknown>)[k] = body[k as keyof DriverInput]
         }
-        if (!canFee) delete patch.commission_rate
+        if (!canFee) {
+          delete patch.commission_rate
+          delete patch.pay_type
+          delete patch.pay_rate
+          delete patch.fuel_from_pay
+        }
         const saved = Object.keys(patch).length ? await api.updateDriver(driver.id, patch) : driver
         onSaved(saved, patch.phone !== undefined ? t('Phone changed. The driver signs in with the new number from now on.') : undefined)
       } else {
         const payload = { ...body, send_invite: sendInvite }
-        if (!canFee) payload.commission_rate = null
+        if (!canFee) {
+          payload.commission_rate = null
+          payload.pay_type = 'dispatch_fee'
+          payload.pay_rate = null
+          payload.fuel_from_pay = null
+        }
         const created = await api.createDriver(payload)
         const note = created.invite === 'sent'
           ? t('Added. {name} got a text with the app link.', { name: created.full_name })
@@ -230,8 +285,49 @@ export function DriverFormModal({ open, onClose, driver, role, onSaved }: {
               <option value="es">{t('Spanish')}</option>
             </Select>
           </Field>
-          <Field label={t('Dispatch fee (%)')} hint={canFee ? t('Taken from each load on their settlement.') : t('Only an owner, dispatcher or accountant can change the fee.')}>
-            <Text value={f.commission_rate} onChange={set('commission_rate')} inputMode="decimal" disabled={!canFee} placeholder="10" />
+        </div>
+
+        <p className="eyebrow pt-2">{t('Pay')}</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label={t('How they are paid')} hint={canFee ? undefined : t('Only an owner, dispatcher or accountant can change pay.')}>
+            <Select
+              value={f.pay_type}
+              ariaLabel={t('How they are paid')}
+              disabled={!canFee}
+              onChange={v => {
+                const kind = v as PayType
+                // A new pay type starts with an empty rate (28% is not $28 a mile)
+                // and the usual fuel rule for that type.
+                setF(prev => ({
+                  ...prev,
+                  pay_type: kind,
+                  pay_rate: kind === prev.pay_type ? prev.pay_rate : '',
+                  fuel_from_pay: fuelFromPay(kind, null) ? 'pay' : 'company',
+                }))
+              }}
+            >
+              <option value="dispatch_fee">{t('Owner-operator: load pay minus a dispatch fee')}</option>
+              <option value="percent">{t('Company driver: percent of each load')}</option>
+              <option value="per_mile">{t('Company driver: by the loaded mile')}</option>
+              <option value="salary">{t('Company driver: weekly salary')}</option>
+            </Select>
+          </Field>
+          {f.pay_type === 'dispatch_fee' ? (
+            <Field label={t('Dispatch fee (%)')} hint={canFee ? t('Taken from each load on their settlement.') : undefined}>
+              <Text value={f.commission_rate} onChange={set('commission_rate')} inputMode="decimal" disabled={!canFee} placeholder="10" />
+            </Field>
+          ) : (
+            <Field label={payRateLabel(f.pay_type)} hint={f.pay_type === 'salary' ? t('Paid for each day of the pay period, loads or not.') : f.pay_type === 'per_mile' ? t('Uses the miles on each load.') : undefined}>
+              <Text value={f.pay_rate} onChange={set('pay_rate')} inputMode="decimal" disabled={!canFee}
+                placeholder={f.pay_type === 'percent' ? '28' : f.pay_type === 'per_mile' ? '0.65' : '1200'} />
+            </Field>
+          )}
+          <Field label={t('Fleet-card fuel')} className="sm:col-span-2"
+            hint={f.fuel_from_pay === 'pay' ? t('Fuel on the company card comes off their settlement.') : t('The company pays it. It shows as a cost on the profit report.')}>
+            <Select value={f.fuel_from_pay} onChange={v => set('fuel_from_pay')(v as 'pay' | 'company')} ariaLabel={t('Fleet-card fuel')} disabled={!canFee}>
+              <option value="pay">{t('Comes out of their pay')}</option>
+              <option value="company">{t('The company pays it')}</option>
+            </Select>
           </Field>
         </div>
 

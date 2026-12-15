@@ -6,7 +6,7 @@ import { Plus, Printer, Trash2, X, Check, CalendarDays, Sparkles, Loader2, Fuel,
 import { cn } from '@/lib/utils'
 import { ListCard, Toolbar, Chips, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
-import { api, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction, type StaffRole } from '@/lib/api'
+import { api, fuelFromPay, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction, type StaffRole } from '@/lib/api'
 import StaffPayroll from '@/components/StaffPayroll'
 import { driverSettlementStatement, type StatementCompany } from '@/lib/payStatement'
 import { t, dateLocale } from '@/lib/i18n'
@@ -187,20 +187,30 @@ function SettlementForm({
   const [fuelCard, setFuelCard] = useState<{ total: number; count: number } | null>(null)
   const [fuelCardAdded, setFuelCardAdded] = useState(false)
   const [warnings, setWarnings] = useState<string[]>([])
+  /** How the driver is paid when it isn't a dispatch fee, from the last auto-fill. */
+  const [payNote, setPayNote] = useState<{ label: string; loadGross: number } | null>(null)
+  /** Fleet-card fuel the company pays for this driver: shown, never deducted. */
+  const [companyFuel, setCompanyFuel] = useState<number | null>(null)
 
   const set = (k: keyof typeof form, v: unknown) => setForm(f => ({ ...f, [k]: v }))
 
   // If driver selected from dropdown, autofill name/phone + fetch fleet card charges
   function selectDriver(driverId: string) {
     setSelectedDriverId(driverId)
-    setFuelCard(null); setFuelCardAdded(false); setWarnings([])
+    setFuelCard(null); setFuelCardAdded(false); setWarnings([]); setPayNote(null); setCompanyFuel(null)
     const d = drivers.find(d => d.id === driverId)
     if (d) {
       setForm(f => ({ ...f, driverName: d.full_name, driverPhone: d.phone }))
     }
+    // A driver whose fuel the company pays never gets the offer to deduct it.
+    const fuelOffPay = !d || fuelFromPay(d.pay_type, d.fuel_from_pay)
     if (driverId) {
       api.fuelCardCharges(driverId, form.periodStart || undefined, form.periodEnd || undefined)
-        .then(r => { if (r.count > 0) setFuelCard({ total: r.total, count: r.count }) })
+        .then(r => {
+          if (r.count <= 0) return
+          if (fuelOffPay) setFuelCard({ total: r.total, count: r.count })
+          else setCompanyFuel(r.total)
+        })
         .catch(() => {})
     }
   }
@@ -249,11 +259,20 @@ function SettlementForm({
         deductions:  suggestion.deductions.length > 0 ? suggestion.deductions : f.deductions,
       }))
       setWarnings(suggestion.warnings ?? [])
+      setPayNote(suggestion.pay_label
+        ? { label: suggestion.pay_label, loadGross: suggestion.load_gross ?? 0 }
+        : null)
       // The suggestion already carries actual fleet-card fuel as its own line.
       // Adding it again from the Fleet Card card would charge the driver twice.
       if ((suggestion.fuel?.total ?? 0) > 0) {
-        setFuelCard({ total: suggestion.fuel.total, count: suggestion.fuel.count })
-        setFuelCardAdded(true)
+        if (suggestion.fuel_deducted === false) {
+          setFuelCard(null)
+          setCompanyFuel(suggestion.fuel.total)
+        } else {
+          setFuelCard({ total: suggestion.fuel.total, count: suggestion.fuel.count })
+          setFuelCardAdded(true)
+          setCompanyFuel(null)
+        }
       }
     } catch (e) {
       alert(t('Auto-fill failed: {error}', { error: (e as Error).message }))
@@ -456,6 +475,17 @@ function SettlementForm({
           )}
           <TotalRow label={t('Gross pay')} value={fmtMoney(gross)} />
         </Panel>
+        {payNote && (
+          <p className="mt-3 px-1 text-[14px] text-t-muted">
+            {t('Paid {label}. Each line is their pay, from loads that paid {amount} in all.', { label: payNote.label, amount: fmtMoney(payNote.loadGross) })}
+          </p>
+        )}
+        {companyFuel !== null && (
+          <p className="mt-3 px-1 flex items-center gap-1.5 text-[14px] text-t-muted">
+            <Fuel size={13} className="shrink-0" style={{ color: tone.info }} />
+            {t('The company pays this driver’s fleet-card fuel ({amount}), so it isn’t taken off their pay.', { amount: fmtMoney(companyFuel) })}
+          </p>
+        )}
 
         {/* Fleet card charges — fetched when a driver is selected */}
         {fuelCard && !fuelCardAdded && (

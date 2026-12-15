@@ -56,9 +56,15 @@ from src.db.session import get_db
 from src.routes.load_changes_api import charges_out
 from src.services.driver_pay import PAYABLE_STATUSES
 from src.services.invoice_pdf import invoice_total
-from src.services.owner_profit import CostRow, ProfitLoad, build_report, cost_in_period
+from src.services.owner_profit import (
+    CostRow,
+    ProfitLoad,
+    SalaryRow,
+    build_report,
+    cost_in_period,
+)
 from src.services.renewals import MISSING_MATTERS, Renewal, sort_key
-from src.services.settlement import resolve_recurring
+from src.services.settlement import fuel_comes_from_pay, resolve_recurring
 from src.utils.time import local_today
 
 log = structlog.get_logger()
@@ -267,18 +273,14 @@ async def profit_report(
         .all()
     }
     driver_ids = {ld.assigned_driver_id for ld in loads if ld.assigned_driver_id}
-    drivers: dict[uuid.UUID, Driver] = {}
-    if driver_ids:
-        drivers = {
-            d.id: d
-            for d in (
-                await db.execute(
-                    select(Driver).where(Driver.carrier_id == carrier_id, Driver.id.in_(driver_ids))
-                )
-            )
-            .scalars()
-            .all()
-        }
+    # Every driver, not only those with loads: a salaried driver is paid in a week
+    # with no loads, and fuel bought by any driver may be the carrier's cost.
+    drivers: dict[uuid.UUID, Driver] = {
+        d.id: d
+        for d in (await db.execute(select(Driver).where(Driver.carrier_id == carrier_id)))
+        .scalars()
+        .all()
+    }
 
     invoices: dict[uuid.UUID, Invoice] = {}
     stops: dict[uuid.UUID, list[LoadStop]] = defaultdict(list)
@@ -360,6 +362,8 @@ async def profit_report(
                 fee_rate=float(driver.commission_rate)
                 if driver and driver.commission_rate is not None
                 else None,
+                pay_type=(driver.pay_type or "dispatch_fee") if driver else "dispatch_fee",
+                pay_rate=float(driver.pay_rate) if driver and driver.pay_rate is not None else None,
                 factoring=factoring,
                 load_costs=round(load_costs.get(ld.id, 0.0), 2),
                 in_period=bool(pickup_day and s <= pickup_day <= e),
@@ -440,10 +444,16 @@ async def profit_report(
             )
         )
 
+    # Fleet-card fuel: taken back from the driver on their statement (reported
+    # alongside), or paid by the carrier for a driver whose fuel doesn't come
+    # out of their pay (a cost). Fuel with no driver is reported as before.
     fuel: dict[str | None, float] = defaultdict(float)
-    for truck_id, amount in (
+    fuel_cost: dict[str | None, float] = defaultdict(float)
+    for truck_id, fuel_driver_id, amount in (
         await db.execute(
-            select(FuelTransaction.truck_id, FuelTransaction.amount).where(
+            select(
+                FuelTransaction.truck_id, FuelTransaction.driver_id, FuelTransaction.amount
+            ).where(
                 FuelTransaction.carrier_id == carrier_id,
                 FuelTransaction.fleet_card.is_(True),
                 FuelTransaction.transacted_at >= _naive(s),
@@ -451,14 +461,56 @@ async def profit_report(
             )
         )
     ).all():
-        fuel[str(truck_id) if truck_id else None] += float(amount or 0)
+        key = str(truck_id) if truck_id else None
+        fd = drivers.get(fuel_driver_id) if fuel_driver_id else None
+        if fd is not None and not fuel_comes_from_pay(fd.pay_type, fd.fuel_from_pay):
+            fuel_cost[key] += float(amount or 0)
+        else:
+            fuel[key] += float(amount or 0)
 
-    touched = {c.truck_id for c in costs if c.truck_id and c.amount > 0} | {t for t in fuel if t}
+    # Salaried drivers: the days of their weekly salary that fall in the period,
+    # from the day they were added until the day they were removed.
+    truck_count: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for r in rows:
+        if r.in_period and r.driver_id and r.truck_id:
+            truck_count[r.driver_id][r.truck_id] += 1
+    salaries: list[SalaryRow] = []
+    for d in drivers.values():
+        if d.pay_type != "salary" or d.pay_rate is None:
+            continue
+        amount = cost_in_period(
+            amount=float(d.pay_rate),
+            repeats="weekly",
+            starts_on=d.created_at.date() if d.created_at else s,
+            ends_on=d.archived_at.date() if d.archived_at else None,
+            start=s,
+            end=e,
+        )
+        if amount <= 0:
+            continue
+        counts = truck_count.get(str(d.id), {})
+        salaries.append(
+            SalaryRow(
+                driver_id=str(d.id),
+                driver_name=d.full_name,
+                truck_id=max(counts, key=lambda t: counts[t]) if counts else None,
+                amount=amount,
+            )
+        )
+
+    touched = (
+        {c.truck_id for c in costs if c.truck_id and c.amount > 0}
+        | {t for t in fuel if t}
+        | {t for t in fuel_cost if t}
+        | {sal.truck_id for sal in salaries if sal.truck_id}
+    )
     report = build_report(
         loads=rows,
         weekly_deductions=weekly,
         costs=costs,
         fuel_by_truck=dict(fuel),
+        fuel_cost_by_truck=dict(fuel_cost),
+        salaries=salaries,
         trucks={str(k): v for k, v in trucks.items() if str(k) in touched}
         | {r.truck_id: r.truck_unit or "" for r in rows if r.truck_id and r.in_period},
     )

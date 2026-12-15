@@ -264,6 +264,11 @@ class Driver(Base):
             "eld_provider IN ('motive','samsara','omnitracs','platform_science','ezlogz','other')",
             name="ck_driver_eld_provider",
         ),
+        CheckConstraint(
+            "pay_type IN ('dispatch_fee','percent','per_mile','salary')",
+            name="ck_driver_pay_type",
+        ),
+        CheckConstraint("pay_rate IS NULL OR pay_rate >= 0", name="ck_driver_pay_rate"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -284,6 +289,15 @@ class Driver(Base):
     eld_driver_id: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="available")
     commission_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))  # e.g. 7.00 = 7%
+    # How the driver is paid (migration 0043). dispatch_fee: load pay minus
+    # commission_rate. percent: pay_rate percent of load pay. per_mile: pay_rate
+    # dollars a loaded mile. salary: pay_rate dollars a week. fuel_from_pay: does
+    # fleet-card fuel come out of their pay (None = yes only for dispatch_fee).
+    pay_type: Mapped[str] = mapped_column(
+        Text, server_default="dispatch_fee", default="dispatch_fee"
+    )
+    pay_rate: Mapped[Decimal | None] = mapped_column(Numeric(10, 4))
+    fuel_from_pay: Mapped[bool | None] = mapped_column(Boolean)
     # Masked taxpayer ID for pay statements — type + last four digits only (migration 0030).
     tax_id_type: Mapped[str | None] = mapped_column(Text)
     tax_id_last4: Mapped[str | None] = mapped_column(Text)

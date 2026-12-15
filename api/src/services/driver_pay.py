@@ -1,8 +1,9 @@
 """The driver's own pay week, estimated the way the office will settle it.
 
 Pure, no I/O. The figures use the same waterfall as a settlement
-(services.settlement.build_breakdown): the driver's own dispatch-fee rate off
-gross, fleet-card fuel, then the carrier's recurring deductions. The Pay tab's
+(services.settlement.build_breakdown): the driver's pay by their own pay type
+(dispatch fee off gross, a percent, by the mile or a salary), fleet-card fuel
+where it comes out of their pay, then the carrier's recurring deductions. The Pay tab's
 hero number and its week-over-week line both come from here, so the app never
 does pay arithmetic of its own and never assumes a fee rate.
 """
@@ -55,25 +56,39 @@ def summarize_week(
     fuel_amounts: list[tuple[float, float]],
     commission_rate: Decimal | float | None,
     recurring: list[dict[str, Any]],
+    pay_type: str | None = "dispatch_fee",
+    pay_rate: Decimal | float | None = None,
+    fuel_from_pay: bool | None = None,
 ) -> dict[str, Any]:
-    """One week's estimate. `fuel_amounts` is [(amount, gallons)] of fleet-card fuel."""
+    """One week's estimate. `fuel_amounts` is [(amount, gallons)] of fleet-card fuel.
+
+    `gross` is what the driver earned before deductions: the loads' pay for a
+    dispatch-fee driver, or their percent, miles or salary for a company driver.
+    `fuel` is only the fuel taken out of their pay.
+    """
     payable = [ld for ld in loads if ld.status in PAYABLE_STATUSES]
-    gross = round(sum(ld.rate for ld in payable), 2)
     fuel_total = round(sum(a for a, _ in fuel_amounts), 2)
     b = build_breakdown(
-        gross=gross,
+        gross=round(sum(ld.rate for ld in payable), 2),
         commission_rate=commission_rate,
         fuel_total=fuel_total,
         fuel_count=len(fuel_amounts),
         fuel_gallons=round(sum(g for _, g in fuel_amounts), 3),
         recurring=recurring,
+        pay_type=pay_type,
+        pay_rate=pay_rate,
+        loads=[(ld.rate, ld.miles) for ld in payable],
+        fuel_from_pay=fuel_from_pay,
     )
+    fuel_taken = fuel_total if b.fuel_deducted else 0.0
     return {
-        "gross": gross,
+        "gross": b.pay,
+        "pay_type": b.pay_type,
+        "pay_rate_missing": b.pay_type != "dispatch_fee" and b.pay_rate is None,
         "dispatch_fee": b.dispatch_fee,
         "dispatch_fee_rate": b.dispatch_fee_rate,
-        "fuel": fuel_total,
-        "fuel_count": len(fuel_amounts),
+        "fuel": fuel_taken,
+        "fuel_count": len(fuel_amounts) if b.fuel_deducted else 0,
         "other_deductions": b.total_expenses,
         "net": b.net_pay,
         "loads": len(payable),
@@ -98,7 +113,10 @@ def pay_summary(
         "this_week": this_week,
         "last_week": last_week,
         "change": round(this_week["net"] - last_week["net"], 2),
-        "fee_rate_missing": this_week["dispatch_fee_rate"] is None,
+        # Only a dispatch-fee driver has a fee rate to be missing.
+        "fee_rate_missing": this_week.get("pay_type", "dispatch_fee") == "dispatch_fee"
+        and this_week["dispatch_fee_rate"] is None,
+        "pay_rate_missing": bool(this_week.get("pay_rate_missing")),
         "week_loads": [
             {
                 "id": ld.id,

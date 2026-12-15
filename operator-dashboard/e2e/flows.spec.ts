@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { collectErrors, mockApi } from './mock'
+import fixtures from './fixtures/api.json'
 
 test('payroll: a settlement opens with its Statement action', async ({ page }) => {
   await mockApi(page)
@@ -404,5 +405,37 @@ test('settings: the owner connects a Yahoo inbox and Gmail shows as not in use',
   // The password is sent once to connect and is not left in the form.
   expect(sent).toEqual({ address: 'dispatch@yahoo.com', password: 'abcd efgh ijkl mnop' })
   await expect(card.getByLabel('App password')).toHaveCount(0)
+  expect(errors, 'uncaught errors').toEqual([])
+})
+
+test('drivers: the owner pays a company driver by the mile and the carrier pays their fuel', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page)
+  const id = '34e17d3b-5c4c-4c7c-a585-b7c4e02380ef'
+  let sent: Record<string, unknown> | null = null
+  await page.route(`**/api/proxy/operator/drivers/${id}`, async route => {
+    if (route.request().method() !== 'PATCH') return route.fallback()
+    sent = route.request().postDataJSON()
+    const drivers = (fixtures as Record<string, unknown>)['/operator/drivers'] as Record<string, unknown>[]
+    const before = drivers.find(d => d.id === id)
+    await route.fulfill({ json: { ...before, pay_type: 'per_mile', pay_rate: 0.65, fuel_from_pay: null } })
+  })
+  await page.goto('/drivers')
+  await page.getByText('Kebede Haile').filter({ visible: true }).first().click()
+  await page.getByRole('dialog', { name: 'Kebede Haile' }).getByRole('button', { name: 'Edit' }).click()
+  const form = page.getByRole('dialog', { name: 'Edit driver' })
+  await form.getByLabel('How they are paid').selectOption('per_mile')
+  // The dispatch fee gives way to a rate per mile, and fuel moves to the company.
+  await expect(form.getByLabel('Dispatch fee (%)')).toHaveCount(0)
+  await expect(form.getByLabel('Fleet-card fuel')).toHaveValue('company')
+  // A slip of the keyboard is caught before it reaches a pay statement.
+  await form.getByLabel('Pay per loaded mile ($)').fill('65')
+  await form.getByRole('button', { name: 'Save changes' }).click()
+  await expect(form.getByText('A per-mile rate must be between $0 and $20 a mile.')).toBeVisible()
+  await form.getByLabel('Pay per loaded mile ($)').fill('0.65')
+  await form.getByRole('button', { name: 'Save changes' }).click()
+  await expect(form).toHaveCount(0)
+  expect(sent).toEqual({ pay_type: 'per_mile', pay_rate: 0.65, fuel_from_pay: null })
+  await expect(page.getByText('$0.65 a mile').filter({ visible: true }).first()).toBeVisible()
   expect(errors, 'uncaught errors').toEqual([])
 })

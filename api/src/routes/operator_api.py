@@ -70,7 +70,7 @@ from src.services.hos import from_eld_payload, unavailable
 from src.services.load_summary import PERIODS, LoadRow, Period, summarize
 from src.services.metrics import compute_metrics_range, get_metrics_summary
 from src.services.plans import is_valid_tier, plan_for_tier
-from src.services.settlement import build_breakdown, resolve_recurring
+from src.services.settlement import build_breakdown, load_pay, pay_label, resolve_recurring
 from src.services.subscription import access_blocked, days_remaining, normalize_interval
 from src.services.tax_id import TaxId, masked
 from src.utils.time import as_naive_utc, utcnow
@@ -1744,23 +1744,33 @@ async def suggest_settlement(
     )
     db_loads = loads_res.scalars().all()
 
-    # Build load lines (matches frontend LoadLine format)
+    # Build load lines (matches frontend LoadLine format). Each line's amount is
+    # what the load pays this driver, so the statement's gross is their pay: the
+    # load's pay for a dispatch-fee driver, their share or miles times their rate
+    # for a company driver, and nothing per load for a salaried one.
+    pay_type = driver.pay_type or "dispatch_fee"
+    pay_rate = driver.pay_rate
     load_lines: list[dict[str, Any]] = []
+    load_pairs: list[tuple[float, int | None]] = []
     for i, ld in enumerate(db_loads):
         origin = ld.pickup_location or "Origin"
         dest   = ld.delivery_location or "Destination"
         pick   = ld.pickup_time.date().isoformat()   if ld.pickup_time   else period_start
         deliv  = ld.delivery_time.date().isoformat() if ld.delivery_time else period_end
-        amount = float(ld.rate) if ld.rate else 0.0
+        rate = float(ld.rate) if ld.rate else 0.0
+        load_pairs.append((rate, ld.miles))
+        route = f"{origin} → {dest}"
+        if pay_type == "per_mile":
+            route += f" ({ld.miles:,} mi)" if ld.miles else " (no miles)"
         load_lines.append({
             "id":       f"auto_{i + 1}",
-            "route":    f"{origin} → {dest}",
+            "route":    route,
             "pickDate": pick,
             "delDate":  deliv,
-            "amount":   amount,
+            "amount":   load_pay(pay_type, pay_rate, rate, ld.miles),
         })
 
-    gross      = sum(ld["amount"] for ld in load_lines)
+    load_gross = round(sum(r for r, _ in load_pairs), 2)
     load_count = len(load_lines)
 
     # Real fleet-card fuel for this driver and period. This is money the carrier
@@ -1820,13 +1830,27 @@ async def suggest_settlement(
     ]
 
     breakdown = build_breakdown(
-        gross=gross,
+        gross=load_gross,
         commission_rate=driver.commission_rate,
         fuel_total=fuel_total,
         fuel_count=len(fuel_lines),
         fuel_gallons=fuel_gallons,
         recurring=resolve_recurring(recurring_rows),
+        pay_type=pay_type,
+        pay_rate=pay_rate,
+        loads=load_pairs,
+        period_days=(end - start).days + 1,
+        fuel_from_pay=driver.fuel_from_pay,
     )
+    if pay_type == "salary" and breakdown.pay > 0:
+        load_lines.insert(0, {
+            "id":       "auto_salary",
+            "route":    f"Salary, {pay_label(pay_type, pay_rate)}",
+            "pickDate": period_start,
+            "delDate":  period_end,
+            "amount":   breakdown.pay,
+        })
+    gross = round(sum(ln["amount"] for ln in load_lines), 2)
     deductions = breakdown.deductions
     dispatch_fee = breakdown.dispatch_fee
     total_expenses = breakdown.total_expenses
@@ -1847,6 +1871,11 @@ async def suggest_settlement(
         "net_pay":       net,
         "load_count":    load_count,
         "warnings":      warnings,
+        "pay_type":      pay_type,
+        "pay_rate":      breakdown.pay_rate if pay_type != "dispatch_fee" else None,
+        "pay_label":     pay_label(pay_type, pay_rate),
+        "load_gross":    load_gross,
+        "fuel_deducted": breakdown.fuel_deducted,
         "fuel": {
             "total":   fuel_total,
             "gallons": fuel_gallons,

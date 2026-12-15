@@ -48,6 +48,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth.deps import ActiveSubscription, CurrentUser
 from src.db.models import AuditLog, DeviceToken, Driver, Load, Trailer, Truck, User
 from src.db.session import get_db
+from src.services.settlement import PAY_TYPES
 from src.utils.time import utcnow
 
 log = structlog.get_logger()
@@ -239,6 +240,9 @@ def driver_fleet_fields(d: Driver) -> dict[str, Any]:
         "notes": d.notes,
         "archived_at": d.archived_at.isoformat() if d.archived_at else None,
         "has_app_account": d.user_id is not None or d.sms_consent_at is not None,
+        "pay_type": d.pay_type or "dispatch_fee",
+        "pay_rate": float(d.pay_rate) if d.pay_rate is not None else None,
+        "fuel_from_pay": d.fuel_from_pay,
     }
 
 
@@ -317,6 +321,9 @@ class DriverIn(BaseModel):
     medical_card_expiry: str | None = None
     preferred_language: str = "en"
     commission_rate: float | None = None
+    pay_type: str = "dispatch_fee"
+    pay_rate: float | None = None
+    fuel_from_pay: bool | None = None
     notes: str | None = None
     send_invite: bool = False
 
@@ -331,7 +338,40 @@ class DriverPatch(BaseModel):
     medical_card_expiry: str | None = None
     preferred_language: str | None = None
     commission_rate: float | None = None
+    pay_type: str | None = None
+    pay_rate: float | None = None
+    fuel_from_pay: bool | None = None
     notes: str | None = None
+
+
+PAY_FIELDS = ("commission_rate", "pay_type", "pay_rate", "fuel_from_pay")
+# Highest sensible rate for each pay type, to catch a slip of the keyboard
+# (a percent over 100, $65 a mile instead of $0.65).
+_PAY_RATE_MAX = {"percent": 100, "per_mile": 20, "salary": 100_000}
+
+
+def _pay_type(value: str | None) -> str:
+    kind = (value or "dispatch_fee").strip()
+    if kind not in PAY_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail="Pay type must be dispatch fee, percent of the load, per mile or salary.",
+        )
+    return kind
+
+
+def _pay_rate(kind: str, value: float | None) -> Decimal | None:
+    if value is None or kind == "dispatch_fee":
+        return None
+    top = _PAY_RATE_MAX[kind]
+    if value < 0 or value > top:
+        what = {
+            "percent": "A percent of the load must be between 0 and 100.",
+            "per_mile": "A per-mile rate must be between $0 and $20 a mile.",
+            "salary": "A weekly salary must be between $0 and $100,000.",
+        }[kind]
+        raise HTTPException(status_code=400, detail=what)
+    return Decimal(str(round(value, 4)))
 
 
 def _commission(value: float | None) -> Decimal | None:
@@ -396,10 +436,17 @@ async def create_driver(
 ) -> dict[str, Any]:
     """Add a driver. With send_invite, text them the Driver app link right away."""
     user, carrier_id = current
-    if body.commission_rate is not None and _role(request) not in MONEY_ROLES:
+    pay_sent = (
+        body.commission_rate is not None
+        or body.pay_type != "dispatch_fee"
+        or body.pay_rate is not None
+        or body.fuel_from_pay is not None
+    )
+    if pay_sent and _role(request) not in MONEY_ROLES:
         raise HTTPException(
-            status_code=403, detail="Your role can't set driver pay. Leave commission empty."
+            status_code=403, detail="Your role can't set driver pay. Leave the pay fields empty."
         )
+    pay_type = _pay_type(body.pay_type)
 
     phone = normalize_us_phone(body.phone)
     driver = Driver(
@@ -413,6 +460,9 @@ async def create_driver(
         medical_card_expiry=_date(body.medical_card_expiry, "Medical card expiry"),
         preferred_language=_language(body.preferred_language),
         commission_rate=_commission(body.commission_rate),
+        pay_type=pay_type,
+        pay_rate=_pay_rate(pay_type, body.pay_rate),
+        fuel_from_pay=body.fuel_from_pay,
         notes=_clean_text(body.notes, max_len=2000),
         status="available",
     )
@@ -465,7 +515,7 @@ async def update_driver(
     sent = body.model_fields_set
     changed: list[str] = []
 
-    if "commission_rate" in sent and _role(request) not in MONEY_ROLES:
+    if sent & set(PAY_FIELDS) and _role(request) not in MONEY_ROLES:
         raise HTTPException(status_code=403, detail="Your role can't change driver pay.")
 
     if "full_name" in sent:
@@ -507,6 +557,19 @@ async def update_driver(
     if "commission_rate" in sent:
         driver.commission_rate = _commission(body.commission_rate)
         changed.append("commission_rate")
+    if "pay_type" in sent:
+        new_type = _pay_type(body.pay_type)
+        if new_type != driver.pay_type and "pay_rate" not in sent:
+            # The old rate meant something else: a percent is not dollars a mile.
+            driver.pay_rate = None
+        driver.pay_type = new_type
+        changed.append("pay_type")
+    if "pay_rate" in sent:
+        driver.pay_rate = _pay_rate(driver.pay_type or "dispatch_fee", body.pay_rate)
+        changed.append("pay_rate")
+    if "fuel_from_pay" in sent:
+        driver.fuel_from_pay = body.fuel_from_pay
+        changed.append("fuel_from_pay")
     if "notes" in sent:
         driver.notes = _clean_text(body.notes, max_len=2000)
         changed.append("notes")
