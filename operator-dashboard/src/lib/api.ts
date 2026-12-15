@@ -182,6 +182,13 @@ export const api = {
     connectImap: (body: ImapConnect) =>
       req<MailboxStatus>('/operator/mailbox/imap', { method: 'POST', body: JSON.stringify(body) }),
     disconnectImap: () => req<MailboxStatus>('/operator/mailbox/imap', { method: 'DELETE' }),
+    // Outlook: start returns the Microsoft sign-in address; the browser goes
+    // there, and /settings/outlook hands the code back to finish.
+    outlookStart: () =>
+      req<{ url: string; return_to: string }>('/operator/mailbox/outlook/start', { method: 'POST' }),
+    outlookFinish: (body: { code: string; state: string }) =>
+      req<MailboxStatus>('/operator/mailbox/outlook/finish', { method: 'POST', body: JSON.stringify(body) }),
+    disconnectOutlook: () => req<MailboxStatus>('/operator/mailbox/outlook', { method: 'DELETE' }),
   },
 
   subscription: {
@@ -1846,6 +1853,7 @@ export interface MailboxStatus {
   smtp_host?: string | null
   presets?: string[]
   imap_available?: boolean
+  outlook_available?: boolean
 }
 
 export interface ImapConnect {

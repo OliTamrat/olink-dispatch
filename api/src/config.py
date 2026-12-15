@@ -100,6 +100,24 @@ class Settings(BaseSettings):
     motive_api_key: str = ""
 
     # ------------------------------------------------------------------ #
+    # Microsoft 365 / Outlook mailbox (Microsoft Graph). Off until all three
+    # are set from an Azure app registration. The redirect URI is the
+    # dashboard page that finishes the sign-in: <dashboard>/settings/outlook
+    # ------------------------------------------------------------------ #
+    microsoft_client_id: str = ""
+    microsoft_client_secret: str = ""
+    microsoft_redirect_uri: str = ""
+
+    # ------------------------------------------------------------------ #
+    # QuickBooks Online (Intuit). Off until all three are set from an Intuit
+    # developer app. Redirect URI: <dashboard>/settings/quickbooks
+    # ------------------------------------------------------------------ #
+    quickbooks_client_id: str = ""
+    quickbooks_client_secret: str = ""
+    quickbooks_redirect_uri: str = ""
+    quickbooks_environment: str = "production"  # or "sandbox" for Intuit test companies
+
+    # ------------------------------------------------------------------ #
     # FMCSA SAFER Web API                                                   #
     # ------------------------------------------------------------------ #
     fmcsa_api_key: str = ""  # FMCSA SAFER Web API key — https://mobile.fmcsa.dot.gov

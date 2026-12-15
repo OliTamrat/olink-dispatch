@@ -1,8 +1,16 @@
-"""Connect the dispatch inbox when it isn't Gmail: any mailbox that speaks IMAP.
+"""Connect the dispatch inbox when it isn't Gmail: Outlook, or any IMAP mailbox.
 
-GET    /operator/mailbox        which mailbox Dispatch reads, and how it's doing
-POST   /operator/mailbox/imap   sign in to an IMAP/SMTP mailbox (owner only)
-DELETE /operator/mailbox/imap   stop reading it (owner only)
+GET    /operator/mailbox                  which mailbox Dispatch reads, and how it's doing
+POST   /operator/mailbox/imap             sign in to an IMAP/SMTP mailbox (owner only)
+DELETE /operator/mailbox/imap             stop reading it (owner only)
+POST   /operator/mailbox/outlook/start    the Microsoft sign-in address (owner only)
+POST   /operator/mailbox/outlook/finish   finish the sign-in on the dashboard page (owner only)
+DELETE /operator/mailbox/outlook          stop reading it (owner only)
+
+Outlook: the owner signs in with Microsoft and comes back to the dashboard page
+/settings/outlook, which hands the code to `finish` while still signed in to
+Dispatch. The signed state ties the code to that owner and carrier. Only the
+refresh token is kept, encrypted.
 
 The password (for Yahoo, iCloud and AOL an app password) is checked against
 both servers before anything is saved, then stored encrypted. It is never sent
@@ -15,6 +23,7 @@ import asyncio
 import ipaddress
 import socket
 from typing import Any
+from urllib.parse import urlencode
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException
@@ -26,9 +35,11 @@ from src.auth.deps import CurrentUser
 from src.config import settings
 from src.db.models import Carrier
 from src.db.session import get_db
+from src.integrations.email import outlook as outlook_mod
 from src.integrations.email.factory import mailbox_connected
 from src.integrations.email.imap import ImapProvider, MailboxConnectError, MailboxLoginError
 from src.services.encryption import encrypt, encryption_ready
+from src.services.oauth_state import BadState, check_state, make_state
 from src.utils.time import utcnow
 
 log = structlog.get_logger()
@@ -101,6 +112,11 @@ def _imap_available() -> bool:
     return settings.env != "production" or encryption_ready()
 
 
+def _outlook_available() -> bool:
+    """Needs the Microsoft app settings, and (in production) the encryption key."""
+    return outlook_mod.outlook_configured() and _imap_available()
+
+
 def mailbox_status(carrier: Carrier) -> dict[str, Any]:
     kind = carrier.email_provider or "gmail"
     config = carrier.email_config or {}
@@ -115,6 +131,10 @@ def mailbox_status(carrier: Carrier) -> dict[str, Any]:
         out["address"] = config.get("address")
         out["imap_host"] = config.get("imap_host")
         out["smtp_host"] = config.get("smtp_host")
+        out["last_checked_at"] = config.get("last_checked_at")
+        out["problem"] = config.get("last_error")
+    if kind == "outlook":
+        out["address"] = config.get("address")
         out["last_checked_at"] = config.get("last_checked_at")
         out["problem"] = config.get("last_error")
     return out
@@ -134,6 +154,7 @@ async def get_mailbox(current: CurrentUser, db: AsyncSession = Depends(get_db)) 
     status = mailbox_status(await _carrier(db, carrier_id))
     status["presets"] = sorted({p["name"] for p in PRESETS.values()})
     status["imap_available"] = _imap_available()
+    status["outlook_available"] = _outlook_available()
     return status
 
 
@@ -161,6 +182,8 @@ async def connect_imap(
         raise HTTPException(
             status_code=400,
             detail=(
+                "Outlook and Hotmail addresses use Microsoft sign-in. Use Connect Outlook instead."
+                if _outlook_available() else
                 "Outlook and Hotmail addresses need Microsoft sign-in, "
                 "which isn't available yet."
             ),
@@ -234,4 +257,97 @@ async def disconnect_imap(
     carrier.email_provider = "gmail"
     await db.commit()
     log.info("mailbox_imap_disconnected", carrier_id=str(carrier_id))
+    return mailbox_status(carrier)
+
+
+# --------------------------------------------------------------------------- #
+# Outlook / Microsoft 365                                                       #
+# --------------------------------------------------------------------------- #
+
+
+class OutlookFinish(BaseModel):
+    code: str = Field(min_length=1, max_length=4096)
+    state: str = Field(min_length=1, max_length=2048)
+
+
+@router.post("/mailbox/outlook/start")
+async def outlook_start(current: CurrentUser) -> dict[str, str]:
+    """The Microsoft sign-in address. `return_to` is where Microsoft sends the
+    owner back; the dashboard must be open on that same site to finish."""
+    user, carrier_id = current
+    if not _outlook_available():
+        raise HTTPException(
+            status_code=503,
+            detail="Outlook sign-in isn't available yet. Use Connect Gmail for now.",
+        )
+    params = {
+        "client_id": settings.microsoft_client_id,
+        "response_type": "code",
+        "redirect_uri": settings.microsoft_redirect_uri,
+        "response_mode": "query",
+        "scope": outlook_mod.SCOPES,
+        "prompt": "select_account",
+        "state": make_state("outlook", carrier_id, user.id),
+    }
+    return {
+        "url": f"{outlook_mod.AUTHORIZE_URL}?{urlencode(params)}",
+        "return_to": settings.microsoft_redirect_uri,
+    }
+
+
+@router.post("/mailbox/outlook/finish")
+async def outlook_finish(
+    body: OutlookFinish, current: CurrentUser, db: AsyncSession = Depends(get_db)
+) -> dict[str, Any]:
+    user, carrier_id = current
+    if not _outlook_available():
+        raise HTTPException(status_code=503, detail="Outlook sign-in isn't available yet.")
+    try:
+        check_state(body.state, "outlook", carrier_id, user.id)
+    except BadState:
+        raise HTTPException(
+            status_code=400,
+            detail="This Microsoft sign-in expired or was started by someone else. Start again.",
+        ) from None
+    try:
+        tokens = await asyncio.to_thread(outlook_mod.exchange_code, body.code)
+        refresh = tokens.get("refresh_token")
+        if not refresh:
+            raise MailboxLoginError("no refresh token")
+        address = await asyncio.to_thread(outlook_mod.mailbox_address, str(tokens["access_token"]))
+    except MailboxLoginError:
+        raise HTTPException(
+            status_code=400, detail="Microsoft didn't accept the sign-in. Start again."
+        ) from None
+    except MailboxConnectError:
+        raise HTTPException(
+            status_code=502, detail="Couldn't reach Microsoft. Try again in a moment."
+        ) from None
+    if not address or "@" not in address:
+        raise HTTPException(status_code=400, detail="That Microsoft account has no mailbox.")
+
+    carrier = await _carrier(db, carrier_id)
+    carrier.email_config = {
+        "address": address,
+        "refresh_token_enc": encrypt(str(refresh)),
+        "connected_at": utcnow().isoformat(),
+    }
+    carrier.email_provider = "outlook"
+    await db.commit()
+    log.info("mailbox_outlook_connected", carrier_id=str(carrier_id))
+    return mailbox_status(carrier)
+
+
+@router.delete("/mailbox/outlook")
+async def disconnect_outlook(
+    current: CurrentUser, db: AsyncSession = Depends(get_db)
+) -> dict[str, Any]:
+    _, carrier_id = current
+    carrier = await _carrier(db, carrier_id)
+    if carrier.email_provider != "outlook":
+        raise HTTPException(status_code=409, detail="No Outlook mailbox is connected.")
+    carrier.email_config = None
+    carrier.email_provider = "gmail"
+    await db.commit()
+    log.info("mailbox_outlook_disconnected", carrier_id=str(carrier_id))
     return mailbox_status(carrier)

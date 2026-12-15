@@ -20,8 +20,8 @@ def get_email_provider(
 
     Args:
         email_provider: 'gmail' | 'outlook' | 'imap', or a Carrier
-        email_oauth:    OAuth tokens for Gmail / Outlook
-        email_config:   IMAP host/port config for generic providers
+        email_oauth:    OAuth tokens for Gmail
+        email_config:   IMAP server settings, or the Outlook sign-in (encrypted)
 
     Raises:
         ValueError: If email_provider is unknown or required config is missing.
@@ -41,9 +41,9 @@ def get_email_provider(
         return GmailProvider(oauth_tokens=email_oauth)
 
     if email_provider == "outlook":
-        if not email_oauth:
-            raise ValueError("Outlook provider requires email_oauth tokens.")
-        return OutlookProvider(oauth_tokens=email_oauth)
+        if not email_config or not email_config.get("refresh_token_enc"):
+            raise ValueError("Outlook provider requires a Microsoft sign-in.")
+        return OutlookProvider(config=email_config)
 
     if email_provider == "imap":
         if not email_config:
@@ -56,8 +56,10 @@ def get_email_provider(
 def mailbox_connected(carrier: Any) -> bool:
     """True when the carrier's chosen mailbox has what it needs to read and send."""
     kind = getattr(carrier, "email_provider", None) or "gmail"
-    if kind in ("gmail", "outlook"):
+    if kind == "gmail":
         return bool(getattr(carrier, "email_oauth", None))
+    if kind == "outlook":
+        return bool((getattr(carrier, "email_config", None) or {}).get("refresh_token_enc"))
     if kind == "imap":
         config = getattr(carrier, "email_config", None) or {}
         return bool(config.get("password_enc") and config.get("imap_host"))

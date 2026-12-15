@@ -37,9 +37,11 @@ function Input({ id, label, hint, value, onChange, type = 'text', placeholder, a
  * address at a web host. Dispatch signs in over IMAP to read and SMTP to send,
  * and checks for new mail every few minutes.
  */
-export default function OtherMailbox({ isOwner, ownerNote, onChange }: {
+export default function OtherMailbox({ isOwner, ownerNote, version, onChange }: {
   isOwner: boolean
   ownerNote: string
+  /** Bumped by the page when another mailbox card changes, so this one reloads. */
+  version?: number
   /** Called after connecting or disconnecting, so the Gmail row can update. */
   onChange?: (status: MailboxStatus) => void
 }) {
@@ -61,7 +63,7 @@ export default function OtherMailbox({ isOwner, ownerNote, onChange }: {
       .then(s => { setStatus(s); setState('ok') })
       .catch(() => setState('error'))
   }, [])
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load, version])
 
   async function connect() {
     setBusy(true); setError(null)
@@ -130,7 +132,9 @@ export default function OtherMailbox({ isOwner, ownerNote, onChange }: {
           onSubmit={e => { e.preventDefault(); if (!busy && address && password) connect() }}
         >
           <p className="text-[14px] text-t-subtle leading-snug">
-            {t('For Yahoo, iCloud and AOL, use an app password from your email account’s security settings, not your normal password. Outlook and Hotmail aren’t available yet.')}
+            {status?.outlook_available
+              ? t('For Yahoo, iCloud and AOL, use an app password from your email account’s security settings, not your normal password. For Outlook and Hotmail, use Connect Outlook above.')
+              : t('For Yahoo, iCloud and AOL, use an app password from your email account’s security settings, not your normal password. Outlook and Hotmail aren’t available yet.')}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5">
             <Input id="mb-address" label={t('Email address')} value={address} onChange={setAddress}

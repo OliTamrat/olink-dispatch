@@ -408,6 +408,42 @@ test('settings: the owner connects a Yahoo inbox and Gmail shows as not in use',
   expect(errors, 'uncaught errors').toEqual([])
 })
 
+test('settings: the owner connects Outlook through the Microsoft sign-in and comes back to a result', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page)
+  const base = (fixtures as Record<string, unknown>)['/operator/mailbox'] as Record<string, unknown>
+  await page.route(/\/api\/proxy\/operator\/mailbox$/, async route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    await route.fulfill({ json: { ...base, outlook_available: true } })
+  })
+  // Stand-in for Microsoft: send the browser straight back with a code.
+  await page.route('**/api/proxy/operator/mailbox/outlook/start', async route => {
+    const origin = new URL(route.request().url()).origin
+    await route.fulfill({ json: {
+      url: `${origin}/settings/outlook?code=test-code&state=test-state`,
+      return_to: `${origin}/settings/outlook`,
+    } })
+  })
+  let finished: Record<string, unknown> | null = null
+  await page.route('**/api/proxy/operator/mailbox/outlook/finish', async route => {
+    finished = route.request().postDataJSON()
+    await route.fulfill({ json: {
+      provider: 'outlook', connected: true, address: 'dispatch@getittrucking.com',
+      last_checked_at: null, problem: null,
+    } })
+  })
+  await page.goto('/settings?tab=connections')
+  const card = page.getByRole('region', { name: 'Outlook', exact: true })
+  await expect(card.getByText('Outlook, Hotmail or Microsoft 365 instead of Gmail')).toBeVisible()
+  await card.getByRole('button', { name: 'Connect Outlook' }).click()
+  await expect(page.getByText('Dispatch now reads and sends broker email from dispatch@getittrucking.com. It checks for new mail every few minutes.')).toBeVisible()
+  expect(finished).toEqual({ code: 'test-code', state: 'test-state' })
+  // The one-time code doesn't stay in the address bar.
+  expect(page.url()).not.toContain('code=')
+  await expect(page.getByRole('link', { name: 'Back to Settings' })).toBeVisible()
+  expect(errors, 'uncaught errors').toEqual([])
+})
+
 test('drivers: the owner pays a company driver by the mile and the carrier pays their fuel', async ({ page }) => {
   const errors = collectErrors(page)
   await mockApi(page)

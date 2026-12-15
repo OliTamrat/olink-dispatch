@@ -10,6 +10,7 @@ import { PageHeader, Row, StatusDot, Avatar, btn } from '@/components/ui'
 import { ListCard, Chips, EmptyState, ErrorBanner, SkeletonRows } from '@/components/ListKit'
 import TeamSettings from '@/components/TeamSettings'
 import OtherMailbox from '@/components/OtherMailbox'
+import OutlookMailbox from '@/components/OutlookMailbox'
 import { t, dateLocale, LANGS, useLang } from '@/lib/i18n'
 
 type Tab = 'account' | 'team' | 'notifications' | 'ai' | 'carrier' | 'connections' | 'billing' | 'deductions'
@@ -209,6 +210,11 @@ export default function SettingsPage() {
   const [carrierId,      setCarrierId]      = useState('')
   const [gmailConnected, setGmailConnected] = useState(false)
   const [emailProvider,  setEmailProvider]  = useState('gmail')
+  // Each mailbox card reloads when the other one connects or disconnects.
+  const [outlookVersion, setOutlookVersion] = useState(0)
+  const [imapVersion,    setImapVersion]    = useState(0)
+  // Outlook or an IMAP mailbox is in use instead of Gmail.
+  const otherMailbox = emailProvider === 'imap' || emailProvider === 'outlook'
   const [carrierState,   setCarrierState]   = useState<LoadState>('loading')
   const [carrierSaving,  setCarrierSaving]  = useState(false)
   const [carrierSaved,   setCarrierSaved]   = useState(false)
@@ -933,7 +939,7 @@ export default function SettingsPage() {
                   title="Gmail"
                   subtitle={carrierLoading ? t('Checking…')
                     : carrierState === 'error' ? t('Couldn’t check the Gmail connection')
-                    : emailProvider === 'imap'
+                    : otherMailbox
                       ? t('Not in use while another mailbox is connected')
                     : gmailConnected
                       ? (dispatchEmail
@@ -941,18 +947,18 @@ export default function SettingsPage() {
                         : t('Watching your dispatch inbox for broker emails'))
                       : t('Connect Gmail so the AI agent can process broker emails automatically')}
                   trailingSub={carrierState !== 'ok' ? undefined : (
-                    emailProvider === 'imap'
+                    otherMailbox
                       ? <StatusDot color={tone.muted} label={t('Not in use')} />
                       : <StatusDot color={gmailConnected ? tone.success : tone.error} label={gmailConnected ? t('Connected') : t('Not connected')} />
                   )}
                 />
-                {(!isOwner || carrierState === 'ok') && <CardFooter note={!isOwner ? ownerNote : carrierState === 'ok' && emailProvider === 'imap' ? undefined : carrierState === 'ok' && gmailConnected ? t('Reconnect only if you changed your Google password or revoked access.') : undefined}>
+                {(!isOwner || carrierState === 'ok') && <CardFooter note={!isOwner ? ownerNote : carrierState === 'ok' && otherMailbox ? undefined : carrierState === 'ok' && gmailConnected ? t('Reconnect only if you changed your Google password or revoked access.') : undefined}>
                   {isOwner && carrierState === 'ok' && (
                     <a
                       href={carrierId ? `/api/proxy/gmail/auth?carrier_id=${carrierId}&email=${encodeURIComponent(dispatchEmail)}` : '#'}
                       className={gmailConnected ? btn.secondary : btn.primary}
                     >
-                      {emailProvider === 'imap' ? t('Switch back to Gmail') : gmailConnected ? t('Reconnect Gmail') : t('Connect Gmail')}
+                      {otherMailbox ? t('Switch back to Gmail') : gmailConnected ? t('Reconnect Gmail') : t('Connect Gmail')}
                     </a>
                   )}
                 </CardFooter>}
@@ -961,10 +967,18 @@ export default function SettingsPage() {
                 {t('Required permissions: read, send, and modify Gmail messages. Olink Dispatch only reads broker-related emails — it does not access personal messages.')}
               </p>
 
+              <OutlookMailbox
+                isOwner={isOwner}
+                ownerNote={ownerNote}
+                version={outlookVersion}
+                onChange={s => { setEmailProvider(s.provider); setImapVersion(v => v + 1) }}
+              />
+
               <OtherMailbox
                 isOwner={isOwner}
                 ownerNote={ownerNote}
-                onChange={s => setEmailProvider(s.provider)}
+                version={imapVersion}
+                onChange={s => { setEmailProvider(s.provider); setOutlookVersion(v => v + 1) }}
               />
 
               {eldState === 'error' && (

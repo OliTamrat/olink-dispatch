@@ -983,7 +983,7 @@ async def get_carrier(
 
 
 def _mailbox_address(carrier: Carrier) -> str | None:
-    if carrier.email_provider == "imap":
+    if carrier.email_provider in ("imap", "outlook"):
         return (carrier.email_config or {}).get("address")
     return carrier.email_address
 
