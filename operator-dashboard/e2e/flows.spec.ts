@@ -286,7 +286,8 @@ test('fraud shield: a bank-change warning has nothing to send and can be marked 
   await expect(panel.getByText('Trae un archivo con nombre de papeles de banco o de pago (new_ACH_form.pdf).')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Aprobar y enviar' })).toHaveCount(0)
   await panel.getByRole('button', { name: 'Es fraude' }).click()
-  await expect(page.getByText('Marcaste este correo como fraude. No se envió nada.')).toBeVisible()
+  // The phone keeps the item open; the laptop moves on to what is still waiting. Both show the toast.
+  await expect(page.getByText('Marcado como fraude. No se envió nada.').first()).toBeVisible()
   expect(verdict).toEqual({ verdict: 'fraud' })
   expect(errors, 'uncaught errors').toEqual([])
 })
