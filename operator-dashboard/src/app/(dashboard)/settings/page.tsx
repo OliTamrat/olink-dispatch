@@ -11,6 +11,7 @@ import { ListCard, Chips, EmptyState, ErrorBanner, SkeletonRows } from '@/compon
 import TeamSettings from '@/components/TeamSettings'
 import OtherMailbox from '@/components/OtherMailbox'
 import OutlookMailbox from '@/components/OutlookMailbox'
+import QuickbooksCard from '@/components/QuickbooksCard'
 import { t, dateLocale, LANGS, useLang } from '@/lib/i18n'
 
 type Tab = 'account' | 'team' | 'notifications' | 'ai' | 'carrier' | 'connections' | 'billing' | 'deductions'
@@ -23,7 +24,7 @@ const TABS: { key: Tab; label: string; blurb: string }[] = [
   { key: 'notifications', label: 'Notifications', blurb: 'Choose which alerts reach you.' },
   { key: 'ai',            label: 'AI pipeline',   blurb: 'What the AI handles on its own.' },
   { key: 'carrier',       label: 'Carrier',       blurb: 'DOT, MC, dispatch email and business details.' },
-  { key: 'connections',   label: 'Connections',   blurb: 'The email inbox and ELD the dispatcher reads from.' },
+  { key: 'connections',   label: 'Connections',   blurb: 'The email inbox, ELD and QuickBooks that Dispatch works with.' },
 ]
 
 const SUB_STATUS: Record<string, { label: string; color: string }> = {
@@ -980,6 +981,8 @@ export default function SettingsPage() {
                 version={imapVersion}
                 onChange={s => { setEmailProvider(s.provider); setOutlookVersion(v => v + 1) }}
               />
+
+              <QuickbooksCard canConnect={isOwner || myRole === 'accountant'} />
 
               {eldState === 'error' && (
                 <ErrorBanner

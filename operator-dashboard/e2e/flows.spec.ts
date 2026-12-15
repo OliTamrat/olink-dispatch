@@ -444,6 +444,83 @@ test('settings: the owner connects Outlook through the Microsoft sign-in and com
   expect(errors, 'uncaught errors').toEqual([])
 })
 
+test('settings: the owner connects QuickBooks through the Intuit sign-in and comes back to a result', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page, {
+    overrides: {
+      '/operator/accounting': {
+        provider: null, connected: false, company_name: null, connected_at: null,
+        last_sync_at: null, problem: null, available: true, sandbox: false,
+      },
+    },
+  })
+  // Stand-in for Intuit: send the browser straight back with a code and the company id.
+  await page.route('**/api/proxy/operator/accounting/quickbooks/start', async route => {
+    const origin = new URL(route.request().url()).origin
+    await route.fulfill({ json: {
+      url: `${origin}/settings/quickbooks?code=test-code&state=test-state&realmId=9130350000000000`,
+      return_to: `${origin}/settings/quickbooks`,
+    } })
+  })
+  let finished: Record<string, unknown> | null = null
+  await page.route('**/api/proxy/operator/accounting/quickbooks/finish', async route => {
+    finished = route.request().postDataJSON()
+    await route.fulfill({ json: {
+      provider: 'quickbooks', connected: true, company_name: 'Get It Trucking LLC',
+      connected_at: '2026-12-15T21:00:00', last_sync_at: null, problem: null, available: true, sandbox: false,
+    } })
+  })
+  await page.goto('/settings?tab=connections')
+  const card = page.getByRole('region', { name: 'QuickBooks Online', exact: true })
+  await expect(card.getByText('Send invoices and payments to your books')).toBeVisible()
+  await card.getByRole('button', { name: 'Connect QuickBooks' }).click()
+  await expect(page.getByText('QuickBooks is connected to Get It Trucking LLC. Send invoices from each invoice’s page.')).toBeVisible()
+  expect(finished).toEqual({ code: 'test-code', state: 'test-state', realm_id: '9130350000000000' })
+  expect(page.url()).not.toContain('code=')
+  await expect(page.getByRole('link', { name: 'Back to Settings' })).toBeVisible()
+  expect(errors, 'uncaught errors').toEqual([])
+})
+
+test('billing: a sent invoice goes to QuickBooks, and payments made there mark invoices paid here', async ({ page }) => {
+  const errors = collectErrors(page)
+  const sent = { ...INVOICE, status: 'submitted', submitted_at: '2026-12-14T19:00:00+00:00', editable: false,
+    next: ['factored', 'paid', 'disputed', 'void'] }
+  await mockApi(page, {
+    overrides: {
+      '/operator/accounting': {
+        provider: 'quickbooks', connected: true, company_name: 'Get It Trucking LLC', connected_at: '2026-12-15T21:00:00',
+        last_sync_at: null, problem: null, available: true, sandbox: false,
+      },
+      '/operator/invoices': { invoices: [sent], totals: {}, counts: {} },
+      [`/operator/invoices/${INV_ID}`]: { ...sent, documents: [], mailbox_connected: true },
+    },
+  })
+  let booked = 0
+  await page.route(`**/api/proxy/operator/invoices/${INV_ID}/quickbooks`, async route => {
+    booked++
+    await route.fulfill({ json: {
+      invoice: { ...sent, quickbooks_id: '145' },
+      quickbooks: { id: '145', result: 'created', balance: 2100, payment_recorded: null },
+    } })
+  })
+  let checked = false
+  await page.route('**/api/proxy/operator/accounting/quickbooks/check-payments', async route => {
+    checked = true
+    await route.fulfill({ json: { checked: 1, marked_paid: ['1042'], not_in_quickbooks: [] } })
+  })
+  await page.goto(`/billing?invoice=${INV_ID}`)
+  await expect(page.getByText('Not in QuickBooks yet.')).toBeVisible()
+  await page.getByRole('button', { name: 'Send to QuickBooks' }).click()
+  await expect(page.getByText('Invoice 1042 is in QuickBooks now.')).toBeVisible()
+  expect(booked).toBe(1)
+
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Check QuickBooks payments' }).click()
+  await expect(page.getByText('Paid in QuickBooks, now marked paid here: 1042.')).toBeVisible()
+  expect(checked).toBe(true)
+  expect(errors, 'uncaught errors').toEqual([])
+})
+
 test('drivers: the owner pays a company driver by the mile and the carrier pays their fuel', async ({ page }) => {
   const errors = collectErrors(page)
   await mockApi(page)

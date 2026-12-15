@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, Download, FileText, Landmark, Mail, Pencil, Receipt, RotateCcw, Send } from 'lucide-react'
+import { AlertTriangle, BookOpen, Download, FileText, Landmark, Mail, Pencil, Receipt, RotateCcw, Send } from 'lucide-react'
 import Modal from '@/components/Modal'
 import { Panel, SectionLabel, StatusDot, btn } from '@/components/ui'
 import { ListCard } from '@/components/ListKit'
@@ -167,6 +167,12 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
   const [factoring, setFactoring] = useState(false)
   const [done, setDone] = useState<string | null>(null)
   const canMoney = !!role && MONEY_ROLES.includes(role)
+  const [books, setBooks] = useState(false)
+  const [booking, setBooking] = useState(false)
+  useEffect(() => {
+    if (!canMoney) return
+    api.accounting.get().then(a => setBooks(a.connected && a.available)).catch(() => setBooks(false))
+  }, [canMoney])
 
   const reload = () => api.invoice(invoiceId)
     .then(d => { setInv(d); setFailed(null) })
@@ -190,6 +196,28 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
     } catch (e) {
       setActionErr(errText(e, t('The packet didn’t go. Nothing was sent.')))
     } finally { setFactoring(false) }
+  }
+
+  /** The invoice (and a payment recorded here) into the carrier's QuickBooks. */
+  async function toBooks() {
+    if (!inv) return
+    setBooking(true); setActionErr(null); setDone(null)
+    try {
+      const r = await api.accounting.sendInvoice(inv.id)
+      const n = inv.invoice_number
+      let text = r.quickbooks.result === 'has_payments'
+        ? t('QuickBooks already has a payment on invoice {n}, so it was left as it is there.', { n })
+        : r.quickbooks.result === 'updated'
+          ? t('Invoice {n} is updated in QuickBooks.', { n })
+          : t('Invoice {n} is in QuickBooks now.', { n })
+      if (r.quickbooks.payment_recorded) {
+        text += ' ' + t('The {amount} payment is recorded there too.', { amount: fmtMoney(r.quickbooks.payment_recorded) })
+      }
+      setDone(text)
+      changed(r.invoice)
+    } catch (e) {
+      setActionErr(errText(e, t('QuickBooks didn’t take it. Nothing changed there.')))
+    } finally { setBooking(false) }
   }
 
   async function pdf(download: boolean) {
@@ -303,6 +331,21 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
                 {s === 'submitted' && inv.status === 'paid' ? <><RotateCcw size={15} /> {t('Undo paid')}</> : markLabel(s as InvoiceMark['status'])}
               </button>
             ))}
+          </div>
+        </section>
+      )}
+      {canMoney && books && inv.status !== 'draft' && inv.status !== 'void' && (
+        <section>
+          <SectionLabel>{t('QuickBooks')}</SectionLabel>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className={btn.secondary} onClick={toBooks} disabled={booking}>
+              <BookOpen size={15} /> {booking ? t('Sending…') : inv.quickbooks_id ? t('Update in QuickBooks') : t('Send to QuickBooks')}
+            </button>
+            <span className="text-[13.5px] text-t-subtle">
+              {inv.quickbooks_payment_id ? t('The invoice and its payment are in QuickBooks.')
+                : inv.quickbooks_id ? t('This invoice is in QuickBooks.')
+                : t('Not in QuickBooks yet.')}
+            </span>
           </div>
         </section>
       )}

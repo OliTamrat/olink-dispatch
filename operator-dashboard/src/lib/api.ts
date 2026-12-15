@@ -191,6 +191,23 @@ export const api = {
     disconnectOutlook: () => req<MailboxStatus>('/operator/mailbox/outlook', { method: 'DELETE' }),
   },
 
+  // QuickBooks Online (api/src/routes/accounting_api.py). Same sign-in shape
+  // as Outlook: start, the browser goes to Intuit, /settings/quickbooks finishes.
+  accounting: {
+    get: () => req<AccountingStatus>('/operator/accounting'),
+    quickbooksStart: () =>
+      req<{ url: string; return_to: string }>('/operator/accounting/quickbooks/start', { method: 'POST' }),
+    quickbooksFinish: (body: { code: string; state: string; realm_id: string }) =>
+      req<AccountingStatus>('/operator/accounting/quickbooks/finish', { method: 'POST', body: JSON.stringify(body) }),
+    disconnect: () =>
+      req<AccountingStatus & { revoked: boolean }>('/operator/accounting/quickbooks', { method: 'DELETE' }),
+    sendInvoice: (invoiceId: string) =>
+      req<QuickbooksSendResult>(`/operator/invoices/${invoiceId}/quickbooks`, { method: 'POST', body: '{}' }),
+    checkPayments: () =>
+      req<{ checked: number; marked_paid: string[]; not_in_quickbooks: string[] }>(
+        '/operator/accounting/quickbooks/check-payments', { method: 'POST', body: '{}' }),
+  },
+
   subscription: {
     get: () => req<Subscription>('/operator/subscription'),
     // No free "renew" — reactivation only via a real Stripe payment (checkout).
@@ -1438,6 +1455,9 @@ export interface ApiInvoice {
   notes: string | null
   editable: boolean
   next: InvoiceStatus[]
+  /** Set once the invoice has gone to QuickBooks Online. */
+  quickbooks_id?: string | null
+  quickbooks_payment_id?: string | null
 }
 
 export type InvoiceDocKind = 'ratecon' | 'bol' | 'pod' | 'lumper' | 'scale' | 'detention' | 'damage' | 'other'
@@ -1854,6 +1874,27 @@ export interface MailboxStatus {
   presets?: string[]
   imap_available?: boolean
   outlook_available?: boolean
+}
+
+export interface AccountingStatus {
+  provider: 'quickbooks' | null | string
+  connected: boolean
+  company_name: string | null
+  connected_at: string | null
+  last_sync_at: string | null
+  problem: 'login' | 'sync' | null | string
+  available: boolean
+  sandbox?: boolean
+}
+
+export interface QuickbooksSendResult {
+  invoice: ApiInvoice
+  quickbooks: {
+    id: string
+    result: 'created' | 'updated' | 'has_payments' | string
+    balance: number | null
+    payment_recorded: number | null
+  }
 }
 
 export interface ImapConnect {

@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Search, ChevronRight, RefreshCw, Receipt, Settings2 } from 'lucide-react'
+import { Search, ChevronRight, RefreshCw, Receipt, Settings2, BookOpen } from 'lucide-react'
 import { api, type ApiInvoice, type ApiLoad, type InvoiceList, type StaffRole } from '@/lib/api'
 import { t, dateLocale } from '@/lib/i18n'
 import { cn, takeParam } from '@/lib/utils'
@@ -95,6 +95,10 @@ export default function BillingPage() {
   const [creating, setCreating] = useState<string | null>(null)
   const [createErr, setCreateErr] = useState<string | null>(null)
   const [reloads, setReloads] = useState(0)
+  // QuickBooks: whether it's connected, and the last payment check.
+  const [books, setBooks] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const [checkNote, setCheckNote] = useState<{ ok: boolean; text: string } | null>(null)
   const invRef = useRef<HTMLDivElement>(null)
 
   const load = useCallback(() => {
@@ -112,6 +116,26 @@ export default function BillingPage() {
 
   const canMoney = !!role && MONEY_ROLES.includes(role)
   const canSettings = !!role && SETTINGS_ROLES.includes(role)
+  useEffect(() => {
+    if (!canMoney) return
+    api.accounting.get().then(a => setBooks(a.connected && a.available)).catch(() => setBooks(false))
+  }, [canMoney])
+
+  async function checkBooks() {
+    setChecking(true); setCheckNote(null)
+    try {
+      const r = await api.accounting.checkPayments()
+      const parts: string[] = []
+      if (r.checked === 0) parts.push(t('No unpaid invoices have been sent to QuickBooks yet.'))
+      else if (r.marked_paid.length === 0) parts.push(t('Checked {n} invoices in QuickBooks. None are paid there yet.', { n: r.checked }))
+      else parts.push(t('Paid in QuickBooks, now marked paid here: {list}.', { list: r.marked_paid.join(', ') }))
+      if (r.not_in_quickbooks.length) parts.push(t('Not in QuickBooks any more: {list}.', { list: r.not_in_quickbooks.join(', ') }))
+      setCheckNote({ ok: true, text: parts.join(' ') })
+      if (r.marked_paid.length) load()
+    } catch (e) {
+      setCheckNote({ ok: false, text: e instanceof Error && e.message ? e.message : t('QuickBooks didn’t answer. Nothing was changed.') })
+    } finally { setChecking(false) }
+  }
 
   const all = useMemo(() => loads ?? [], [loads])
   const invoices = useMemo(() => inv?.invoices ?? [], [inv])
@@ -250,6 +274,11 @@ export default function BillingPage() {
         subtitle={t('Invoice brokers from your delivered loads and track what has been paid.')}
         right={
           <div className="flex items-center gap-2">
+            {canMoney && books && (
+              <button type="button" onClick={checkBooks} disabled={checking} className={btn.secondary}>
+                <BookOpen size={14} /> {checking ? t('Checking…') : t('Check QuickBooks payments')}
+              </button>
+            )}
             <button type="button" onClick={() => setSettingsOpen(true)} className={btn.secondary}>
               <Settings2 size={14} /> {t('Invoice settings')}
             </button>
@@ -281,6 +310,14 @@ export default function BillingPage() {
         )
       ) : (
         <KpiStrip items={kpis} onOpen={openKpi} />
+      )}
+
+      {checkNote && (
+        <p role={checkNote.ok ? 'status' : 'alert'}
+           className={cn('mt-4 rounded-xl border px-3.5 py-2.5 text-[14px]',
+             checkNote.ok ? 'border-success/30 bg-success/[0.08] text-t-primary' : 'border-danger/30 bg-danger/[0.08] text-danger')}>
+          {checkNote.text}
+        </p>
       )}
 
       <PaymentFollowups canMoney={canMoney} onOpenInvoice={setOpenInv} refreshKey={reloads} />
