@@ -393,8 +393,36 @@ async def test_our_own_mail_and_stranger_newsletters_stay_quiet(
     news = _pmsg("promo@somebank.example", "Update your payment information", "Update your payment details now")
     flags = fraud_inbox.scan_new_messages(cctx, thread, [news], {news.provider_message_id})
     assert flags  # recorded on the thread
-    made = await fraud_inbox.apply_flags(db_session, carrier, thread, flags, from_addr=news.from_addr)
+    made = await fraud_inbox.apply_flags(
+        db_session, carrier, thread, flags, from_addr=news.from_addr,
+        subject=news.subject, body=news.body_text,
+    )
     assert made is None and not pushes
+
+
+@requires_postgres
+async def test_a_stranger_changing_bank_details_for_an_invoice_is_shown(
+    db_session: AsyncSession, pushes: list[dict[str, Any]]
+) -> None:
+    """Not dispatch work (no load to book), from a free-mail stranger, but it asks
+    to move the money for an invoice: that is the fraud the shield is for."""
+    carrier, _, _ = await _setup(db_session)
+    cctx = await fraud_inbox.load_context(db_session, carrier)
+    thread = await _thread(db_session, carrier, status="ignored")
+    msg = _pmsg(
+        "Accounts <billing.dept2291@gmail.com>", "Invoice for load 4471",
+        "Hi, we changed our bank account. Send the payment to our new account from now on.",
+    )
+    flags = fraud_inbox.scan_new_messages(cctx, thread, [msg], {msg.provider_message_id})
+    assert "payment_change" in [f["code"] for f in flags]
+    made = await fraud_inbox.apply_flags(
+        db_session, carrier, thread, flags, from_addr=msg.from_addr,
+        subject=msg.subject, body=msg.body_text,
+    )
+    await db_session.commit()
+    assert made is not None and made.action_summary.startswith("[SECURITY]")
+    assert thread.status == "awaiting_approval"
+    assert pushes and pushes[0]["title"] == "Possible fraud email"
 
 
 @requires_postgres

@@ -138,12 +138,27 @@ def scan_new_messages(
     return found
 
 
-def _alert_worthy(thread_row: EmailThread, flags: list[dict[str, Any]], known_sender: bool) -> bool:
+# Words that tie a payment-change email to the carrier's own freight money: a
+# stranger asking to change where payment for "invoice 1042" or "load 4471"
+# goes is the classic fraud, even when the email has no load in it to dispatch.
+_FREIGHT_MONEY = re.compile(
+    r"\b(invoices?|load\s*(#|no\.?|number)?\s*\d+|rate\s*con(firmation)?s?|freight|"
+    r"factoring|remittance|settlements?|line\s?haul|pod|bol|quick\s?pay)\b",
+    re.I,
+)
+
+
+def _alert_worthy(
+    thread_row: EmailThread, flags: list[dict[str, Any]], known_sender: bool, text: str = ""
+) -> bool:
     if any(f.get("code") in _ALWAYS_ALERT for f in flags):
         return True
     # Payment-change wording on mail that isn't dispatch work (bank newsletters)
-    # from a stranger is noise; from a saved broker, or on a live thread, it isn't.
-    return known_sender or thread_row.status != "ignored"
+    # from a stranger is noise; from a saved broker, on a live thread, or when it
+    # is about an invoice or a load, it isn't.
+    if known_sender or thread_row.status != "ignored":
+        return True
+    return bool(_FREIGHT_MONEY.search(text or ""))
 
 
 async def apply_flags(
@@ -185,7 +200,7 @@ async def apply_flags(
             summary = aq.action_summary or ""
             if line and line not in summary:
                 aq.action_summary = f"[SECURITY] {line}\n{summary}".strip()
-    elif _alert_worthy(thread_row, new_flags, known_sender):
+    elif _alert_worthy(thread_row, new_flags, known_sender, f"{subject}\n{fresh_text(body)}"):
         made = ApprovalQueue(
             thread_id=thread_row.id,
             draft_reply="",
