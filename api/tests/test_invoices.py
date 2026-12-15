@@ -22,7 +22,13 @@ from src.db.models import AuditLog, Carrier, Invoice, Load, LoadDocument, User, 
 from src.middleware import ratelimit
 from src.routes import invoices_api
 from src.routes.invoices_api import TRANSITIONS, detention_detail, overdue_days
-from src.services.invoice_pdf import invoice_lines, invoice_total, money, render_invoice
+from src.services.invoice_pdf import (
+    invoice_email,
+    invoice_lines,
+    invoice_total,
+    money,
+    render_invoice,
+)
 from src.services.pdf_lite import Pdf, clean, text_width, wrap
 from tests.conftest import requires_postgres
 
@@ -110,6 +116,37 @@ def test_text_helpers() -> None:
     assert text_width("ab", 10, bold=True) > text_width("ab", 10)
     lines = wrap("one two three four five six", 10, 50)
     assert len(lines) > 1 and " ".join(lines) == "one two three four five six"
+
+
+def test_invoice_email_says_what_the_pdf_says() -> None:
+    carrier = Carrier(name="Lakeside Freight Test", mc_number="000111", dot_number="222333",
+                      contact_phone="(555) 010-0100")
+    load = Load(load_number="T-100", pickup_location="Baltimore, MD", delivery_location="Columbus, OH")
+    inv = _inv(terms_days=30, due_at=datetime(2027, 2, 16), total_amount=Decimal("2100"),
+               reference="PO 4471")
+    text = invoice_email(inv, carrier, load, has_docs=True)
+    assert "invoice OL-1001 for load T-100 (Baltimore, MD to Columbus, OH), with its documents." in text
+    assert "Amount due: $2,100.00" in text and "Due: Feb 16, 2027 (Net 30)" in text
+    assert "Reference: PO 4471" in text and "Pay to:" not in text
+    assert text.endswith("Thank you,\nLakeside Freight Test\nMC 000111 · DOT 222333\n(555) 010-0100")
+    # The office's own words replace only the first sentence.
+    own = invoice_email(inv, carrier, load, has_docs=False, opening="Hi Dana, here's the one we discussed.")
+    assert own.startswith("Hi Dana, here's the one we discussed.") and "Please find attached" not in own
+    assert "Amount due: $2,100.00" in own
+
+
+def test_plex_pdf_embeds_both_faces_and_measures_with_their_widths() -> None:
+    pdf = Pdf(title="Plex", family="plex")
+    pdf.text(48, 60, "Invoice OL-1001", size=13, bold=True)
+    pdf.round_box(48, 80, 200, 40, 6, (239, 234, 255), at=0)
+    data = pdf.output()
+    # Page content is still the first stream, and the panel is painted under the text.
+    content = zlib.decompress(data.split(b"stream\n", 1)[1].split(b"\nendstream", 1)[0])
+    assert content.index(b"c f") < content.index(b"(Invoice OL-1001) Tj")
+    assert data.count(b"/FontFile2") == 2 and b"/BaseFont /OLKDSP+IBMPlexSans " in data
+    assert text_width("ab", 10, family="plex") != text_width("ab", 10)
+    with pytest.raises(ValueError):
+        Pdf(family="comic")
 
 
 def test_invoice_pdf_renders_with_factoring_assignment() -> None:
@@ -415,6 +452,11 @@ async def test_send_to_broker_and_factoring_packet(
     assert sent[0]["to"] == "ap@example.com"
     assert sent[0]["files"][0].startswith("Invoice-") and sent[0]["files"][1] == "POD.jpg"
     assert sent[0]["pdf"].startswith(b"%PDF")
+    # The PDF is in the printed-document look (embedded IBM Plex Sans), and the
+    # email repeats its facts and signs off as the carrier.
+    assert b"/FontFile2" in sent[0]["pdf"] and b"IBMPlexSans-Bold" in sent[0]["pdf"]
+    assert "Amount due: $" in sent[0]["body"] and "Please include invoice" in sent[0]["body"]
+    assert sent[0]["body"].startswith("Hello,\n\nPlease find attached invoice")
 
     # Another load's document can't ride along.
     load2 = await _delivered_load(client, db_session, h)
@@ -437,6 +479,7 @@ async def test_send_to_broker_and_factoring_packet(
     assert sent[-1]["to"] == "submit@example.com"
     content = zlib.decompress(sent[-1]["pdf"].split(b"stream\n", 1)[1].split(b"\nendstream", 1)[0])
     assert b"assigned to Example Factoring" in content
+    assert "Pay to: Example Factoring." in sent[-1]["body"]
 
     # Mail provider failure leaves the invoice as it was.
     class Broken:

@@ -1,9 +1,11 @@
 """A very small PDF writer: text, lines and filled boxes on Letter pages.
 
 Invoices need a real PDF attachment (brokers and factoring companies file the
-document itself), but nothing here needs more than the two standard Helvetica
-faces, rules and shaded rows. Those are built into every PDF reader, so no
-font files are embedded and no extra package is needed.
+document itself), but nothing here needs more than two faces, rules and
+shaded rows. The default is the standard Helvetica pair, built into every PDF
+reader. `Pdf(family="plex")` embeds IBM Plex Sans instead (the face Olink's
+printed documents use), from small Latin-1 copies in src/assets/fonts, so no
+extra package is needed either way.
 
 Text is written in WinAnsi (Latin-1). Characters outside it are replaced, so a
 name with an accent prints and an emoji becomes "?".
@@ -16,6 +18,12 @@ from __future__ import annotations
 
 import zlib
 from dataclasses import dataclass, field
+from functools import cache
+from pathlib import Path
+
+from src.services.pdf_fonts import FONTS
+
+_FONT_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 
 PAGE_W = 612.0  # US Letter, points
 PAGE_H = 792.0
@@ -51,16 +59,22 @@ def clean(text: str) -> str:
     return out.encode("latin-1", "replace").decode("latin-1")
 
 
-def text_width(text: str, size: float, bold: bool = False) -> float:
-    table = _HELV_BOLD if bold else _HELV
+def text_width(text: str, size: float, bold: bool = False, family: str = "helvetica") -> float:
     total = 0
-    for ch in clean(text):
-        code = ord(ch)
-        total += table[code - 32] if 32 <= code <= 126 else 556
+    if family == "plex":
+        widths = FONTS["plex-bold" if bold else "plex"]["widths"]
+        for ch in clean(text):
+            code = ord(ch)
+            total += (widths[code - 32] if 32 <= code <= 255 else 0) or 600
+    else:
+        table = _HELV_BOLD if bold else _HELV
+        for ch in clean(text):
+            code = ord(ch)
+            total += table[code - 32] if 32 <= code <= 126 else 556
     return total * size / 1000.0
 
 
-def wrap(text: str, size: float, width: float, bold: bool = False) -> list[str]:
+def wrap(text: str, size: float, width: float, bold: bool = False, family: str = "helvetica") -> list[str]:
     """Break text into lines no wider than `width`, keeping its own line breaks."""
     lines: list[str] = []
     for para in clean(text).split("\n"):
@@ -68,7 +82,7 @@ def wrap(text: str, size: float, width: float, bold: bool = False) -> list[str]:
         line = ""
         for word in words:
             trial = f"{line} {word}" if line else word
-            if text_width(trial, size, bold) <= width or not line:
+            if text_width(trial, size, bold, family) <= width or not line:
                 line = trial
             else:
                 lines.append(line)
@@ -86,14 +100,44 @@ def _rgb(color: tuple[int, int, int]) -> str:
     return " ".join(f"{c / 255:.3f}" for c in color)
 
 
+@cache
+def _font_file(name: str) -> bytes:
+    return (_FONT_DIR / name).read_bytes()
+
+
+def _embedded_font(add, key: str) -> bytes:  # noqa: ANN001 — Pdf.output's local add()
+    """Add an embedded TrueType face's file and descriptor; returns its font dict.
+
+    Called after the pages are added, so the page content stays the PDF's first stream."""
+    f = FONTS[key]
+    data = zlib.compress(_font_file(f["file"]))
+    file_obj = add(b"<< /Length %d /Length1 %d /Filter /FlateDecode >>\nstream\n%s\nendstream"
+                   % (len(data), len(_font_file(f["file"])), data))
+    base = ("OLKDSP+" + f["base"] + ("-Bold" if key.endswith("bold") and "Bold" not in f["base"] else "")).encode()
+    desc = add(
+        b"<< /Type /FontDescriptor /FontName /%s /Flags 32 /FontBBox [%s] /ItalicAngle 0 "
+        b"/Ascent %d /Descent %d /CapHeight %d /StemV %d /FontFile2 %d 0 R >>"
+        % (base, " ".join(str(v) for v in f["bbox"]).encode(), f["ascent"], f["descent"],
+           f["cap_height"], f["stem_v"], file_obj)
+    )
+    widths = " ".join(str(w) for w in f["widths"]).encode()
+    return (
+        b"<< /Type /Font /Subtype /TrueType /BaseFont /%s /FirstChar 32 /LastChar 255 "
+        b"/Widths [%s] /FontDescriptor %d 0 R /Encoding /WinAnsiEncoding >>" % (base, widths, desc)
+    )
+
+
 @dataclass
 class _Page:
     ops: list[bytes] = field(default_factory=list)
 
 
 class Pdf:
-    def __init__(self, title: str = "") -> None:
+    def __init__(self, title: str = "", family: str = "helvetica") -> None:
+        if family not in ("helvetica", "plex"):
+            raise ValueError(f"unknown font family {family!r}")
         self.title = title
+        self.family = family
         self.pages: list[_Page] = []
         self.add_page()
 
@@ -118,9 +162,9 @@ class Pdf:
         if not text:
             return
         if align == "right":
-            x -= text_width(text, size, bold)
+            x -= text_width(text, size, bold, self.family)
         elif align == "center":
-            x -= text_width(text, size, bold) / 2
+            x -= text_width(text, size, bold, self.family) / 2
         font = "F2" if bold else "F1"
         self._ops.append(
             b"BT /%s %.2f Tf %s rg %.2f %.2f Td (%s) Tj ET"
@@ -147,6 +191,43 @@ class Pdf:
             b"%s rg %.2f %.2f %.2f %.2f re f" % (_rgb(fill).encode(), x, PAGE_H - y - h, w, h)
         )
 
+    def width(self, text: str, size: float, bold: bool = False) -> float:
+        return text_width(text, size, bold, self.family)
+
+    def wrap(self, text: str, size: float, width: float, bold: bool = False) -> list[str]:
+        return wrap(text, size, width, bold, self.family)
+
+    def mark(self) -> int:
+        """A place in the current page's drawing order, for round_box(at=...)."""
+        return len(self._ops)
+
+    def round_box(
+        self, x: float, y: float, w: float, h: float, r: float, fill: tuple[int, int, int],
+        at: int | None = None,
+    ) -> None:
+        """Filled rectangle with rounded corners (radius r), top-left corner at (x, y).
+
+        `at` (from mark()) paints it underneath what was drawn after that mark, for a
+        panel whose height is only known once its contents are laid out."""
+        r = max(0.0, min(r, w / 2, h / 2))
+        k = r * 0.5523  # control point offset for a quarter circle
+        x0, x1 = x, x + w
+        y0, y1 = PAGE_H - y - h, PAGE_H - y  # PDF space: bottom, top
+        op = (
+                f"{_rgb(fill)} rg {x0 + r:.2f} {y0:.2f} m {x1 - r:.2f} {y0:.2f} l "
+                f"{x1 - r + k:.2f} {y0:.2f} {x1:.2f} {y0 + r - k:.2f} {x1:.2f} {y0 + r:.2f} c "
+                f"{x1:.2f} {y1 - r:.2f} l "
+                f"{x1:.2f} {y1 - r + k:.2f} {x1 - r + k:.2f} {y1:.2f} {x1 - r:.2f} {y1:.2f} c "
+                f"{x0 + r:.2f} {y1:.2f} l "
+                f"{x0 + r - k:.2f} {y1:.2f} {x0:.2f} {y1 - r + k:.2f} {x0:.2f} {y1 - r:.2f} c "
+                f"{x0:.2f} {y0 + r:.2f} l "
+                f"{x0:.2f} {y0 + r - k:.2f} {x0 + r - k:.2f} {y0:.2f} {x0 + r:.2f} {y0:.2f} c f"
+        ).encode()
+        if at is None:
+            self._ops.append(op)
+        else:
+            self._ops.insert(at, op)
+
     def output(self) -> bytes:
         objects: list[bytes] = []
 
@@ -156,8 +237,12 @@ class Pdf:
 
         catalog = add(b"")  # filled in once the page tree number is known
         pages_obj = add(b"")
-        f1 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
-        f2 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+        if self.family == "plex":
+            f1 = add(b"")  # embedded faces go after the pages (see below)
+            f2 = add(b"")
+        else:
+            f1 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+            f2 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
         kids: list[int] = []
         for page in self.pages:
             stream = zlib.compress(b"\n".join(page.ops))
@@ -171,6 +256,9 @@ class Pdf:
                     % (pages_obj, PAGE_W, PAGE_H, f1, f2, content)
                 )
             )
+        if self.family == "plex":
+            for slot, key in ((f1, "plex"), (f2, "plex-bold")):
+                objects[slot - 1] = _embedded_font(add, key)
         objects[catalog - 1] = b"<< /Type /Catalog /Pages %d 0 R >>" % pages_obj
         objects[pages_obj - 1] = b"<< /Type /Pages /Kids [%s] /Count %d >>" % (
             b" ".join(b"%d 0 R" % k for k in kids),

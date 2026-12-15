@@ -49,7 +49,13 @@ from src.integrations.email.factory import get_email_provider, mailbox_connected
 from src.routes.load_changes_api import _text, charges_out, parse_money, stored_stops
 from src.services.brokers import link_load
 from src.services.faster_pay import kind_of, load_docs, packet_docs, pod_on_file
-from src.services.invoice_pdf import invoice_lines, invoice_total, money, render_invoice
+from src.services.invoice_pdf import (
+    invoice_email,
+    invoice_lines,
+    invoice_total,
+    money,
+    render_invoice,
+)
 from src.utils.time import utcnow
 
 log = structlog.get_logger()
@@ -690,10 +696,7 @@ async def send_invoice(
     subject = _text(body.subject, "Subject", limit=200) or (
         f"Invoice {inv.invoice_number} - Load {ref}" + (f" - {carrier.name}" if carrier.name else "")
     )
-    message = _text(body.message, "Message", limit=4000) or (
-        f"Please find attached invoice {inv.invoice_number} for load {ref}"
-        + (", with its documents." if docs else ".")
-    )
+    message = invoice_email(inv, carrier, load, bool(docs), _text(body.message, "Message", limit=4000))
 
     try:
         provider = get_email_provider(carrier)
