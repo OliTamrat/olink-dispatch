@@ -408,6 +408,35 @@ test('settings: the owner connects a Yahoo inbox and Gmail shows as not in use',
   expect(errors, 'uncaught errors').toEqual([])
 })
 
+test('settings: switching back to Gmail uses the saved Gmail sign-in, with no Google page', async ({ page }) => {
+  const errors = collectErrors(page)
+  const carrier = (fixtures as Record<string, unknown>)['/operator/carrier'] as Record<string, unknown>
+  const base = (fixtures as Record<string, unknown>)['/operator/mailbox'] as Record<string, unknown>
+  await mockApi(page, { overrides: { '/operator/carrier': { ...carrier, email_provider: 'outlook', gmail_connected: true } } })
+  let provider = 'outlook'
+  await page.route(/\/api\/proxy\/operator\/mailbox$/, async route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    await route.fulfill({ json: provider === 'outlook'
+      ? { ...base, provider: 'outlook', connected: true, address: 'dispatch@getittrucking.com', outlook_available: true }
+      : { ...base, provider: 'gmail', connected: true, outlook_available: true } })
+  })
+  let switched = 0
+  await page.route('**/api/proxy/operator/mailbox/gmail', async route => {
+    switched += 1
+    provider = 'gmail'
+    await route.fulfill({ json: { ...base, provider: 'gmail', connected: true } })
+  })
+  await page.goto('/settings?tab=connections')
+  await expect(page.getByText('Not in use while another mailbox is connected')).toBeVisible()
+  await page.getByRole('button', { name: 'Switch back to Gmail' }).click()
+  await expect(page.getByText('Watching dispatch@getittrucking.com for broker emails')).toBeVisible()
+  expect(switched).toBe(1)
+  await expect(page.getByRole('link', { name: 'Reconnect Gmail' })).toBeVisible()
+  const outlook = page.getByRole('region', { name: 'Outlook', exact: true })
+  await expect(outlook.getByRole('button', { name: 'Connect Outlook' })).toBeVisible()
+  expect(errors, 'uncaught errors').toEqual([])
+})
+
 test('settings: the owner connects Outlook through the Microsoft sign-in and comes back to a result', async ({ page }) => {
   const errors = collectErrors(page)
   await mockApi(page)

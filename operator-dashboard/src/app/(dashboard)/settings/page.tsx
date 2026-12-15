@@ -216,6 +216,8 @@ export default function SettingsPage() {
   const [imapVersion,    setImapVersion]    = useState(0)
   // Outlook or an IMAP mailbox is in use instead of Gmail.
   const otherMailbox = emailProvider === 'imap' || emailProvider === 'outlook'
+  const [gmailSwitching, setGmailSwitching] = useState(false)
+  const [gmailSwitchError, setGmailSwitchError] = useState<string | null>(null)
   const [carrierState,   setCarrierState]   = useState<LoadState>('loading')
   const [carrierSaving,  setCarrierSaving]  = useState(false)
   const [carrierSaved,   setCarrierSaved]   = useState(false)
@@ -285,6 +287,20 @@ export default function SettingsPage() {
       setCarrierState('ok')
     }).catch(() => setCarrierState('error'))
   }, [])
+
+  // Gmail's sign-in is kept while Outlook or IMAP is in use, so going back
+  // needs no new Google sign-in.
+  async function switchBackToGmail() {
+    setGmailSwitching(true); setGmailSwitchError(null)
+    try {
+      const s = await api.mailbox.useGmail()
+      setEmailProvider(s.provider)
+      setOutlookVersion(v => v + 1)
+      setImapVersion(v => v + 1)
+    } catch (e) {
+      setGmailSwitchError(e instanceof Error && e.message ? e.message : t('Dispatch is still using the other mailbox. Try again in a moment.'))
+    } finally { setGmailSwitching(false) }
+  }
 
   const loadMe = useCallback(() => {
     setMeState('loading')
@@ -954,14 +970,20 @@ export default function SettingsPage() {
                   )}
                 />
                 {(!isOwner || carrierState === 'ok') && <CardFooter note={!isOwner ? ownerNote : carrierState === 'ok' && otherMailbox ? undefined : carrierState === 'ok' && gmailConnected ? t('Reconnect only if you changed your Google password or revoked access.') : undefined}>
-                  {isOwner && carrierState === 'ok' && (
+                  {isOwner && carrierState === 'ok' && (otherMailbox && gmailConnected ? (<>
+                    {gmailSwitchError && <span role="alert" className="text-[14px] text-danger mr-auto">{gmailSwitchError}</span>}
+                    <button type="button" className={btn.secondary} disabled={gmailSwitching} onClick={switchBackToGmail}>
+                      {gmailSwitching && <Loader2 size={14} className="animate-spin" />}
+                      {t('Switch back to Gmail')}
+                    </button>
+                  </>) : (
                     <a
                       href={carrierId ? `/api/proxy/gmail/auth?carrier_id=${carrierId}&email=${encodeURIComponent(dispatchEmail)}` : '#'}
                       className={gmailConnected ? btn.secondary : btn.primary}
                     >
                       {otherMailbox ? t('Switch back to Gmail') : gmailConnected ? t('Reconnect Gmail') : t('Connect Gmail')}
                     </a>
-                  )}
+                  ))}
                 </CardFooter>}
               </ListCard>
               <p className="text-[14px] text-t-subtle px-1 -mt-1 leading-relaxed">

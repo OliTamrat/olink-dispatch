@@ -195,6 +195,8 @@ export const api = {
     outlookFinish: (body: { code: string; state: string }) =>
       req<MailboxStatus>('/operator/mailbox/outlook/finish', { method: 'POST', body: JSON.stringify(body) }),
     disconnectOutlook: () => req<MailboxStatus>('/operator/mailbox/outlook', { method: 'DELETE' }),
+    // Back to the Gmail sign-in that is still saved; no Google sign-in needed.
+    useGmail: () => req<MailboxStatus>('/operator/mailbox/gmail', { method: 'POST' }),
   },
 
   // QuickBooks Online (api/src/routes/accounting_api.py). Same sign-in shape

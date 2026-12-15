@@ -3,6 +3,7 @@
   "Not in use while another mailbox is connected": "Sin usar mientras otro buzón está conectado",
   "Not in use": "Sin usar",
   "Switch back to Gmail": "Volver a Gmail",
+  "Dispatch is still using the other mailbox. Try again in a moment.": "Olink Dispatch sigue usando el otro buzón. Inténtalo de nuevo en un momento.",
   "Other mailbox": "Otro buzón",
   "Other mailbox (IMAP)": "Otro buzón (IMAP)",
   "Couldn’t check the other mailbox": "No se pudo revisar el otro buzón",

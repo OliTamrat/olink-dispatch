@@ -454,6 +454,48 @@ async def test_only_the_owner_can_connect_outlook(
     assert (await client.delete("/operator/mailbox/outlook", headers=h)).status_code == 403
 
 
+@requires_postgres
+async def test_switching_back_to_gmail_reuses_the_saved_sign_in(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    carrier, _, h = await _setup(db_session)
+    carrier.email_oauth = {"refresh_token": "gmail-rt", "last_history_id": "100"}
+    carrier.email_provider = "outlook"
+    carrier.email_config = {"address": ADDRESS, "refresh_token_enc": encrypt("ms-rt")}
+    await db_session.commit()
+
+    r = await client.post("/operator/mailbox/gmail", headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["provider"] == "gmail" and r.json()["connected"] is True
+    await db_session.refresh(carrier)
+    assert carrier.email_provider == "gmail" and carrier.email_config is None
+    # The Gmail sign-in and where it stopped reading are untouched.
+    assert carrier.email_oauth == {"refresh_token": "gmail-rt", "last_history_id": "100"}
+
+
+@requires_postgres
+async def test_switching_back_to_gmail_needs_a_saved_gmail_sign_in(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    carrier, _, h = await _setup(db_session)
+    carrier.email_provider = "outlook"
+    carrier.email_config = {"address": ADDRESS, "refresh_token_enc": encrypt("ms-rt")}
+    await db_session.commit()
+
+    r = await client.post("/operator/mailbox/gmail", headers=h)
+    assert r.status_code == 409 and "Connect Gmail" in r.json()["detail"]
+    await db_session.refresh(carrier)
+    assert carrier.email_provider == "outlook" and carrier.email_config
+
+
+@requires_postgres
+async def test_only_the_owner_can_switch_back_to_gmail(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    _, _, h = await _setup(db_session, role="dispatcher")
+    assert (await client.post("/operator/mailbox/gmail", headers=h)).status_code == 403
+
+
 class FakeOutlook:
     def __init__(self) -> None:
         self.next: dict[str, Any] | Exception = {"threads": [], "cursor": "t0", "cursor_ids": []}

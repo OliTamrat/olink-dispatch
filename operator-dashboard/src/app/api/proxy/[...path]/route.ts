@@ -77,12 +77,20 @@ async function proxy(
 
   let upstream_res: Response
   try {
-    upstream_res = await fetch(`${upstream}${search}`, { method, headers, body })
+    upstream_res = await fetchApi(`${upstream}${search}`, { method, headers, body })
   } catch {
     return NextResponse.json(
       { detail: 'Could not reach the Olink server. Check your connection and try again.' },
       { status: 502 },
     )
+  }
+
+  // A redirect to another site (Google's sign-in for Connect Gmail) has to
+  // reach the browser. Followed here, the page came back under this site's
+  // address and Google refused the sign-in with "400 malformed request".
+  const location = upstream_res.headers.get('location')
+  if (location && upstream_res.status >= 300 && upstream_res.status < 400) {
+    return NextResponse.redirect(location, upstream_res.status)
   }
 
   const type = upstream_res.headers.get('content-type') || 'application/json'
@@ -96,4 +104,33 @@ async function proxy(
   const isText = /^(text\/|application\/(json|problem\+json|javascript|xml))/i.test(type)
   const data = isText ? await upstream_res.text() : await upstream_res.arrayBuffer()
   return new NextResponse(data, { status: upstream_res.status, headers: out })
+}
+
+/**
+ * Fetch from the API without following redirects to other sites. A redirect
+ * that stays on the API (a trailing-slash fix) is still followed here, as
+ * fetch did before; one that leaves it is handed back for the browser.
+ */
+async function fetchApi(url: string, init: RequestInit): Promise<Response> {
+  const apiOrigin = new URL(API_URL).origin
+  let current = url
+  let opts = init
+  for (let hop = 0; hop < 5; hop++) {
+    const res = await fetch(current, { ...opts, redirect: 'manual' })
+    const location = res.headers.get('location')
+    if (res.status < 300 || res.status >= 400 || !location) return res
+    const next = new URL(location, current)
+    if (next.origin !== apiOrigin) {
+      return new Response(null, { status: res.status, headers: { location: next.toString() } })
+    }
+    current = next.toString()
+    // 303, and 301/302 after a POST, become a GET without a body, as browsers do.
+    if (res.status === 303 || ((res.status === 301 || res.status === 302) && opts.method !== 'GET')) {
+      opts = { ...opts, method: 'GET', body: undefined }
+    }
+  }
+  return new Response(JSON.stringify({ detail: 'The Olink server redirected too many times.' }), {
+    status: 502,
+    headers: { 'content-type': 'application/json' },
+  })
 }

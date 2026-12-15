@@ -260,6 +260,32 @@ async def disconnect_imap(
     return mailbox_status(carrier)
 
 
+@router.post("/mailbox/gmail")
+async def use_gmail_again(
+    current: CurrentUser, db: AsyncSession = Depends(get_db)
+) -> dict[str, Any]:
+    """Go back to the Gmail sign-in that is still saved, without signing in again.
+
+    Connecting Outlook or IMAP keeps the Gmail tokens and only stops using them,
+    so switching back is one change here. Gmail pushes that arrived meanwhile
+    were ignored without moving the history cursor, so the next push catches up.
+    """
+    _, carrier_id = current
+    carrier = await _carrier(db, carrier_id)
+    oauth = carrier.email_oauth or {}
+    if not oauth.get("refresh_token"):
+        raise HTTPException(
+            status_code=409,
+            detail="Gmail isn't signed in for this carrier. Use Connect Gmail.",
+        )
+    was = carrier.email_provider or "gmail"
+    carrier.email_config = None
+    carrier.email_provider = "gmail"
+    await db.commit()
+    log.info("mailbox_back_to_gmail", carrier_id=str(carrier_id), was=was)
+    return mailbox_status(carrier)
+
+
 # --------------------------------------------------------------------------- #
 # Outlook / Microsoft 365                                                       #
 # --------------------------------------------------------------------------- #

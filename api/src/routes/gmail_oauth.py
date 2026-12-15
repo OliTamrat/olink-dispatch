@@ -144,6 +144,15 @@ async def gmail_callback(
     await db.commit()
 
     log.info("gmail_oauth_stored", carrier_id=str(carrier_uuid))
+
+    # Start reading the inbox now. Without this a new or redone Gmail sign-in
+    # waited for the next daily renewal before Dispatch saw any mail.
+    from src.routes.gmail_watch import _watch_carrier
+
+    try:
+        await _watch_carrier(carrier)
+    except Exception as e:  # the sign-in is saved either way; the daily renewal retries
+        log.error("gmail_watch_after_connect_failed", carrier_id=str(carrier_uuid), error=str(e))
     return {
         "status": "ok",
         "message": "Gmail connected successfully",
