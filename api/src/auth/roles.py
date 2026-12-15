@@ -138,6 +138,7 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/operator/trailers/{trailer_id}/restore"): OPS_AND_DRIVERS,
     ("POST", "/operator/loads/search"): OPS,
     ("POST", "/operator/loads/search/bid"): OPS,
+    ("POST", "/operator/loads/search/{cache_id}/offer"): OPS,
     ("POST", "/operator/loads/search/profiles"): OPS,
     # Documents
     ("POST", "/operator/loads/{load_id}/documents"): DOCS,

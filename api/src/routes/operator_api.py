@@ -51,6 +51,8 @@ from src.db.models import (
     FailedEmail,
     FuelTransaction,
     Load,
+    LoadBid,
+    LoadBoardCache,
     LoadDocument,
     RecurringDeduction,
     Truck,
@@ -497,38 +499,69 @@ def _guard_fraud(aq: ApprovalQueue) -> None:
         )
 
 
-def _send_reply(carrier: Carrier, thread: EmailThread, reply_body: str) -> None:
-    """Send reply via the carrier's email provider.
+# Threads Dispatch starts itself (an offer on a load-board load) have no thread
+# at the mail provider yet: their first message goes out as a new email.
+OUTBOUND_PREFIX = "outbound:"
 
-    Falls back to a simulated (logged-only) send when OAuth tokens are not yet
-    configured — safe for dev/demo carriers that haven't completed Gmail OAuth.
+NO_MAILBOX = "Connect your email in Settings before sending."
+
+
+def _send_reply(carrier: Carrier, thread: EmailThread, reply_body: str) -> str | None:
+    """Send the approved text through the carrier's mailbox. Returns the sent message id.
+
+    In production a missing or broken mailbox is a 409, never a quiet success:
+    the dispatcher reads "sent" as "the broker has it". Elsewhere (dev, demo,
+    tests) the send is only logged, so the approval flow can be tried without
+    a mailbox.
     """
+    outbound = thread.provider_thread_id.startswith(OUTBOUND_PREFIX)
+    subject = (thread.subject or "") if outbound else f"Re: {thread.subject or ''}"
     if not mailbox_connected(carrier):
+        if settings.env == "production":
+            raise HTTPException(status_code=409, detail=NO_MAILBOX)
         log.warning(
             "send_reply_simulated",
             carrier_id=str(carrier.id),
             reason="no email credentials configured — reply logged but not sent",
             to=thread.broker_email,
-            subject=f"Re: {thread.subject or ''}",
+            subject=subject,
         )
-        return  # treat as success; the draft is already persisted in the DB
+        return None
 
     try:
         provider = get_email_provider(carrier)
-        provider.send_reply(  # type: ignore[attr-defined]
+        if outbound:
+            return provider.send_with_attachments(  # type: ignore[attr-defined]
+                to=thread.broker_email or "", subject=subject, body=reply_body, attachments=[],
+            )
+        return provider.send_reply(  # type: ignore[attr-defined]
             thread_id=thread.provider_thread_id,
             to=thread.broker_email or "",
-            subject=f"Re: {thread.subject or ''}",
+            subject=subject,
             body=reply_body,
         )
     except ValueError as exc:
-        # Provider misconfigured (e.g. oauth tokens missing after initial check)
-        log.warning(
-            "send_reply_simulated",
-            carrier_id=str(carrier.id),
-            reason=str(exc),
-        )
-        # Don't raise — keep the approval flow working in dev/demo
+        # The mailbox looked connected but its sign-in is unusable.
+        if settings.env == "production":
+            raise HTTPException(status_code=409, detail=NO_MAILBOX) from exc
+        log.warning("send_reply_simulated", carrier_id=str(carrier.id), reason=str(exc))
+        return None
+
+
+async def _after_send(db: AsyncSession, aq: ApprovalQueue, message_id: str | None) -> None:
+    """Bookkeeping for an approved load-board offer: the bid is now really sent."""
+    ctx = aq.context_json or {}
+    if ctx.get("kind") != "load_board_offer" or not ctx.get("bid_id"):
+        return
+    bid = await db.get(LoadBid, uuid.UUID(ctx["bid_id"]))
+    if bid is not None:
+        bid.email_sent = message_id is not None or settings.env != "production"
+        bid.sent_at = utcnow()
+    cached = await db.get(LoadBoardCache, uuid.UUID(ctx["cache_id"])) if ctx.get("cache_id") else None
+    if cached is not None:
+        cached.status = "offered"
+    if message_id:
+        aq.context_json = {**ctx, "sent_message_id": message_id}
 
 
 async def _record_decision(
@@ -567,11 +600,14 @@ async def approve_reply(
     _guard_fraud(aq)
 
     try:
-        _send_reply(carrier, thread, aq.draft_reply)
+        sent_id = _send_reply(carrier, thread, aq.draft_reply)
         thread.status = "auto_replied"
+    except HTTPException:
+        raise
     except Exception as e:
         log.error("approve_send_error", approval_id=approval_id, error=str(e))
         raise HTTPException(status_code=502, detail=f"Failed to send reply: {e}")
+    await _after_send(db, aq, sent_id)
 
     await _record_decision(db, aq, thread, carrier, "approve", body.operator_id)
     log.info("approval_approved", approval_id=approval_id, operator=body.operator_id)
@@ -595,12 +631,15 @@ async def edit_and_send(
     _guard_fraud(aq)
 
     try:
-        _send_reply(carrier, thread, body.edited_reply)
+        sent_id = _send_reply(carrier, thread, body.edited_reply)
         thread.status = "auto_replied"
         aq.draft_reply = body.edited_reply  # persist what was actually sent
+    except HTTPException:
+        raise
     except Exception as e:
         log.error("edit_send_error", approval_id=approval_id, error=str(e))
         raise HTTPException(status_code=502, detail=f"Failed to send reply: {e}")
+    await _after_send(db, aq, sent_id)
 
     await _record_decision(db, aq, thread, carrier, "edit", body.operator_id)
     log.info("approval_edited_sent", approval_id=approval_id, operator=body.operator_id)

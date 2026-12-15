@@ -188,10 +188,10 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 
 ### Product Development Roadmap (active)
 
-#### Phase A — AI Load Finder (waiting on API key)
-- **Status:** Code complete, waiting on 123Loadboard API credentials
-- Migration 0010 (3 tables), LoadSearchAgent, LoadBoard123Client, 5 API routes, Find Loads dashboard page
-- Once API key arrives: set `LB123_API_KEY` in Secret Manager, run migration, deploy
+#### Phase A — AI Load Finder (Warp live; DAT, Truckstop, 123Loadboard not connected)
+- **Status (Dec 15, 2026):** Find loads searches Warp Freight quotes only. No 123Loadboard, DAT or Truckstop client exists yet: DAT and Truckstop need partner access (their API docs are partner-only), and `api/src/integrations/loadboards.py` reports each board's status so the page never claims a board it didn't search.
+- An offer on a load goes to Approvals as a draft email (`POST /operator/loads/search/{cache_id}/offer`) and is sent from the carrier's mailbox only when someone approves it. Nothing sends straight from Find loads.
+- Once partner access arrives: set `DAT_CLIENT_ID`/`DAT_CLIENT_SECRET` or `TRUCKSTOP_INTEGRATION_ID` (Secret Manager), then build that board's search against its real docs.
 
 #### Phase B — Native Mobile Apps (IN PROGRESS)
 Two separate Expo React Native apps — Uber-quality, not a web port:

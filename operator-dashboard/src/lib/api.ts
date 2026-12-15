@@ -150,6 +150,12 @@ export const api = {
       '/operator/loads/search/bid',
       { method: 'POST', body: JSON.stringify({ cache_id, bid_rate, send_immediately }) }
     ),
+  // Puts an offer email in Approvals. Nothing is sent until someone approves it there.
+  offerLoad: (cache_id: string, bid_rate?: number) =>
+    req<{ approval_id: string; bid_id: string; draft: string }>(
+      `/operator/loads/search/${cache_id}/offer`,
+      { method: 'POST', body: JSON.stringify({ bid_rate }) }
+    ),
   searchProfiles: () => req<SearchProfile[]>('/operator/loads/search/profiles'),
   createSearchProfile: (body: { name: string; origin_city?: string; origin_state?: string; equipment_types?: string[]; min_rpm?: number; is_default?: boolean }) =>
     req<{ id: string }>('/operator/loads/search/profiles', { method: 'POST', body: JSON.stringify(body) }),
@@ -930,6 +936,8 @@ export interface LoadSearchResponse {
   total: number
   sources: string[]
   results: LoadSearchResult[]
+  /** Every board the search knows of; `needs` says what is missing when not connected. */
+  boards?: { source: string; name: string; connected: boolean; needs: string }[]
 }
 
 export interface SearchProfile {

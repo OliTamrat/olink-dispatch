@@ -2,6 +2,7 @@
 
 import { tone, alpha } from '@/lib/palette'
 import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { Search, Loader2, Mail, Phone, ArrowRight, Send, CheckCircle2, PackageSearch } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
@@ -14,9 +15,13 @@ import { t, dateLocale } from '@/lib/i18n'
  * Find loads — natural-language search over the connected load boards.
  *
  * The search parses a two-letter pickup state (and optionally a destination)
- * out of the query. Today the only live source is Warp Freight quotes; the
- * 123Loadboard client is built but waits on its API key, and the page says so
+ * out of the query. Today the only live source is Warp Freight quotes. The
+ * search returns every board it knows with whether it is connected (DAT and
+ * Truckstop wait on partner access), and the page names the ones that are not,
  * rather than implying a full load board is behind the search.
+ *
+ * An offer never goes straight to a broker: it lands in Approvals as a draft
+ * and is sent from the carrier's mailbox only when someone approves it there.
  */
 
 // Sent as the query and the search expects English, so these stay untranslated.
@@ -36,6 +41,8 @@ const VERDICT_META: Record<string, { label: string; color: string }> = {
 
 const SOURCE_LABEL: Record<string, string> = {
   '123loadboard': '123Loadboard',
+  dat: 'DAT',
+  truckstop: 'Truckstop',
   warp: 'Warp Freight',
 }
 
@@ -144,7 +151,7 @@ function MarketBar({ rate, avg }: { rate: number; avg: number }) {
   )
 }
 
-function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onBid: (rate?: number) => void; bidding: boolean }) {
+function LoadDetailPanel({ load, onOffer, offering }: { load: LoadSearchResult; onOffer: (rate?: number) => void; offering: boolean }) {
   const [bidRate, setBidRate] = useState('')
   const vm = VERDICT_META[load.ai_verdict] || VERDICT_META.recommended
 
@@ -250,40 +257,51 @@ function LoadDetailPanel({ load, onBid, bidding }: { load: LoadSearchResult; onB
           </>
         )}
 
-        {/* Bid */}
-        <SectionLabel>{t('Email the broker')}</SectionLabel>
+        {/* Offer */}
+        <SectionLabel>{t('Offer on this load')}</SectionLabel>
         <Panel>
-          <div className="px-4 py-4 space-y-3">
-            <label className="block">
-              <span className="text-[14.5px] text-t-subtle">{t('Your rate (optional)')}</span>
-              <div className="relative mt-1.5">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[15.5px]">$</span>
-                <input
-                  type="number"
-                  value={bidRate}
-                  onChange={e => setBidRate(e.target.value)}
-                  placeholder={load.rate ? String(load.rate) : t('Rate')}
-                  className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[15.5px] text-t-primary tabular-nums outline-none focus:border-accent/60 transition-colors"
-                />
-              </div>
-            </label>
-            <p className="text-[14px] text-t-subtle leading-relaxed">
-              {t('We draft a short outreach email for you to read first. Nothing is sent until you press send.')}
+          {load.broker_email ? (
+            <div className="px-4 py-4 space-y-3">
+              <label className="block">
+                <span className="text-[14.5px] text-t-subtle">{t('Your rate (optional)')}</span>
+                <div className="relative mt-1.5">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-t-subtle text-[15.5px]">$</span>
+                  <input
+                    type="number"
+                    min={1}
+                    value={bidRate}
+                    onChange={e => setBidRate(e.target.value)}
+                    placeholder={load.rate ? String(load.rate) : t('Rate')}
+                    className="w-full h-10 bg-bg border border-border rounded-lg pl-7 pr-3 text-[15.5px] text-t-primary tabular-nums outline-none focus:border-accent/60 transition-colors"
+                  />
+                </div>
+              </label>
+              <p className="text-[14px] text-t-subtle leading-relaxed">
+                {t('Your offer goes to Approvals as a draft email. It goes to the broker from your mailbox only after you approve it there.')}
+              </p>
+            </div>
+          ) : (
+            <p className="px-4 py-4 text-[14px] text-t-subtle leading-relaxed">
+              {load.broker_phone
+                ? t('This load has no broker email, so there is nothing to send. Call {phone} to offer on it.', { phone: load.broker_phone })
+                : t('This load has no broker email or phone, so there is no way to offer on it from here.')}
             </p>
-          </div>
+          )}
         </Panel>
       </div>
 
-      <div className="sticky bottom-0 border-t border-border bg-bg px-6 py-4 flex justify-end">
-        <button
-          onClick={() => onBid(bidRate ? parseFloat(bidRate) : undefined)}
-          disabled={bidding}
-          className={btn.primary}
-        >
-          {bidding ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-          {bidding ? t('Drafting…') : t('Draft email')}
-        </button>
-      </div>
+      {load.broker_email && (
+        <div className="sticky bottom-0 border-t border-border bg-bg px-6 py-4 flex justify-end">
+          <button
+            onClick={() => onOffer(bidRate ? parseFloat(bidRate) : undefined)}
+            disabled={offering}
+            className={btn.primary}
+          >
+            {offering ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+            {offering ? t('Adding…') : t('Send to approvals')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -299,9 +317,8 @@ export default function FindLoadsPage() {
   const [searching, setSearching] = useState(false)
   const [response, setResponse] = useState<LoadSearchResponse | null>(null)
   const [selected, setSelected] = useState<LoadSearchResult | null>(null)
-  const [bidding, setBidding]   = useState(false)
-  const [bidDraft, setBidDraft] = useState<{ draft: string; broker: string; sent: boolean } | null>(null)
-  const [sending, setSending]   = useState(false)
+  const [offering, setOffering] = useState(false)
+  const [offer, setOffer]       = useState<{ draft: string; broker: string } | null>(null)
   const [filter, setFilter]     = useState<VerdictKey>('all')
   const [refine, setRefine]     = useState('')
   const [dest, setDest]         = useState('')
@@ -334,35 +351,22 @@ export default function FindLoadsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  async function handleBid(rate?: number) {
+  async function handleOffer(rate?: number) {
     if (!selected) return
-    setBidding(true)
+    setOffering(true)
     try {
-      const res = await api.searchBid(selected.cache_id, rate, false)
-      setBidDraft({
-        draft: res.email_draft,
-        broker: res.broker_email ?? selected.broker_email ?? '',
-        sent: res.email_sent,
-      })
+      const res = await api.offerLoad(selected.cache_id, rate)
+      setOffer({ draft: res.draft, broker: selected.broker_email ?? '' })
     } catch (e) {
       alert(e instanceof Error ? e.message : t('Bid failed'))
     } finally {
-      setBidding(false)
+      setOffering(false)
     }
   }
 
-  async function handleSend() {
-    if (!selected || !bidDraft) return
-    setSending(true)
-    try {
-      await api.searchBid(selected.cache_id, undefined, true)
-      setBidDraft({ ...bidDraft, sent: true })
-    } catch (e) {
-      alert(e instanceof Error ? e.message : t('Send failed'))
-    } finally {
-      setSending(false)
-    }
-  }
+  // Boards the search knows of but could not use, named on the page so a
+  // short result list is never mistaken for the whole market.
+  const offBoards = (response?.boards ?? []).filter(b => !b.connected).map(b => sourceName(b.source))
 
   const results = useMemo(() => response?.results ?? [], [response])
 
@@ -468,7 +472,7 @@ export default function FindLoadsPage() {
               ))}
             </div>
             <p className="text-[14px] text-t-subtle mt-4 leading-relaxed">
-              {t('Write the pickup state as two letters (TX, IL, GA). Quotes come from Warp Freight today. 123Loadboard is not connected yet; its results appear here once the API key is set up.')}
+              {t('Write the pickup state as two letters (TX, IL, GA). Quotes come from Warp Freight today. DAT, Truckstop and 123Loadboard are not connected yet.')}
             </p>
           </div>
         </ListCard>
@@ -540,7 +544,7 @@ export default function FindLoadsPage() {
                 body={(parsed.destination
                   ? t('Nothing was quoted from {origin} to {destination} right now.', { origin: parsed.origin, destination: parsed.destination })
                   : t('Nothing was quoted from {origin} right now.', { origin: parsed.origin }))
-                  + ' ' + t('123Loadboard is not connected yet, so only Warp Freight was searched.')}
+                  + (offBoards.length > 0 ? ' ' + t('Only Warp Freight was searched. Not connected yet: {boards}.', { boards: offBoards.join(', ') }) : '')}
               />
             )
           ) : filtered.length === 0 ? (
@@ -559,7 +563,7 @@ export default function FindLoadsPage() {
                     ld={ld}
                     rank={sort === 'fit' ? i + 1 : null}
                     active={selected?.cache_id === ld.cache_id}
-                    onOpen={() => { setSelected(ld); setBidDraft(null) }}
+                    onOpen={() => { setSelected(ld); setOffer(null) }}
                   />
                 ))}
               </div>
@@ -574,6 +578,7 @@ export default function FindLoadsPage() {
                   : t('{shown} of {n} loads', { shown: filtered.length, n: results.length })}
               </p>
               {anyEstimated && <p>{t('Miles and per-mile rates from Warp Freight are estimates.')}</p>}
+              {offBoards.length > 0 && <p>{t('Not connected yet: {boards}.', { boards: offBoards.join(', ') })}</p>}
             </div>
           )}
         </ListCard>
@@ -582,45 +587,40 @@ export default function FindLoadsPage() {
       {/* Detail slide-out */}
       <SlideOut
         open={selected !== null}
-        onClose={() => { setSelected(null); setBidDraft(null) }}
+        onClose={() => { setSelected(null); setOffer(null) }}
         title={selected ? laneOf(selected) : ''}
         subtitle={selected ? `${sourceName(selected.source)} · ${equipment(selected.equipment_type) || t('Any equipment')}` : ''}
         width="w-[460px]"
       >
-        {selected && !bidDraft && <LoadDetailPanel load={selected} onBid={handleBid} bidding={bidding} />}
+        {selected && !offer && <LoadDetailPanel load={selected} onOffer={handleOffer} offering={offering} />}
 
-        {/* Draft review */}
-        {selected && bidDraft && (
+        {/* Offer queued */}
+        {selected && offer && (
           <div className="flex flex-col min-h-full">
             <div className="p-6 flex-1">
-              <p className="eyebrow mb-1.5">{t('Draft email')}</p>
-              <p className="font-display text-[27px] text-t-primary leading-tight">
-                {bidDraft.sent ? t('Sent to the broker') : t('Read it before it goes')}
-              </p>
-              <SectionLabel>{t('Message')}</SectionLabel>
+              <p className="eyebrow mb-1.5">{t('Offer')}</p>
+              <p className="font-display text-[27px] text-t-primary leading-tight">{t('Waiting in Approvals')}</p>
+              <div className="mt-3 flex items-center gap-2">
+                <StatusDot color={tone.info} label={t('Not sent yet')} />
+              </div>
+              <SectionLabel>{t('Draft email')}</SectionLabel>
               <Panel>
-                <InfoRow label={t('Send to')}>{bidDraft.broker || '—'}</InfoRow>
+                <InfoRow label={t('Send to')}>{offer.broker || '—'}</InfoRow>
                 <div className="px-4 py-4 text-[15.5px] text-t-muted leading-relaxed whitespace-pre-wrap">
-                  {bidDraft.draft}
+                  {offer.draft}
                 </div>
               </Panel>
-              {bidDraft.sent && (
-                <div className="mt-4 flex items-center gap-2">
-                  <StatusDot color={tone.success} label={t('Sent')} />
-                </div>
-              )}
+              <p className="text-[14px] text-t-subtle leading-relaxed mt-4">
+                {t('Approve it, change it or reject it in Approvals. Nothing reaches the broker until you do.')}
+              </p>
             </div>
             <div className="sticky bottom-0 border-t border-border bg-bg px-6 py-4 flex justify-end gap-2">
-              <button onClick={() => setBidDraft(null)} className={btn.secondary}>
-                {t('Change rate')}
+              <button onClick={() => setOffer(null)} className={btn.secondary}>
+                {t('Back to the load')}
               </button>
-              <button onClick={handleSend} disabled={bidDraft.sent || sending} className={btn.primary}>
-                {bidDraft.sent
-                  ? <><CheckCircle2 size={14} /> {t('Sent')}</>
-                  : sending
-                    ? <><Loader2 size={14} className="animate-spin" /> {t('Sending…')}</>
-                    : <><Send size={14} /> {t('Send email')}</>}
-              </button>
+              <Link href="/approvals" className={btn.primary}>
+                <CheckCircle2 size={14} /> {t('Open Approvals')}
+              </Link>
             </div>
           </div>
         )}

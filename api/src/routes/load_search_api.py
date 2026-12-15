@@ -2,7 +2,8 @@
 
 Endpoints:
   POST /operator/loads/search           — NL or structured search → Warp + AI scoring
-  POST /operator/loads/search/bid       — draft broker outreach email
+  POST /operator/loads/search/bid       — draft broker outreach email (never sends)
+  POST /operator/loads/search/{cache_id}/offer — put an offer email in the approval queue
   GET  /operator/loads/search/results   — paginated cached results
   GET  /operator/loads/search/profiles  — list saved search profiles
   POST /operator/loads/search/profiles  — create a search profile
@@ -22,13 +23,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.deps import ActiveSubscription, CurrentUser
 from src.db.models import (
+    ApprovalQueue,
+    AuditLog,
     Carrier,
     Driver,
+    EmailThread,
     LoadBid,
     LoadBoardCache,
     LoadSearchProfile,
 )
 from src.db.session import get_db
+from src.integrations.loadboards import board_statuses
+from src.routes.sse_api import broadcast
 from src.utils.time import utcnow
 
 log = structlog.get_logger()
@@ -98,12 +104,28 @@ class SearchResponse(BaseModel):
     total: int
     sources: list[str]
     results: list[SearchResultOut]
+    # Every load board Dispatch knows of and whether it is connected, so the
+    # page never claims a board is searched when it is not.
+    boards: list[dict[str, Any]] = []
 
 
 class BidRequest(BaseModel):
     cache_id: str
     bid_rate: float | None = None
+    # Kept for older clients. Nothing is ever sent from here: an offer goes to
+    # the approval queue (POST /loads/search/{cache_id}/offer) and is sent only
+    # when a person approves it.
     send_immediately: bool = False
+
+
+class OfferRequest(BaseModel):
+    bid_rate: float | None = None
+
+
+class OfferResponse(BaseModel):
+    approval_id: str
+    bid_id: str
+    draft: str
 
 
 class BidResponse(BaseModel):
@@ -230,21 +252,67 @@ def _score_load(rate: float | None, miles: int | None, market_avg: float | None)
     return round(score, 1), verdict
 
 
+def _boards() -> list[dict[str, Any]]:
+    return [b.as_dict() for b in board_statuses()]
+
+
+def _empty(query: str | None, parsed: dict[str, Any]) -> "SearchResponse":
+    return SearchResponse(
+        query=query, parsed_params=parsed, total=0, sources=[], results=[], boards=_boards()
+    )
+
+
 def _draft_broker_email(
-    carrier_name: str, origin: str, dest: str, rate: float | None, broker_name: str | None
+    carrier_name: str,
+    origin: str,
+    dest: str,
+    rate: float | None,
+    broker_name: str | None,
+    *,
+    load_ref: str | None = None,
+    pickup: str | None = None,
+    bid_rate: float | None = None,
+    mc_number: str | None = None,
 ) -> str:
-    """Generate a professional broker outreach email draft."""
+    """A broker outreach email draft. A person reads and approves it before it goes."""
     greeting = f"Hi {broker_name}," if broker_name else "Hi,"
-    rate_line = f"We can offer competitive capacity for this lane" if not rate else f"We're interested in this load"
+    ref = f" (your load {load_ref})" if load_ref else ""
+    when = f", pickup {pickup}" if pickup else ""
+    if bid_rate:
+        ask = f"We can haul it for ${bid_rate:,.0f} all in."
+    elif rate:
+        ask = f"We can haul it at your posted ${rate:,.0f}."
+    else:
+        ask = "What rate are you paying on it?"
+    mc = f"\nMC {mc_number}" if mc_number else ""
     return f"""{greeting}
 
-{rate_line} ({origin} → {dest}). We have trucks available and can pick up as scheduled.
+We're interested in {origin} to {dest}{when}{ref}. {ask} We have a truck available for it.
 
-Please send the rate confirmation for review, and we'll get a driver assigned right away.
+If that works, please send the rate confirmation and we'll get a driver assigned.
 
-Best regards,
-{carrier_name}
-Dispatch Team"""
+Thanks,
+{carrier_name}{mc}"""
+
+
+def _lane(cached: LoadBoardCache) -> tuple[str, str]:
+    origin = ", ".join(p for p in (cached.origin_city, cached.origin_state) if p) or "origin"
+    dest = ", ".join(p for p in (cached.destination_city, cached.destination_state) if p) or "destination"
+    return origin, dest
+
+
+async def _cached_load(db: AsyncSession, carrier_id: uuid.UUID, cache_id: str) -> LoadBoardCache:
+    try:
+        cid = uuid.UUID(cache_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Load not found in cache") from None
+    result = await db.execute(
+        select(LoadBoardCache).where(LoadBoardCache.id == cid, LoadBoardCache.carrier_id == carrier_id)
+    )
+    cached = result.scalar_one_or_none()
+    if not cached:
+        raise HTTPException(status_code=404, detail="Load not found in cache")
+    return cached
 
 
 # ── Routes ──
@@ -271,11 +339,11 @@ async def search_loads(
         parsed = {"origin": origin_state, "destination": dest_state, "equipment": body.equipment_type, "min_rpm": body.min_rpm}
 
     if not origin_state:
-        return SearchResponse(query=body.query, parsed_params=parsed, total=0, sources=[], results=[])
+        return _empty(body.query, parsed)
 
     origin_zip = STATE_ZIPS.get(origin_state.upper(), "")
     if not origin_zip:
-        return SearchResponse(query=body.query, parsed_params=parsed, total=0, sources=[], results=[])
+        return _empty(body.query, parsed)
 
     # Determine destination zips to query
     pickup = (date.today() + timedelta(days=1)).isoformat()
@@ -318,8 +386,11 @@ async def search_loads(
 
             ext_id = data.get("quote_id", f"warp-{origin_zip}-{dz}")
 
-            # Cache in DB (upsert)
-            cache_entry = LoadBoardCache(
+            # Cache in DB. (carrier, source, external id) is unique, so a load
+            # seen before is updated in place and keeps its id; a plain insert
+            # would fail the whole commit and leave the page with ids that do
+            # not exist.
+            values = dict(
                 carrier_id=carrier_id,
                 source="warp",
                 external_load_id=ext_id,
@@ -339,7 +410,25 @@ async def search_loads(
                 status="new",
                 expires_at=utcnow() + timedelta(hours=24),
             )
-            db.add(cache_entry)
+            existing = (await db.execute(
+                select(LoadBoardCache).where(
+                    LoadBoardCache.carrier_id == carrier_id,
+                    LoadBoardCache.source == "warp",
+                    LoadBoardCache.external_load_id == ext_id,
+                )
+            )).scalar_one_or_none()
+            if existing is not None:
+                keep_status = existing.status not in (None, "new")
+                for key, val in values.items():
+                    if key == "status" and keep_status:
+                        continue
+                    setattr(existing, key, val)
+                cache_entry = existing
+            else:
+                # id set here: the default only fills in at flush, after the id
+                # has already gone into the response below.
+                cache_entry = LoadBoardCache(id=uuid.uuid4(), **values)
+                db.add(cache_entry)
             sources.add("warp")
 
             results.append(SearchResultOut(
@@ -366,7 +455,7 @@ async def search_loads(
                 ai_verdict=ai_verdict,
                 market_rate_avg=None,
                 driver_count=avail_drivers,
-                status="new",
+                status=cache_entry.status or "new",
             ))
 
     try:
@@ -384,6 +473,7 @@ async def search_loads(
         total=len(results),
         sources=list(sources),
         results=results,
+        boards=_boards(),
     )
 
 
@@ -393,54 +483,165 @@ async def search_bid(
     current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> BidResponse:
-    """Draft a broker outreach email for a cached load result."""
+    """Draft a broker outreach email for a cached load result. Never sends it."""
     user, carrier_id = current
+    cached = await _cached_load(db, carrier_id, body.cache_id)
 
-    # Fetch cached load
-    result = await db.execute(
-        select(LoadBoardCache).where(
-            LoadBoardCache.id == uuid.UUID(body.cache_id),
-            LoadBoardCache.carrier_id == carrier_id,
-        )
-    )
-    cached = result.scalar_one_or_none()
-    if not cached:
-        raise HTTPException(status_code=404, detail="Load not found in cache")
-
-    # Get carrier name for email signature
-    carrier_q = await db.execute(select(Carrier).where(Carrier.id == carrier_id))
-    carrier = carrier_q.scalar_one_or_none()
-    carrier_name = carrier.name if carrier else "Our Company"
-
-    origin = f"{cached.origin_state}" if cached.origin_state else "Origin"
-    dest = f"{cached.destination_state}" if cached.destination_state else "Destination"
-
+    carrier = await db.get(Carrier, carrier_id)
+    origin, dest = _lane(cached)
     email_draft = _draft_broker_email(
-        carrier_name=carrier_name,
+        carrier_name=carrier.name if carrier and carrier.name else "Dispatch",
         origin=origin,
         dest=dest,
         rate=float(cached.rate) if cached.rate else None,
         broker_name=cached.broker_name,
+        load_ref=cached.external_load_id,
+        pickup=cached.pickup_date.isoformat() if cached.pickup_date else None,
+        bid_rate=body.bid_rate,
+        mc_number=getattr(carrier, "mc_number", None) if carrier else None,
     )
 
     bid = LoadBid(
         carrier_id=carrier_id,
         cache_id=cached.id,
-        broker_email=cached.broker_email or "dispatch@wearewarp.com",
+        # Only the broker's real address. Empty until the board gives one.
+        broker_email=cached.broker_email or "",
         bid_rate=Decimal(str(body.bid_rate)) if body.bid_rate else cached.rate,
         email_draft=email_draft,
-        email_sent=body.send_immediately,
-        sent_at=utcnow() if body.send_immediately else None,
+        email_sent=False,
+        sent_at=None,
     )
     db.add(bid)
     await db.commit()
     await db.refresh(bid)
 
-    return BidResponse(
-        bid_id=str(bid.id),
-        email_draft=email_draft,
-        email_sent=bid.email_sent,
+    return BidResponse(bid_id=str(bid.id), email_draft=email_draft, email_sent=False)
+
+
+@router.post("/loads/search/{cache_id}/offer", response_model=OfferResponse)
+async def offer_load(
+    cache_id: str,
+    body: OfferRequest,
+    current: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> OfferResponse:
+    """Put an offer on a load-board load into the approval queue.
+
+    Nothing is sent here. The offer waits in Approvals like any broker reply;
+    it goes out from the carrier's own mailbox only when a person approves it
+    (README rule: Dispatch never commits to a rate without explicit approval).
+    """
+    user, carrier_id = current
+    cached = await _cached_load(db, carrier_id, cache_id)
+    if not cached.broker_email:
+        phone = f" Call {cached.broker_phone} instead." if cached.broker_phone else ""
+        raise HTTPException(
+            status_code=422,
+            detail=f"This load has no broker email, so there is nothing to send.{phone}",
+        )
+    if body.bid_rate is not None and body.bid_rate <= 0:
+        raise HTTPException(status_code=422, detail="The offer must be more than $0.")
+
+    carrier = await db.get(Carrier, carrier_id)
+    origin, dest = _lane(cached)
+    pickup = cached.pickup_date.isoformat() if cached.pickup_date else None
+    posted = float(cached.rate) if cached.rate else None
+    draft = _draft_broker_email(
+        carrier_name=carrier.name if carrier and carrier.name else "Dispatch",
+        origin=origin,
+        dest=dest,
+        rate=posted,
+        broker_name=cached.broker_name,
+        load_ref=cached.external_load_id,
+        pickup=pickup,
+        bid_rate=body.bid_rate,
+        mc_number=getattr(carrier, "mc_number", None) if carrier else None,
     )
+    subject = f"Load {cached.external_load_id}: {origin} to {dest}"
+    if pickup:
+        subject += f", pickup {pickup}"
+    offer = body.bid_rate or posted
+    broker = cached.broker_name or cached.broker_email
+    summary = (
+        f"Offer ${offer:,.0f} to {broker} for {origin} to {dest}" if offer
+        else f"Ask {broker} for a rate on {origin} to {dest}"
+    )
+
+    thread = EmailThread(
+        id=uuid.uuid4(),
+        carrier_id=carrier_id,
+        provider_thread_id=f"outbound:{uuid.uuid4()}",
+        broker_email=cached.broker_email,
+        subject=subject,
+        intent="load_offer",
+        status="awaiting_approval",
+        last_message_at=utcnow(),
+    )
+    db.add(thread)
+    bid = LoadBid(
+        id=uuid.uuid4(),
+        carrier_id=carrier_id,
+        cache_id=cached.id,
+        broker_email=cached.broker_email,
+        bid_rate=Decimal(str(body.bid_rate)) if body.bid_rate else cached.rate,
+        email_draft=draft,
+        email_sent=False,
+    )
+    db.add(bid)
+    await db.flush()
+    aq = ApprovalQueue(
+        id=uuid.uuid4(),
+        thread_id=thread.id,
+        draft_reply=draft,
+        action_summary=summary,
+        context_json={
+            "kind": "load_board_offer",
+            "intent": "load_offer",
+            "subject": subject,
+            "source": cached.source,
+            "cache_id": str(cached.id),
+            "bid_id": str(bid.id),
+            "bid_rate": body.bid_rate,
+            "posted_rate": posted,
+            "external_load_id": cached.external_load_id,
+            # Older screens read load_data; keep it filled in their shape.
+            "load_data": {
+                "load_number": cached.external_load_id,
+                "origin_city": origin,
+                "destination_city": dest,
+                "pickup_date": pickup,
+                "delivery_date": cached.delivery_date.isoformat() if cached.delivery_date else None,
+                "rate_usd": offer,
+                "commodity": cached.commodity,
+                "weight_lbs": cached.weight_lbs,
+                "trailer_type": cached.equipment_type,
+                "miles": cached.miles,
+            },
+        },
+    )
+    db.add(aq)
+    cached.status = "awaiting_approval"
+    db.add(AuditLog(
+        carrier_id=carrier_id,
+        actor=str(getattr(user, "id", "") or ""),
+        action="load_offer_queued",
+        entity_type="approval_queue",
+        entity_id=str(aq.id),
+        log_metadata={"cache_id": str(cached.id), "source": cached.source, "bid_rate": body.bid_rate},
+    ))
+    await db.commit()
+    await broadcast(
+        carrier_id,
+        "approval_new",
+        {"thread_id": str(thread.id), "intent": "load_offer", "subject": subject},
+    )
+    log.info(
+        "load_offer_queued",
+        carrier_id=str(carrier_id),
+        approval_id=str(aq.id),
+        source=cached.source,
+    )
+    return OfferResponse(approval_id=str(aq.id), bid_id=str(bid.id), draft=draft)
 
 
 @router.get("/loads/search/results", response_model=list[SearchResultOut])

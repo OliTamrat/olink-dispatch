@@ -557,3 +557,44 @@ test('drivers: the owner pays a company driver by the mile and the carrier pays 
   await expect(page.getByText('$0.65 a mile').filter({ visible: true }).first()).toBeVisible()
   expect(errors, 'uncaught errors').toEqual([])
 })
+
+test('find loads: an offer goes to Approvals and the page names boards not connected', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page)
+  const offers: unknown[] = []
+  await page.route('**/api/proxy/operator/loads/search', route => route.fulfill({ json: {
+    query: 'Dry van from OH', parsed_params: { origin: 'OH' }, total: 1, sources: ['dat'],
+    results: [{
+      cache_id: 'c-1', source: 'dat', external_load_id: 'L-77', origin: 'Columbus, OH', destination: 'Dallas, TX',
+      pickup_date: '2026-12-18', delivery_date: null, rate: 2100, rate_per_mile: 2.02, miles: 1040,
+      weight_lbs: null, equipment_type: 'dry van', commodity: null, broker_name: 'Acme Logistics',
+      broker_email: 'dana@acmelogistics.com', broker_phone: null, broker_mc: null, special_instructions: null,
+      deadhead_miles: null, ai_score: 82, ai_verdict: 'recommended', market_rate_avg: null, driver_count: 2, status: 'new',
+    }],
+    boards: [
+      { source: 'warp', name: 'Warp Freight', connected: true, needs: '' },
+      { source: 'dat', name: 'DAT', connected: false, needs: 'Waiting on partner access.' },
+      { source: 'truckstop', name: 'Truckstop', connected: false, needs: 'Waiting on partner access.' },
+    ],
+  } }))
+  await page.route('**/api/proxy/operator/loads/search/c-1/offer', route => {
+    offers.push(route.request().postDataJSON())
+    return route.fulfill({ json: { approval_id: 'a-1', bid_id: 'b-1', draft: 'Hi Acme Logistics,\n\nWe can haul it for $2,300 all in.' } })
+  })
+
+  await page.goto('/find-loads')
+  const box = page.getByRole('textbox', { name: 'Describe the loads you want' })
+  await box.fill('Dry van from OH')
+  await box.press('Enter')
+  await expect(page.getByText('Not connected yet: DAT, Truckstop.')).toBeVisible()
+
+  await page.getByRole('button', { name: /Columbus/ }).filter({ visible: true }).first().click()
+  const panel = page.getByRole('dialog')
+  await panel.getByRole('spinbutton').fill('2300')
+  await panel.getByRole('button', { name: 'Send to approvals' }).click()
+  await expect(panel.getByText('Waiting in Approvals')).toBeVisible()
+  await expect(panel.getByText('Not sent yet')).toBeVisible()
+  await expect(panel.getByRole('link', { name: /Open Approvals/ })).toHaveAttribute('href', '/approvals')
+  expect(offers).toEqual([{ bid_rate: 2300 }])
+  expect(errors).toEqual([])
+})

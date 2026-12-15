@@ -126,6 +126,12 @@ class Settings(BaseSettings):
     # Load Board APIs                                                       #
     # ------------------------------------------------------------------ #
     lb123_api_key: str = ""       # 123Loadboard API key (free, no integration fees)
+    # DAT and Truckstop partner access (src/integrations/loadboards.py). Unset
+    # until Olink's partner applications are approved; the boards show as
+    # "not connected" meanwhile.
+    dat_client_id: str = ""
+    dat_client_secret: str = ""
+    truckstop_integration_id: str = ""
     jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
     jwt_access_token_expire_hours: int = 720  # 30 days — drivers shouldn't re-login daily
 

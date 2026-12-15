@@ -578,7 +578,7 @@ olink-dispatch/
 |   |   |   +-- gmail.py           Gmail API wrapper
 |   |   |   +-- twilio_sms.py      Twilio SMS/Verify
 |   |   |   +-- maps.py            Google Distance Matrix
-|   |   |   +-- dat.py             DAT load board (future)
+|   |   |   +-- loadboards.py      Load boards and whether each is connected
 |   |   |
 |   |   +-- tools/                 Agent tool functions
 |   |   +-- auth/                  JWT + dependency injection

@@ -60,9 +60,12 @@ class GmailProvider(EmailProvider):
         return resp.get("threads", [])
 
     def send_reply(self, thread_id: str, to: str, subject: str, body: str) -> str:
-        raw = base64.urlsafe_b64encode(
-            f"To: {to}\r\nSubject: Re: {subject}\r\n\r\n{body}".encode()
-        ).decode()
+        # A real MIME message, so accents (Spanish drafts) arrive intact, and
+        # one "Re:" only: callers often pass a subject that already has it.
+        message = MIMEText(body, "plain", "utf-8")
+        message["To"] = to
+        message["Subject"] = subject if subject.lower().startswith("re:") else f"Re: {subject}"
+        raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
         result = (
             self._service.users()
             .messages()
