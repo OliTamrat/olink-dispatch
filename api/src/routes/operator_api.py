@@ -2734,7 +2734,13 @@ async def send_load_documents(
         f"{chr(10).join('- ' + d.file_name for d in docs)}"
     )
 
-    provider = get_email_provider(carrier)
+    try:
+        provider = get_email_provider(carrier)
+    except ValueError:
+        raise HTTPException(
+            status_code=409,
+            detail="Connect your email in Settings before sending.",
+        ) from None
     try:
         sent_id = provider.send_with_attachments(
             to=recipient,

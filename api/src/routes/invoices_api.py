@@ -693,7 +693,14 @@ async def send_invoice(
         + (", with its documents." if docs else ".")
     )
 
-    provider = get_email_provider(carrier)
+    try:
+        provider = get_email_provider(carrier)
+    except ValueError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Connect your email in Settings before sending.",
+        ) from None
     try:
         sent_id = provider.send_with_attachments(
             to=recipient, subject=subject, body=message, attachments=attachments
@@ -891,7 +898,14 @@ async def send_followup(
 
     pdf = render_invoice(inv, carrier, load)
     pdf_name = re.sub(r"[^A-Za-z0-9._-]+", "-", f"Invoice-{inv.invoice_number}") + ".pdf"
-    provider = get_email_provider(carrier)
+    try:
+        provider = get_email_provider(carrier)
+    except ValueError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Connect your email in Settings before sending.",
+        ) from None
     fu_id = str(fu.id)
     try:
         sent_id = provider.send_with_attachments(
