@@ -47,6 +47,7 @@ from src.db.session import get_db
 from src.routes.load_changes_api import deliveries_left, stamp_stop_times, stops_out, stored_stops
 from src.integrations import maps, storage, weather
 from src.services.account_deletion import DELETION_WINDOW_DAYS, send_deletion_request_email
+from src.services.faster_pay import maybe_draft_after_pod
 from src.services.driver_pay import PayLoad, naive_range, pay_summary, summarize_week, week_bounds
 from src.services.driver_brief import (
     DayInputs,
@@ -1128,7 +1129,7 @@ async def upload_driver_load_document(
         size_bytes=len(data),
     )
 
-    return {
+    out = {
         "id": str(doc.id),
         "file_name": doc.file_name,
         "doc_type": doc_type.lower(),
@@ -1136,6 +1137,9 @@ async def upload_driver_load_document(
         "file_size_bytes": doc.file_size_bytes,
         "url": await storage.signed_url(path),
     }
+    if doc_type.lower() == "pod":
+        await maybe_draft_after_pod(db, carrier_id, load.id)
+    return out
 
 
 @router.post("/load/{load_id}/pod")
@@ -1212,7 +1216,10 @@ async def upload_pod(
     await db.commit()
 
     log.info("pod_uploaded", load_id=str(load_uuid), driver_id=str(driver.id), bytes=len(data))
-    return {"ok": True, "pod_url": await storage.signed_url(path)}
+    out = {"ok": True, "pod_url": await storage.signed_url(path)}
+    # A delivered load with its POD in gets its invoice drafted for the office.
+    await maybe_draft_after_pod(db, carrier_id, load_uuid)
+    return out
 
 
 class LoadStatusUpdate(BaseModel):
@@ -1275,11 +1282,15 @@ async def update_load_status(
 
     old_status = load.status
     load.status = load_status
+    load_uuid = load.id
     await db.commit()
     log.info("load_status_updated_by_driver",
-             driver_id=str(driver.id), load_id=str(load.id),
+             driver_id=str(driver.id), load_id=str(load_uuid),
              old=old_status, new=load_status)
-    return {"ok": True, "updated": True, "load_id": str(load.id), "load_status": load_status}
+    if load_status == "delivered" and old_status != "delivered":
+        # The POD may already be in (some drivers send it before the tap).
+        await maybe_draft_after_pod(db, carrier_id, load_uuid)
+    return {"ok": True, "updated": True, "load_id": str(load_uuid), "load_status": load_status}
 
 
 async def _driver_stops(db: AsyncSession, load: Load) -> list[dict[str, Any]]:

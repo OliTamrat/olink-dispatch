@@ -86,6 +86,11 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("PATCH", "/operator/invoices/{invoice_id}"): MONEY,
     ("POST", "/operator/invoices/{invoice_id}/send"): MONEY,
     ("POST", "/operator/invoices/{invoice_id}/mark"): MONEY,
+    # Faster pay (src/services/faster_pay.py): the factoring packet in one
+    # tap, and payment follow-ups drafted for overdue invoices.
+    ("POST", "/operator/invoices/{invoice_id}/factor"): MONEY,
+    ("POST", "/operator/invoice-followups/{followup_id}/send"): MONEY,
+    ("POST", "/operator/invoice-followups/{followup_id}/skip"): MONEY,
     ("PUT", "/operator/billing-settings"): TAX,
     # Brokers (src/routes/brokers_api.py). The email pipeline trusts a
     # verified broker's domains and holds a blocked broker's mail, so saving,

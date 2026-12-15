@@ -2597,7 +2597,7 @@ async def upload_load_document(
     await db.refresh(doc)
 
     url = await _signed_url(storage_path)
-    return {
+    out = {
         "id": str(doc.id),
         "file_name": doc.file_name,
         "content_type": doc.content_type,
@@ -2605,6 +2605,12 @@ async def upload_load_document(
         "created_at": doc.created_at.isoformat(),
         "url": url,
     }
+    # A POD the office scanned in counts the same as the driver's photo.
+    from src.services.faster_pay import doc_kind, maybe_draft_after_pod
+
+    if doc_kind(storage_path, safe_name) == "pod":
+        await maybe_draft_after_pod(db, carrier_id, doc.load_id)
+    return out
 
 
 class SendDocumentsBody(BaseModel):

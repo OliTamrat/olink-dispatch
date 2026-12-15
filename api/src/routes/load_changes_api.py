@@ -731,7 +731,15 @@ async def set_load_status(
     await db.refresh(load)
     log.info("load_status_set_by_office", load_id=str(load.id), was=was, now=new)
     await broadcast(carrier_id, "load_updated", {"load_id": str(load.id), "status": load.status})
-    return await load_detail(db, load)
+    out = await load_detail(db, load)
+    if new == "delivered":
+        # With the POD already in, the invoice is drafted for the office.
+        from src.services.faster_pay import maybe_draft_after_pod
+
+        if await maybe_draft_after_pod(db, carrier_id, load.id) is not None:
+            await db.refresh(load)
+            out = await load_detail(db, load)
+    return out
 
 
 # --------------------------------------------------------------------------- #

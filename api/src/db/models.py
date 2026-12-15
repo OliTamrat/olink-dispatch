@@ -767,6 +767,42 @@ class Invoice(Base):
     load: Mapped["Load"] = relationship(back_populates="invoices")
 
 
+class InvoiceFollowup(Base):
+    """A payment follow-up drafted for an overdue invoice (migration 0042).
+
+    Drafted by the daily job, never sent on its own: someone in the office
+    reads it, edits it if they like, and sends it or skips it.
+    """
+
+    __tablename__ = "invoice_followups"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending','sent','skipped')", name="ck_invoice_followup_status"),
+        CheckConstraint("step IN (1,2,3)", name="ck_invoice_followup_step"),
+        UniqueConstraint("invoice_id", "step", name="uq_invoice_followup_step"),
+        Index("idx_invoice_followups_carrier", "carrier_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    carrier_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
+    )
+    invoice_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("invoices.id", ondelete="CASCADE"), nullable=False
+    )
+    step: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(Text, server_default="pending", nullable=False)
+    to_email: Mapped[str | None] = mapped_column(Text)
+    subject: Mapped[str] = mapped_column(Text, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    days_overdue: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    decided_at: Mapped[datetime | None] = mapped_column()
+    decided_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    message_id: Mapped[str | None] = mapped_column(Text)
+
+
 class FuelTransaction(Base):
     __tablename__ = "fuel_transactions"
     __table_args__ = (

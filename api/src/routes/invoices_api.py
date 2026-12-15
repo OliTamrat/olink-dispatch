@@ -42,12 +42,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.deps import ActiveSubscription
-from src.db.models import AuditLog, Carrier, Invoice, Load, LoadDocument
+from src.db.models import AuditLog, Carrier, Invoice, InvoiceFollowup, Load, LoadDocument
 from src.db.session import get_db
 from src.integrations import storage
 from src.integrations.email.factory import get_email_provider
 from src.routes.load_changes_api import _text, charges_out, parse_money, stored_stops
 from src.services.brokers import link_load
+from src.services.faster_pay import kind_of, load_docs, packet_docs, pod_on_file
 from src.services.invoice_pdf import invoice_lines, invoice_total, money, render_invoice
 from src.utils.time import utcnow
 
@@ -257,15 +258,17 @@ async def _carrier(db: AsyncSession, carrier_id: uuid.UUID, *, lock: bool = Fals
     return carrier
 
 
-def _audit(inv: Invoice, user_id: uuid.UUID, action: str, meta: dict[str, Any]) -> AuditLog:
+def _audit(inv: Invoice, user_id: uuid.UUID | None, action: str, meta: dict[str, Any]) -> AuditLog:
+    """An audit row for the invoice. No user means Olink did it by itself
+    (a draft made when the POD came in)."""
     return AuditLog(
         carrier_id=inv.carrier_id,
-        actor="operator",
+        actor="operator" if user_id else "system",
         action=action,
         entity_type="invoice",
         entity_id=str(inv.id),
         log_metadata={
-            "user_id": str(user_id),
+            "user_id": str(user_id) if user_id else None,
             "invoice_number": inv.invoice_number,
             "load_id": str(inv.load_id),
             **meta,
@@ -304,6 +307,45 @@ async def _next_number(db: AsyncSession, carrier: Carrier) -> str:
         n += 1
     carrier.invoice_next_number = n + 1
     return f"{prefix}{n}"
+
+
+async def build_draft(
+    db: AsyncSession, load: Load, carrier_id: uuid.UUID, user_id: uuid.UUID | None
+) -> Invoice:
+    """Make the draft invoice for a load from its charges and add it to the
+    session. The caller checks the load can be billed and commits.
+
+    `user_id` None is a draft Olink made by itself when the POD came in.
+    """
+    carrier = await _carrier(db, carrier_id, lock=True)
+    # The saved broker for this load, if there is one (linking the load to it
+    # now if nobody had), so the invoice uses its terms and billing details.
+    broker = await link_load(db, load)
+
+    inv = Invoice(
+        id=uuid.uuid4(),
+        carrier_id=carrier_id,
+        load_id=load.id,
+        status="draft",
+        bill_to_name=(broker.company_name if broker else None) or load.broker_name,
+        bill_to_email=(broker.billing_email or broker.email if broker else None) or load.broker_email,
+        bill_to_address=broker.billing_address if broker else None,
+        reference=load.load_number,
+        terms_days=(broker.payment_terms if broker and broker.payment_terms else None)
+        or carrier.invoice_terms_days
+        or DEFAULT_TERMS,
+        created_by_user_id=user_id,
+        updated_at=utcnow(),
+    )
+    await _fill_from_load(db, inv, load)
+    _recompute(inv)
+    inv.invoice_number = await _next_number(db, carrier)
+    db.add(inv)
+    meta: dict[str, Any] = {"total": float(inv.total_amount or 0)}
+    if user_id is None:
+        meta["reason"] = "pod_on_file"
+    db.add(_audit(inv, user_id, "invoice_created", meta))
+    return inv
 
 
 # --------------------------------------------------------------------------- #
@@ -394,31 +436,7 @@ async def create_invoice(
             detail=f"This load already has invoice {existing.invoice_number}. Void it first to bill it again.",
         )
 
-    carrier = await _carrier(db, carrier_id, lock=True)
-    # The saved broker for this load, if there is one (linking the load to it
-    # now if nobody had), so the invoice uses its terms and billing details.
-    broker = await link_load(db, load)
-
-    inv = Invoice(
-        id=uuid.uuid4(),
-        carrier_id=carrier_id,
-        load_id=load.id,
-        status="draft",
-        bill_to_name=(broker.company_name if broker else None) or load.broker_name,
-        bill_to_email=(broker.billing_email or broker.email if broker else None) or load.broker_email,
-        bill_to_address=broker.billing_address if broker else None,
-        reference=load.load_number,
-        terms_days=(broker.payment_terms if broker and broker.payment_terms else None)
-        or carrier.invoice_terms_days
-        or DEFAULT_TERMS,
-        created_by_user_id=user.id,
-        updated_at=utcnow(),
-    )
-    await _fill_from_load(db, inv, load)
-    _recompute(inv)
-    inv.invoice_number = await _next_number(db, carrier)
-    db.add(inv)
-    db.add(_audit(inv, user.id, "invoice_created", {"total": float(inv.total_amount or 0)}))
+    inv = await build_draft(db, load, carrier_id, user.id)
     try:
         await db.commit()
     except IntegrityError:
@@ -439,17 +457,21 @@ async def get_invoice(
     _, carrier_id = current
     inv, load = await _invoice(db, carrier_id, invoice_id)
     carrier = await _carrier(db, carrier_id)
-    docs = (
-        await db.execute(
-            select(LoadDocument)
-            .where(LoadDocument.load_id == load.id, LoadDocument.carrier_id == carrier_id)
-            .order_by(LoadDocument.created_at)
-        )
-    ).scalars().all()
+    docs = await load_docs(db, carrier_id, load.id)
     out = invoice_out(inv, load)
+    packet = {d.id for d in packet_docs(docs)}
     out["documents"] = [
-        {"id": str(d.id), "file_name": d.file_name, "size": d.file_size_bytes} for d in docs
+        {
+            "id": str(d.id),
+            "file_name": d.file_name,
+            "size": d.file_size_bytes,
+            "kind": kind_of(d),
+            "in_packet": d.id in packet,
+        }
+        for d in docs
     ]
+    out["pod_on_file"] = pod_on_file(docs)
+    out["auto_drafted"] = inv.created_by_user_id is None
     out["factoring_ready"] = bool(carrier.factoring_company and carrier.factoring_email)
     out["factoring_company_default"] = carrier.factoring_company
     out["factoring_email_default"] = carrier.factoring_email
@@ -685,6 +707,7 @@ async def send_invoice(
     if body.factoring:
         inv.status = "factored"
         inv.factored_at = inv.factored_at or now
+        await _close_followups(db, inv, now)
     elif inv.status in ("draft", "disputed"):
         inv.status = "submitted"
     inv.updated_at = now
@@ -697,6 +720,221 @@ async def send_invoice(
     out = invoice_out(inv, load)
     out["sent"] = {"to": recipient, "subject": subject, "documents": [d.file_name for d in docs]}
     return out
+
+
+# --------------------------------------------------------------------------- #
+# Faster pay: one tap to the factoring company, payment follow-ups            #
+# --------------------------------------------------------------------------- #
+
+
+@router.post("/invoices/{invoice_id}/factor")
+async def factor_invoice(
+    invoice_id: str,
+    current: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Send the factoring packet in one tap.
+
+    The invoice PDF goes to the carrier's factoring company with the packet
+    documents on the load (rate confirmation, BOL, POD, lumper, scale and
+    detention papers; damage photos and other files stay out), at the
+    carrier's usual fee. Refused, with what's missing, until the POD is on
+    file, a factoring company is set up and a mailbox is connected.
+    """
+    _, carrier_id = current
+    inv, load = await _invoice(db, carrier_id, invoice_id)
+    if inv.status == "factored":
+        raise HTTPException(
+            status_code=409,
+            detail=f"This invoice already went to {inv.factoring_company or 'your factoring company'}.",
+        )
+    if inv.status in ("void", "paid"):
+        raise HTTPException(status_code=409, detail=f"This invoice is {inv.status}, so it can't be factored.")
+    carrier = await _carrier(db, carrier_id)
+    docs = await load_docs(db, carrier_id, load.id)
+
+    missing: list[str] = []
+    if not pod_on_file(docs):
+        missing.append(
+            "The POD isn't on file yet. The driver can send it from the app, or you can upload it on the load."
+        )
+    if not (carrier.factoring_company and carrier.factoring_email):
+        missing.append("Add your factoring company and its email in billing settings.")
+    if not carrier.email_oauth:
+        missing.append("Connect your mailbox in Settings so the packet can be sent.")
+    if missing:
+        raise HTTPException(status_code=409, detail=" ".join(missing))
+
+    body = SendInvoiceBody(document_ids=[str(d.id) for d in packet_docs(docs)], factoring=True)
+    return await send_invoice(invoice_id, body, current, db)
+
+
+async def _close_followups(db: AsyncSession, inv: Invoice, now: datetime) -> None:
+    """Skip follow-ups still waiting on an invoice that is no longer the
+    broker's to pay (paid, factored, disputed or void)."""
+    pending = (
+        await db.execute(
+            select(InvoiceFollowup).where(
+                InvoiceFollowup.invoice_id == inv.id, InvoiceFollowup.status == "pending"
+            )
+        )
+    ).scalars().all()
+    for fu in pending:
+        fu.status = "skipped"
+        fu.decided_at = now
+
+
+def followup_out(fu: InvoiceFollowup, inv: Invoice, load: Load | None) -> dict[str, Any]:
+    return {
+        "id": str(fu.id),
+        "invoice_id": str(inv.id),
+        "invoice_number": inv.invoice_number,
+        "load_id": str(inv.load_id),
+        "load_number": load.load_number if load else None,
+        "bill_to_name": inv.bill_to_name,
+        "total": _num(inv.total_amount),
+        "due_at": _iso(inv.due_at),
+        "overdue_days": overdue_days(inv),
+        "step": fu.step,
+        "status": fu.status,
+        "to": fu.to_email,
+        "subject": fu.subject,
+        "body": fu.body,
+        "created_at": _iso(fu.created_at),
+    }
+
+
+@router.get("/invoice-followups")
+async def list_followups(
+    current: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Payment follow-ups waiting for the office, oldest invoice first."""
+    _, carrier_id = current
+    rows = (
+        await db.execute(
+            select(InvoiceFollowup, Invoice, Load)
+            .join(Invoice, Invoice.id == InvoiceFollowup.invoice_id)
+            .join(Load, Load.id == Invoice.load_id)
+            .where(
+                InvoiceFollowup.carrier_id == carrier_id,
+                InvoiceFollowup.status == "pending",
+                Invoice.status == "submitted",
+            )
+            .order_by(Invoice.due_at.asc())
+            .limit(200)
+        )
+    ).all()
+    return {"followups": [followup_out(fu, inv, load) for fu, inv, load in rows]}
+
+
+async def _followup(
+    db: AsyncSession, carrier_id: uuid.UUID, followup_id: str
+) -> tuple[InvoiceFollowup, Invoice, Load]:
+    row = (
+        await db.execute(
+            select(InvoiceFollowup, Invoice, Load)
+            .join(Invoice, Invoice.id == InvoiceFollowup.invoice_id)
+            .join(Load, Load.id == Invoice.load_id)
+            .where(
+                InvoiceFollowup.id == _uuid(followup_id, "Follow-up"),
+                InvoiceFollowup.carrier_id == carrier_id,
+            )
+        )
+    ).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Follow-up not found")
+    return row[0], row[1], row[2]
+
+
+class FollowupSendBody(BaseModel):
+    to: str | None = None
+    subject: str | None = None
+    body: str | None = None
+
+
+@router.post("/invoice-followups/{followup_id}/send")
+async def send_followup(
+    followup_id: str,
+    body: FollowupSendBody,
+    current: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Send a payment follow-up from the carrier's mailbox, with the invoice
+    attached. The office may change the address, subject and wording first."""
+    user, carrier_id = current
+    fu, inv, load = await _followup(db, carrier_id, followup_id)
+    if fu.status != "pending":
+        raise HTTPException(status_code=409, detail=f"This follow-up was already {fu.status}.")
+    if inv.status != "submitted":
+        fu.status = "skipped"
+        fu.decided_at = utcnow()
+        fu.decided_by_user_id = user.id
+        await db.commit()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Invoice {inv.invoice_number} is {inv.status} now, so the follow-up wasn't sent.",
+        )
+    carrier = await _carrier(db, carrier_id)
+    if not carrier.email_oauth:
+        raise HTTPException(
+            status_code=409, detail="No mailbox is connected, so nothing can be sent. Connect one in Settings."
+        )
+    to = _email(body.to if body.to is not None else fu.to_email, "Recipient")
+    if not to:
+        raise HTTPException(status_code=400, detail="Who should get it? Add an email address.")
+    subject = _text(body.subject, "Subject", limit=200) or fu.subject
+    message = _text(body.body, "Message", limit=4000) or fu.body
+
+    pdf = render_invoice(inv, carrier, load)
+    pdf_name = re.sub(r"[^A-Za-z0-9._-]+", "-", f"Invoice-{inv.invoice_number}") + ".pdf"
+    provider = get_email_provider(carrier)
+    fu_id = str(fu.id)
+    try:
+        sent_id = provider.send_with_attachments(
+            to=to, subject=subject, body=message, attachments=[(pdf_name, pdf, "application/pdf")]
+        )
+    except NotImplementedError:
+        await db.rollback()
+        raise HTTPException(status_code=501, detail="The connected mail provider can't send attachments yet.") from None
+    except Exception as exc:
+        await db.rollback()
+        log.error("invoice_followup_send_failed", followup_id=fu_id, error=str(exc)[:200])
+        raise HTTPException(status_code=502, detail="The mail provider rejected the message.") from None
+
+    now = utcnow()
+    edited = subject != fu.subject or message != fu.body or to != fu.to_email
+    fu.to_email, fu.subject, fu.body = to, subject, message
+    fu.status = "sent"
+    fu.decided_at = now
+    fu.decided_by_user_id = user.id
+    fu.message_id = sent_id if isinstance(sent_id, str) else None
+    db.add(_audit(inv, user.id, "invoice_followup_sent", {
+        "to": to, "step": fu.step, "edited": edited, "message_id": fu.message_id,
+    }))
+    await db.commit()
+    log.info("invoice_followup_sent", followup_id=fu_id, invoice_id=str(inv.id), step=fu.step)
+    return followup_out(fu, inv, load)
+
+
+@router.post("/invoice-followups/{followup_id}/skip")
+async def skip_followup(
+    followup_id: str,
+    current: ActiveSubscription,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Don't send this follow-up. A later step is still drafted if the invoice
+    stays unpaid."""
+    user, carrier_id = current
+    fu, inv, load = await _followup(db, carrier_id, followup_id)
+    if fu.status != "pending":
+        raise HTTPException(status_code=409, detail=f"This follow-up was already {fu.status}.")
+    fu.status = "skipped"
+    fu.decided_at = utcnow()
+    fu.decided_by_user_id = user.id
+    db.add(_audit(inv, user.id, "invoice_followup_skipped", {"step": fu.step}))
+    await db.commit()
+    return followup_out(fu, inv, load)
 
 
 class MarkBody(BaseModel):
@@ -772,6 +1010,8 @@ async def mark_invoice(
     inv.status = new
     _recompute(inv)
     inv.updated_at = now
+    if new != "submitted":
+        await _close_followups(db, inv, now)
     db.add(_audit(inv, user.id, f"invoice_marked_{new}", meta))
     await db.commit()
     return invoice_out(inv, load)

@@ -325,6 +325,55 @@ async def run_broker_recheck_once(
     return result
 
 
+# ── Faster pay: invoices for delivered loads, payment follow-ups ─────────────
+
+FASTER_PAY = "faster_pay"
+
+
+async def run_faster_pay_once(
+    db: AsyncSession, *, source: str, now: datetime | None = None
+) -> dict[str, Any] | None:
+    """Once per slot, for every carrier: draft the invoice for any load
+    delivered in the last 30 days with its POD on file and no invoice yet, and
+    draft polite payment follow-ups for invoices the broker hasn't paid on
+    time (services/faster_pay.py). Nothing is sent: the office sends or skips
+    each one. Returns the counts, or None when this slot already ran."""
+    from src.db.models import Carrier
+    from src.services.faster_pay import run_for_carrier
+
+    now = now or utcnow()
+    slot = current_slot(now)
+    if not await claim(db, FASTER_PAY, slot, source):
+        return None
+    totals = {"carriers": 0, "invoices": 0, "followups": 0, "failed": 0}
+    try:
+        carriers = list((await db.execute(select(Carrier))).scalars().all())
+        for carrier in carriers:
+            try:
+                counts = await run_for_carrier(db, carrier, now)
+            except Exception as e:  # noqa: BLE001 — one carrier never stops the rest
+                await db.rollback()
+                totals["failed"] += 1
+                log.error("faster_pay_carrier_failed", carrier_id=str(carrier.id), error=str(e)[:200])
+                continue
+            totals["carriers"] += 1
+            totals["invoices"] += counts["invoices"]
+            totals["followups"] += counts["followups"]
+        await db.execute(
+            update(CronRun)
+            .where(CronRun.job == FASTER_PAY, CronRun.slot == slot)
+            .values(finished_at=utcnow(), result=totals)
+        )
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        await db.execute(delete(CronRun).where(CronRun.job == FASTER_PAY, CronRun.slot == slot))
+        await db.commit()
+        raise
+    log.info("faster_pay_ran", source=source, slot=slot.isoformat(), **totals)
+    return totals
+
+
 # ── Request-driven trigger ───────────────────────────────────────────────────
 
 _done_slot: date | None = None      # slot this server copy knows is finished
@@ -354,6 +403,11 @@ async def _run_in_background(slot: date) -> None:
             except Exception as e:  # noqa: BLE001 — retried by the next slot
                 await db.rollback()
                 log.error("broker_recheck_failed", error=str(e))
+            try:
+                await run_faster_pay_once(db, source="api")
+            except Exception as e:  # noqa: BLE001 — retried by the next slot
+                await db.rollback()
+                log.error("faster_pay_failed", error=str(e))
         _done_slot = slot  # ran it, or another copy / the workflow already had
     except Exception as e:  # noqa: BLE001 — background work must never surface
         _next_attempt = _time.monotonic() + RETRY_AFTER_S
