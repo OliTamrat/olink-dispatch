@@ -71,3 +71,31 @@ jobs:
             --service-account $RUNTIME_SA \
             --project $PROJECT_ID \
             --quiet
+
+      # --- 4. Make sure every connected inbox is still watched after a deploy.
+      # Gmail stops sending new mail after 7 days without a renewal; the daily
+      # workflow renews too. A lapsed mailbox sign-in shows as a warning here
+      # and doesn't fail a good deploy.
+      - name: Renew Gmail inbox watches
+        continue-on-error: true
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          API_URL=$(gcloud run services describe $SERVICE --region $REGION --project $PROJECT_ID --format='value(status.url)')
+          if [ -z "$CRON_SECRET" ]; then
+            CRON_SECRET=$(gcloud secrets versions access latest \
+              --secret=olink-dispatch-cron-secret --project=$PROJECT_ID)
+          fi
+          echo "::add-mask::$CRON_SECRET"
+          code=$(curl -sS -o watch.json -w '%{http_code}' -X POST \
+            "$API_URL/gmail/watch/renew-all" \
+            -H "X-Cron-Secret: $CRON_SECRET" -H "Content-Length: 0" || echo 000)
+          echo "HTTP $code"; cat watch.json 2>/dev/null; echo
+          if [ "$code" != "200" ]; then
+            echo "::warning::Gmail watch renewal failed (HTTP $code)."
+            exit 1
+          fi
+          if [ "$(jq '.failed | length' watch.json)" != "0" ]; then
+            echo "::warning::Some carriers' Gmail watch didn't renew. Their mailbox sign-in may have lapsed; reconnect it in Settings."
+            exit 1
+          fi
