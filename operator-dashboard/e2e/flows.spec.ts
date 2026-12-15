@@ -291,3 +291,90 @@ test('fraud shield: a bank-change warning has nothing to send and can be marked 
   expect(verdict).toEqual({ verdict: 'fraud' })
   expect(errors, 'uncaught errors').toEqual([])
 })
+
+// ── Faster pay ───────────────────────────────────────────────────────────────
+
+const INV_ID = 'fa500000-0000-4000-8000-000000000001'
+const INVOICE = {
+  id: INV_ID, invoice_number: '1042', status: 'draft', load_id: 'fa500000-0000-4000-8000-0000000000aa',
+  load_number: '4471', load_status: 'delivered', route: 'Dallas, TX to Memphis, TN', delivered_at: '2026-12-14T18:00:00+00:00',
+  bill_to_name: 'Summit Transport Brokers', bill_to_email: 'ap@summittransport.com', bill_to_address: null, reference: 'SUM-88123',
+  lines: [{ label: 'Linehaul', amount: 2100, detail: null }], linehaul: 2100, fuel_surcharge: null, detention_amount: null,
+  detention_detail: null, lumper_amount: null, tonu_amount: null, other_amount: null, other_label: null, total: 2100,
+  factoring_company: null, factoring_fee_pct: null, factoring_fee: null, net_amount: null, terms_days: 30,
+  created_at: '2026-12-14T18:05:00+00:00', submitted_at: null, sent_to: null, due_at: null, overdue_days: 0,
+  factored_at: null, paid_at: null, paid_amount: null, short_paid: null, disputed_reason: null, void_reason: null,
+  voided_at: null, notes: null, editable: true, next: ['submitted', 'factored', 'void'],
+}
+
+test('faster pay: an invoice drafted from the POD goes to the factoring company with the right papers', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page, {
+    overrides: {
+      '/operator/invoices': { invoices: [INVOICE], totals: {}, counts: {} },
+      [`/operator/invoices/${INV_ID}`]: {
+        ...INVOICE,
+        documents: [
+          { id: 'd1', file_name: 'RateCon_SUM-88123.pdf', size: 1000, kind: 'ratecon', in_packet: true },
+          { id: 'd2', file_name: 'bol-4471.jpg', size: 1000, kind: 'bol', in_packet: true },
+          { id: 'd3', file_name: 'pod-4471.jpg', size: 1000, kind: 'pod', in_packet: true },
+          { id: 'd4', file_name: 'damage-4471.jpg', size: 1000, kind: 'damage', in_packet: false },
+        ],
+        pod_on_file: true, auto_drafted: true, factoring_ready: true,
+        factoring_company_default: 'RTS Financial', factoring_email_default: 'docs@rtsfinancial.com',
+        factoring_fee_pct_default: 3, mailbox_connected: true,
+      },
+    },
+  })
+  let factored = false
+  await page.route(`**/api/proxy/operator/invoices/${INV_ID}/factor`, async route => {
+    factored = true
+    await route.fulfill({ json: { ...INVOICE, status: 'factored', factoring_company: 'RTS Financial', sent: { to: 'docs@rtsfinancial.com', subject: 'x', documents: ['a', 'b', 'c'] } } })
+  })
+  await page.goto(`/billing?invoice=${INV_ID}`)
+  await expect(page.getByText('Olink drafted this invoice when the POD came in. Check the charges, then send it.')).toBeVisible()
+  await page.getByRole('button', { name: 'Send to RTS Financial' }).click()
+  const confirm = page.getByTestId('factor-confirm')
+  await expect(confirm.getByText('Invoice 1042 goes to RTS Financial at docs@rtsfinancial.com, with these papers:')).toBeVisible()
+  await expect(confirm.getByText('pod-4471.jpg')).toBeVisible()
+  await expect(confirm.getByText('damage-4471.jpg')).toHaveCount(0)
+  await confirm.getByRole('button', { name: 'Send now' }).click()
+  await expect(page.getByText('Sent to RTS Financial: the invoice and 3 documents.')).toBeVisible()
+  expect(factored).toBe(true)
+  expect(errors, 'uncaught errors').toEqual([])
+})
+
+test('faster pay: a payment reminder can be edited and sent, in Spanish', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page, {
+    lang: 'es',
+    overrides: {
+      '/operator/invoices': { invoices: [{ ...INVOICE, status: 'submitted', overdue_days: 9 }], totals: {}, counts: {} },
+      '/operator/invoice-followups': {
+        followups: [{
+          id: 'fu1', invoice_id: INV_ID, invoice_number: '1042', load_id: INVOICE.load_id, load_number: '4471',
+          bill_to_name: 'Summit Transport Brokers', total: 2100, due_at: '2026-12-06T00:00:00', overdue_days: 9,
+          step: 2, status: 'pending', to: 'ap@summittransport.com',
+          subject: 'Payment follow-up: invoice 1042, load 4471',
+          body: 'Hi Summit Transport Brokers,\n\nInvoice 1042 was due December 6.\n\nThank you,\nNehm Trucking',
+          created_at: '2026-12-15T09:00:00',
+        }],
+      },
+    },
+  })
+  let sent: { body?: string } | null = null
+  await page.route('**/api/proxy/operator/invoice-followups/fu1/send', async route => {
+    sent = route.request().postDataJSON()
+    await route.fulfill({ json: { id: 'fu1', invoice_id: INV_ID, invoice_number: '1042', status: 'sent', to: 'ap@summittransport.com', step: 2 } })
+  })
+  await page.goto('/billing')
+  const list = page.getByRole('region', { name: 'Seguimiento de pagos' })
+  await expect(list.getByText('Segundo recordatorio', { exact: false })).toBeVisible()
+  await list.getByRole('button', { name: 'Revisar' }).click()
+  const box = page.getByRole('textbox', { name: 'Mensaje' })
+  await box.fill('Hi Summit, could you check on invoice 1042? Thank you, Nehm')
+  await page.getByRole('button', { name: 'Enviar', exact: true }).click()
+  await expect(page.getByText('Recordatorio de la factura 1042 enviado a ap@summittransport.com.')).toBeVisible()
+  expect(sent).toMatchObject({ body: 'Hi Summit, could you check on invoice 1042? Thank you, Nehm' })
+  expect(errors, 'uncaught errors').toEqual([])
+})

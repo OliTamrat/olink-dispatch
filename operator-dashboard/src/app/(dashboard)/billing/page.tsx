@@ -18,7 +18,7 @@ import { tone } from '@/lib/palette'
 import SlideOut from '@/components/SlideOut'
 import { PageHeader, Panel, Row, StatusDot, btn } from '@/components/ui'
 import { KpiStrip, LoadRow, money, type Kpi } from '@/components/v5'
-import { BillingSettingsModal, InvoicePanel, InvoiceStatusDot, MONEY_ROLES, SETTINGS_ROLES, fmtDay, fmtMoney } from '@/components/Invoices'
+import { BillingSettingsModal, InvoicePanel, InvoiceStatusDot, MONEY_ROLES, PaymentFollowups, SETTINGS_ROLES, fmtDay, fmtMoney } from '@/components/Invoices'
 import { ListCard, Toolbar, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 
 const DONE = new Set(['delivered', 'cancelled'])
@@ -94,10 +94,12 @@ export default function BillingPage() {
   const [isearch, setIsearch] = useState('')
   const [creating, setCreating] = useState<string | null>(null)
   const [createErr, setCreateErr] = useState<string | null>(null)
+  const [reloads, setReloads] = useState(0)
   const invRef = useRef<HTMLDivElement>(null)
 
   const load = useCallback(() => {
     setLoading(true)
+    setReloads(n => n + 1)
     Promise.allSettled([
       api.loads().then(d => { setLoads(d); setFailed(false) }).catch(() => setFailed(true)),
       api.invoices().then(d => { setInv(d); setInvFailed(null) })
@@ -172,6 +174,8 @@ export default function BillingPage() {
   function invoiceChanged(next: ApiInvoice) {
     setInv(p => (p ? { ...p, invoices: p.invoices.map(i => (i.id === next.id ? next : i)) } : p))
     api.invoices().then(setInv).catch(() => {})
+    // Paid, factored or voided invoices drop their payment reminders.
+    setReloads(n => n + 1)
   }
 
   async function createFor(l: ApiLoad) {
@@ -278,6 +282,8 @@ export default function BillingPage() {
       ) : (
         <KpiStrip items={kpis} onOpen={openKpi} />
       )}
+
+      <PaymentFollowups canMoney={canMoney} onOpenInvoice={setOpenInv} refreshKey={reloads} />
 
       {/* Invoices */}
       {inv && (

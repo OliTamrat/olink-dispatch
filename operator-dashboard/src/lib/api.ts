@@ -218,6 +218,15 @@ export const api = {
       `/operator/invoices/${id}/send`, { method: 'POST', body: JSON.stringify(body) }),
   markInvoice: (id: string, body: InvoiceMark) =>
     req<ApiInvoice>(`/operator/invoices/${id}/mark`, { method: 'POST', body: JSON.stringify(body) }),
+  /** One tap: the invoice and its packet papers go to the factoring company at the usual fee. */
+  factorInvoice: (id: string) =>
+    req<ApiInvoice & { sent: { to: string; subject: string; documents: string[] } }>(
+      `/operator/invoices/${id}/factor`, { method: 'POST', body: '{}' }),
+  invoiceFollowups: () => req<{ followups: InvoiceFollowup[] }>('/operator/invoice-followups'),
+  sendFollowup: (id: string, body: { to?: string; subject?: string; body?: string }) =>
+    req<InvoiceFollowup>(`/operator/invoice-followups/${id}/send`, { method: 'POST', body: JSON.stringify(body) }),
+  skipFollowup: (id: string) =>
+    req<InvoiceFollowup>(`/operator/invoice-followups/${id}/skip`, { method: 'POST', body: '{}' }),
   /** The invoice PDF as a file, fetched with the sign-in so it can be opened or saved. */
   invoicePdf: async (id: string): Promise<Blob> => {
     const res = await fetch(`${BASE}/operator/invoices/${id}/pdf`, { headers: { Authorization: `Bearer ${token()}` } })
@@ -1384,8 +1393,14 @@ export interface ApiInvoice {
   next: InvoiceStatus[]
 }
 
+export type InvoiceDocKind = 'ratecon' | 'bol' | 'pod' | 'lumper' | 'scale' | 'detention' | 'damage' | 'other'
+
 export interface InvoiceDetail extends ApiInvoice {
-  documents: { id: string; file_name: string; size: number | null }[]
+  documents: { id: string; file_name: string; size: number | null; kind?: InvoiceDocKind; in_packet?: boolean }[]
+  /** A proof of delivery is among the load's papers. */
+  pod_on_file?: boolean
+  /** Olink drafted it when the POD came in; nobody has made it by hand. */
+  auto_drafted?: boolean
   factoring_ready: boolean
   factoring_company_default: string | null
   factoring_email_default: string | null
@@ -1425,6 +1440,25 @@ export interface InvoiceSend {
   document_ids: string[]
   factoring?: boolean
   factoring_fee_pct?: number | null
+}
+
+/** A polite payment reminder drafted for an invoice past its due date. Nothing goes out until someone sends it. */
+export interface InvoiceFollowup {
+  id: string
+  invoice_id: string
+  invoice_number: string
+  load_id: string
+  load_number: string | null
+  bill_to_name: string | null
+  total: number | null
+  due_at: string | null
+  overdue_days: number
+  step: 1 | 2 | 3
+  status: 'pending' | 'sent' | 'skipped'
+  to: string | null
+  subject: string
+  body: string
+  created_at: string | null
 }
 
 export interface InvoiceMark {

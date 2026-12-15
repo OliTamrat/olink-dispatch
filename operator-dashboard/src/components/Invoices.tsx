@@ -2,16 +2,17 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, Download, FileText, Mail, Pencil, Receipt, RotateCcw, Send } from 'lucide-react'
+import { AlertTriangle, Download, FileText, Landmark, Mail, Pencil, Receipt, RotateCcw, Send } from 'lucide-react'
 import Modal from '@/components/Modal'
 import { Panel, SectionLabel, StatusDot, btn } from '@/components/ui'
+import { ListCard } from '@/components/ListKit'
 import { cn } from '@/lib/utils'
 import { tone } from '@/lib/palette'
 import { t, dateLocale } from '@/lib/i18n'
 import {
   api,
   type ApiInvoice, type ApiLoad, type BillingSettings, type InvoiceDetail, type InvoiceEdit,
-  type InvoiceMark, type InvoiceStatus, type StaffRole,
+  type InvoiceDocKind, type InvoiceFollowup, type InvoiceMark, type InvoiceStatus, type StaffRole,
 } from '@/lib/api'
 
 /**
@@ -100,6 +101,20 @@ function Note({ children }: { children: React.ReactNode }) {
   return <p className="rounded-xl border border-border bg-raised/60 px-3.5 py-2.5 text-[14px] text-t-muted">{children}</p>
 }
 
+/** What a load document is, in the words a factoring company uses. */
+export function docKindLabel(k: InvoiceDocKind | undefined): string | null {
+  switch (k) {
+    case 'ratecon': return t('Rate con')
+    case 'bol': return t('BOL')
+    case 'pod': return t('POD')
+    case 'lumper': return t('Lumper receipt')
+    case 'scale': return t('Scale ticket')
+    case 'detention': return t('Detention papers')
+    case 'damage': return t('Damage photo')
+    default: return null
+  }
+}
+
 const errText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
 const orNull = (v: string) => (v.trim() ? v.trim() : null)
 const numOrNull = (v: string) => (v.trim() === '' ? null : Number(v))
@@ -148,16 +163,33 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
   const [busy, setBusy] = useState(false)
   const [actionErr, setActionErr] = useState<string | null>(null)
   const [modal, setModal] = useState<null | 'edit' | 'send' | 'packet' | InvoiceMark['status']>(null)
+  const [confirmFactor, setConfirmFactor] = useState(false)
+  const [factoring, setFactoring] = useState(false)
+  const [done, setDone] = useState<string | null>(null)
   const canMoney = !!role && MONEY_ROLES.includes(role)
 
   const reload = () => api.invoice(invoiceId)
     .then(d => { setInv(d); setFailed(null) })
     .catch(e => setFailed(errText(e, t('This invoice didn’t load.'))))
-  useEffect(() => { setInv(null); reload() }, [invoiceId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setInv(null); setConfirmFactor(false); setDone(null); reload() }, [invoiceId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function changed(next: ApiInvoice) {
     onChanged(next)
     reload()
+  }
+
+  /** One tap: the invoice and its packet papers go to the factoring company at the usual fee. */
+  async function factorNow() {
+    if (!inv) return
+    setFactoring(true); setActionErr(null); setDone(null)
+    try {
+      const n = await api.factorInvoice(inv.id)
+      setConfirmFactor(false)
+      setDone(t('Sent to {company}: the invoice and {n} documents.', { company: n.factoring_company ?? inv.factoring_company_default ?? '', n: n.sent.documents.length }))
+      changed(n)
+    } catch (e) {
+      setActionErr(errText(e, t('The packet didn’t go. Nothing was sent.')))
+    } finally { setFactoring(false) }
   }
 
   async function pdf(download: boolean) {
@@ -176,6 +208,8 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
   }
 
   const sendable = inv.status !== 'void' && inv.status !== 'paid'
+  const packetDocs = inv.documents.filter(d => d.in_packet)
+  const canFactor = canMoney && inv.factoring_ready && (inv.status === 'draft' || inv.status === 'submitted' || inv.status === 'disputed')
   const markable = inv.next.filter(s => s !== 'submitted' || inv.status !== 'draft')
 
   return (
@@ -189,6 +223,11 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
         </div>
         <InvoiceStatusDot inv={inv} />
       </div>
+
+      {inv.auto_drafted && inv.status === 'draft' && (
+        <Note>{t('Olink drafted this invoice when the POD came in. Check the charges, then send it.')}</Note>
+      )}
+      {done && <p role="status" className="rounded-xl border border-success/30 bg-success/[0.08] px-3.5 py-2.5 text-[14px] text-t-primary">{done}</p>}
 
       <div className="flex flex-wrap gap-2">
         <button type="button" className={btn.secondary} disabled={busy} onClick={() => pdf(false)}>
@@ -210,12 +249,42 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
             <button type="button" className={btn.primary} onClick={() => setModal('send')}>
               <Send size={15} /> {inv.status === 'draft' ? t('Send to the broker') : t('Send again')}
             </button>
-            {inv.factoring_ready && (
-              <button type="button" className={btn.ghost} onClick={() => setModal('packet')}>
-                <Mail size={15} /> {t('Send factoring packet')}
+            {canFactor && (
+              <button type="button" className={btn.secondary} onClick={() => { setConfirmFactor(true); setActionErr(null) }} disabled={factoring}>
+                <Landmark size={15} /> {t('Send to {company}', { company: inv.factoring_company_default ?? t('factoring') })}
               </button>
             )}
           </div>
+          {canFactor && confirmFactor && (
+            <div className="mt-3 rounded-xl border border-border bg-raised/60 px-4 py-3 space-y-2.5" data-testid="factor-confirm">
+              {!inv.pod_on_file ? (
+                <p className="text-[14px] text-t-muted">{t('The POD isn’t on file yet, and factoring companies won’t fund without it. The driver can send it from the app, or you can upload it on the load.')}</p>
+              ) : (
+                <>
+                  <p className="text-[14px] text-t-primary">
+                    {t('Invoice {n} goes to {company} at {email}, with these papers:', { n: inv.invoice_number, company: inv.factoring_company_default ?? '', email: inv.factoring_email_default ?? '' })}
+                  </p>
+                  <ul className="text-[14px] text-t-muted list-disc pl-5">
+                    {packetDocs.map(d => <li key={d.id}>{docKindLabel(d.kind) ?? d.file_name}<span className="text-t-subtle"> · {d.file_name}</span></li>)}
+                  </ul>
+                  {inv.factoring_fee_pct_default != null && (
+                    <p className="text-[13.5px] text-t-subtle">{t('Your fee of {pct}% is used to show what you receive.', { pct: inv.factoring_fee_pct_default })}</p>
+                  )}
+                </>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {inv.pod_on_file && (
+                  <button type="button" className={btn.primary} onClick={factorNow} disabled={factoring || !inv.mailbox_connected}>
+                    <Send size={15} /> {factoring ? t('Sending…') : t('Send now')}
+                  </button>
+                )}
+                <button type="button" className={btn.secondary} onClick={() => setConfirmFactor(false)} disabled={factoring}>{t('Cancel')}</button>
+                <button type="button" className="text-[14px] text-accent hover:underline px-1" onClick={() => { setConfirmFactor(false); setModal('packet') }} disabled={factoring}>
+                  <Mail size={13} className="inline -mt-0.5 mr-1" />{t('Choose the papers yourself')}
+                </button>
+              </div>
+            </div>
+          )}
           {!inv.mailbox_connected && (
             <p className="text-[13.5px] text-t-subtle mt-2">
               {t('No mailbox is connected, so Olink can’t email it. Download the PDF, send it yourself, then mark it sent.')}{' '}
@@ -293,6 +362,7 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
           <Fact label={t('Terms')} value={inv.terms_days != null ? t('Net {n}', { n: inv.terms_days }) : '—'} />
           <Fact label={t('Sent')} value={fmtDay(inv.submitted_at) ?? '—'} />
           <Fact label={t('Due')} value={fmtDay(inv.due_at) ?? '—'} />
+          {inv.pod_on_file != null && <Fact label={t('POD')} value={inv.pod_on_file ? t('On file') : t('Not yet')} />}
           {inv.sent_to && <Fact label={t('Sent to')} value={inv.sent_to} />}
           {inv.factoring_company && <Fact label={t('Factored with')} value={inv.factoring_company} />}
           {inv.paid_at && <Fact label={t('Paid')} value={fmtDay(inv.paid_at) ?? '—'} />}
@@ -434,7 +504,11 @@ export function SendInvoiceModal({ open, packet, inv, onClose, onSent }: {
     if (!open) return
     setTo((packet ? inv.factoring_email_default : inv.bill_to_email) ?? '')
     setSubject(''); setMessage(''); setErr(null)
-    setDocs(new Set(inv.documents.map(x => x.id)))
+    // A factoring packet starts with the papers factors fund on (rate con,
+    // BOL, POD, lumper, scale, detention); damage photos and other files stay
+    // unticked. Everything is still there to tick by hand.
+    const hasKinds = inv.documents.some(x => x.in_packet != null)
+    setDocs(new Set(inv.documents.filter(x => !packet || !hasKinds || x.in_packet).map(x => x.id)))
     setFee(numStr(inv.factoring_fee_pct ?? inv.factoring_fee_pct_default))
   }, [open, packet, inv])
 
@@ -500,6 +574,7 @@ export function SendInvoiceModal({ open, packet, inv, onClose, onSent }: {
                 <label key={doc.id} className="flex items-center gap-3 px-4 py-2.5 border-t border-border first:border-t-0 cursor-pointer">
                   <input type="checkbox" checked={docs.has(doc.id)} onChange={() => toggle(doc.id)} className="h-4 w-4 accent-[rgb(var(--accent))]" />
                   <span className="text-[14.5px] text-t-primary truncate">{doc.file_name}</span>
+                  {docKindLabel(doc.kind) && <span className="ml-auto shrink-0 text-[12.5px] text-t-subtle">{docKindLabel(doc.kind)}</span>}
                 </label>
               ))}
             </Panel>
@@ -733,5 +808,126 @@ export function LoadInvoiceSection({ load, role, onCreated }: {
         )}
       </Panel>
     </section>
+  )
+}
+
+// --------------------------------------------------------------------------- //
+// Payment follow-ups
+
+function stepLabel(step: number): string {
+  return step === 1 ? t('First reminder') : step === 2 ? t('Second reminder') : t('Third reminder')
+}
+
+/**
+ * Polite payment reminders Olink drafted for invoices past their due date
+ * (1, 7 and 14 days late). Nothing goes out until someone reads it and
+ * presses Send; Skip drops this one and a later step is still drafted if the
+ * invoice stays unpaid. Shows nothing when there is nothing to review.
+ */
+export function PaymentFollowups({ canMoney, onOpenInvoice, refreshKey }: {
+  canMoney: boolean
+  onOpenInvoice: (invoiceId: string) => void
+  /** Changes when the page reloads, so the list reloads too. */
+  refreshKey?: number
+}) {
+  const [items, setItems] = useState<InvoiceFollowup[] | null>(null)
+  const [open, setOpen] = useState<InvoiceFollowup | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+
+  useEffect(() => {
+    api.invoiceFollowups().then(d => setItems(Array.isArray(d?.followups) ? d.followups : [])).catch(() => setItems([]))
+  }, [refreshKey])
+
+  if (!items || items.length === 0) return done
+    ? <p role="status" className="mt-7 rounded-xl border border-success/30 bg-success/[0.08] px-3.5 py-2.5 text-[14px] text-t-primary">{done}</p>
+    : null
+
+  async function skip(f: InvoiceFollowup) {
+    setBusy(f.id); setErr(null); setDone(null)
+    try {
+      await api.skipFollowup(f.id)
+      setItems(p => (p ?? []).filter(x => x.id !== f.id))
+    } catch (e) { setErr(errText(e, t('That didn’t save. Try again.'))) } finally { setBusy(null) }
+  }
+
+  return (
+    <div className="mt-7">
+      {done && <p role="status" className="mb-3 rounded-xl border border-success/30 bg-success/[0.08] px-3.5 py-2.5 text-[14px] text-t-primary">{done}</p>}
+      <FormError text={err} />
+      <ListCard title={t('Payment follow-ups')} count={items.length} ariaLabel={t('Payment follow-ups')}>
+        <p className="px-4 md:px-5 pt-3 text-[14px] text-t-subtle">
+          {t('Polite reminders for invoices past due. Nothing goes out until you send it.')}
+        </p>
+        <div className="divide-y divide-border">
+          {items.map(f => (
+            <div key={f.id} className="flex flex-wrap items-center justify-between gap-3 px-4 md:px-5 py-3">
+              <button type="button" className="min-w-0 text-left" onClick={() => onOpenInvoice(f.invoice_id)}>
+                <p className="text-[15px] font-medium text-t-primary truncate">
+                  {t('Invoice {n}', { n: f.invoice_number })}{f.bill_to_name ? ` · ${f.bill_to_name}` : ''}
+                </p>
+                <p className="text-[13.5px] text-t-subtle mt-0.5">
+                  {[fmtMoney(f.total),
+                    f.overdue_days === 1 ? t('1 day past due') : t('{n} days past due', { n: f.overdue_days }),
+                    stepLabel(f.step)].join(' · ')}
+                </p>
+              </button>
+              {canMoney && (
+                <div className="flex items-center gap-2 shrink-0">
+                  <button type="button" className={btn.secondary} disabled={busy === f.id} onClick={() => skip(f)}>{t('Skip')}</button>
+                  <button type="button" className={btn.primary} disabled={busy === f.id} onClick={() => { setErr(null); setDone(null); setOpen(f) }}>
+                    <Mail size={15} /> {t('Review')}
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </ListCard>
+      {open && (
+        <FollowupModal f={open} onClose={() => setOpen(null)} onSent={(sent) => {
+          setOpen(null)
+          setItems(p => (p ?? []).filter(x => x.id !== sent.id))
+          setDone(t('Reminder for invoice {n} sent to {to}.', { n: sent.invoice_number, to: sent.to ?? '' }))
+        }} />
+      )}
+    </div>
+  )
+}
+
+function FollowupModal({ f, onClose, onSent }: { f: InvoiceFollowup; onClose: () => void; onSent: (f: InvoiceFollowup) => void }) {
+  const [to, setTo] = useState(f.to ?? '')
+  const [subject, setSubject] = useState(f.subject)
+  const [body, setBody] = useState(f.body)
+  const [sending, setSending] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function send() {
+    setSending(true); setErr(null)
+    try {
+      onSent(await api.sendFollowup(f.id, { to: to.trim(), subject: subject.trim(), body }))
+    } catch (e) { setErr(errText(e, t('The reminder didn’t go. Nothing was sent.'))) } finally { setSending(false) }
+  }
+
+  return (
+    <Modal
+      open onClose={onClose} width="max-w-lg"
+      title={t('{step} for invoice {n}', { step: stepLabel(f.step), n: f.invoice_number })}
+      subtitle={t('It goes from your connected mailbox with the invoice PDF attached. Change anything you like first.')}
+      footer={<>
+        <button type="button" className={btn.secondary} onClick={onClose} disabled={sending}>{t('Cancel')}</button>
+        <button type="button" className={btn.primary} onClick={send} disabled={sending || !to.trim()}>
+          <Send size={15} /> {sending ? t('Sending…') : t('Send')}
+        </button>
+      </>}
+    >
+      <div className="space-y-4">
+        <FormError text={err} />
+        <Field label={t('To')}><input type="email" className={inputCls} value={to} onChange={e => setTo(e.target.value)} /></Field>
+        <Field label={t('Subject')}><input className={inputCls} value={subject} onChange={e => setSubject(e.target.value)} /></Field>
+        <Field label={t('Message')}><textarea rows={9} className={areaCls} value={body} onChange={e => setBody(e.target.value)} /></Field>
+      </div>
+    </Modal>
   )
 }
