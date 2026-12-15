@@ -45,7 +45,7 @@ from src.auth.deps import ActiveSubscription
 from src.db.models import AuditLog, Carrier, Invoice, InvoiceFollowup, Load, LoadDocument
 from src.db.session import get_db
 from src.integrations import storage
-from src.integrations.email.factory import get_email_provider
+from src.integrations.email.factory import get_email_provider, mailbox_connected
 from src.routes.load_changes_api import _text, charges_out, parse_money, stored_stops
 from src.services.brokers import link_load
 from src.services.faster_pay import kind_of, load_docs, packet_docs, pod_on_file
@@ -476,7 +476,7 @@ async def get_invoice(
     out["factoring_company_default"] = carrier.factoring_company
     out["factoring_email_default"] = carrier.factoring_email
     out["factoring_fee_pct_default"] = _num(carrier.factoring_fee_pct)
-    out["mailbox_connected"] = bool(carrier.email_oauth)
+    out["mailbox_connected"] = mailbox_connected(carrier)
     return out
 
 
@@ -615,7 +615,7 @@ async def send_invoice(
     if inv.status in ("void", "paid"):
         raise HTTPException(status_code=409, detail=f"This invoice is {inv.status}, so it can't be sent.")
     carrier = await _carrier(db, carrier_id)
-    if not carrier.email_oauth:
+    if not mailbox_connected(carrier):
         raise HTTPException(
             status_code=409,
             detail="No mailbox is connected, so nothing can be sent. Connect one in Settings, "
@@ -770,7 +770,7 @@ async def factor_invoice(
         )
     if not (carrier.factoring_company and carrier.factoring_email):
         missing.append("Add your factoring company and its email in billing settings.")
-    if not carrier.email_oauth:
+    if not mailbox_connected(carrier):
         missing.append("Connect your mailbox in Settings so the packet can be sent.")
     if missing:
         raise HTTPException(status_code=409, detail=" ".join(missing))
@@ -886,7 +886,7 @@ async def send_followup(
             detail=f"Invoice {inv.invoice_number} is {inv.status} now, so the follow-up wasn't sent.",
         )
     carrier = await _carrier(db, carrier_id)
-    if not carrier.email_oauth:
+    if not mailbox_connected(carrier):
         raise HTTPException(
             status_code=409, detail="No mailbox is connected, so nothing can be sent. Connect one in Settings."
         )
@@ -1055,7 +1055,7 @@ def settings_out(c: Carrier) -> dict[str, Any]:
         "factoring_email": c.factoring_email,
         "factoring_fee_pct": _num(c.factoring_fee_pct),
         "factoring_remit_to": c.factoring_remit_to,
-        "mailbox_connected": bool(c.email_oauth),
+        "mailbox_connected": mailbox_connected(c),
     }
 
 

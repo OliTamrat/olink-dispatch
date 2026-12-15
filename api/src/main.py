@@ -20,6 +20,7 @@ from src.routes import (
     ifta_api,
     invoices_api,
     load_changes_api,
+    mailbox_api,
     operator_api,
     owner_api,
     rate_cons_api,
@@ -108,6 +109,7 @@ app.include_router(rate_cons_api.router, prefix="/operator", tags=["rate-cons"])
 app.include_router(staff_pay_api.router, prefix="/operator", tags=["staff-pay"])
 app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
 app.include_router(eld_api.router, prefix="/operator", tags=["eld"])
+app.include_router(mailbox_api.router, prefix="/operator", tags=["mailbox"])
 app.include_router(sse_api.router, prefix="/operator", tags=["sse"])
 app.include_router(cron_api.router, prefix="/cron", tags=["cron"])
 if load_search_api is not None:

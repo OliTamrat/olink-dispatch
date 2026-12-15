@@ -121,6 +121,11 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
         log.error("gmail_push_no_oauth", carrier_id=str(carrier.id))
         return {"status": "ignored", "reason": "no_oauth_tokens"}
 
+    # The carrier moved its inbox to another mailbox; an old Gmail watch may still push.
+    if (carrier.email_provider or "gmail") != "gmail":
+        log.info("gmail_push_ignored_other_mailbox", carrier_id=str(carrier.id))
+        return {"status": "ignored", "reason": "mailbox_not_gmail"}
+
     # A locked account (trial or plan ended, ADR-0018) gets no AI processing.
     # Advance the stored history id so renewing doesn't replay — and auto-reply
     # to — every broker email that arrived while the account was paused.
@@ -164,6 +169,24 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
 
     await _save_history_id(db, carrier, history_id)
 
+    processed = await process_threads(db, carrier, provider, thread_metas)
+
+    await _write_audit(db, carrier, history_id, processed)
+    await db.commit()
+    log.info("gmail_push_done", processed=processed, carrier_id=str(carrier.id))
+    return {"status": "ok", "processed": processed}
+
+
+async def process_threads(
+    db: AsyncSession,
+    carrier: Carrier,
+    provider: object,
+    thread_metas: list[dict[str, Any]],
+) -> int:
+    """Store and process each changed thread; returns how many new threads ran the pipeline.
+
+    Shared by the Gmail push webhook and the mailbox poll (IMAP, Outlook).
+    """
     processed = 0
     fraud_ctx: CarrierFraudContext | None = None
     for meta in thread_metas:
@@ -214,11 +237,7 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
                 await db.commit()
             except Exception:
                 await db.rollback()
-
-    await _write_audit(db, carrier, history_id, processed)
-    await db.commit()
-    log.info("gmail_push_done", processed=processed, carrier_id=str(carrier.id))
-    return {"status": "ok", "processed": processed}
+    return processed
 
 
 def _get_first_inbound_headers(provider_thread: ProviderThread) -> dict[str, str]:

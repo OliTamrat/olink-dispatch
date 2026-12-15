@@ -184,6 +184,23 @@ async def subscription_expire_check(
     return {"status": "ok", **result}
 
 
+@router.post("/mailbox-poll")
+async def mailbox_poll_now(
+    x_cron_secret: str = Header(alias="X-Cron-Secret"),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Check every IMAP mailbox for new mail now.
+
+    The API already checks them every few minutes off its own traffic
+    (services/mailbox_poll.py). This lets a scheduler keep them read when
+    nobody is using the dashboard or the apps. Safe to run often: each
+    mailbox is claimed, so two runs never read the same mailbox at once.
+    Requires header X-Cron-Secret: <settings.cron_secret>.
+    """
+    _require_cron_secret(x_cron_secret)
+    from src.services.mailbox_poll import poll_all
+
+    return {"status": "ok", **(await poll_all(db))}
 
 
 # =========================================================================== #

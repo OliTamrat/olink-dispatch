@@ -9,6 +9,7 @@ import { api, type Subscription, type RecurringDeduction, type ApiDriver, type E
 import { PageHeader, Row, StatusDot, Avatar, btn } from '@/components/ui'
 import { ListCard, Chips, EmptyState, ErrorBanner, SkeletonRows } from '@/components/ListKit'
 import TeamSettings from '@/components/TeamSettings'
+import OtherMailbox from '@/components/OtherMailbox'
 import { t, dateLocale, LANGS, useLang } from '@/lib/i18n'
 
 type Tab = 'account' | 'team' | 'notifications' | 'ai' | 'carrier' | 'connections' | 'billing' | 'deductions'
@@ -21,7 +22,7 @@ const TABS: { key: Tab; label: string; blurb: string }[] = [
   { key: 'notifications', label: 'Notifications', blurb: 'Choose which alerts reach you.' },
   { key: 'ai',            label: 'AI pipeline',   blurb: 'What the AI handles on its own.' },
   { key: 'carrier',       label: 'Carrier',       blurb: 'DOT, MC, dispatch email and business details.' },
-  { key: 'connections',   label: 'Connections',   blurb: 'The Gmail inbox and ELD the dispatcher reads from.' },
+  { key: 'connections',   label: 'Connections',   blurb: 'The email inbox and ELD the dispatcher reads from.' },
 ]
 
 const SUB_STATUS: Record<string, { label: string; color: string }> = {
@@ -207,6 +208,7 @@ export default function SettingsPage() {
   const [bizEmail,       setBizEmail]       = useState('')
   const [carrierId,      setCarrierId]      = useState('')
   const [gmailConnected, setGmailConnected] = useState(false)
+  const [emailProvider,  setEmailProvider]  = useState('gmail')
   const [carrierState,   setCarrierState]   = useState<LoadState>('loading')
   const [carrierSaving,  setCarrierSaving]  = useState(false)
   const [carrierSaved,   setCarrierSaved]   = useState(false)
@@ -272,6 +274,7 @@ export default function SettingsPage() {
       setBizPhone(c.contact_phone ?? '')
       setBizEmail(c.contact_email ?? '')
       setGmailConnected(c.gmail_connected)
+      setEmailProvider(c.email_provider || 'gmail')
       setCarrierState('ok')
     }).catch(() => setCarrierState('error'))
   }, [])
@@ -930,22 +933,26 @@ export default function SettingsPage() {
                   title="Gmail"
                   subtitle={carrierLoading ? t('Checking…')
                     : carrierState === 'error' ? t('Couldn’t check the Gmail connection')
+                    : emailProvider === 'imap'
+                      ? t('Not in use while another mailbox is connected')
                     : gmailConnected
                       ? (dispatchEmail
                         ? t('Watching {email} for broker emails', { email: dispatchEmail })
                         : t('Watching your dispatch inbox for broker emails'))
                       : t('Connect Gmail so the AI agent can process broker emails automatically')}
                   trailingSub={carrierState !== 'ok' ? undefined : (
-                    <StatusDot color={gmailConnected ? tone.success : tone.error} label={gmailConnected ? t('Connected') : t('Not connected')} />
+                    emailProvider === 'imap'
+                      ? <StatusDot color={tone.muted} label={t('Not in use')} />
+                      : <StatusDot color={gmailConnected ? tone.success : tone.error} label={gmailConnected ? t('Connected') : t('Not connected')} />
                   )}
                 />
-                {(!isOwner || carrierState === 'ok') && <CardFooter note={!isOwner ? ownerNote : carrierState === 'ok' && gmailConnected ? t('Reconnect only if you changed your Google password or revoked access.') : undefined}>
+                {(!isOwner || carrierState === 'ok') && <CardFooter note={!isOwner ? ownerNote : carrierState === 'ok' && emailProvider === 'imap' ? undefined : carrierState === 'ok' && gmailConnected ? t('Reconnect only if you changed your Google password or revoked access.') : undefined}>
                   {isOwner && carrierState === 'ok' && (
                     <a
                       href={carrierId ? `/api/proxy/gmail/auth?carrier_id=${carrierId}&email=${encodeURIComponent(dispatchEmail)}` : '#'}
                       className={gmailConnected ? btn.secondary : btn.primary}
                     >
-                      {gmailConnected ? t('Reconnect Gmail') : t('Connect Gmail')}
+                      {emailProvider === 'imap' ? t('Switch back to Gmail') : gmailConnected ? t('Reconnect Gmail') : t('Connect Gmail')}
                     </a>
                   )}
                 </CardFooter>}
@@ -953,6 +960,12 @@ export default function SettingsPage() {
               <p className="text-[14px] text-t-subtle px-1 -mt-1 leading-relaxed">
                 {t('Required permissions: read, send, and modify Gmail messages. Olink Dispatch only reads broker-related emails — it does not access personal messages.')}
               </p>
+
+              <OtherMailbox
+                isOwner={isOwner}
+                ownerNote={ownerNote}
+                onChange={s => setEmailProvider(s.provider)}
+              />
 
               {eldState === 'error' && (
                 <ErrorBanner

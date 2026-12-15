@@ -378,3 +378,31 @@ test('faster pay: a payment reminder can be edited and sent, in Spanish', async 
   expect(sent).toMatchObject({ body: 'Hi Summit, could you check on invoice 1042? Thank you, Nehm' })
   expect(errors, 'uncaught errors').toEqual([])
 })
+
+test('settings: the owner connects a Yahoo inbox and Gmail shows as not in use', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page)
+  let sent: Record<string, unknown> | null = null
+  await page.route('**/api/proxy/operator/mailbox/imap', async route => {
+    sent = route.request().postDataJSON()
+    await route.fulfill({
+      json: {
+        provider: 'imap', connected: true, address: 'dispatch@yahoo.com',
+        last_checked_at: null, problem: null, imap_host: 'imap.mail.yahoo.com', smtp_host: 'smtp.mail.yahoo.com',
+      },
+    })
+  })
+  await page.goto('/settings?tab=connections')
+  const card = page.getByRole('region', { name: 'Other mailbox', exact: true })
+  await card.getByRole('button', { name: 'Use another mailbox' }).click()
+  await card.getByLabel('Email address').fill('dispatch@yahoo.com')
+  await card.getByLabel('App password').fill('abcd efgh ijkl mnop')
+  await card.getByRole('button', { name: 'Connect mailbox' }).click()
+  await expect(card.getByText('Reading dispatch@yahoo.com every few minutes')).toBeVisible()
+  await expect(page.getByText('Not in use while another mailbox is connected')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Switch back to Gmail' })).toBeVisible()
+  // The password is sent once to connect and is not left in the form.
+  expect(sent).toEqual({ address: 'dispatch@yahoo.com', password: 'abcd efgh ijkl mnop' })
+  await expect(card.getByLabel('App password')).toHaveCount(0)
+  expect(errors, 'uncaught errors').toEqual([])
+})

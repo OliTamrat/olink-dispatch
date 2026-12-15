@@ -57,7 +57,7 @@ from src.db.models import (
 )
 from src.db.session import get_db
 from src.integrations import storage, stripe_client
-from src.integrations.email.factory import get_email_provider
+from src.integrations.email.factory import get_email_provider, mailbox_connected
 from src.integrations.push import notify_devices
 from src.integrations.routing import get_truck_route, routing_provider
 from src.routes.fleet_api import driver_fleet_fields, truck_out
@@ -503,7 +503,7 @@ def _send_reply(carrier: Carrier, thread: EmailThread, reply_body: str) -> None:
     Falls back to a simulated (logged-only) send when OAuth tokens are not yet
     configured — safe for dev/demo carriers that haven't completed Gmail OAuth.
     """
-    if not carrier.email_oauth and not carrier.email_config:
+    if not mailbox_connected(carrier):
         log.warning(
             "send_reply_simulated",
             carrier_id=str(carrier.id),
@@ -514,11 +514,7 @@ def _send_reply(carrier: Carrier, thread: EmailThread, reply_body: str) -> None:
         return  # treat as success; the draft is already persisted in the DB
 
     try:
-        provider = get_email_provider(
-            email_provider=carrier.email_provider,
-            email_oauth=carrier.email_oauth,
-            email_config=carrier.email_config,
-        )
+        provider = get_email_provider(carrier)
         provider.send_reply(  # type: ignore[attr-defined]
             thread_id=thread.provider_thread_id,
             to=thread.broker_email or "",
@@ -980,8 +976,16 @@ async def get_carrier(
         "address": carrier.address,
         "email_provider": carrier.email_provider,
         "gmail_connected": gmail_connected,
+        "mailbox_connected": mailbox_connected(carrier),
+        "mailbox_address": _mailbox_address(carrier),
         "subscription_tier": carrier.subscription_tier,
     }
+
+
+def _mailbox_address(carrier: Carrier) -> str | None:
+    if carrier.email_provider == "imap":
+        return (carrier.email_config or {}).get("address")
+    return carrier.email_address
 
 
 @router.put("/carrier")
@@ -2672,7 +2676,7 @@ async def send_load_documents(
     carrier = (
         await db.execute(select(Carrier).where(Carrier.id == carrier_uuid))
     ).scalar_one_or_none()
-    if carrier is None or not carrier.email_oauth:
+    if carrier is None or not mailbox_connected(carrier):
         raise HTTPException(
             status_code=409,
             detail="No mailbox is connected for this carrier, so nothing can be sent.",

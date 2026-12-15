@@ -2097,5 +2097,20 @@
     "state": "later"
    }
   ]
+ },
+ "/operator/mailbox": {
+  "provider": "gmail",
+  "connected": false,
+  "address": "dispatch@getittrucking.com",
+  "last_checked_at": null,
+  "problem": null,
+  "presets": [
+   "AOL",
+   "Fastmail",
+   "Yahoo",
+   "Zoho",
+   "iCloud"
+  ],
+  "imap_available": true
  }
 }

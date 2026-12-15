@@ -48,6 +48,11 @@ def _get_key() -> bytes | None:
 _warned = False
 
 
+def encryption_ready() -> bool:
+    """Whether a real key is configured, so encrypt() actually encrypts."""
+    return _get_key() is not None
+
+
 def encrypt(plaintext: str) -> str:
     """Encrypt a string with AES-256-GCM.
 

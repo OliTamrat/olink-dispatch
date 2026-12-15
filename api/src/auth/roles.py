@@ -151,6 +151,8 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("PUT", "/operator/ifta/mileage"): TAX,
     # ELD
     ("POST", "/operator/eld/connect"): OWNER,
+    ("POST", "/operator/mailbox/imap"): OWNER,
+    ("DELETE", "/operator/mailbox/imap"): OWNER,
     ("POST", "/operator/eld/sync"): OPS_AND_DRIVERS,
     # Metrics
     ("POST", "/operator/metrics/refresh"): ANY_EDITOR,

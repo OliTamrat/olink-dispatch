@@ -31,6 +31,9 @@ def get_email_provider(
         email_provider = carrier.email_provider or "gmail"
         email_oauth = carrier.email_oauth
         email_config = getattr(carrier, "email_config", None)
+        if email_config is not None and getattr(carrier, "id", None) is not None:
+            # IMAP keys its ids by carrier; never stored.
+            email_config = {**email_config, "_carrier": str(carrier.id)}
 
     if email_provider == "gmail":
         if not email_oauth:
@@ -48,3 +51,14 @@ def get_email_provider(
         return ImapProvider(config=email_config)
 
     raise ValueError(f"Unknown email provider: '{email_provider}'")
+
+
+def mailbox_connected(carrier: Any) -> bool:
+    """True when the carrier's chosen mailbox has what it needs to read and send."""
+    kind = getattr(carrier, "email_provider", None) or "gmail"
+    if kind in ("gmail", "outlook"):
+        return bool(getattr(carrier, "email_oauth", None))
+    if kind == "imap":
+        config = getattr(carrier, "email_config", None) or {}
+        return bool(config.get("password_enc") and config.get("imap_host"))
+    return False

@@ -170,9 +170,18 @@ export const api = {
       contact_email: string | null; contact_phone: string | null
       email_address: string | null; address: string | null
       email_provider: string; gmail_connected: boolean; subscription_tier: string
+      mailbox_connected?: boolean; mailbox_address?: string | null
     }>('/operator/carrier'),
     update: (body: Partial<{ name: string; mc_number: string; dot_number: string; contact_email: string; contact_phone: string; email_address: string; address: string }>) =>
       req('/operator/carrier', { method: 'PUT', body: JSON.stringify(body) }),
+  },
+
+  // The dispatch inbox when it isn't Gmail (api/src/routes/mailbox_api.py).
+  mailbox: {
+    get: () => req<MailboxStatus>('/operator/mailbox'),
+    connectImap: (body: ImapConnect) =>
+      req<MailboxStatus>('/operator/mailbox/imap', { method: 'POST', body: JSON.stringify(body) }),
+    disconnectImap: () => req<MailboxStatus>('/operator/mailbox/imap', { method: 'DELETE' }),
   },
 
   subscription: {
@@ -1786,4 +1795,26 @@ export interface RenewalList {
   insurance_expiry: string | null
   counts: Record<RenewalState, number>
   items: RenewalItem[]
+}
+
+/** Which mailbox Dispatch reads. "problem" is "login" or "connect" when the last check failed. */
+export interface MailboxStatus {
+  provider: 'gmail' | 'outlook' | 'imap' | string
+  connected: boolean
+  address: string | null
+  last_checked_at: string | null
+  problem: 'login' | 'connect' | null | string
+  imap_host?: string | null
+  smtp_host?: string | null
+  presets?: string[]
+  imap_available?: boolean
+}
+
+export interface ImapConnect {
+  address: string
+  password: string
+  username?: string
+  imap_host?: string
+  smtp_host?: string
+  smtp_port?: number
 }
