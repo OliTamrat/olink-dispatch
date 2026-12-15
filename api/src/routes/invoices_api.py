@@ -650,6 +650,9 @@ async def send_invoice(
         )
         if len(docs) != len(set(wanted)):
             raise HTTPException(status_code=404, detail="One or more documents were not found on this load.")
+        # Attach in the order asked for: a factoring packet leads with the rate con.
+        pos = {d: i for i, d in enumerate(wanted)}
+        docs.sort(key=lambda d: pos[d.id])
 
     # Stamp what the invoice will say before rendering it.
     now = utcnow()

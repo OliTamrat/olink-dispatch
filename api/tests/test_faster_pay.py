@@ -181,8 +181,10 @@ async def _load(db: AsyncSession, carrier: Carrier, driver: Driver, status: str 
 
 
 async def _invoices(db: AsyncSession, load_id: uuid.UUID) -> list[Invoice]:
-    db.expire_all()
-    return list((await db.execute(select(Invoice).where(Invoice.load_id == load_id))).scalars().all())
+    # populate_existing refreshes these rows without expiring the test's other
+    # objects, which would then lazy-load outside the async context.
+    q = select(Invoice).where(Invoice.load_id == load_id).execution_options(populate_existing=True)
+    return list((await db.execute(q)).scalars().all())
 
 
 @pytest.mark.asyncio
@@ -440,20 +442,21 @@ async def test_payment_follow_ups_drafted_sent_and_skipped(
     assert r.json()["status"] == "skipped"
     assert (await client.get("/operator/invoice-followups", headers=h)).json()["followups"] == []
 
-    # A week later each is due its next step, even the one that was skipped;
+    # Six days on each is due its next step, even the one that was skipped,
+    # and the invoice that wasn't due yet is now late and gets its first;
     # marking an invoice paid skips its waiting follow-up.
+    late1_id, late1_no, late9_no, not_due_no = late1.id, late1.invoice_number, late9.invoice_number, not_due.invoice_number
     await set_tenant_id(db_session, carrier.id)
-    assert await draft_followups(db_session, carrier, now + timedelta(days=6)) == 2
+    assert await draft_followups(db_session, carrier, now + timedelta(days=6)) == 3
     await db_session.commit()
     pending = (await client.get("/operator/invoice-followups", headers=h)).json()["followups"]
-    assert [(p["invoice_number"], p["step"]) for p in pending] == [
-        (late9.invoice_number, 3), (late1.invoice_number, 2),
-    ]
-    r = await client.post(f"/operator/invoices/{late1.id}/mark", headers=h, json={"status": "paid"})
+    assert {p["invoice_number"]: p["step"] for p in pending} == {late9_no: 3, late1_no: 2, not_due_no: 1}
+    late1_fu = next(p["id"] for p in pending if p["invoice_number"] == late1_no)
+    r = await client.post(f"/operator/invoices/{late1_id}/mark", headers=h, json={"status": "paid"})
     assert r.status_code == 200, r.text
     db_session.expire_all()
     fu = (await db_session.execute(
-        select(InvoiceFollowup).where(InvoiceFollowup.id == uuid.UUID(pending[1]["id"]))
+        select(InvoiceFollowup).where(InvoiceFollowup.id == uuid.UUID(late1_fu))
     )).scalar_one()
     assert fu.status == "skipped"
 
@@ -477,6 +480,9 @@ async def test_daily_job_catches_missed_pods_and_pushes_once(
     await db_session.commit()
 
     now = utcnow() + timedelta(days=400)  # a slot no other test has used
+    # Delivered a day before that slot, so it falls in the job's 30-day window.
+    await db_session.execute(update(Load).where(Load.id == load.id).values(updated_at=now - timedelta(days=1)))
+    await db_session.commit()
     result = await run_faster_pay_once(db_session, source="test", now=now)
     assert result is not None and result["invoices"] >= 1
     assert len(await _invoices(db_session, load.id)) == 1
