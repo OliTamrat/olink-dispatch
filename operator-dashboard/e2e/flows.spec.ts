@@ -154,3 +154,55 @@ test('renewals: overdue first, and the insurance date can be set', async ({ page
   await expect(form).toBeHidden()
   expect(errors, 'uncaught errors').toEqual([])
 })
+
+test('rate con: a PDF that pays less than agreed is flagged and needs a second look to accept', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page, {
+    overrides: {
+      '/operator/approvals': [{
+        id: 'a7d1c0de-0000-4000-8000-000000000001',
+        thread_id: '05afe074-84dc-4f16-b025-92b6039cfbbf',
+        broker_email: 'loads@summittransport.com',
+        subject: 'Rate confirmation load 88-123',
+        intent: 'rate_confirmation',
+        draft_reply: 'Hi,\n\nThanks for the rate confirmation for load 88-123. It shows $1,250.00, but we agreed $1,350.00.\n\nBest regards,\nGet It Trucking Dispatch',
+        action_summary: 'Rate con for load 88-123 has 1 difference from what you agreed.',
+        created_at: '2026-10-09T15:00:00+00:00',
+        context: {
+          intent: 'rate_confirmation',
+          source: 'pdf',
+          rate_con_id: 'rc-0001',
+          file_name: 'RateCon_88-123.pdf',
+          load_number: '88-123',
+          extracted: {
+            is_rate_confirmation: true, load_number: '88-123', total_rate_usd: 1250, equipment: 'dry_van',
+            payment_terms_days: 30, broker_name: 'Summit Transport Brokers', broker_mc: '123456',
+            stops: [
+              { kind: 'pickup', city_state: 'Jacksonville, FL', date: '2026-10-10' },
+              { kind: 'delivery', city_state: 'Columbia, SC', date: '2026-10-11' },
+            ],
+          },
+          agreed: { source: 'load', rate_usd: 1350 },
+          differences: [{ code: 'rate_lower', severity: 'high', on_con: 1250, agreed: 1350 }],
+        },
+      }],
+    },
+  })
+  let acceptBody: unknown = null
+  await page.route('**/api/proxy/operator/rate-cons/rc-0001/accept', async route => {
+    acceptBody = route.request().postDataJSON()
+    await route.fulfill({ json: { status: 'accepted', load_id: 'load-88', load_created: false } })
+  })
+  await page.goto('/approvals')
+  const panel = page.getByTestId('rate-con-panel')
+  await expect(panel.getByText('RateCon_88-123.pdf')).toBeVisible()
+  await expect(panel.getByText('Compared with your saved load')).toBeVisible()
+  await expect(panel.getByText('The rate is $1,250.00, lower than the $1,350.00 you agreed.')).toBeVisible()
+  const accept = panel.getByRole('button', { name: 'Accept rate con' })
+  await expect(accept).toBeDisabled()
+  await panel.getByLabel('I’ve read the differences and want to accept it anyway').check()
+  await accept.click()
+  await expect(panel.getByRole('link', { name: 'Open the load' })).toHaveAttribute('href', '/loads?open=load-88')
+  expect(acceptBody).toEqual({ differences_seen: true })
+  expect(errors, 'uncaught errors').toEqual([])
+})

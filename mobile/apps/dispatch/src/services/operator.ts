@@ -507,3 +507,15 @@ export const deleteService = (id: string) =>
 export const getRenewals = () => api.get<RenewalList>('/operator/renewals').then((r) => r.data);
 export const setInsuranceExpiry = (insurance_expiry: string | null) =>
   api.patch<{ insurance_expiry: string | null }>('/operator/carrier/insurance', { insurance_expiry }).then((r) => r.data);
+
+// Rate confirmations read from broker PDFs (batch 2).
+export const acceptRateCon = (id: string, differencesSeen: boolean) =>
+  api.post<{ status: string; load_id: string; load_created: boolean }>(
+    `/operator/rate-cons/${id}/accept`, { differences_seen: differencesSeen },
+  ).then((r) => r.data);
+
+export const voidRateCon = (id: string) =>
+  api.post<{ status: string }>(`/operator/rate-cons/${id}/void`, {}).then((r) => r.data);
+
+export const getRateCon = (id: string) =>
+  api.get<{ id: string; file_url: string | null }>(`/operator/rate-cons/${id}`).then((r) => r.data);

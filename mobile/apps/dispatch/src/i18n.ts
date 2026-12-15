@@ -26,14 +26,16 @@ import brokerEn from './locales/broker.en.json';
 import brokerEs from './locales/broker.es.json';
 import ownerEn from './locales/owner.en.json';
 import ownerEs from './locales/owner.es.json';
+import rateconEn from './locales/ratecon.en.json';
+import rateconEs from './locales/ratecon.es.json';
 
 const LANG_KEY = 'olink_language';
 
 i18n.use(initReactI18next).init({
   // v5 screen strings live in their own files under their own top-level key.
   resources: {
-    en: { translation: { ...en, ...listEn, ...tabsEn, ...moreEn, ...manageEn, ...loadsEn, ...invoiceEn, ...brokerEn, ...ownerEn } },
-    es: { translation: { ...es, ...listEs, ...tabsEs, ...moreEs, ...manageEs, ...loadsEs, ...invoiceEs, ...brokerEs, ...ownerEs } },
+    en: { translation: { ...en, ...listEn, ...tabsEn, ...moreEn, ...manageEn, ...loadsEn, ...invoiceEn, ...brokerEn, ...ownerEn, ...rateconEn } },
+    es: { translation: { ...es, ...listEs, ...tabsEs, ...moreEs, ...manageEs, ...loadsEs, ...invoiceEs, ...brokerEs, ...ownerEs, ...rateconEs } },
   },
   lng: 'en',
   fallbackLng: 'en',

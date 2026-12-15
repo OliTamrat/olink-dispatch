@@ -9,6 +9,7 @@ import { PageHeader, SectionLabel, Panel, StatusDot, Avatar, IntentTile, intentS
 import { ListCard, Toolbar, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 import { shortAgo } from '@/lib/driverState'
 import { t } from '@/lib/i18n'
+import { RateConPanel } from './RateConPanel'
 
 type LoadData = NonNullable<NonNullable<Approval['context']>['load_data']>
 type LaneHistory = NonNullable<NonNullable<Approval['context']>['lane_history']>
@@ -396,6 +397,7 @@ export default function ApprovalsPage() {
   const laneHist = ctx.lane_history
   const availDrivers = ctx.available_drivers
   const isLoadOffer = ctx.intent === 'load_offer'
+  const isRateConPdf = ctx.source === 'pdf'
   const remaining = waitingAll.length
   const moreAfter = pos < 0 ? 0 : visible.slice(pos + 1).filter(q => !handled[q.id]).length
   const oldestWait = waitingAll.reduce((m, q) => (msOf(q.created_at) && (!m || msOf(q.created_at) < m) ? msOf(q.created_at) : m), 0)
@@ -567,6 +569,10 @@ export default function ApprovalsPage() {
 
               {/* Body */}
               <div className="px-5 md:px-6 py-6">
+                {isRateConPdf && item && (
+                  <RateConPanel key={item.id} ctx={ctx} onDone={m => showToast(m, true)} onToast={showToast} />
+                )}
+
                 {isLoadOffer && (loadData || laneHist) && (
                   <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-5 gap-y-6">
                     {loadData && <LoadDetails data={loadData} />}
@@ -607,7 +613,7 @@ export default function ApprovalsPage() {
                 )}
 
                 {/* Broker email */}
-                <SectionLabel className={isLoadOffer ? undefined : 'mt-0'}>{t("Broker's email")}</SectionLabel>
+                <SectionLabel className={isLoadOffer || isRateConPdf ? undefined : 'mt-0'}>{t("Broker's email")}</SectionLabel>
                 <Panel>
                   <div className="px-5 py-4">
                     {ctx.body_preview ? (

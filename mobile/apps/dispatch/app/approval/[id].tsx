@@ -15,6 +15,7 @@ import { getApprovals, approveItem, rejectItem, editDraft, counterOffer } from '
 import { readSummary, intentLabel, cleanSubject } from '../../src/lib/approvalText';
 import { timeAgo } from '../../src/lib/format';
 import type { ApprovalItem } from '../../src/types';
+import RateConCard, { type RateConContext } from '../../src/components/RateConCard';
 
 const detail = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || fallback;
@@ -121,6 +122,10 @@ export default function ApprovalScreen() {
             </View>
           ))}
           {notes.map((n, i) => <Text key={i} style={s.note}>{n}</Text>)}
+
+          {(item.context as RateConContext | null)?.source === 'pdf' && (
+            <RateConCard ctx={item.context as RateConContext} onDone={() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)} />
+          )}
 
           <View>
             <SectionLabel style={{ marginTop: 0 }}>{t('v5more.approval.about', 'About this email')}</SectionLabel>

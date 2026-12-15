@@ -93,6 +93,11 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("PATCH", "/operator/brokers/{broker_id}"): OPS,
     ("DELETE", "/operator/brokers/{broker_id}"): OPS,
     ("POST", "/operator/brokers/{broker_id}/check"): OPS,
+    # Rate confirmations read from the inbox (src/routes/rate_cons_api.py).
+    # Accepting one books the load at its rate: the dispatch desk's call.
+    ("POST", "/operator/rate-cons/{rc_id}/accept"): OPS,
+    ("POST", "/operator/rate-cons/{rc_id}/dispute"): OPS,
+    ("POST", "/operator/rate-cons/{rc_id}/void"): OPS,
     ("POST", "/operator/drivers/{driver_id}/invite"): OPS_AND_DRIVERS,
     ("PATCH", "/operator/drivers/{driver_id}/tax-id"): MONEY,
     # Fleet: drivers, trucks, trailers (src/routes/fleet_api.py). Changing a

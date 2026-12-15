@@ -460,7 +460,7 @@ async def handle_rate_con(
 
     action_summary = (
         f"Rate confirmation: Load #{load_num} | {origin} to {dest} | {rate_str}\n"
-        f"Review and confirm with Ayele before replying."
+        f"Check it against the offer you agreed before replying."
     )
 
     aq = ApprovalQueue(

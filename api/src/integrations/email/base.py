@@ -6,8 +6,18 @@ provider-specific class directly.
 """
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
+
+
+@dataclass
+class AttachmentMeta:
+    """A file on a message. The bytes are fetched on demand with get_attachment."""
+
+    filename: str
+    mime_type: str
+    attachment_id: str
+    size: int = 0
 
 
 @dataclass
@@ -25,6 +35,7 @@ class EmailMessage:
     sent_at: str | None             # ISO-8601 or None
     label_ids: list[str]
     headers: dict[str, str] | None = None  # lowercased header name -> value (for auth checks)
+    attachments: list[AttachmentMeta] = field(default_factory=list)
 
 
 @dataclass
@@ -67,6 +78,16 @@ class EmailProvider(ABC):
         """
         raise NotImplementedError(
             f"{type(self).__name__} cannot send attachments yet"
+        )
+
+    def get_attachment(self, message_id: str, attachment_id: str) -> bytes:
+        """Download one attachment's bytes.
+
+        Not abstract for the same reason as send_with_attachments: Gmail is the
+        only provider that lists attachments today.
+        """
+        raise NotImplementedError(
+            f"{type(self).__name__} cannot read attachments yet"
         )
 
     @abstractmethod

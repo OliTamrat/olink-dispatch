@@ -23,6 +23,7 @@ import html
 import json
 import re
 import uuid
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -65,11 +66,18 @@ from src.services.broker_verify import (
     verify_sender,
 )
 from src.services.encryption import encrypt_json
+from src.services.rate_con_reader import pdf_candidates
+from src.services.rate_con_reader import process_message as read_rate_cons
 from src.services.relevance import assess
 from src.services.subscription import access_blocked
 
 log = structlog.get_logger()
 router = APIRouter()
+
+# Set while the pipeline runs on a thread whose first email carries a PDF: a
+# rate confirmation there is read from the file after the pipeline, so the
+# body-only reader must not queue a second, emptier copy of it.
+_defer_rate_con: ContextVar[bool] = ContextVar("_defer_rate_con", default=False)
 
 
 # ---------------------------------------------------------------------------
@@ -159,12 +167,23 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
             continue
         try:
             provider_thread = provider.get_thread(thread_id)
-            thread_row, is_new = await _upsert_thread(db, carrier, provider_thread)
+            thread_row, is_new, new_ids = await _upsert_thread(db, carrier, provider_thread)
+            first = provider_thread.messages[0] if provider_thread.messages else None
+            pdf_on_first = bool(first is not None and pdf_candidates(first))
             if is_new and thread_row is not None:
                 # Pass the first inbound message's headers for sender verification
                 first_inbound_headers = _get_first_inbound_headers(provider_thread)
-                await _run_pipeline(db, carrier, provider, thread_row, first_inbound_headers)
+                token = _defer_rate_con.set(pdf_on_first)
+                try:
+                    await _run_pipeline(db, carrier, provider, thread_row, first_inbound_headers)
+                finally:
+                    _defer_rate_con.reset(token)
                 processed += 1
+            if thread_row is not None:
+                await _read_rate_con_pdfs(
+                    db, carrier, provider, thread_row, provider_thread, new_ids,
+                    body_fallback=is_new and pdf_on_first,
+                )
             await db.commit()
         except Exception as e:
             log.error("pipeline_error", thread_id=thread_id, error=str(e))
@@ -732,6 +751,11 @@ async def _handle_approval_queue(
             body=body,
             subject=subject,
         )
+    elif intent == "rate_confirmation" and _defer_rate_con.get():
+        # Read from the attached PDF right after the pipeline (_read_rate_con_pdfs),
+        # which queues and announces it. Falls back to the body if no PDF is one.
+        log.info("rate_con_deferred_to_pdf", thread_id=str(thread_row.id))
+        return
     elif intent == "rate_confirmation":
         await handle_rate_con(
             db=db,
@@ -911,10 +935,10 @@ async def _upsert_thread(
     db: AsyncSession,
     carrier: Carrier,
     provider_thread: ProviderThread,
-) -> tuple[EmailThread | None, bool]:
-    """Upsert thread + messages. Returns (thread_row, is_new)."""
+) -> tuple[EmailThread | None, bool, set[str]]:
+    """Upsert thread + messages. Returns (thread_row, is_new, ids of messages new to us)."""
     if not provider_thread.messages:
-        return None, False
+        return None, False, set()
 
     result = await db.execute(
         select(EmailThread).where(
@@ -940,6 +964,7 @@ async def _upsert_thread(
     else:
         thread_row = existing
 
+    new_ids: set[str] = set()
     for msg in provider_thread.messages:
         # Idempotent insert: ON CONFLICT (gmail_message_id) DO NOTHING
         # This prevents duplicate messages from Pub/Sub at-least-once delivery.
@@ -958,11 +983,79 @@ async def _upsert_thread(
             sent_at=_parse_sent_at(msg.sent_at),
             processing_status="received",
             processing_attempts=0,
-        ).on_conflict_do_nothing(index_elements=["gmail_message_id"])
-        await db.execute(stmt)
+        ).on_conflict_do_nothing(index_elements=["gmail_message_id"]).returning(
+            EmailMessage.__table__.c.gmail_message_id
+        )
+        inserted = (await db.execute(stmt)).scalar_one_or_none()
+        if inserted:
+            new_ids.add(inserted)
 
     await db.flush()
-    return thread_row, existing is None
+    return thread_row, existing is None, new_ids
+
+
+async def _read_rate_con_pdfs(
+    db: AsyncSession,
+    carrier: Carrier,
+    provider: object,
+    thread_row: EmailThread,
+    provider_thread: ProviderThread,
+    new_ids: set[str],
+    body_fallback: bool = False,
+) -> None:
+    """Read PDF rate confirmations on emails new to us, in new and old threads alike.
+
+    Most rate cons arrive as a reply in a thread already open, which the
+    classifier pipeline (new threads only) never sees. Only emails first seen in
+    this push are read, so a file is never paid for twice.
+    """
+    if thread_row.status == "ignored":
+        return
+    queued = []
+    for msg in provider_thread.messages:
+        if msg.provider_message_id not in new_ids or not pdf_candidates(msg):
+            continue
+        queued += await read_rate_cons(db, carrier, provider, thread_row, msg)
+
+    if queued:
+        await _announce_rate_cons(db, carrier, thread_row, len(queued))
+    elif body_fallback and thread_row.intent == "rate_confirmation":
+        # The classifier saw a rate con but no attached PDF was one: read the body.
+        first = await db.execute(
+            select(EmailMessage)
+            .where(EmailMessage.thread_id == thread_row.id)
+            .order_by(EmailMessage.id)
+            .limit(1)
+        )
+        row = first.scalar_one_or_none()
+        if row is not None:
+            await _handle_approval_queue(
+                db, carrier, str(carrier.id), thread_row,
+                "rate_confirmation", row.subject or "", row.body_text or "",
+            )
+
+
+async def _announce_rate_cons(
+    db: AsyncSession, carrier: Carrier, thread_row: EmailThread, count: int
+) -> None:
+    subject = thread_row.subject or ""
+    await _notify_operator(carrier, "rate_confirmation", subject, thread_row.broker_email or "")
+    try:
+        await notify_devices(
+            db,
+            carrier.id,
+            title="Rate confirmation to check",
+            body=subject[:80] if count == 1 else f"{count} rate confirmations: {subject[:60]}",
+            operator=True,
+            data={"type": "approval", "url": "/approvals"},
+            prune=False,
+        )
+    except Exception as e:  # noqa: BLE001 — push must never break the webhook
+        log.warning("operator_push_failed", error=str(e))
+    await _write_audit(
+        db, carrier, "queued_for_approval",
+        extra={"thread_id": str(thread_row.id), "intent": "rate_confirmation", "source": "pdf"},
+    )
 
 
 async def _write_audit(

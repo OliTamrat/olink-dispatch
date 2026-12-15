@@ -670,7 +670,8 @@ class RateConfirmation(Base):
     )
     load_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("loads.id"))
     broker_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("brokers.id"))
-    agreed_rate: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    # Null when the reader could not read a total from the PDF (0040).
+    agreed_rate: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     rate_per_mile: Mapped[Decimal | None] = mapped_column(Numeric(6, 3))
     fuel_surcharge: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     detention_per_hr: Mapped[Decimal | None] = mapped_column(Numeric(8, 2))
@@ -682,6 +683,22 @@ class RateConfirmation(Base):
     accepted_at: Mapped[datetime | None] = mapped_column()
     accepted_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Read from the inbox (0040): where the PDF came from, what it says and how
+    # it differs from the offer the carrier agreed to.
+    email_thread_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("email_threads.id", ondelete="SET NULL")
+    )
+    source_message_id: Mapped[str | None] = mapped_column(Text)
+    file_name: Mapped[str | None] = mapped_column(Text)
+    storage_path: Mapped[str | None] = mapped_column(Text)
+    file_sha256: Mapped[str | None] = mapped_column(Text)
+    load_number: Mapped[str | None] = mapped_column(Text)
+    extracted: Mapped[dict | None] = mapped_column(JSONB)
+    differences: Mapped[list | None] = mapped_column(JSONB)
+    approval_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("approval_queue.id", ondelete="SET NULL")
+    )
+    dispute_reason: Mapped[str | None] = mapped_column(Text)
 
     load: Mapped["Load | None"] = relationship(back_populates="rate_confirmations")
 
@@ -989,8 +1006,8 @@ class EmailThread(Base):
     __tablename__ = "email_threads"
     __table_args__ = (
         CheckConstraint(
-            "intent IN ('info_request','load_offer','rate_con','check_call',"
-            "'document_request','other')",
+            "intent IN ('info_request','load_offer','rate_con','rate_confirmation',"
+            "'check_call','document_request','other')",
             name="ck_thread_intent",
         ),
         CheckConstraint(

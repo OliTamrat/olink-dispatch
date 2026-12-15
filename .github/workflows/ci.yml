@@ -20,19 +20,44 @@ jobs:
     defaults:
       run:
         working-directory: api
+    # A real Postgres, so the database-backed tests and the migrations run here
+    # instead of skipping. Tests connect as a role that is not a superuser, so
+    # row-level security applies to them as it does in production.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      # Dummy values so `src.config.Settings` imports; DB-backed tests skip
-      # themselves unless TEST_DATABASE_URL is set (see tests/conftest.py).
+      # Dummy values so `src.config.Settings` imports.
       DATABASE_URL: postgresql+asyncpg://x:x@localhost:5432/x
       SUPABASE_URL: https://example.supabase.co
       SUPABASE_SERVICE_ROLE_KEY: dummy
+      PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
         with:
           enable-cache: true
       - run: uv sync --frozen
+      - name: test databases
+        run: |
+          psql -h localhost -U postgres -c "CREATE ROLE olink LOGIN PASSWORD 'olink' NOSUPERUSER"
+          psql -h localhost -U postgres -c "CREATE DATABASE olink_test OWNER olink"
+          psql -h localhost -U postgres -c "CREATE DATABASE olink_migrations"
+      - name: migrations up, one back, and up again (blocking)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/olink_migrations
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade -1
+          uv run alembic upgrade head
       - name: pytest (blocking)
+        env:
+          TEST_DATABASE_URL: postgresql+asyncpg://olink:olink@localhost:5432/olink_test
         run: uv run pytest -q
       - name: ruff (informational — known pre-existing debt)
         run: uv run ruff check .

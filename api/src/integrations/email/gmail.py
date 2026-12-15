@@ -9,7 +9,12 @@ from typing import Any
 
 import structlog
 
-from src.integrations.email.base import EmailMessage, EmailProvider, EmailThread
+from src.integrations.email.base import (
+    AttachmentMeta,
+    EmailMessage,
+    EmailProvider,
+    EmailThread,
+)
 
 log = structlog.get_logger()
 
@@ -172,7 +177,47 @@ class GmailProvider(EmailProvider):
             sent_at=headers.get("date"),
             label_ids=label_ids,
             headers=headers,
+            attachments=self._extract_attachments(raw_msg.get("payload", {})),
         )
+
+    def get_attachment(self, message_id: str, attachment_id: str) -> bytes:
+        raw = (
+            self._service.users()
+            .messages()
+            .attachments()
+            .get(userId="me", messageId=message_id, id=attachment_id)
+            .execute()
+        )
+        return base64.urlsafe_b64decode(raw.get("data", "") + "==")
+
+    @staticmethod
+    def _extract_attachments(payload: dict[str, Any]) -> list[AttachmentMeta]:
+        """List the files on a message (any part with a filename and an attachment id).
+
+        Inline images in signatures also come through here; callers filter by type.
+        """
+        found: list[AttachmentMeta] = []
+
+        def _walk(part: dict[str, Any]) -> None:
+            if not isinstance(part, dict):
+                return
+            body = part.get("body", {}) or {}
+            filename = part.get("filename") or ""
+            attachment_id = body.get("attachmentId") or ""
+            if filename and attachment_id:
+                found.append(
+                    AttachmentMeta(
+                        filename=filename,
+                        mime_type=(part.get("mimeType") or "").lower(),
+                        attachment_id=attachment_id,
+                        size=int(body.get("size") or 0),
+                    )
+                )
+            for sub in part.get("parts", []) or []:
+                _walk(sub)
+
+        _walk(payload)
+        return found
 
     @staticmethod
     def _extract_body(payload: dict[str, Any]) -> tuple[str, str]:
@@ -197,6 +242,9 @@ class GmailProvider(EmailProvider):
                 return
             mime = part.get("mimeType", "")
             data = part.get("body", {}).get("data", "")
+            if part.get("filename"):
+                # An attached .txt or .html file is a document, not the message body.
+                return
 
             if mime == "text/plain" and data and not body_text:
                 body_text = _decode(data)

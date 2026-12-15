@@ -124,6 +124,10 @@ export const api = {
   reject:  (id: string) => req(`/operator/approvals/${id}/reject`,  { method: 'POST', body: '{}' }),
   edit:    (id: string, edited_reply: string) =>
     req(`/operator/approvals/${id}/edit`, { method: 'POST', body: JSON.stringify({ edited_reply }) }),
+  rateCon: (id: string) => req<RateCon>(`/operator/rate-cons/${id}`),
+  acceptRateCon: (id: string, body: { differences_seen?: boolean; load_id?: string } = {}) =>
+    req<{ status: string; load_id: string; load_created: boolean }>(`/operator/rate-cons/${id}/accept`, { method: 'POST', body: JSON.stringify(body) }),
+  voidRateCon: (id: string) => req<{ status: string }>(`/operator/rate-cons/${id}/void`, { method: 'POST', body: '{}' }),
   counterOffer: (id: string, rate: number) =>
     req<{ draft_reply: string }>(`/operator/approvals/${id}/counter`, { method: 'POST', body: JSON.stringify({ counter_rate: rate }) }),
 
@@ -720,8 +724,85 @@ export interface Approval {
     lane_history?: { load_count: number; avg_rate?: number; min_rate?: number; max_rate?: number }
     counter_rate?: number
     available_drivers?: { id: string; name: string; phone: string }[]
+    // Rate confirmations read from an attached PDF (source: 'pdf').
+    source?: string
+    rate_con_id?: string
+    file_name?: string
+    extracted?: RateConExtracted
+    agreed?: RateConAgreed | null
+    differences?: RateConDifference[]
   } | null
   created_at: string | null
+}
+
+export interface RateConStop {
+  kind: 'pickup' | 'delivery' | null
+  city_state: string | null
+  date: string | null
+  time_window: string | null
+  reference: string | null
+}
+
+export interface RateConExtracted {
+  broker_name?: string | null
+  broker_mc?: string | null
+  carrier_mc?: string | null
+  load_number?: string | null
+  total_rate_usd?: number | null
+  linehaul_usd?: number | null
+  fuel_surcharge_usd?: number | null
+  rate_per_mile?: number | null
+  miles?: number | null
+  equipment?: string | null
+  temperature_f?: number | null
+  commodity?: string | null
+  weight_lbs?: number | null
+  stops?: RateConStop[]
+  detention_per_hr?: number | null
+  detention_free_hours?: number | null
+  tonu_usd?: number | null
+  payment_terms_days?: number | null
+  quick_pay_fee_percent?: number | null
+  fines?: string[]
+  tracking_required?: boolean | null
+  special_terms?: string[]
+}
+
+export interface RateConAgreed {
+  source: 'load' | 'offer' | 'counter'
+  load_id?: string
+  answered?: boolean
+  rate?: number | null
+  pickup_date?: string | null
+  delivery_date?: string | null
+  origin?: string | null
+  destination?: string | null
+  equipment?: string | null
+}
+
+export type RateConDifferenceCode =
+  | 'rate_lower' | 'rate_higher' | 'rate_unread' | 'no_offer'
+  | 'pickup_date' | 'delivery_date' | 'origin' | 'destination' | 'equipment' | 'weight'
+  | 'carrier_mc' | 'broker_mc' | 'fine' | 'payment_terms' | 'quick_pay_fee' | 'no_detention'
+
+export interface RateConDifference {
+  code: RateConDifferenceCode
+  severity: 'high' | 'warn' | 'info'
+  on_con: string | number | null
+  agreed: string | number | null
+}
+
+export interface RateCon {
+  id: string
+  status: 'received' | 'verified' | 'disputed' | 'accepted' | 'void'
+  load_id: string | null
+  load_number: string | null
+  total_rate: number | null
+  file_name: string | null
+  has_file: boolean
+  file_url?: string | null
+  differences: RateConDifference[]
+  high_count: number
 }
 
 // ── Load Search (AI Load Finder) ──
