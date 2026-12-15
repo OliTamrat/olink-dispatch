@@ -56,3 +56,30 @@ jobs:
           done
           echo "::error::Subscription sweep failed after 3 attempts."
           exit 1
+      # Gmail stops sending new-mail notices to Olink 7 days after the last
+      # watch() call. Renewing every day (harmless when it is still live) means
+      # a missed day never leaves a carrier's inbox unread. Prints which
+      # carriers renewed and which failed, so a lapsed mailbox sign-in shows here.
+      - name: Renew Gmail inbox watches
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_URL: ${{ vars.API_URL || 'https://olink-dispatch-api-77787515848.us-east1.run.app' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            CRON_SECRET=$(gcloud secrets versions access latest \
+              --secret=olink-dispatch-cron-secret --project=olink-dispatch)
+          fi
+          echo "::add-mask::$CRON_SECRET"
+          code=$(curl -sS -o watch.json -w '%{http_code}' -X POST \
+            "$API_URL/gmail/watch/renew-all" \
+            -H "X-Cron-Secret: $CRON_SECRET" -H "Content-Length: 0" || echo 000)
+          echo "HTTP $code"; cat watch.json 2>/dev/null; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::Gmail watch renewal failed (HTTP $code)."
+            exit 1
+          fi
+          if [ "$(jq '.failed | length' watch.json)" != "0" ]; then
+            echo "::error::Some carriers' Gmail watch didn't renew. Their mailbox sign-in may have lapsed; reconnect it in Settings."
+            exit 1
+          fi
