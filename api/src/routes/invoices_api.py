@@ -209,6 +209,8 @@ def invoice_out(inv: Invoice, load: Load | None = None) -> dict[str, Any]:
         "notes": inv.notes,
         "editable": inv.status in EDITABLE,
         "next": sorted(TRANSITIONS.get(inv.status, frozenset())),
+        "quickbooks_id": inv.quickbooks_id,
+        "quickbooks_payment_id": inv.quickbooks_payment_id,
     }
 
 

@@ -92,6 +92,13 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/operator/invoice-followups/{followup_id}/send"): MONEY,
     ("POST", "/operator/invoice-followups/{followup_id}/skip"): MONEY,
     ("PUT", "/operator/billing-settings"): TAX,
+    # QuickBooks Online (src/routes/accounting_api.py): connecting the books is
+    # for whoever keeps them; sending an invoice or checking payments is billing.
+    ("POST", "/operator/accounting/quickbooks/start"): TAX,
+    ("POST", "/operator/accounting/quickbooks/finish"): TAX,
+    ("DELETE", "/operator/accounting/quickbooks"): TAX,
+    ("POST", "/operator/invoices/{invoice_id}/quickbooks"): MONEY,
+    ("POST", "/operator/accounting/quickbooks/check-payments"): MONEY,
     # Brokers (src/routes/brokers_api.py). The email pipeline trusts a
     # verified broker's domains and holds a blocked broker's mail, so saving,
     # verifying and blocking brokers is dispatch-desk work, not everyone's.

@@ -5,12 +5,13 @@ import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.middleware.logging import TraceLoggingMiddleware
 from src.middleware.daily_jobs import DailyJobsMiddleware
+from src.middleware.logging import TraceLoggingMiddleware
 from src.routes import (
+    accounting_api,
     auth_api,
-    brokers_api,
     billing_api,
+    brokers_api,
     cron_api,
     driver_api,
     eld_api,
@@ -110,6 +111,7 @@ app.include_router(staff_pay_api.router, prefix="/operator", tags=["staff-pay"])
 app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
 app.include_router(eld_api.router, prefix="/operator", tags=["eld"])
 app.include_router(mailbox_api.router, prefix="/operator", tags=["mailbox"])
+app.include_router(accounting_api.router, prefix="/operator", tags=["accounting"])
 app.include_router(sse_api.router, prefix="/operator", tags=["sse"])
 app.include_router(cron_api.router, prefix="/cron", tags=["cron"])
 if load_search_api is not None:

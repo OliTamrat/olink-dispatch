@@ -177,6 +177,8 @@ class Carrier(Base):
     email_oauth: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     email_provider: Mapped[str] = mapped_column(Text, server_default="gmail")
     email_config: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # QuickBooks Online connection (migration 0044): realm, encrypted refresh token, sync state.
+    accounting: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
     # Tenant tiers
     isolation_tier: Mapped[str] = mapped_column(Text, server_default="starter")
@@ -752,6 +754,8 @@ class Invoice(Base):
     due_at: Mapped[datetime | None] = mapped_column()
     paid_at: Mapped[datetime | None] = mapped_column()
     quickbooks_id: Mapped[str | None] = mapped_column(Text)
+    # The payment recorded in QuickBooks for this invoice (migration 0044).
+    quickbooks_payment_id: Mapped[str | None] = mapped_column(Text)
     # Billing (migration 0037). `amount` is the linehaul.
     lumper_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     tonu_amount: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
