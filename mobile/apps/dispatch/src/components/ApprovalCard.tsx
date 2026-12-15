@@ -14,6 +14,8 @@ import { intentStyle } from './ui';
 import { cityOf } from './ListKit';
 import { shortDay } from './LoadCard';
 import { readSummary, intentLabel, cleanSubject } from '../lib/approvalText';
+import { needsFraudCheck, type FraudContext } from './FraudCard';
+import { toast } from './Toast';
 import { money, timeAgo } from '../lib/format';
 import type { ApprovalItem } from '../types';
 
@@ -106,12 +108,21 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard({ i
   const { flags } = readSummary(item, t);
   const intent = intentStyle(item.intent);
   const off = width * 1.4;
+  // A serious fraud warning nobody has checked by phone: the reply can't be
+  // sent from the deck. A send swipe opens the email so they can check first.
+  const mustCheck = needsFraudCheck(item.context as FraudContext | null);
 
   const buzz = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   const fire = (dir: number) => { if (dir > 0) onSend(); else onReject(); };
+  const checkFirst = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    toast.info(t('fraud.checkFirst', 'Check by phone before sending'));
+    onOpen();
+  };
 
   useImperativeHandle(ref, () => ({
     fling: (dir) => {
+      if (dir > 0 && mustCheck) { checkFirst(); return; }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       x.value = withTiming(dir * off, { duration: 260 }, (done) => { if (done) runOnJS(fire)(dir); });
     },
@@ -130,7 +141,10 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard({ i
     .onEnd(() => {
       const v = x.value;
       armed.value = 0;
-      if (v >= THRESHOLD || v <= -THRESHOLD) {
+      if (v >= THRESHOLD && mustCheck) {
+        x.value = withSpring(0, { damping: 16, stiffness: 160 });
+        runOnJS(checkFirst)();
+      } else if (v >= THRESHOLD || v <= -THRESHOLD) {
         const dir = v > 0 ? 1 : -1;
         x.value = withTiming(dir * off, { duration: 220 }, (done) => { if (done) runOnJS(fire)(dir); });
       } else {
@@ -170,7 +184,7 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard({ i
         ]}
         onAccessibilityAction={(e) => {
           if (e.nativeEvent.actionName === 'activate') onOpen();
-          if (e.nativeEvent.actionName === 'send') onSend();
+          if (e.nativeEvent.actionName === 'send') { if (mustCheck) checkFirst(); else onSend(); }
           if (e.nativeEvent.actionName === 'reject') onReject();
         }}
       >
@@ -191,6 +205,12 @@ const DeckCard = forwardRef<DeckCardHandle, DeckCardProps>(function DeckCard({ i
             <View style={[s.tag, { backgroundColor: colors.panelPressed }]}>
               <Text style={[s.tagText, { color: intent.color }]}>{intentLabel(item.intent, t)}</Text>
             </View>
+            {mustCheck ? (
+              <View style={[s.tag, { backgroundColor: colors.errorSoft }]}>
+                <ShieldAlert size={13} color={colors.error} />
+                <Text style={[s.tagText, { color: colors.error }]}>{t('fraud.possible', 'Possible fraud')}</Text>
+              </View>
+            ) : null}
             {flags.length ? (
               <View style={[s.tag, { backgroundColor: colors.warningSoft }]}>
                 <ShieldAlert size={13} color={colors.warning} />

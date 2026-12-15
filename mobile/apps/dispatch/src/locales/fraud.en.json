@@ -42,6 +42,7 @@
       "status_code": "USDOT status",
       "dot_number": "USDOT number",
       "bond_on_file": "bond on file"
-    }
+    },
+    "possible": "Possible fraud"
   }
 }

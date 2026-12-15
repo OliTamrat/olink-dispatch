@@ -12,6 +12,7 @@ import { Toolbar, GroupHeader, EmptyState, ErrorRetry, ListSkeleton, matches, in
 import SwipeableRow from '../../src/components/SwipeableRow';
 import StatusBadge from '../../src/components/StatusBadge';
 import { approvalTitle, approvalFacts } from '../../src/components/ApprovalCard';
+import { needsFraudCheck, type FraudContext } from '../../src/components/FraudCard';
 import { shortDay } from '../../src/components/LoadCard';
 import { toast } from '../../src/components/Toast';
 import useLivePoll from '../../src/hooks/useLivePoll';
@@ -80,7 +81,16 @@ export default function InboxScreen() {
     finally { inFlight.current.delete(id); }
   };
 
-  const approve = (item: ApprovalItem) => run(item.id, () => approveItem(item.id), () => {
+  // A serious fraud warning nobody has checked by phone: a send swipe opens
+  // the email instead, where the check happens (the server refuses it too).
+  const approve = (item: ApprovalItem) => {
+    if (!needsFraudCheck(item.context as FraudContext | null)) return sendNow(item);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    toast.info(t('fraud.checkFirst', 'Check by phone before sending'));
+    router.push(`/approval/${item.id}`);
+  };
+
+  const sendNow = (item: ApprovalItem) => run(item.id, () => approveItem(item.id), () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setItems((p) => p.filter((a) => a.id !== item.id));
     toast.success(t('inbox.sent', 'Reply sent to {{email}}', { email: item.broker_email }));
@@ -264,7 +274,9 @@ export default function InboxScreen() {
                                 const rate = f.rate ? `$${Math.round(f.rate).toLocaleString('en-US')}` : null;
                                 return [rate, item.broker_email].filter(Boolean).join(' · ');
                               })()}
-                              trailingSub={flags.length ? <StatusBadge status="awaiting_approval" color={colors.warning} label={t('inbox.newBroker', 'New broker')} /> : undefined}
+                              trailingSub={needsFraudCheck(item.context as FraudContext | null)
+                                ? <StatusBadge status="awaiting_approval" color={colors.error} label={t('fraud.possible', 'Possible fraud')} />
+                                : flags.length ? <StatusBadge status="awaiting_approval" color={colors.warning} label={t('inbox.newBroker', 'New broker')} /> : undefined}
                               accessibilityLabel={`${intentLabel(item.intent, t)}: ${approvalTitle(item, t)}. ${t('inbox.swipeHint', 'Swipe right to send, left to reject')}`}
                               onPress={() => { Haptics.selectionAsync(); router.push(`/approval/${item.id}`); }}
                             />

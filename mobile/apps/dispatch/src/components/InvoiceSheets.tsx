@@ -9,9 +9,9 @@ import { colors, fonts } from '../constants/theme';
 import { Sheet, Field, Button, Notice, Panel, SectionLabel, InfoRow, ListRow } from './ui';
 import { money, shortDate } from '../lib/format';
 import {
-  getInvoice, createInvoice, refillInvoice, sendInvoice, markInvoice, apiError, type InvoiceMarkInput,
+  getInvoice, createInvoice, refillInvoice, sendInvoice, markInvoice, factorInvoice, apiError, type InvoiceMarkInput,
 } from '../services/operator';
-import type { Invoice, InvoiceBrief, InvoiceDetail, InvoiceStatus, Load } from '../types';
+import type { Invoice, InvoiceBrief, InvoiceDetail, InvoiceDocKind, InvoiceStatus, Load } from '../types';
 
 /**
  * Invoices on the phone: make one from a delivered load, send it to the broker
@@ -120,13 +120,32 @@ export function InvoiceCard({ load, canMoney, onOpen, onCreated }: {
 
 /* ───────────────────────── One invoice ───────────────────────── */
 
-type Mode = 'view' | 'send' | 'packet' | InvoiceMarkInput['status'];
+type Mode = 'view' | 'send' | 'packet' | 'factor' | InvoiceMarkInput['status'];
+
+/** What a load document is, in the words a factoring company uses. */
+export function useDocKind() {
+  const { t } = useTranslation();
+  return (k: InvoiceDocKind | undefined): string | null => {
+    switch (k) {
+      case 'ratecon': return t('invoice.kind.ratecon', 'Rate con');
+      case 'bol': return t('invoice.kind.bol', 'BOL');
+      case 'pod': return t('invoice.kind.pod', 'POD');
+      case 'lumper': return t('invoice.kind.lumper', 'Lumper receipt');
+      case 'scale': return t('invoice.kind.scale', 'Scale ticket');
+      case 'detention': return t('invoice.kind.detention', 'Detention papers');
+      case 'damage': return t('invoice.kind.damage', 'Damage photo');
+      default: return null;
+    }
+  };
+}
 
 export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
   invoiceId: string | null; onClose: () => void; canMoney: boolean; onChanged: (inv: Invoice) => void;
 }) {
   const { t } = useTranslation();
   const { label, badge } = useInvoiceStatus();
+  const kindOf = useDocKind();
+  const [sentNote, setSentNote] = useState<string | null>(null);
   const [inv, setInv] = useState<InvoiceDetail | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('view');
@@ -146,7 +165,7 @@ export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
     .catch((e) => setLoadErr(apiError(e, t('invoice.loadFailed', 'Could not load this invoice.'))));
 
   useEffect(() => {
-    setMode('view'); setErr(null); setInv(null); setLoadErr(null);
+    setMode('view'); setErr(null); setInv(null); setLoadErr(null); setSentNote(null);
     if (invoiceId) reload(invoiceId);
   }, [invoiceId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -156,7 +175,10 @@ export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
     if (m === 'send' || m === 'packet') {
       setTo((m === 'packet' ? inv.factoring_email_default : inv.bill_to_email) ?? '');
       setMessage('');
-      setDocs(new Set(inv.documents.map((d) => d.id)));
+      // A factoring packet starts with the papers factors fund on; damage
+      // photos and other files stay unticked but can still be picked.
+      const hasKinds = inv.documents.some((d) => d.in_packet != null);
+      setDocs(new Set(inv.documents.filter((d) => m !== 'packet' || !hasKinds || d.in_packet).map((d) => d.id)));
     }
     if (m === 'paid') {
       const expected = inv.factoring_company && inv.net_amount != null ? inv.net_amount : inv.total;
@@ -186,8 +208,23 @@ export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
     }), t('invoice.sendFailed', 'It wasn’t sent. Try again.'));
   };
 
+  const factor = async () => {
+    if (!inv) return;
+    setSaving(true); setErr(null); setSentNote(null);
+    try {
+      const next = await factorInvoice(inv.id);
+      setSentNote(t('invoice.factorSent', {
+        company: next.factoring_company ?? inv.factoring_company_default ?? '', count: next.sent.documents.length,
+        defaultValue: 'Sent to {{company}}: the invoice and {{count}} documents.',
+      }));
+      done(next);
+    } catch (e) {
+      setErr(apiError(e, t('invoice.factorFailed', 'The packet didn’t go. Nothing was sent.')));
+    } finally { setSaving(false); }
+  };
+
   const mark = () => {
-    if (!inv || mode === 'view' || mode === 'send' || mode === 'packet') return;
+    if (!inv || mode === 'view' || mode === 'send' || mode === 'packet' || mode === 'factor') return;
     const body: InvoiceMarkInput = { status: mode };
     if (mode === 'paid') {
       if (amount.trim() === '' || badNum(amount)) return setErr(t('invoice.needAmount', 'Enter the amount that was paid.'));
@@ -213,6 +250,7 @@ export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
   const title = !inv ? t('invoice.title', 'Invoice')
     : mode === 'send' ? t('invoice.sendTitle', { n: inv.invoice_number, defaultValue: 'Send invoice {{n}}' })
     : mode === 'packet' ? t('invoice.packet', 'Send factoring packet')
+    : mode === 'factor' ? t('invoice.factorTo', { company: inv.factoring_company_default ?? '', defaultValue: 'Send to {{company}}' })
     : mode === 'view' ? t('invoice.numbered', { n: inv.invoice_number, defaultValue: 'Invoice {{n}}' })
     : markLabel(mode);
 
@@ -222,17 +260,18 @@ export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button label={t('common.cancel', 'Cancel')} variant="secondary" onPress={() => { setMode('view'); setErr(null); }} style={{ flex: 1 }} />
         <Button
-          label={mode === 'send' || mode === 'packet' ? t('invoice.send', 'Send') : mode === 'void' ? t('invoice.void', 'Void invoice') : t('common.save', 'Save')}
+          label={mode === 'factor' ? t('invoice.sendNow', 'Send now') : mode === 'send' || mode === 'packet' ? t('invoice.send', 'Send') : mode === 'void' ? t('invoice.void', 'Void invoice') : t('common.save', 'Save')}
           variant={mode === 'void' ? 'danger' : 'primary'}
-          onPress={mode === 'send' || mode === 'packet' ? send : mark}
+          onPress={mode === 'factor' ? factor : mode === 'send' || mode === 'packet' ? send : mark}
           loading={saving}
-          disabled={(mode === 'send' || mode === 'packet') && !inv.mailbox_connected}
+          disabled={(mode === 'send' || mode === 'packet' || mode === 'factor') && !inv.mailbox_connected || (mode === 'factor' && !inv.pod_on_file)}
           style={{ flex: 1.4 }}
         />
       </View>
     );
 
   const sendable = inv && inv.status !== 'void' && inv.status !== 'paid';
+  const canFactor = !!inv && canMoney && inv.factoring_ready && ['draft', 'submitted', 'disputed'].includes(inv.status);
   const marks = inv ? inv.next.filter((n) => n !== 'draft') as InvoiceMarkInput['status'][] : [];
   const noMailbox = t('invoice.noMailbox', 'No mailbox is connected, so Olink can’t email it. Send the PDF from the web dashboard yourself, then mark it sent.');
 
@@ -245,6 +284,10 @@ export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
             <Text style={s.total}>{money(inv.total, { cents: true })}</Text>
             {badge(inv)}
           </View>
+          {sentNote ? <Notice tone="info">{sentNote}</Notice> : null}
+          {inv.auto_drafted && inv.status === 'draft' ? (
+            <Notice tone="info">{t('invoice.autoDrafted', 'Olink drafted this invoice when the POD came in. Check the charges, then send it.')}</Notice>
+          ) : null}
           {inv.status === 'disputed' && inv.disputed_reason ? <Notice tone="warning">{t('invoice.disputedBecause', { reason: inv.disputed_reason, defaultValue: 'Disputed: {{reason}}' })}</Notice> : null}
           {inv.status === 'void' && inv.void_reason ? <Notice tone="info">{t('invoice.voidedBecause', { reason: inv.void_reason, defaultValue: 'Voided: {{reason}}' })}</Notice> : null}
           {inv.status === 'paid' && inv.short_paid ? <Notice tone="warning">{t('invoice.shortPaid', { amt: money(inv.short_paid, { cents: true }), defaultValue: 'Paid {{amt}} less than the invoice total.' })}</Notice> : null}
@@ -278,6 +321,7 @@ export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
             <InfoRow label={t('invoice.sent', 'Sent')} value={inv.submitted_at ? shortDate(inv.submitted_at) : '—'} />
             {inv.sent_to ? <InfoRow label={t('invoice.sentTo', 'Sent to')} value={inv.sent_to} /> : null}
             <InfoRow label={t('invoice.due', 'Due')} value={inv.due_at ? shortDate(inv.due_at) : '—'} />
+            {inv.pod_on_file != null ? <InfoRow label={t('invoice.kind.pod', 'POD')} value={inv.pod_on_file ? t('invoice.onFile', 'On file') : t('invoice.notYet', 'Not yet')} /> : null}
             {inv.factoring_company ? <InfoRow label={t('invoice.factoredWith', 'Factored with')} value={inv.factoring_company} /> : null}
             {inv.paid_at ? <InfoRow label={t('invoice.paid', 'Paid')} value={`${shortDate(inv.paid_at)} · ${money(inv.paid_amount, { cents: true })}`} /> : null}
           </Panel>
@@ -286,7 +330,8 @@ export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
             <View style={{ gap: 10, marginTop: 14 }}>
               {!inv.mailbox_connected ? <Notice tone="info">{noMailbox}</Notice> : null}
               <Button label={inv.status === 'draft' ? t('invoice.sendBroker', 'Send to the broker') : t('invoice.sendAgain', 'Send again')} onPress={() => open('send')} disabled={!inv.mailbox_connected} />
-              {inv.factoring_ready ? <Button label={t('invoice.packet', 'Send factoring packet')} variant="ghost" onPress={() => open('packet')} disabled={!inv.mailbox_connected} /> : null}
+              {canFactor ? <Button label={t('invoice.factorTo', { company: inv.factoring_company_default ?? '', defaultValue: 'Send to {{company}}' })} variant="secondary" onPress={() => open('factor')} disabled={!inv.mailbox_connected} /> : null}
+              {canFactor ? <Button label={t('invoice.choosePapers', 'Choose the papers yourself')} variant="ghost" onPress={() => open('packet')} disabled={!inv.mailbox_connected} /> : null}
             </View>
           ) : null}
           {canMoney && marks.length ? (
@@ -302,6 +347,31 @@ export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
           ) : null}
           {err ? <View style={{ marginTop: 10 }}><Notice tone="error">{err}</Notice></View> : null}
           {canMoney && inv.editable ? <Text style={[s.hint, { marginTop: 10 }]}>{t('invoice.editOnWeb', 'To change single amounts or get the PDF, open Billing on the web dashboard.')}</Text> : null}
+        </View>
+      ) : mode === 'factor' ? (
+        <View style={{ gap: 10 }}>
+          {err ? <Notice tone="error">{err}</Notice> : null}
+          {!inv.mailbox_connected ? <Notice tone="info">{noMailbox}</Notice> : null}
+          {!inv.pod_on_file ? (
+            <Notice tone="warning">{t('invoice.noPod', 'The POD isn’t on file yet, and factoring companies won’t fund without it. The driver can send it from the app, or you can upload it on the load.')}</Notice>
+          ) : (
+            <>
+              <Text style={s.body}>
+                {t('invoice.factorConfirm', {
+                  n: inv.invoice_number, company: inv.factoring_company_default ?? '', email: inv.factoring_email_default ?? '',
+                  defaultValue: 'Invoice {{n}} goes to {{company}} at {{email}}, with these papers:',
+                })}
+              </Text>
+              <Panel>
+                {inv.documents.filter((d) => d.in_packet).map((d) => (
+                  <InfoRow key={d.id} label={kindOf(d.kind) ?? d.file_name} value={d.file_name} />
+                ))}
+              </Panel>
+              {inv.factoring_fee_pct_default != null ? (
+                <Text style={s.hint}>{t('invoice.feeNote', { pct: inv.factoring_fee_pct_default, defaultValue: 'Your fee of {{pct}}% is used to show what you receive.' })}</Text>
+              ) : null}
+            </>
+          )}
         </View>
       ) : mode === 'send' || mode === 'packet' ? (
         <>
@@ -335,6 +405,7 @@ export function InvoiceSheet({ invoiceId, onClose, canMoney, onChanged }: {
                   >
                     <View style={[s.box, on && s.boxOn]}>{on ? <Check size={13} color={colors.accentInk} /> : null}</View>
                     <Text style={s.docName} numberOfLines={1}>{d.file_name}</Text>
+                    {kindOf(d.kind) ? <Text style={s.hint}>{kindOf(d.kind)}</Text> : null}
                   </Pressable>
                 );
               })}

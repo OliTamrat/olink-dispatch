@@ -26,6 +26,7 @@ import {
   getLoads, getActivity, getBrief, getInvoices, type ActivityItem, type Brief,
 } from '../../src/services/operator';
 import { InvoiceSheet, MONEY_ROLES, useInvoiceStatus } from '../../src/components/InvoiceSheets';
+import PaymentFollowups from '../../src/components/PaymentFollowups';
 import { MONEY_VIEWERS } from '../../src/components/OwnerSheets';
 import { getMe } from '../../src/services/auth';
 import { useAuth } from '../../src/services/AuthContext';
@@ -201,6 +202,7 @@ export default function BusinessScreen() {
   const [invoices, setInvoices] = useState<InvoiceList | null>(null);
   const [invFailed, setInvFailed] = useState(false);
   const [invoiceId, setInvoiceId] = useState<string | null>(null);
+  const [invReloads, setInvReloads] = useState(0);
   // Activity list
   const [aQ, setAQ] = useState('');
   const [aChip, setAChip] = useState('all');
@@ -221,6 +223,7 @@ export default function BusinessScreen() {
     // Best-effort — never fail the whole screen if one of these is unavailable.
     getLoads().then((l) => { setLoads(l); setLoadsFailed(false); }).catch(() => setLoadsFailed(true));
     getInvoices().then((iv) => { setInvoices(iv); setInvFailed(false); }).catch(() => setInvFailed(true));
+    setInvReloads((n) => n + 1);
     getActivity(100).then((a) => { setFeed(a as FeedItem[]); setFeedFailed(false); }).catch(() => setFeedFailed(true));
     getStats().then(setStats).catch(() => {});
     getSubscription().then((sb) => { setSub(sb); if (sb.interval === 'yearly') setBillingInterval('yearly'); }).catch(() => {});
@@ -767,6 +770,7 @@ export default function BusinessScreen() {
                 : invoices === null ? <ErrorRetry message={t('invoice.listFailed', 'Could not load your invoices.')} onRetry={fetchData} />
                 : (
                   <>
+                    <PaymentFollowups canMoney={canMoney} onOpenInvoice={setInvoiceId} refreshKey={invReloads} />
                     <StatRow items={[
                       { value: compactMoney(invoices.totals.open), label: t('invoice.statWaiting', 'waiting for payment') },
                       { value: compactMoney(invoices.totals.overdue), label: t('invoice.statPastDue', 'past due'), color: invoices.counts.overdue ? colors.error : undefined },
@@ -1078,7 +1082,7 @@ export default function BusinessScreen() {
         invoiceId={invoiceId}
         onClose={() => setInvoiceId(null)}
         canMoney={canMoney}
-        onChanged={() => getInvoices().then((iv) => { setInvoices(iv); setInvFailed(false); }).catch(() => setInvFailed(true))}
+        onChanged={() => { setInvReloads((n) => n + 1); getInvoices().then((iv) => { setInvoices(iv); setInvFailed(false); }).catch(() => setInvFailed(true)); }}
       />
 
       {/* ── Run payroll ── */}

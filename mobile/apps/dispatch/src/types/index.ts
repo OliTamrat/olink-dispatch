@@ -308,13 +308,38 @@ export interface Invoice {
   next: InvoiceStatus[];
 }
 
+export type InvoiceDocKind = 'ratecon' | 'bol' | 'pod' | 'lumper' | 'scale' | 'detention' | 'damage' | 'other';
+
 export interface InvoiceDetail extends Invoice {
-  documents: { id: string; file_name: string; size: number | null }[];
+  documents: { id: string; file_name: string; size: number | null; kind?: InvoiceDocKind; in_packet?: boolean }[];
+  /** A proof of delivery is among the load's papers. */
+  pod_on_file?: boolean;
+  /** Olink drafted it when the POD came in. */
+  auto_drafted?: boolean;
   factoring_ready: boolean;
   factoring_company_default: string | null;
   factoring_email_default: string | null;
   factoring_fee_pct_default: number | null;
   mailbox_connected: boolean;
+}
+
+/** A polite payment reminder drafted for an invoice past due. Nothing goes out until someone sends it. */
+export interface InvoiceFollowup {
+  id: string;
+  invoice_id: string;
+  invoice_number: string;
+  load_id: string;
+  load_number: string | null;
+  bill_to_name: string | null;
+  total: number | null;
+  due_at: string | null;
+  overdue_days: number;
+  step: 1 | 2 | 3;
+  status: 'pending' | 'sent' | 'skipped';
+  to: string | null;
+  subject: string;
+  body: string;
+  created_at: string | null;
 }
 
 export interface InvoiceList {

@@ -42,6 +42,7 @@
       "status_code": "estado del USDOT",
       "dot_number": "número USDOT",
       "bond_on_file": "fianza registrada"
-    }
+    },
+    "possible": "Posible fraude"
   }
 }

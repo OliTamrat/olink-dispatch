@@ -10,6 +10,7 @@ import type {
   Invoice,
   InvoiceDetail,
   InvoiceList,
+  InvoiceFollowup,
   InvoiceStatus,
   StopKind,
   LumperPayer,
@@ -127,6 +128,15 @@ export interface InvoiceMarkInput {
 }
 export const markInvoice = (id: string, body: InvoiceMarkInput) =>
   api.post<Invoice>(`/operator/invoices/${id}/mark`, body).then((r) => r.data);
+/** One tap: the invoice and its packet papers go to the factoring company at the usual fee. */
+export const factorInvoice = (id: string) =>
+  api.post<Invoice & { sent: { to: string; subject: string; documents: string[] } }>(`/operator/invoices/${id}/factor`, {}).then((r) => r.data);
+export const getInvoiceFollowups = () =>
+  api.get<{ followups: InvoiceFollowup[] }>('/operator/invoice-followups').then((r) => (Array.isArray(r.data?.followups) ? r.data.followups : []));
+export const sendInvoiceFollowup = (id: string, body: { to?: string; subject?: string; body?: string }) =>
+  api.post<InvoiceFollowup>(`/operator/invoice-followups/${id}/send`, body).then((r) => r.data);
+export const skipInvoiceFollowup = (id: string) =>
+  api.post<InvoiceFollowup>(`/operator/invoice-followups/${id}/skip`, {}).then((r) => r.data);
 
 export const createLoad = (body: {
   pickup_location: string;
