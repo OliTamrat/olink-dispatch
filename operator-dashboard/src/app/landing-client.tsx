@@ -529,7 +529,7 @@ export default function LandingClient() {
           </ul></nav>
           <nav className="fcol" aria-label="Legal"><h3>Legal</h3><ul>
             <li><a href="/privacy">Privacy</a></li>
-            <li><span className="plain">Terms</span><span className="soon">Soon</span></li>
+            <li><a href="/terms">Terms</a></li>
           </ul></nav>
         </div>
         <div className="froad" aria-hidden="true">

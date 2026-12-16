@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Book, Mail, Shield, ChevronRight } from 'lucide-react'
+import { Book, FileText, Mail, Shield, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { PageHeader, Row, StatusDot } from '@/components/ui'
 import { ListCard, ErrorBanner } from '@/components/ListKit'
@@ -39,6 +39,7 @@ const CONTACTS = [
   { icon: Mail,   label: 'Email support', sub: 'support@olinkgo.us',             action: 'Send email', href: 'mailto:support@olinkgo.us' },
   { icon: Book,   label: 'Help center',   sub: 'Guides for dispatchers and drivers', action: 'Open',     href: '/help' },
   { icon: Shield, label: 'Privacy',       sub: 'How we handle your data',         action: 'Read',       href: '/privacy' },
+  { icon: FileText, label: 'Terms of Service', sub: 'The rules for using Olink Dispatch', action: 'Read', href: '/terms' },
 ]
 
 type Check = 'loading' | 'ok' | 'error'

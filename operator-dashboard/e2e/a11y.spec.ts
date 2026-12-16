@@ -11,6 +11,7 @@ const PAGES = [
   '/dashboard', '/approvals', '/inbox', '/loads', '/find-loads', '/drivers', '/fleet-map',
   '/payroll', '/analytics', '/eld', '/ifta', '/audit', '/failed-emails', '/settings',
   '/support', '/brokers', '/billing', '/profit', '/maintenance', '/renewals', '/', '/login',
+  '/terms', '/privacy',
 ]
 
 for (const theme of ['light', 'dark'] as const) {

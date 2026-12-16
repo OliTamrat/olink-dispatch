@@ -12,7 +12,7 @@ from typing import Any
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,6 +54,10 @@ class RegisterBody(BaseModel):
     # Selecting a paid tier only records intent; billing turns on when the carrier
     # completes Stripe Checkout, so signup never charges a card.
     subscription_tier: str = "trial"
+    # The Terms and Privacy version the owner ticked to agree to (e.g. "2026-12-16").
+    # Older app builds don't send it, so it stays optional; when sent it is
+    # kept in the audit log as the record of who agreed to which version.
+    accepted_terms: str | None = Field(default=None, max_length=20)
 
 
 @router.post(
@@ -211,6 +215,15 @@ async def register(
 
     # Assign owner role
     db.add(UserRole(user_id=user.id, carrier_id=carrier.id, role="owner"))
+    if body.accepted_terms:
+        db.add(AuditLog(
+            carrier_id=carrier.id,
+            actor=f"user:{user.id}",
+            action="terms_accepted",
+            entity_type="user",
+            entity_id=str(user.id),
+            log_metadata={"version": body.accepted_terms, "documents": ["terms", "privacy"]},
+        ))
     await db.commit()
 
     log.info("carrier_registered", carrier_id=str(carrier.id), user_id=str(user.id))

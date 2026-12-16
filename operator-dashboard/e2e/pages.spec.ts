@@ -26,6 +26,8 @@ const PAGES = [
   ['/profit', /Profit/],
   ['/maintenance', /Service log/],
   ['/renewals', /Renewals/],
+  ['/terms', /Terms of Service/],
+  ['/privacy', /Privacy Policy/],
 ] as const
 
 for (const [path, title] of PAGES) {
@@ -72,3 +74,16 @@ for (const [path] of PAGES) {
     expect(errors, 'uncaught errors').toEqual([])
   })
 }
+
+test('Terms and Privacy show the published text, with none of the drafting notes', async ({ page }) => {
+  for (const path of ['/terms', '/privacy']) {
+    await page.goto(path)
+    const text = await page.locator('main').innerText()
+    expect(text).toContain('Olink Technologies LLC')
+    expect(text).toContain('Last updated: 16 December 2026'.toUpperCase())
+    for (const draft of ['FOR COUNSEL', 'OLINK TO CONFIRM', 'date of publication', 'Draft for legal review', 'Drafting notes']) {
+      expect(text, `${path} still shows "${draft}"`).not.toContain(draft)
+    }
+    expect(text).not.toMatch(/\bN\d{1,2}\b/)
+  }
+})

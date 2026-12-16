@@ -7,6 +7,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { api, type Plan } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { t } from '@/lib/i18n'
+import { LEGAL_VERSION } from '@/legal/types'
 import {
   AuthShell, BrandHeadline, MobileWordmark, Field, ErrorNote, StoreLinks, Spinner, fieldCls, primaryWide,
 } from '@/components/auth/AuthShell'
@@ -81,6 +82,8 @@ export default function RegisterPage() {
   })
   const [step,     setStep]     = useState(0)
   const [showPw,   setShowPw]   = useState(false)
+  // Unticked until the owner ticks it: sign-up records their agreement to the Terms.
+  const [agreed,   setAgreed]   = useState(false)
   const [loading,  setLoading]  = useState(false)
   const [error,    setError]    = useState<string | null>(null)
   const [plans,    setPlans]    = useState<Plan[]>([])
@@ -105,7 +108,7 @@ export default function RegisterPage() {
       !isEmail(form.email) ? t('Add the email you will sign in with') : '',
       form.password.length < 8 ? t('Use a password of at least 8 characters') : '',
     ].filter(Boolean),
-    [],
+    [!agreed ? t('Tick the box to agree to the Terms of Service and Privacy Policy') : ''].filter(Boolean),
   ]
   const last = step === STEPS.length - 1
 
@@ -116,7 +119,7 @@ export default function RegisterPage() {
     if (!last) { setStep(s => s + 1); return }
     setLoading(true)
     try {
-      const { access_token } = await api.register(form)
+      const { access_token } = await api.register({ ...form, accepted_terms: LEGAL_VERSION })
       localStorage.setItem('olink_token', access_token)
       const me = await api.me()
       localStorage.setItem('olink_user', me.full_name)
@@ -278,6 +281,20 @@ export default function RegisterPage() {
             <div className="flex justify-between gap-3 px-4 py-2.5"><span className="text-t-muted">{t('Owner')}</span><span className="text-t-primary font-medium truncate">{form.full_name} · {form.email}</span></div>
           </div>
         </>)}
+
+        {step === 2 && (
+          <label className="mt-5 flex items-start gap-3 text-[15px] text-t-muted leading-relaxed cursor-pointer">
+            <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)}
+              className="mt-[3px] h-4 w-4 shrink-0 accent-[rgb(var(--accent))]" />
+            <span>
+              {t('I agree to the')}{' '}
+              <a href="/terms" target="_blank" rel="noopener" className="text-accent font-medium hover:underline">{t('Terms of Service')}</a>
+              {' '}{t('and the')}{' '}
+              <a href="/privacy" target="_blank" rel="noopener" className="text-accent font-medium hover:underline">{t('Privacy Policy')}</a>
+              {t(', for myself and for the company I am signing up.')}
+            </span>
+          </label>
+        )}
 
         {error && <div className="mt-5"><ErrorNote>{error}</ErrorNote></div>}
 

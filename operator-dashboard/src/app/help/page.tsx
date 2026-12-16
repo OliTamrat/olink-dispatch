@@ -156,6 +156,7 @@ export default function SupportPage() {
       <footer className="border-t border-gray-200 bg-white">
         <div className="max-w-3xl mx-auto px-6 py-6 text-center text-[13.5px] text-gray-400">
           &copy; 2026 Olink Technologies LLC. All rights reserved. &nbsp;&middot;&nbsp;{' '}
+          <Link href="/terms" className="legal-link">Terms</Link> &nbsp;&middot;&nbsp;{' '}
           <Link href="/privacy" className="legal-link">Privacy</Link>
         </div>
       </footer>
