@@ -501,7 +501,9 @@ async def test_disconnecting_forgets_the_books(
 # --------------------------------------------------------------------------- #
 
 
-async def _sent(client: AsyncClient, db: AsyncSession, books: FakeBooks) -> tuple[Carrier, Invoice, str]:
+async def _sent(
+    client: AsyncClient, db: AsyncSession, books: FakeBooks
+) -> tuple[Carrier, Invoice, str]:
     """A connected carrier with one invoice sent to QuickBooks."""
     carrier, _, h = await _setup(db, role="accountant")
     _connected(carrier)
@@ -558,7 +560,8 @@ async def test_a_connection_that_needs_signing_in_again_is_left_alone(
     await check_all(db_session, now=datetime(2026, 12, 16, 21, 0))
     await db_session.refresh(inv)
     assert inv.status == "submitted"
-    assert not any("from Invoice" in c.url.params.get("query", "") for c in fake_books.calls[calls:])
+    queries = [c.url.params.get("query", "") for c in fake_books.calls[calls:]]
+    assert not any("from Invoice" in q for q in queries)
 
 
 @requires_postgres

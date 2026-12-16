@@ -68,7 +68,9 @@ async def check_all(db: AsyncSession, now: datetime | None = None) -> dict[str, 
     )
     from src.routes.accounting_api import _available, _keep, apply_quickbooks_payments
 
-    totals: dict[str, Any] = {"carriers": 0, "checked": 0, "marked_paid": 0, "skipped": 0, "failed": 0}
+    totals: dict[str, Any] = {
+        "carriers": 0, "checked": 0, "marked_paid": 0, "skipped": 0, "failed": 0,
+    }
     if not _available():
         return totals
     now = now or utcnow()
@@ -110,7 +112,8 @@ async def check_all(db: AsyncSession, now: datetime | None = None) -> dict[str, 
                 _keep(carrier, books)
                 await db.commit()
                 totals["failed"] += 1
-                log.warning("quickbooks_payments_check_failed", carrier_id=str(carrier_id), error=str(e)[:200])
+                log.warning("quickbooks_payments_check_failed",
+                            carrier_id=str(carrier_id), error=str(e)[:200])
                 continue
             await db.commit()
             totals["carriers"] += 1
@@ -119,7 +122,8 @@ async def check_all(db: AsyncSession, now: datetime | None = None) -> dict[str, 
         except Exception as e:  # noqa: BLE001 — one carrier must not stop the rest
             await db.rollback()
             totals["failed"] += 1
-            log.error("quickbooks_payments_carrier_failed", carrier_id=str(carrier_id), error=str(e)[:200])
+            log.error("quickbooks_payments_carrier_failed",
+                      carrier_id=str(carrier_id), error=str(e)[:200])
     log.info("quickbooks_payments_ran", **totals)
     return totals
 
