@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, RefreshCw, Search, CheckCheck } from 'lucide-react'
 import { api, type Approval } from '@/lib/api'
-import { cn, fmtTime } from '@/lib/utils'
+import { cn, fmtTime, takeParam } from '@/lib/utils'
 import { tone } from '@/lib/palette'
 import { PageHeader, SectionLabel, Panel, StatusDot, Avatar, IntentTile, intentStyle, INTENT_STYLE, StatRow, btn } from '@/components/ui'
 import { ListCard, Toolbar, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
@@ -260,7 +260,12 @@ export default function ApprovalsPage() {
   function load(silent = false) {
     if (!silent) setLoading(true)
     api.approvals()
-      .then(q => { setQueue(q); setFailed(false) })
+      .then(q => {
+        setQueue(q); setFailed(false)
+        // Home links here as /approvals?open=<id> to open that email.
+        const want = takeParam('open')
+        if (want && q.some(x => x.id === want)) setSelectedId(want)
+      })
       .catch(() => setFailed(true))
       .finally(() => setLoading(false))
   }

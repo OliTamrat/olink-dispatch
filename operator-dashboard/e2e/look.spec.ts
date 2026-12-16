@@ -109,6 +109,11 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/dashboard')
     await expect(page.locator('h1').first()).toHaveText(/Good (morning|afternoon|evening)/)
     await page.waitForLoadState('networkidle')
+    // A fraud warning shows on Home as plainly as on Approvals, and goes to that email's phone check.
+    const card = page.getByTestId('needs-you-fraud')
+    await expect(card).toContainText('Possible fraud')
+    await expect(card.getByRole('link', { name: 'Check this email' })).toHaveAttribute('href', `/approvals?open=${FRAUD_WARNING.id}`)
+    await expect(card.getByRole('link', { name: /Review and send/ })).toHaveCount(0)
     await page.waitForTimeout(800)
     fs.mkdirSync(OUT, { recursive: true })
     const widths = info.project.name === 'laptop' ? [1280, 1600] : [390]
@@ -116,9 +121,24 @@ for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: w, height: info.project.name === 'laptop' ? 900 : 844 })
       await page.waitForTimeout(400)
       await page.screenshot({ path: path.join(OUT, `home-${theme}-${w}.png`), fullPage: true })
+      if (process.env.LOOK_PRINT) {
+        // CI artifacts aren't always reachable, so the picture also goes into the log in chunks.
+        const b64 = (await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true })).toString('base64')
+        const name = `home-${theme}-${w}`
+        for (let i = 0; i * 8000 < b64.length; i++) console.log(`LOOKIMG ${name} ${i} ${b64.slice(i * 8000, (i + 1) * 8000)}`)
+      }
     }
     const misses = await contrastMisses(page)
+    console.log(`LOOKMISSES ${theme} ${info.project.name} ${JSON.stringify(misses)}`)
     fs.writeFileSync(path.join(OUT, `contrast-${theme}-${info.project.name}.json`), JSON.stringify(misses, null, 2))
     expect(misses, `text under WCAG AA on Home (${theme})`).toEqual([])
   })
 }
+
+test('Home fraud card opens that email on Approvals', async ({ page }) => {
+  await mockApi(page, { overrides: { '/operator/approvals': [FRAUD_WARNING] } })
+  await page.goto(`/approvals?open=${FRAUD_WARNING.id}`)
+  await expect(page.getByText('Updated remit-to details for load 4471').filter({ visible: true }).first()).toBeVisible()
+  await expect(page.getByText(/fraud/i).filter({ visible: true }).first()).toBeVisible()
+  await expect(page).not.toHaveURL(/open=/)
+})

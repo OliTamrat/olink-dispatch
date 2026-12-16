@@ -5,12 +5,13 @@ import '../fleet-map/fleet-map.css'
 import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, AlertTriangle, Bot, Mail, TrendingUp, Truck, Activity, CheckSquare, Zap, DollarSign, MapPin, ChevronDown, ChevronRight, Users } from 'lucide-react'
+import { Plus, AlertTriangle, ShieldAlert, Bot, Mail, TrendingUp, Truck, Activity, CheckSquare, Zap, DollarSign, MapPin, ChevronDown, ChevronRight, Users } from 'lucide-react'
 import { api, type Thread, type Approval, type ApiDriver, type ApiLoad, type ActivityItem, type FleetHos } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import SlideOut from '@/components/SlideOut'
 import Link from 'next/link'
 import { PageHeader, SectionLabel, Panel, Row, StatusDot, Avatar, IntentTile, intentStyle, btn } from '@/components/ui'
+import { needsFraudCheck, fraudText } from '../approvals/FraudPanel'
 import { DriverDetailPanel, apiToMapDriver, mkInitials, type MapDriver } from '@/components/DriverDetailPanel'
 import { t, dateLocale } from '@/lib/i18n'
 import { ON_THE_ROAD, useFleetModel } from '../fleet-map/fleet-model'
@@ -261,13 +262,8 @@ function FindLoadsBox() {
   const [q, setQ] = useState('')
   const go = (text: string) => { if (text.trim()) router.push(`/find-loads?q=${encodeURIComponent(text.trim())}`) }
   return (
-    <ListCard
-      className="mt-10"
-      ariaLabel={t('Find loads')}
-      title={t('Find loads')}
-      right={<Link href="/find-loads" className="text-[14.5px] text-accent hover:underline">{t('Load board')} ›</Link>}
-    >
-      <form onSubmit={e => { e.preventDefault(); go(q) }} className="flex items-center gap-2 px-4 md:px-5 pt-4">
+    <ListCard ariaLabel={t('Find loads')}>
+      <form onSubmit={e => { e.preventDefault(); go(q) }} className="flex items-center gap-2 px-4 md:px-5 pt-5">
         <input
           value={q}
           onChange={e => setQ(e.target.value)}
@@ -277,7 +273,7 @@ function FindLoadsBox() {
         />
         <button type="submit" disabled={!q.trim()} className={btn.secondary}>{t('Search')}</button>
       </form>
-      <div className="flex flex-wrap gap-1.5 px-4 md:px-5 pt-3 pb-4">
+      <div className="flex flex-wrap gap-1.5 px-4 md:px-5 pt-3 pb-5">
         {LOAD_IDEAS.map(idea => (
           <button key={idea} type="button" onClick={() => go(idea)}
             className="px-2.5 py-1 rounded-full border border-border text-[14px] text-t-muted hover:text-t-primary hover:bg-raised transition-colors">
@@ -286,6 +282,83 @@ function FindLoadsBox() {
         ))}
       </div>
     </ListCard>
+  )
+}
+
+/** A fraud warning, or an email with a serious warning nobody has checked by phone yet. */
+function isFlagged(a: Approval): boolean {
+  return a.context?.source === 'fraud_shield' || needsFraudCheck(a.context)
+}
+
+/**
+ * The first email waiting on a decision. A flagged one reads as a warning, not a
+ * reply to send: its button opens the phone check on Approvals, and the server
+ * refuses to send anything for it until that check is done.
+ */
+function NeedsYouCard({ item }: { item: Approval }) {
+  const open = `/approvals?open=${encodeURIComponent(item.id)}`
+  const ago = t('{time} ago', { time: relTime(item.created_at) })
+  // The server puts its "[SECURITY] …" line first; the warning block says it in full, so it isn't repeated.
+  const summary = (item.action_summary ?? '').split('\n').filter(l => !l.startsWith('[SECURITY]')).join(' ').trim()
+
+  if (isFlagged(item)) {
+    const flags = item.context?.fraud_flags ?? []
+    return (
+      <div className="rounded-[20px] border border-danger/45 bg-danger/[0.06] p-5" data-testid="needs-you-fraud">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-7 h-7 rounded-[9px] grid place-items-center bg-danger/15 text-danger shrink-0"><ShieldAlert size={15} /></span>
+            <p className="eyebrow text-danger">{t('Possible fraud')}</p>
+          </div>
+          <span className="text-[14px] text-t-muted">{ago}</span>
+        </div>
+        <p className="font-display text-[24px] md:text-[28px] leading-[1.12] text-t-primary mt-3 break-words">{item.subject || t('Fraud warning')}</p>
+        {item.broker_email && <p className="text-[15px] text-t-muted mt-1 break-all">{item.broker_email}</p>}
+        {flags.length > 0 && (
+          <ul className="mt-3 space-y-1.5">
+            {flags.slice(0, 3).map((f, i) => (
+              <li key={i} className="flex gap-2 text-[15.5px] text-t-primary leading-relaxed">
+                <AlertTriangle size={15} className="text-danger shrink-0 mt-[5px]" />
+                <span className="min-w-0 break-words">{fraudText(f)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-[15px] text-t-muted mt-3 leading-relaxed">
+          {t('Call them on a number you already had, not one from this email. Nothing is sent, and no bank or billing detail should change, until you do.')}
+        </p>
+        {summary && <p className="text-[15px] text-t-muted mt-2 leading-relaxed">{summary}</p>}
+        <div className="flex flex-wrap gap-2 mt-5">
+          <Link href={open} className={btn.danger}><ShieldAlert size={16} />{t('Check this email')}</Link>
+          <Link href="/inbox" className={btn.secondary}>{t('Open inbox')}</Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-[20px] border border-accent/40 bg-accent/[0.07] p-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <IntentTile intent={item.intent} size={28} />
+          <p className="eyebrow" style={{ color: intentStyle(item.intent).color }}>{intentStyle(item.intent).label}</p>
+        </div>
+        <span className="text-[14px] text-t-muted">{ago}</span>
+      </div>
+      <p className="font-display text-[24px] md:text-[28px] leading-[1.12] text-t-primary mt-3 break-words">{item.subject}</p>
+      {item.broker_email && <p className="text-[15px] text-t-muted mt-1 break-all">{item.broker_email}</p>}
+      {summary && <p className="text-[15.5px] text-t-primary/90 mt-3 leading-relaxed">{summary}</p>}
+      {item.draft_reply && (
+        <div className="mt-4 border-l-2 border-accent/50 pl-3">
+          <p className="eyebrow mb-1">{t('Draft reply')}</p>
+          <p className="text-[15px] text-t-muted leading-relaxed line-clamp-3">{item.draft_reply.replace(/\s*\n\s*/g, ' ')}</p>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2 mt-5">
+        <Link href={open} className={btn.primary}>{item.draft_reply ? t('Review and send') : t('Review')}</Link>
+        <Link href="/inbox" className={btn.secondary}>{t('Open inbox')}</Link>
+      </div>
+    </div>
   )
 }
 
@@ -546,6 +619,7 @@ export default function DashboardPage() {
         <KpiStrip items={kpis} onOpen={setKpi} />
       )}
 
+      {/* What to act on: the email that needs a decision, and the load search, side by side. */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-x-6">
         <div className="min-w-0">
           <SectionLabel action={approvals.length > 1 ? t('{n} more', { n: approvals.length - 1 }) : undefined} href="/approvals">{t('Needs you')}</SectionLabel>
@@ -556,28 +630,7 @@ export default function DashboardPage() {
               <div className="h-4 w-1/3 skeleton rounded" />
             </div>
           ) : first ? (
-            <div className="rounded-[20px] border border-accent/40 bg-accent/[0.07] p-5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <IntentTile intent={first.intent} size={28} />
-                  <p className="eyebrow" style={{ color: intentStyle(first.intent).color }}>{intentStyle(first.intent).label}</p>
-                </div>
-                <span className="text-[13.5px] text-t-subtle">{t('{time} ago', { time: relTime(first.created_at) })}</span>
-              </div>
-              <p className="font-display text-[26px] md:text-[30px] leading-[1.1] text-t-primary mt-3">{first.subject}</p>
-              <p className="text-[14.5px] text-t-subtle mt-1">{first.broker_email}</p>
-              {first.action_summary && <p className="text-[15.5px] text-t-muted mt-3 leading-relaxed">{first.action_summary}</p>}
-              {first.draft_reply && (
-                <div className="mt-4 border-l-2 border-accent/40 pl-3">
-                  <p className="eyebrow mb-1">{t('Draft reply')}</p>
-                  <p className="text-[15px] text-t-subtle leading-relaxed line-clamp-3">{first.draft_reply.replace(/\s*\n\s*/g, " ")}</p>
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2 mt-5">
-                <Link href="/approvals" className={btn.primary}>{t('Review and send')}</Link>
-                <Link href={`/inbox`} className={btn.secondary}>{t('Open inbox')}</Link>
-              </div>
-            </div>
+            <NeedsYouCard item={first} />
           ) : (
             <ListCard ariaLabel={t('Needs you')}>
               <EmptyState icon={CheckSquare} title={t('All clear')} body={t('Nothing is waiting on you. New broker emails that need a decision land here.')} />
@@ -589,100 +642,104 @@ export default function DashboardPage() {
               {unassigned.length > 0 && <Row href="/loads" title={unassigned.length > 1 ? t('{n} loads without a driver', { n: unassigned.length }) : t('1 load without a driver')} subtitle={t('In flight, nobody assigned')} trailingSub={<StatusDot color={tone.warning} label={t('Needs driver')} />} />}
             </Panel>
           )}
-
-          <SectionLabel action={t('Fleet map')} href="/fleet-map">{t('On the road')}</SectionLabel>
-          <div className="relative h-[340px] md:h-[400px] rounded-[20px] border border-border overflow-hidden fm-shell" style={{ isolation: 'isolate' }}>
-            <FleetLeaflet
-              pins={fleet.pins}
-              routes={fleet.visibleRoutes}
-              selectedId={selected?.id ?? null}
-              focusTick={0}
-              fitKey={fleetFit}
-              onSelect={id => { const d = id ? driverMap.find(m => m.id === id) : null; if (d) setSelected(d) }}
-              attribution={t('Map data: US Census Bureau, Natural Earth')}
-            />
-            {driverMap.length > 0 && (
-              <Link href="/fleet-map" className="fm-sum absolute top-3 left-3 right-3 sm:right-auto z-[1001]">
-                {fleet.counts.on_load > 0 && <span><i style={{ background: tone.accent }} />{t('{n} on a load', { n: fleet.counts.on_load })}</span>}
-                {fleet.counts.available > 0 && <span><i style={{ background: tone.success }} />{t('{n} available', { n: fleet.counts.available })}</span>}
-                {fleet.counts.stale > 0 && <span><i className="stale" />{t('{n} old GPS', { n: fleet.counts.stale })}</span>}
-                {fleet.counts.none > 0 && <span className="text-t-subtle">{t('{n} with no position', { n: fleet.counts.none })}</span>}
-              </Link>
-            )}
-          </div>
         </div>
 
         <div className="min-w-0">
+          <SectionLabel action={t('Load board')} href="/find-loads">{t('Find loads')}</SectionLabel>
           <FindLoadsBox />
-
-          <ListCard
-            className="mt-10"
-            ariaLabel={t('Drivers')}
-            title={t('Drivers')}
-            count={drivers.length || undefined}
-            right={<Link href="/drivers" className="text-[14.5px] text-accent hover:underline">{t('All drivers')} ›</Link>}
-          >
-            {loadingOf('drivers') ? <SkeletonRows n={4} /> : roster.length === 0 ? (
-              <EmptyState icon={Users} title={t('No drivers yet')} body={t('No drivers yet. Invite them from Drivers.')} />
-            ) : (
-              <div>
-                {roster.map(({ d, s }, i) => {
-                  const newGroup = i === 0 || roster[i - 1].s.key !== s.key
-                  return (
-                    <div key={d.id}>
-                      {newGroup && <GroupHeader label={s.label} count={rosterCount(s.key)} color={s.color} />}
-                      <Row
-                        onClick={() => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))}
-                        className="md:px-5"
-                        leading={<Avatar initials={mkInitials(d.full_name)} ring={s.key === 'on_load' || s.key === 'available' ? s.color : undefined} />}
-                        title={d.full_name}
-                        subtitle={<>{gpsLine(s)}{s.duty && <span className="text-t-muted">{' · '}{t('ELD: {duty}', { duty: s.duty })}</span>}</>}
-                        trailingSub={<StatusDot color={s.color} label={s.label} />}
-                      />
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </ListCard>
-
-          <ListCard
-            className="mt-10"
-            ariaLabel={t('Recent activity')}
-            title={t('Recent activity')}
-            count={activity.length || undefined}
-            right={<Link href="/audit" className="text-[14.5px] text-accent hover:underline">{t('Audit trail')} ›</Link>}
-          >
-            {loadingOf('activity') ? <SkeletonRows n={4} /> : activity.length === 0 ? (
-              sources.activity === 'fail'
-                ? <EmptyState icon={AlertTriangle} title={t('Activity didn’t load')} action={<button type="button" onClick={() => refreshAll.current()} className={cn(btn.secondary, 'mt-2')}>{t('Try again')}</button>} />
-                : <EmptyState icon={Activity} title={t('No activity yet')} body={t('What you and the assistant do (approvals, new loads, driver updates) shows up here.')} />
-            ) : (
-              <>
-                {kindChips.length > 2 && (
-                  <div className="px-4 md:px-5 py-3 border-b border-border">
-                    <Chips items={kindChips} value={kindNow} onChange={k => { setKind(k); setOpenGroup(null); setGroupCap(ACTIVITY_CAP) }} label={t('Filter activity by type')} />
-                  </div>
-                )}
-                <div>
-                  {groups.slice(0, groupCap).map(g => (
-                    <ActivityGroupRow key={g.key} g={g} open={openGroup === g.key}
-                      onToggle={() => setOpenGroup(o => (o === g.key ? null : g.key))}
-                      loads={loads} drivers={drivers} />
-                  ))}
-                </div>
-                {groups.length > ACTIVITY_CAP && (
-                  <div className="px-4 md:px-5 py-3 border-t border-border flex items-center justify-between gap-3 text-[14px] text-t-subtle">
-                    <span>{t('{shown} of {n} shown', { shown: Math.min(groupCap, groups.length), n: groups.length })}</span>
-                    {groupCap < groups.length
-                      ? <button type="button" onClick={() => setGroupCap(c => c + ACTIVITY_CAP)} className="text-accent hover:underline">{t('Show more')}</button>
-                      : <button type="button" onClick={() => setGroupCap(ACTIVITY_CAP)} className="text-accent hover:underline">{t('Show fewer')}</button>}
-                  </div>
-                )}
-              </>
-            )}
-          </ListCard>
         </div>
+      </div>
+
+      {/* The map gets the full width; the roster and the feed sit under it on one line. */}
+      <SectionLabel action={t('Fleet map')} href="/fleet-map">{t('On the road')}</SectionLabel>
+      <div className="relative h-[360px] md:h-[460px] xl:h-[520px] rounded-[20px] border border-border overflow-hidden fm-shell" style={{ isolation: 'isolate' }}>
+        <FleetLeaflet
+          pins={fleet.pins}
+          routes={fleet.visibleRoutes}
+          selectedId={selected?.id ?? null}
+          focusTick={0}
+          fitKey={fleetFit}
+          onSelect={id => { const d = id ? driverMap.find(m => m.id === id) : null; if (d) setSelected(d) }}
+          attribution={t('Map data: US Census Bureau, Natural Earth')}
+        />
+        {driverMap.length > 0 && (
+          <Link href="/fleet-map" className="fm-sum absolute top-3 left-3 right-3 sm:right-auto z-[1001]">
+            {fleet.counts.on_load > 0 && <span><i style={{ background: tone.accent }} />{t('{n} on a load', { n: fleet.counts.on_load })}</span>}
+            {fleet.counts.available > 0 && <span><i style={{ background: tone.success }} />{t('{n} available', { n: fleet.counts.available })}</span>}
+            {fleet.counts.stale > 0 && <span><i className="stale" />{t('{n} old GPS', { n: fleet.counts.stale })}</span>}
+            {fleet.counts.none > 0 && <span className="text-t-muted">{t('{n} with no position', { n: fleet.counts.none })}</span>}
+          </Link>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6 items-stretch">
+        <ListCard
+          className="min-w-0 h-full"
+          ariaLabel={t('Drivers')}
+          title={t('Drivers')}
+          count={drivers.length || undefined}
+          right={<Link href="/drivers" className="text-[14.5px] text-accent hover:underline">{t('All drivers')} ›</Link>}
+        >
+          {loadingOf('drivers') ? <SkeletonRows n={4} /> : roster.length === 0 ? (
+            <EmptyState icon={Users} title={t('No drivers yet')} body={t('No drivers yet. Invite them from Drivers.')} />
+          ) : (
+            <div>
+              {roster.map(({ d, s }, i) => {
+                const newGroup = i === 0 || roster[i - 1].s.key !== s.key
+                return (
+                  <div key={d.id}>
+                    {newGroup && <GroupHeader label={s.label} count={rosterCount(s.key)} color={s.color} />}
+                    <Row
+                      onClick={() => setSelected(driverMap.find(m => m.id === d.id) ?? apiToMapDriver(d))}
+                      className="md:px-5"
+                      leading={<Avatar initials={mkInitials(d.full_name)} ring={s.key === 'on_load' || s.key === 'available' ? s.color : undefined} />}
+                      title={d.full_name}
+                      subtitle={<>{gpsLine(s)}{s.duty && <span>{' · '}{t('ELD: {duty}', { duty: s.duty })}</span>}</>}
+                      trailingSub={<StatusDot color={s.color} label={s.label} />}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </ListCard>
+
+        <ListCard
+          className="min-w-0 h-full"
+          ariaLabel={t('Recent activity')}
+          title={t('Recent activity')}
+          count={activity.length || undefined}
+          right={<Link href="/audit" className="text-[14.5px] text-accent hover:underline">{t('Audit trail')} ›</Link>}
+        >
+          {loadingOf('activity') ? <SkeletonRows n={4} /> : activity.length === 0 ? (
+            sources.activity === 'fail'
+              ? <EmptyState icon={AlertTriangle} title={t('Activity didn’t load')} action={<button type="button" onClick={() => refreshAll.current()} className={cn(btn.secondary, 'mt-2')}>{t('Try again')}</button>} />
+              : <EmptyState icon={Activity} title={t('No activity yet')} body={t('What you and the assistant do (approvals, new loads, driver updates) shows up here.')} />
+          ) : (
+            <>
+              {kindChips.length > 2 && (
+                <div className="px-4 md:px-5 py-3 border-b border-border">
+                  <Chips items={kindChips} value={kindNow} onChange={k => { setKind(k); setOpenGroup(null); setGroupCap(ACTIVITY_CAP) }} label={t('Filter activity by type')} />
+                </div>
+              )}
+              <div>
+                {groups.slice(0, groupCap).map(g => (
+                  <ActivityGroupRow key={g.key} g={g} open={openGroup === g.key}
+                    onToggle={() => setOpenGroup(o => (o === g.key ? null : g.key))}
+                    loads={loads} drivers={drivers} />
+                ))}
+              </div>
+              {groups.length > ACTIVITY_CAP && (
+                <div className="px-4 md:px-5 py-3 border-t border-border flex items-center justify-between gap-3 text-[14px] text-t-muted">
+                  <span>{t('{shown} of {n} shown', { shown: Math.min(groupCap, groups.length), n: groups.length })}</span>
+                  {groupCap < groups.length
+                    ? <button type="button" onClick={() => setGroupCap(c => c + ACTIVITY_CAP)} className="text-accent hover:underline">{t('Show more')}</button>
+                    : <button type="button" onClick={() => setGroupCap(ACTIVITY_CAP)} className="text-accent hover:underline">{t('Show fewer')}</button>}
+                </div>
+              )}
+            </>
+          )}
+        </ListCard>
       </div>
     </div>
 
