@@ -233,13 +233,14 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
             <button
               type="button"
               onClick={() => toggle('account')}
-              aria-label={user ? t('{name}, account', { name: user }) : t('Account')}
               className="flex items-center gap-2 h-9 rounded-full border border-border bg-card/40 pl-1 pr-1 md:pr-3.5 hover:bg-raised transition-colors"
             >
               <span aria-hidden className="w-7 h-7 rounded-full bg-raised flex items-center justify-center text-[12px] font-semibold text-t-muted" style={{ boxShadow: `inset 0 0 0 1.5px ${alpha(tone.accent, 0.5)}` }}>
                 {initials}
               </span>
-              <span className="hidden md:block text-[14.5px] font-medium text-t-primary max-w-[160px] truncate">{user}</span>
+              {/* The name is the button's name everywhere; on phone it's read out but not shown. */}
+              <span className="sr-only md:not-sr-only md:block text-[14.5px] font-medium text-t-primary max-w-[160px] truncate">{user}</span>
+              <span className="sr-only">{user ? `, ${t('Account')}` : t('Account')}</span>
             </button>
             {open === 'account' && (
               <div className={cn(menu, 'w-60')}>
