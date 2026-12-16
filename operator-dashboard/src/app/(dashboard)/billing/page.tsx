@@ -540,7 +540,7 @@ function BillRow({ l, bill: b, onBill, busy }: { l: ApiLoad; bill: Bill; onBill?
       <button
         type="button" onClick={onBill} disabled={busy}
         className="absolute right-4 bottom-3 md:bottom-auto md:right-5 md:top-1/2 md:-translate-y-1/2 inline-flex items-center gap-1.5 h-8 px-3 rounded-[9px] bg-accent text-accent-ink text-[14px] font-semibold hover:opacity-90 disabled:opacity-50"
-        aria-label={t('Make the invoice for load {n}', { n: l.load_number ?? '' })}
+        aria-label={t('Bill load {n}', { n: l.load_number ?? '' })}
       >
         <Receipt size={13} /> {busy ? t('Making…') : t('Bill')}
       </button>

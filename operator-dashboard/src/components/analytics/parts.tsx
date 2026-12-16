@@ -101,18 +101,25 @@ export function ChartPanel({ children, onClick, className, label }: {
   children: React.ReactNode; onClick?: () => void; className?: string; label?: string
 }) {
   return (
+    // Click anywhere on the chart. For the keyboard, a button named for what it opens
+    // appears when it gets focus, so the chart's own text keeps its name.
     <div
       onClick={onClick}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      aria-label={label}
-      onKeyDown={onClick ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } : undefined}
       className={cn(
-        'p-4 md:p-5',
-        onClick && 'cursor-pointer hover:bg-raised/40 transition-colors focus:outline-none focus-visible:bg-raised/40',
+        'relative p-4 md:p-5',
+        onClick && 'cursor-pointer hover:bg-raised/40 transition-colors has-[:focus-visible]:bg-raised/40',
         className,
       )}
     >
+      {onClick && label && (
+        <button
+          type="button"
+          onClick={e => { e.stopPropagation(); onClick() }}
+          className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:right-3 focus:z-10 focus:px-3 focus:py-1.5 focus:rounded-lg focus:bg-accent focus:text-accent-ink focus:text-[14px] focus:font-semibold focus:outline-none"
+        >
+          {label}
+        </button>
+      )}
       {children}
     </div>
   )

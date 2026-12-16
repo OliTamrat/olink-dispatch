@@ -956,22 +956,19 @@ function SettlementRow({ s, active, onOpen, onPrint, onDelete }: {
     s.loads.length === 1 ? t('1 load') : t('{n} loads', { n: s.loads.length }),
   ].join(' · ')
   return (
-    // A div with a button role: the print and delete buttons can't sit inside a real <button>.
+    // The whole row opens on click; for the keyboard the driver's name is the button,
+    // so the print and delete buttons aren't nested inside another control.
     <div
-      role="button"
-      tabIndex={0}
       onClick={onOpen}
-      onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen() } }}
-      aria-label={t('Open settlement for {name}', { name: s.driverName || t('Unnamed driver') })}
       className={cn(
-        'w-full text-left border-t border-border first:border-t-0 cursor-pointer hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised',
+        'w-full text-left border-t border-border first:border-t-0 cursor-pointer hover:bg-raised/70 transition-colors has-[:focus-visible]:bg-raised has-[:focus-visible]:shadow-[inset_2px_0_0_rgb(var(--accent))]',
         active && 'bg-raised/70 shadow-[inset_2px_0_0_rgb(var(--accent))]',
       )}
     >
       {/* Phone and tablet: driver and net pay on top, period and status below */}
       <div className="lg:hidden px-4 py-3">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-[15.5px] font-medium text-t-primary min-w-0 truncate">{s.driverName || t('Unnamed driver')}</span>
+          <button type="button" onClick={e => { e.stopPropagation(); onOpen() }} className="min-w-0 max-w-full truncate text-left focus:outline-none text-[15.5px] font-medium text-t-primary">{s.driverName || t('Unnamed driver')}</button>
           <span className="text-[15.5px] font-semibold text-t-primary tabular-nums shrink-0">{fmtMoney(net)}</span>
         </div>
         <div className="flex items-center justify-between gap-3 mt-1">
@@ -985,7 +982,7 @@ function SettlementRow({ s, active, onOpen, onPrint, onDelete }: {
         <div className="flex items-center gap-3 min-w-0">
           <Avatar initials={initialsOf(s.driverName)} size={30} />
           <div className="min-w-0">
-            <p className="text-[15.5px] font-medium text-t-primary truncate">{s.driverName || t('Unnamed driver')}</p>
+            <button type="button" onClick={e => { e.stopPropagation(); onOpen() }} className="block min-w-0 max-w-full truncate text-left focus:outline-none text-[15.5px] font-medium text-t-primary">{s.driverName || t('Unnamed driver')}</button>
             <p className="text-[13.5px] text-t-subtle truncate">{sub}</p>
           </div>
         </div>

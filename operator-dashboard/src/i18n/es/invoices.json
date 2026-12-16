@@ -56,6 +56,7 @@
   "Leave blank to use the invoice and load number": "Déjalo en blanco para usar el número de factura y de carga",
   "Make one from a delivered load below, or from the load itself.": "Haz una desde una carga entregada abajo, o desde la propia carga.",
   "Make the invoice for load {n}": "Hacer la factura de la carga {n}",
+  "Bill load {n}": "Facturar carga {n}",
   "Making…": "Haciendo…",
   "Mark disputed": "Marcar en disputa",
   "Mark factored": "Marcar factorizada",

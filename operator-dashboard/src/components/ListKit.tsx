@@ -61,7 +61,7 @@ export function Chips({ items, value, onChange, label }: {
         >
           {c.label}
           {c.count !== undefined && (
-            <span className={cn('ml-1.5 tabular-nums text-[13px]', value === c.key ? 'text-accent/80' : 'text-t-subtle')}>{c.count}</span>
+            <span className={cn('ml-1.5 tabular-nums text-[13px]', value === c.key ? 'text-accent' : 'text-t-subtle')}>{c.count}</span>
           )}
         </button>
       ))}

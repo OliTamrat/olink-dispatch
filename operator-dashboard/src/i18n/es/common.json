@@ -33,6 +33,8 @@
   "Nothing matches “{q}”.": "Nada coincide con “{q}”.",
   "Nothing new. Approvals and broker emails that need you show up here.": "Nada nuevo. Aquí aparecen las aprobaciones y los correos de brókers que te necesitan.",
   "Notifications": "Notificaciones",
+  "Notifications, {n} new": "Notificaciones, {n} nuevas",
+  "{name}, account": "{name}, cuenta",
   "Online payment is being switched on. Email support@olinkgo.us and we will activate your plan.": "Estamos activando el pago en línea. Escribe a support@olinkgo.us y activaremos tu plan.",
   "Open navigation": "Abrir menú",
   "Open the inbox ›": "Abrir la bandeja de entrada ›",

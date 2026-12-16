@@ -651,3 +651,12 @@ test('find loads: an offer goes to Approvals and the page names boards not conne
   expect(offers).toEqual([{ bid_rate: 2300 }])
   expect(errors).toEqual([])
 })
+
+test('keyboard: a driver row opens from its name with Enter', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/drivers')
+  const name = page.getByRole('button', { name: 'Kebede Haile', exact: true }).filter({ visible: true }).first()
+  await name.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Kebede Haile' })).toBeVisible()
+})

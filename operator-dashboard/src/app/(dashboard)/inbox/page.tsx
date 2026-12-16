@@ -503,13 +503,11 @@ function ThreadRow({ th, byDate, offer, muted, active, checked, onToggle, onOpen
     </span>
   )
   return (
+    // The whole row opens on click; for the keyboard the subject is the button, so the checkbox isn't nested inside it.
     <div
-      role="button"
-      tabIndex={0}
       onClick={onOpen}
-      onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpen() } }}
       className={cn(
-        'group relative border-t border-border first:border-t-0 cursor-pointer transition-colors hover:bg-raised/70 focus:outline-none focus-visible:bg-raised',
+        'group relative border-t border-border first:border-t-0 cursor-pointer transition-colors hover:bg-raised/70 has-[:focus-visible]:bg-raised has-[:focus-visible]:shadow-[inset_2px_0_0_rgb(var(--accent))]',
         muted && 'opacity-70',
         (active || checked) && 'bg-raised/70',
         active && 'shadow-[inset_2px_0_0_rgb(var(--accent))]',
@@ -521,9 +519,9 @@ function ThreadRow({ th, byDate, offer, muted, active, checked, onToggle, onOpen
         <IntentTile intent={intent} size={30} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
-            <span className={cn('min-w-0 flex-1 truncate text-[15.5px] text-t-primary', needsReview ? 'font-semibold' : 'font-medium')}>
+            <button type="button" onClick={e => { e.stopPropagation(); onOpen() }} className={cn('flex-1 min-w-0 max-w-full truncate text-left focus:outline-none text-[15.5px] text-t-primary', needsReview ? 'font-semibold' : 'font-medium')}>
               {th.subject || t('(no subject)')}
-            </span>
+            </button>
             <span className="shrink-0 text-[13px] text-t-subtle tabular-nums">{when}</span>
           </div>
           {lane && <p className="mt-0.5 truncate text-[14px] font-medium text-t-primary tabular-nums">{lane}</p>}
@@ -543,7 +541,7 @@ function ThreadRow({ th, byDate, offer, muted, active, checked, onToggle, onOpen
         <div className="min-w-0 flex items-center gap-3">
           <IntentTile intent={intent} size={30} />
           <div className="min-w-0">
-            <p className={cn('truncate text-[15.5px] text-t-primary', needsReview ? 'font-semibold' : 'font-medium')}>{th.subject || t('(no subject)')}</p>
+            <button type="button" onClick={e => { e.stopPropagation(); onOpen() }} className={cn('block min-w-0 max-w-full truncate text-left focus:outline-none text-[15.5px] text-t-primary', needsReview ? 'font-semibold' : 'font-medium')}>{th.subject || t('(no subject)')}</button>
             {(lane || conf) && (
               <p className="truncate text-[13.5px] mt-0.5">
                 {lane && <span className="font-medium text-t-muted tabular-nums">{lane}</span>}

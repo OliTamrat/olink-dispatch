@@ -455,13 +455,11 @@ function DriverRow({ it, active, onOpen }: { it: Item; active: boolean; onOpen: 
   ) : null
 
   return (
+    // The whole row opens on click; for the keyboard the name is the button, so call and message links aren't nested inside it.
     <div
-      role="button"
-      tabIndex={0}
       onClick={onOpen}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } }}
       className={cn(
-        'border-t border-border first:border-t-0 cursor-pointer hover:bg-raised/70 transition-colors focus:outline-none focus-visible:bg-raised',
+        'border-t border-border first:border-t-0 cursor-pointer hover:bg-raised/70 transition-colors has-[:focus-visible]:bg-raised has-[:focus-visible]:shadow-[inset_2px_0_0_rgb(var(--accent))]',
         active && 'bg-raised/70 shadow-[inset_2px_0_0_rgb(var(--accent))]',
       )}
     >
@@ -470,7 +468,7 @@ function DriverRow({ it, active, onOpen }: { it: Item; active: boolean; onOpen: 
         <Avatar initials={mkInitials(d.full_name)} ring={ring} size={32} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
-            <span className="text-[15.5px] font-medium text-t-primary min-w-0 truncate">{d.full_name}</span>
+            <button type="button" onClick={e => { e.stopPropagation(); onOpen() }} className="min-w-0 max-w-full truncate text-left focus:outline-none text-[15.5px] font-medium text-t-primary">{d.full_name}</button>
             <span className="shrink-0"><StatusDot color={st.color} label={st.label} /></span>
           </div>
           <p className="text-[13.5px] mt-0.5 truncate">
@@ -493,7 +491,7 @@ function DriverRow({ it, active, onOpen }: { it: Item; active: boolean; onOpen: 
         <div className="min-w-0 flex items-center gap-3">
           <Avatar initials={mkInitials(d.full_name)} ring={ring} size={34} />
           <div className="min-w-0">
-            <p className="truncate text-[15.5px] font-medium text-t-primary">{d.full_name}</p>
+            <button type="button" onClick={e => { e.stopPropagation(); onOpen() }} className="block min-w-0 max-w-full truncate text-left focus:outline-none text-[15.5px] font-medium text-t-primary">{d.full_name}</button>
             <p className={cn('truncate text-[13.5px] mt-0.5', gpsTone)}>{pingLine(d, st)}</p>
           </div>
         </div>
