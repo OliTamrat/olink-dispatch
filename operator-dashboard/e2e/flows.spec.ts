@@ -390,6 +390,8 @@ test('billing: with no factoring company yet, a draft says how to set one up and
   await form.getByLabel('Their email for packets').fill('docs@rtsfinancial.com')
   const save = form.getByRole('button', { name: 'Save' })
   // The form fits a phone screen: nothing wider than the window, so the page doesn't zoom out.
+  // Measure once the panel has finished sliding in, or its own transform pushes it past the edge.
+  await form.evaluate(dlg => Promise.all(dlg.getAnimations({ subtree: true }).map(a => a.finished)))
   const wide = await form.evaluate((dlg, w) => Array.from(dlg.querySelectorAll('*'))
     .filter(e => e.getBoundingClientRect().right > w + 1)
     .slice(0, 3).map(e => `${e.tagName}.${(e as HTMLElement).className}`.slice(0, 80)), page.viewportSize()!.width)
