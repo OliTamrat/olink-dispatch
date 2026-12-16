@@ -203,6 +203,24 @@ async def mailbox_poll_now(
     return {"status": "ok", **(await poll_all(db))}
 
 
+@router.post("/quickbooks/check-payments")
+async def quickbooks_payments_now(
+    x_cron_secret: str = Header(alias="X-Cron-Secret"),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Ask QuickBooks now which sent invoices are paid there, for every carrier.
+
+    The API already does this about every hour off its own traffic
+    (services/quickbooks_payments.py). This lets a scheduler run it when
+    nobody is using Dispatch. Safe to run often: a carrier checked in the last
+    hour is skipped. Requires header X-Cron-Secret: <settings.cron_secret>.
+    """
+    _require_cron_secret(x_cron_secret)
+    from src.services.quickbooks_payments import check_all
+
+    return {"status": "ok", **(await check_all(db))}
+
+
 # =========================================================================== #
 # App Store review demo tenant                                                 #
 # =========================================================================== #

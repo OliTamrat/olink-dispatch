@@ -18,7 +18,7 @@ function fmtWhen(iso: string | null): string {
 /**
  * QuickBooks Online for the carrier's books. An owner or accountant signs in
  * with Intuit; invoices then go to QuickBooks from the invoice itself, and
- * payments seen in QuickBooks mark invoices paid here. /settings/quickbooks
+ * payments seen in QuickBooks mark invoices paid here (checked about hourly). /settings/quickbooks
  * finishes the sign-in.
  */
 export default function QuickbooksCard({ canConnect }: { canConnect: boolean }) {
@@ -102,7 +102,7 @@ export default function QuickbooksCard({ canConnect }: { canConnect: boolean }) 
                 </span>
               )
               : connected && status?.sandbox ? t('This is a QuickBooks test company, not your real books.')
-              : connected ? t('Send an invoice to QuickBooks from the invoice. Payments recorded in QuickBooks can mark invoices paid here.')
+              : connected ? t('Send an invoice to QuickBooks from the invoice. About every hour, Dispatch marks invoices paid here once they are paid in QuickBooks.')
               : available ? t('You sign in on Intuit’s own page. Dispatch never sees your password.')
               : t('QuickBooks Online isn’t switched on for Dispatch yet.')}
           </div>

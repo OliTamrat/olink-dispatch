@@ -14,12 +14,17 @@ state and the company id while still signed in to Dispatch. Only the refresh
 token is kept, encrypted, and a new one from Intuit is always saved.
 
 Nothing goes to QuickBooks on its own: each invoice is sent when someone in
-the office presses the button, and payments are only read back on request.
+the office presses the button. Payments come back the other way: about every
+hour Dispatch asks QuickBooks which sent invoices are paid there and marks
+them paid here (services/quickbooks_payments.py), and the office can check
+right away with the Check QuickBooks payments button. Dispatch only reads
+QuickBooks for this; it never changes anything there by itself.
 """
 
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from urllib.parse import urlencode
@@ -67,6 +72,7 @@ def accounting_status(carrier: Carrier) -> dict[str, Any]:
         "company_name": cfg.get("company_name") if connected else None,
         "connected_at": cfg.get("connected_at") if connected else None,
         "last_sync_at": cfg.get("last_sync_at") if connected else None,
+        "payments_checked_at": cfg.get("payments_checked_at") if connected else None,
         "problem": cfg.get("last_error") if connected else None,
         "available": _available(),
         "sandbox": (settings.quickbooks_environment or "").lower() == "sandbox",
@@ -305,28 +311,28 @@ async def send_to_quickbooks(
     }
 
 
-@router.post("/accounting/quickbooks/check-payments")
-async def check_quickbooks_payments(
-    current: ActiveSubscription, db: AsyncSession = Depends(get_db)
+async def apply_quickbooks_payments(
+    db: AsyncSession, carrier: Carrier, books: QuickBooks, user_id: Any,
+    now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Mark Dispatch invoices paid when QuickBooks shows nothing left to pay."""
-    user, carrier_id = current
-    carrier = await _carrier(db, carrier_id, lock=True)
-    books = _books(carrier)
+    """Mark the carrier's invoices paid that QuickBooks shows fully paid.
+
+    Asks QuickBooks for the balance of every unpaid invoice sent there. Raises
+    AccountingError / AccountingLoginError when QuickBooks doesn't answer; the
+    caller commits. user_id None means Dispatch did it by itself (the hourly
+    check), and the audit row says so.
+    """
     rows = (await db.execute(
         select(Invoice, Load).join(Load, Load.id == Invoice.load_id).where(
-            Invoice.carrier_id == carrier_id,
+            Invoice.carrier_id == carrier.id,
             Invoice.quickbooks_id.is_not(None),
             Invoice.status.in_(UNPAID),
         )
     )).all()
     ids = [str(inv.quickbooks_id) for inv, _ in rows]
-    try:
-        found = await asyncio.to_thread(books.balances, ids) if ids else {}
-    except (AccountingError, AccountingLoginError) as e:
-        raise await _failed(db, carrier, books, e) from None
+    found = await asyncio.to_thread(books.balances, ids) if ids else {}
 
-    now = utcnow()
+    now = now or utcnow()
     paid: list[str] = []
     missing: list[str] = []
     for inv, _load in rows:
@@ -347,15 +353,31 @@ async def check_quickbooks_payments(
         inv.paid_at = now
         inv.updated_at = now
         await invoices_api._close_followups(db, inv, now)
-        db.add(invoices_api._audit(inv, user.id, "invoice_marked_paid", {
+        db.add(invoices_api._audit(inv, user_id, "invoice_marked_paid", {
             "was": was, "status": "paid", "source": "quickbooks",
             "quickbooks_id": inv.quickbooks_id,
             "paid_amount": float(inv.paid_amount or 0),
         }))
         paid.append(number)
 
-    _keep(carrier, books, last_sync_at=now.isoformat(), last_error=None)
-    await db.commit()
-    log.info("quickbooks_payments_checked", carrier_id=str(carrier_id),
-             checked=len(rows), paid=len(paid))
+    _keep(carrier, books, payments_checked_at=now.isoformat())
+    log.info("quickbooks_payments_checked", carrier_id=str(carrier.id),
+             checked=len(rows), paid=len(paid), by="office" if user_id else "dispatch")
     return {"checked": len(rows), "marked_paid": paid, "not_in_quickbooks": missing}
+
+
+@router.post("/accounting/quickbooks/check-payments")
+async def check_quickbooks_payments(
+    current: ActiveSubscription, db: AsyncSession = Depends(get_db)
+) -> dict[str, Any]:
+    """Mark Dispatch invoices paid when QuickBooks shows nothing left to pay."""
+    user, carrier_id = current
+    carrier = await _carrier(db, carrier_id, lock=True)
+    books = _books(carrier)
+    try:
+        result = await apply_quickbooks_payments(db, carrier, books, user.id)
+    except (AccountingError, AccountingLoginError) as e:
+        raise await _failed(db, carrier, books, e) from None
+    _keep(carrier, books, last_sync_at=utcnow().isoformat(), last_error=None)
+    await db.commit()
+    return result

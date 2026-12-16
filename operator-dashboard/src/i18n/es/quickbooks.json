@@ -37,7 +37,7 @@
   "Only an owner or accountant can change this.": "Solo un dueño o un contador puede cambiar esto.",
   "Intuit sends you back to {site}. Sign in to Dispatch there and connect QuickBooks from Settings.": "Intuit te regresa a {site}. Inicia sesión en Dispatch allí y conecta QuickBooks desde Configuración.",
   "This is a QuickBooks test company, not your real books.": "Esta es una empresa de prueba de QuickBooks, no tu contabilidad real.",
-  "Send an invoice to QuickBooks from the invoice. Payments recorded in QuickBooks can mark invoices paid here.": "Envía una factura a QuickBooks desde la factura. Los pagos registrados en QuickBooks pueden marcar facturas como pagadas aquí.",
+  "Send an invoice to QuickBooks from the invoice. About every hour, Dispatch marks invoices paid here once they are paid in QuickBooks.": "Envía una factura a QuickBooks desde la factura. Más o menos cada hora, Dispatch marca aquí como pagadas las facturas que ya están pagadas en QuickBooks.",
   "You sign in on Intuit’s own page. Dispatch never sees your password.": "Inicias sesión en la página de Intuit. Dispatch nunca ve tu contraseña.",
   "QuickBooks Online isn’t switched on for Dispatch yet.": "QuickBooks Online todavía no está activado para Dispatch."
 }

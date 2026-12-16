@@ -494,3 +494,149 @@ async def test_disconnecting_forgets_the_books(
     assert revoked == ["rt-1"]
     await db_session.refresh(carrier)
     assert carrier.accounting is None
+
+
+# --------------------------------------------------------------------------- #
+# The hourly check (services/quickbooks_payments.py)                            #
+# --------------------------------------------------------------------------- #
+
+
+async def _sent(client: AsyncClient, db: AsyncSession, books: FakeBooks) -> tuple[Carrier, Invoice, str]:
+    """A connected carrier with one invoice sent to QuickBooks."""
+    carrier, _, h = await _setup(db, role="accountant")
+    _connected(carrier)
+    await db.commit()
+    inv = await _invoice(db, carrier)
+    r = await client.post(f"/operator/invoices/{inv.id}/quickbooks", headers=h)
+    assert r.status_code == 200, r.text
+    return carrier, inv, r.json()["quickbooks"]["id"]
+
+
+@requires_postgres
+async def test_dispatch_marks_an_invoice_paid_in_quickbooks_by_itself(
+    client: AsyncClient, db_session: AsyncSession, fake_books: FakeBooks
+) -> None:
+    from src.services.quickbooks_payments import check_all
+
+    carrier, inv, qb_id = await _sent(client, db_session, fake_books)
+    now = datetime(2026, 12, 16, 21, 0)
+
+    await check_all(db_session, now=now)  # not paid yet: nothing changes
+    await db_session.refresh(inv)
+    assert inv.status == "submitted"
+
+    fake_books.invoices[qb_id]["Balance"] = 0.0  # paid in QuickBooks
+    await check_all(db_session, now=now + timedelta(minutes=10))  # checked 10 minutes ago
+    await db_session.refresh(inv)
+    assert inv.status == "submitted"
+
+    await check_all(db_session, now=now + timedelta(hours=1))
+    await db_session.refresh(inv)
+    assert inv.status == "paid" and inv.paid_amount == Decimal("2550.00")
+    audit = (await db_session.execute(select(AuditLog).where(
+        AuditLog.entity_id == str(inv.id), AuditLog.action == "invoice_marked_paid"
+    ))).scalar_one()
+    assert audit.actor == "system" and audit.log_metadata["source"] == "quickbooks"
+    await db_session.refresh(carrier)
+    assert carrier.accounting["payments_checked_at"].startswith("2026-12-16T22:00")
+    assert carrier.accounting.get("last_error") is None
+    # Only read: nothing new went to QuickBooks.
+    assert len(fake_books.payments) == 0
+
+
+@requires_postgres
+async def test_a_connection_that_needs_signing_in_again_is_left_alone(
+    client: AsyncClient, db_session: AsyncSession, fake_books: FakeBooks
+) -> None:
+    from src.services.quickbooks_payments import check_all
+
+    carrier, inv, qb_id = await _sent(client, db_session, fake_books)
+    carrier.accounting = {**carrier.accounting, "last_error": "login"}
+    await db_session.commit()
+    fake_books.invoices[qb_id]["Balance"] = 0.0
+    calls = len(fake_books.calls)
+    await check_all(db_session, now=datetime(2026, 12, 16, 21, 0))
+    await db_session.refresh(inv)
+    assert inv.status == "submitted"
+    assert not any("from Invoice" in c.url.params.get("query", "") for c in fake_books.calls[calls:])
+
+
+@requires_postgres
+async def test_one_carriers_problem_does_not_stop_the_others(
+    client: AsyncClient, db_session: AsyncSession, fake_books: FakeBooks,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.routes import accounting_api
+    from src.services.quickbooks_payments import check_all
+
+    broken, broken_inv, broken_qb = await _sent(client, db_session, fake_books)
+    fine, fine_inv, fine_qb = await _sent(client, db_session, fake_books)
+    fake_books.invoices[broken_qb]["Balance"] = 0.0
+    fake_books.invoices[fine_qb]["Balance"] = 0.0
+    real = accounting_api.apply_quickbooks_payments
+
+    async def apply(db: AsyncSession, carrier: Carrier, books: QuickBooks, user_id: Any,
+                    now: datetime | None = None) -> dict[str, Any]:
+        if carrier.id == broken.id:
+            raise AccountingLoginError("revoked")
+        return await real(db, carrier, books, user_id, now)
+
+    monkeypatch.setattr(accounting_api, "apply_quickbooks_payments", apply)
+    await check_all(db_session, now=datetime(2026, 12, 16, 21, 0))
+    await db_session.refresh(broken)
+    await db_session.refresh(broken_inv)
+    await db_session.refresh(fine_inv)
+    assert broken.accounting["last_error"] == "login"  # Settings says Connect again
+    assert broken_inv.status == "submitted"
+    assert fine_inv.status == "paid"
+
+
+@requires_postgres
+async def test_quickbooks_being_slow_does_not_flag_the_connection(
+    client: AsyncClient, db_session: AsyncSession, fake_books: FakeBooks,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.routes import accounting_api
+    from src.services.quickbooks_payments import check_all
+
+    carrier, inv, _ = await _sent(client, db_session, fake_books)
+
+    async def apply(db: AsyncSession, c: Carrier, books: QuickBooks, user_id: Any,
+                    now: datetime | None = None) -> dict[str, Any]:
+        raise AccountingError("timed out")
+
+    monkeypatch.setattr(accounting_api, "apply_quickbooks_payments", apply)
+    await check_all(db_session, now=datetime(2026, 12, 16, 21, 0))
+    await db_session.refresh(carrier)
+    assert carrier.accounting.get("last_error") is None
+
+
+@requires_postgres
+async def test_a_scheduler_can_ask_for_the_payment_check_with_the_cron_secret(
+    client: AsyncClient, db_session: AsyncSession, fake_books: FakeBooks,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "cron_secret", "cron-secret-example")
+    assert (await client.post("/cron/quickbooks/check-payments")).status_code == 422
+    r = await client.post("/cron/quickbooks/check-payments", headers={"X-Cron-Secret": "wrong"})
+    assert r.status_code in (401, 403)
+    carrier, inv, qb_id = await _sent(client, db_session, fake_books)
+    fake_books.invoices[qb_id]["Balance"] = 0.0
+    r = await client.post("/cron/quickbooks/check-payments",
+                          headers={"X-Cron-Secret": "cron-secret-example"})
+    assert r.status_code == 200 and r.json()["status"] == "ok", r.text
+    await db_session.refresh(inv)
+    assert inv.status == "paid"
+
+
+@requires_postgres
+async def test_the_button_also_counts_as_this_hours_check(
+    client: AsyncClient, db_session: AsyncSession, fake_books: FakeBooks
+) -> None:
+    carrier, _, h = await _setup(db_session, role="accountant")
+    _connected(carrier)
+    await db_session.commit()
+    r = await client.post("/operator/accounting/quickbooks/check-payments", headers=h)
+    assert r.status_code == 200, r.text
+    status = (await client.get("/operator/accounting", headers=h)).json()
+    assert status["payments_checked_at"] and status["problem"] is None

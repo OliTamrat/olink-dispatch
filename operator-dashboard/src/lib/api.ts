@@ -1896,6 +1896,8 @@ export interface AccountingStatus {
   company_name: string | null
   connected_at: string | null
   last_sync_at: string | null
+  /** When Dispatch last asked QuickBooks which invoices are paid (about hourly). */
+  payments_checked_at?: string | null
   problem: 'login' | 'sync' | null | string
   available: boolean
   sandbox?: boolean
