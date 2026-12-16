@@ -25,6 +25,7 @@ from src.db.models import (
     FuelTransaction,
     IftaReturn,
     IftaTaxRate,
+    Truck,
 )
 from src.db.session import get_db
 from src.utils.time import utcnow
@@ -517,6 +518,18 @@ async def upsert_state_mileage(
     if not owned.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Driver not found")
 
+    truck_uuid: uuid.UUID | None = None
+    if body.truck_id:
+        try:
+            truck_uuid = uuid.UUID(body.truck_id)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid truck_id") from None
+        truck_owned = await db.execute(
+            select(Truck.id).where(Truck.id == truck_uuid, Truck.carrier_id == carrier_id)
+        )
+        if not truck_owned.scalar_one_or_none():
+            raise HTTPException(status_code=404, detail="Truck not found")
+
     existing = await db.execute(
         select(DriverStateMileage).where(
             DriverStateMileage.carrier_id == carrier_id,
@@ -532,7 +545,7 @@ async def upsert_state_mileage(
         row = DriverStateMileage(
             carrier_id=carrier_id,
             driver_id=driver_uuid,
-            truck_id=uuid.UUID(body.truck_id) if body.truck_id else None,
+            truck_id=truck_uuid,
             quarter=body.quarter,
             state=state,
             miles=Decimal(str(round(body.miles, 2))),

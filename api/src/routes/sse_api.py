@@ -24,8 +24,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.models import User
-from src.db.session import get_db
+from src.db.models import User, UserRole
+from src.db.session import get_db, set_tenant_id
 
 log = structlog.get_logger()
 
@@ -93,8 +93,10 @@ async def operator_stream(
     - metrics_refresh: analytics data updated
     - subscription_changed: billing status changed
     """
-    from src.auth.jwt import decode_access_token
     from sqlalchemy import select
+
+    from src.auth.jwt import decode_access_token
+    from src.auth.roles import OFFICE_ROLES
 
     # Resolve token from query param or Authorization header
     raw_token = token
@@ -106,18 +108,31 @@ async def operator_stream(
     if not raw_token:
         raise HTTPException(status_code=401, detail="Authentication required")
 
+    # The carrier comes from the token, as for every other operator route; a
+    # user can belong to more than one carrier, so the user row doesn't name one.
     try:
         payload = decode_access_token(raw_token)
-        user_id = payload.get("sub")
-        result = await db.execute(select(User).where(User.id == uuid.UUID(user_id)))
-        user = result.scalar_one_or_none()
-        if not user:
-            raise HTTPException(status_code=401, detail="Invalid token")
-        carrier_id = user.carrier_id
-    except HTTPException:
-        raise
+        user_id = uuid.UUID(str(payload.get("sub")))
+        carrier_id = uuid.UUID(str(payload.get("carrier_id")))
     except Exception:
+        raise HTTPException(status_code=401, detail="Invalid token") from None
+
+    await set_tenant_id(db, carrier_id)
+    user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+    if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="Invalid token")
+    # Still on this carrier's office team (a driver token or a removed member is not).
+    on_team = (
+        await db.execute(
+            select(UserRole.id).where(
+                UserRole.user_id == user.id,
+                UserRole.carrier_id == carrier_id,
+                UserRole.role.in_(list(OFFICE_ROLES)),
+            ).limit(1)
+        )
+    ).first()
+    if on_team is None:
+        raise HTTPException(status_code=403, detail="You no longer have access to this carrier.")
 
     log.info("sse_client_connected", carrier_id=str(carrier_id))
 

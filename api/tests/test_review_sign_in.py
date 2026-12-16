@@ -32,6 +32,12 @@ class _Result:
     def scalar_one_or_none(self) -> object:
         return self._row
 
+    def scalars(self) -> "_Result":
+        return self
+
+    def all(self) -> list[object]:
+        return [self._row] if self._row is not None else []
+
 
 class _FakeDb:
     """Knows one driver: the review driver."""

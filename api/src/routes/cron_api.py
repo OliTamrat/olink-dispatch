@@ -819,13 +819,14 @@ async def _seed_review_tenant(db: AsyncSession) -> dict[str, Any]:
     for spec in thread_specs:
         provider_id = REVIEW_THREAD_PREFIX + spec["suffix"]
         existing = await db.execute(
-            select(EmailThread).where(EmailThread.provider_thread_id == provider_id)
+            select(EmailThread).where(
+                EmailThread.carrier_id == carrier.id,
+                EmailThread.provider_thread_id == provider_id,
+            )
         )
         sent_at = now - timedelta(hours=spec["hours_ago"])
         old_thread = existing.scalar_one_or_none()
         if old_thread:
-            if old_thread.carrier_id != carrier.id:
-                continue  # REV- ids are ours, but never touch another tenant's row.
             old_thread.status = spec["status"]
             old_thread.last_message_at = sent_at
             # The inbox shows how long ago a thread and its draft arrived from

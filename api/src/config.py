@@ -90,7 +90,6 @@ class Settings(BaseSettings):
     # ELD Integrations                                                     #
     # ------------------------------------------------------------------ #
     # Ezlogz
-    ezlogz_app_key: str = ""     # Per-fleet External Fleet Key (Ezlogz Dashboard → Fleet Settings)
     ezlogz_client_key: str = ""  # Integration partner key — request from Ezlogz support
 
     # Samsara — org-level bearer token (self-service from Samsara dashboard)

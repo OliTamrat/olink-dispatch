@@ -144,6 +144,21 @@ def _normalize_phone(raw: str) -> str:
     return raw if raw.startswith("+") else f"+{digits}"
 
 
+async def _drivers_for_phone(db: AsyncSession, phone: str) -> list[Driver]:
+    """Drivers who may sign in with this number. Removed (archived) drivers keep
+    their row but can't sign in. One number can be on more than one carrier."""
+    result = await db.execute(
+        select(Driver).where(Driver.phone == phone, Driver.archived_at.is_(None))
+    )
+    return list(result.scalars().all())
+
+
+ON_TWO_CARRIERS = (
+    "This phone number is set up with more than one carrier. "
+    "Ask your dispatcher to remove it from the carrier you no longer drive for."
+)
+
+
 @router.post("/auth/send-code")
 async def send_code(
     body: SendCodeRequest,
@@ -164,17 +179,13 @@ async def send_code(
 
     # Each counted call bills a Twilio Verify SMS to an unauthenticated caller.
     await _SEND_LIMIT.hit(request)
-    # Removed (archived) drivers keep their row but can't sign in.
-    result = await db.execute(
-        select(Driver).where(Driver.phone == phone, Driver.archived_at.is_(None))
-    )
-    driver = result.scalar_one_or_none()
+    drivers = await _drivers_for_phone(db, phone)
 
-    if driver:
+    if drivers:
         try:
             _twilio().verify.v2.services(settings.twilio_verify_service_sid) \
                 .verifications.create(to=phone, channel="sms")
-            log.info("driver_otp_sent", driver_id=str(driver.id))
+            log.info("driver_otp_sent", driver_ids=[str(d.id) for d in drivers])
         except Exception:
             log.exception("driver_otp_send_failed", phone=phone)
 
@@ -210,12 +221,16 @@ async def verify_code(
         if check.status != "approved":
             raise HTTPException(status_code=400, detail="Invalid or expired code")
 
-    result = await db.execute(
-        select(Driver).where(Driver.phone == phone, Driver.archived_at.is_(None))
-    )
-    driver = result.scalar_one_or_none()
-    if not driver:
+    drivers = await _drivers_for_phone(db, phone)
+    if not drivers:
         raise HTTPException(status_code=404, detail="Driver not found")
+    if len(drivers) > 1:
+        # Signing in to either carrier would be a guess: the driver could land in
+        # the wrong company's loads and pay. Their dispatcher removes the old one.
+        log.warning("driver_login_phone_on_two_carriers",
+                    driver_ids=[str(d.id) for d in drivers])
+        raise HTTPException(status_code=409, detail=ON_TWO_CARRIERS)
+    driver = drivers[0]
 
     token = create_access_token(
         user_id=driver.id,

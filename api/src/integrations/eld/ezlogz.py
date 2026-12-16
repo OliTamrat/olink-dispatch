@@ -7,10 +7,13 @@ API base:         https://api.ezlogz.com/api/external/
 Auth (per developer.ezlogz.com/reference/authentication.md):
   TWO headers are required:
     App-Key:      The per-fleet "External Fleet Key" from Ezlogz Dashboard →
-                  Settings → Fleet Settings → External Fleet Keys.
-                  Nehim key: set in EZLOGZ_APP_KEY, never in code
+                  Settings → Fleet Settings → External Fleet Keys. Each carrier
+                  saves its own through POST /operator/eld/connect; it lives in
+                  carriers.eld_credentials and is passed in as `app_key`. There
+                  is no shared fleet key: a carrier without one is not connected.
     X-Client-Key: An integration credential issued by Ezlogz to companies
-                  building on their API. Must be requested from Ezlogz directly.
+                  building on their API (ours, not the carrier's). Must be
+                  requested from Ezlogz directly.
                   Set as EZLOGZ_CLIENT_KEY in environment/Secret Manager.
 
   Action: Email Ezlogz support and ask:
@@ -46,22 +49,22 @@ log = structlog.get_logger()
 BASE_URL = "https://api.ezlogz.com/api/external"
 
 
-def _auth_headers() -> dict[str, str]:
+def _auth_headers(app_key: str) -> dict[str, str]:
     """Build Ezlogz auth headers.
 
     Requires two headers per developer.ezlogz.com/reference/authentication.md:
-      App-Key      — per-fleet External Fleet Key (EZLOGZ_APP_KEY)
+      App-Key      — the carrier's own External Fleet Key (from eld_credentials)
       X-Client-Key — integration partner key issued by Ezlogz (EZLOGZ_CLIENT_KEY)
     """
-    headers = {"App-Key": settings.ezlogz_app_key}
+    headers = {"App-Key": app_key}
     if settings.ezlogz_client_key:
         headers["X-Client-Key"] = settings.ezlogz_client_key
     return headers
 
 
-def _check_auth_ready() -> None:
-    if not settings.ezlogz_app_key:
-        raise RuntimeError("EZLOGZ_APP_KEY not set in environment")
+def _check_auth_ready(app_key: str) -> None:
+    if not app_key:
+        raise RuntimeError("This carrier has no Ezlogz fleet key saved")
     if not settings.ezlogz_client_key:
         raise RuntimeError(
             "EZLOGZ_CLIENT_KEY not set — request this from Ezlogz support "
@@ -70,13 +73,17 @@ def _check_auth_ready() -> None:
 
 
 class EzlogzClient:
-    """Async HTTP client for the Ezlogz ELD API."""
+    """Async HTTP client for the Ezlogz ELD API, for one carrier's fleet.
 
-    def __init__(self) -> None:
-        _check_auth_ready()
+    `app_key` is that carrier's External Fleet Key. It is required: one fleet's
+    key must never be used to read another carrier's drivers.
+    """
+
+    def __init__(self, app_key: str) -> None:
+        _check_auth_ready(app_key)
         self._client = httpx.AsyncClient(
             base_url=BASE_URL,
-            headers={"Accept": "application/json", **_auth_headers()},
+            headers={"Accept": "application/json", **_auth_headers(app_key)},
             timeout=15.0,
         )
 
@@ -91,8 +98,8 @@ class EzlogzClient:
         if res.status_code == 403:
             raise PermissionError(
                 "Ezlogz API returned 403 Access Denied. "
-                "Check EZLOGZ_APP_KEY in .env — key must match the "
-                "External Fleet Key shown in Ezlogz Admin → Fleet Settings."
+                "The carrier's saved key must match the External Fleet Key "
+                "shown in Ezlogz Admin → Fleet Settings."
             )
         res.raise_for_status()
         return res.json()
@@ -227,8 +234,12 @@ def parse_hos(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-async def sync_driver_locations(db_session: Any, carrier_id: str) -> int:  # type: ignore[type-arg]
+async def sync_driver_locations(
+    db_session: Any, carrier_id: str, app_key: str
+) -> int:
     """Pull all driver GPS positions from Ezlogz and write to driver_current_location.
+
+    `app_key` is this carrier's own fleet key (carriers.eld_credentials).
 
     Called by a background task or cron. Returns number of drivers updated.
     Requires ezlogz_driver_id set on Driver rows (stored in eld_driver_id column).
@@ -243,7 +254,7 @@ async def sync_driver_locations(db_session: Any, carrier_id: str) -> int:  # typ
 
     updated = 0
     try:
-        async with EzlogzClient() as ez:
+        async with EzlogzClient(app_key) as ez:
             locations = await ez.get_all_driver_locations()
     except PermissionError as e:
         log.error("ezlogz_sync_auth_failed", error=str(e))

@@ -5,14 +5,15 @@ Phase 6 trust hardening: every outbound SMS to a driver must pass through
 """
 
 import uuid
+from datetime import datetime
 
 import structlog
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import settings
-from src.db.models import Driver, SmsSendLog
-from src.utils.time import utcnow
+from src.db.models import Driver, DriverCurrentLocation, SmsSendLog
+from src.utils.time import as_naive_utc, utcnow
 
 log = structlog.get_logger()
 
@@ -48,57 +49,116 @@ async def record_consent(db: AsyncSession, driver_id: uuid.UUID, consent_languag
     log.info("sms_consent_recorded", driver_id=str(driver_id))
 
 
-async def handle_opt_out(db: AsyncSession, driver_phone: str) -> bool:
-    """Mark a driver as opted out of SMS (triggered by STOP keyword).
+def _last10(phone: str) -> str:
+    return "".join(c for c in phone if c.isdigit())[-10:]
 
-    Finds driver by phone (normalized last-10-digit match).
-    Returns True if a driver was found and opted out.
+
+async def drivers_with_phone(
+    db: AsyncSession, phone: str, include_archived: bool = False
+) -> list[Driver]:
+    """Every driver row, on any carrier, whose phone has the same last 10 digits.
+
+    One person can drive for (or have been entered by) more than one carrier, so
+    a number can match several rows.
     """
-    last10 = "".join(c for c in driver_phone if c.isdigit())[-10:]
-    result = await db.execute(
-        select(Driver).where(
-            text("regexp_replace(phone, '[^0-9]', '', 'g') LIKE :pat").bindparams(
-                pat=f"%{last10}"
-            )
+    q = select(Driver).where(
+        text("regexp_replace(phone, '[^0-9]', '', 'g') LIKE :pat").bindparams(
+            pat=f"%{_last10(phone)}"
         )
     )
-    driver = result.scalars().first()
-    if driver is None:
+    if not include_archived:
+        q = q.where(Driver.archived_at.is_(None))
+    return list((await db.execute(q)).scalars().all())
+
+
+async def handle_opt_out(db: AsyncSession, driver_phone: str) -> bool:
+    """Mark a number as opted out of SMS (triggered by STOP keyword).
+
+    STOP is about the phone, not one carrier's record of it: every driver row
+    with this number, on every carrier and archived ones included, is opted
+    out, so no carrier can keep texting it. Returns True if any row matched.
+    """
+    drivers = await drivers_with_phone(db, driver_phone, include_archived=True)
+    if not drivers:
         log.warning("sms_opt_out_driver_not_found", phone=driver_phone)
         return False
-    driver.sms_opted_out = True
-    driver.sms_opted_out_at = utcnow()
+    now = utcnow()
+    for driver in drivers:
+        driver.sms_opted_out = True
+        driver.sms_opted_out_at = now
     await db.flush()
-    log.info("sms_opt_out", driver_id=str(driver.id), phone=driver_phone)
+    log.info("sms_opt_out", driver_ids=[str(d.id) for d in drivers], phone=driver_phone)
     return True
 
 
 async def handle_opt_in(db: AsyncSession, driver_phone: str) -> bool:
-    """Re-enable SMS for a driver (triggered by START/UNSTOP keyword).
+    """Re-enable SMS for a number (triggered by START/UNSTOP keyword).
 
-    Returns True if a driver was found and re-subscribed.
+    Like STOP, it applies to every driver row with this number.
+    Returns True if any row was re-subscribed.
     """
-    last10 = "".join(c for c in driver_phone if c.isdigit())[-10:]
-    result = await db.execute(
-        select(Driver).where(
-            text("regexp_replace(phone, '[^0-9]', '', 'g') LIKE :pat").bindparams(
-                pat=f"%{last10}"
-            )
-        )
-    )
-    driver = result.scalars().first()
-    if driver is None:
+    drivers = await drivers_with_phone(db, driver_phone, include_archived=True)
+    if not drivers:
         log.warning("sms_opt_in_driver_not_found", phone=driver_phone)
         return False
-    driver.sms_opted_out = False
-    driver.sms_opted_out_at = None
-    # Treat opt-in as implicit consent if they never consented before
-    if driver.sms_consent_at is None:
-        driver.sms_consent_at = utcnow()
-        driver.sms_consent_language = "Implicit consent via START keyword"
+    now = utcnow()
+    for driver in drivers:
+        driver.sms_opted_out = False
+        driver.sms_opted_out_at = None
+        # Treat opt-in as implicit consent if they never consented before
+        if driver.sms_consent_at is None:
+            driver.sms_consent_at = now
+            driver.sms_consent_language = "Implicit consent via START keyword"
     await db.flush()
-    log.info("sms_opt_in", driver_id=str(driver.id), phone=driver_phone)
+    log.info("sms_opt_in", driver_ids=[str(d.id) for d in drivers], phone=driver_phone)
     return True
+
+
+async def driver_for_inbound_sms(db: AsyncSession, phone: str) -> Driver | None:
+    """The driver an inbound text from this number is about.
+
+    With one active match, that driver. When the number is on more than one
+    carrier, the reply most likely answers the carrier that texted it last, so
+    the driver whose row got the latest outbound SMS wins; with no outbound SMS
+    on record, the one whose location was reported most recently; then the
+    newest row. Archived drivers are never matched.
+    """
+    drivers = await drivers_with_phone(db, phone)
+    if len(drivers) <= 1:
+        return drivers[0] if drivers else None
+
+    ids = [d.id for d in drivers]
+    last_sms = dict(
+        (
+            await db.execute(
+                select(SmsSendLog.driver_id, func.max(SmsSendLog.sent_at))
+                .where(SmsSendLog.driver_id.in_(ids))
+                .group_by(SmsSendLog.driver_id)
+            )
+        ).all()
+    )
+    last_seen = dict(
+        (
+            await db.execute(
+                select(DriverCurrentLocation.driver_id, DriverCurrentLocation.recorded_at)
+                .where(DriverCurrentLocation.driver_id.in_(ids))
+            )
+        ).all()
+    )
+
+    def rank(d: Driver) -> tuple[int, datetime, int, datetime, datetime]:
+        sms = as_naive_utc(last_sms.get(d.id))
+        seen = as_naive_utc(last_seen.get(d.id))
+        return (
+            sms is not None, sms or datetime.min,
+            seen is not None, seen or datetime.min,
+            as_naive_utc(d.created_at) or datetime.min,
+        )
+
+    chosen = max(drivers, key=rank)
+    log.info("sms_phone_on_several_carriers", chosen=str(chosen.id),
+             driver_ids=[str(i) for i in ids])
+    return chosen
 
 
 async def check_sms_rate_limit(

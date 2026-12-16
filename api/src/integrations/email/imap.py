@@ -10,8 +10,9 @@ IMAP has no push, so new mail is found by polling (src/services/mailbox_poll.py)
 Threads: IMAP has no thread id. A thread is keyed by its root Message-ID, the
 first id in References, else In-Reply-To, else the message's own id. Ids are
 prefixed with the carrier so two carriers who get the same broker email never
-share a row (provider_thread_id and gmail_message_id are unique across all
-carriers).
+share a row. (Since 0045 thread ids are unique per carrier and message ids per
+thread, so the prefix is no longer required for that; it stays so ids already
+stored keep matching.)
 
 config (Carrier.email_config):
   address, username, password_enc (encrypted with src.services.encryption),

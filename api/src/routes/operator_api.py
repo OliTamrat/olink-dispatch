@@ -64,6 +64,7 @@ from src.routes.fleet_api import driver_fleet_fields, truck_out
 from src.routes.load_changes_api import load_detail
 from src.routes.sse_api import broadcast
 from src.services.brief import build_facts, to_payload, write_headline
+from src.services.carrier_email import ADDRESS_IN_USE, address_taken
 from src.services.fraud_inbox import block_domain_for as fraud_block_domain
 from src.services.fraud_shield import has_high
 from src.services.hos import from_eld_payload, unavailable
@@ -1013,7 +1014,14 @@ async def update_carrier(
     if not carrier:
         raise HTTPException(status_code=404, detail="Carrier not found")
 
-    for field, val in body.model_dump(exclude_none=True).items():
+    changes = body.model_dump(exclude_none=True)
+    if "email_address" in changes:
+        changes["email_address"] = changes["email_address"].strip()
+        # Gmail's push names only the mailbox, so one address may belong to one carrier.
+        if await address_taken(db, changes["email_address"], except_carrier=carrier.id):
+            raise HTTPException(status_code=409, detail=ADDRESS_IN_USE)
+
+    for field, val in changes.items():
         setattr(carrier, field, val)
     await db.commit()
     log.info("carrier_updated", carrier_id=str(carrier_uuid))

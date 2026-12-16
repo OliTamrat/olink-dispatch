@@ -14,12 +14,12 @@ import structlog
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
 from google import genai
 from google.genai import types
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import settings
-from src.db.models import AuditLog, Driver, DriverCurrentLocation, DriverLocation
+from src.db.models import AuditLog, DriverCurrentLocation, DriverLocation
 from src.db.session import get_db
 from src.integrations.maps import geocode
 from src.utils.time import utcnow
@@ -110,12 +110,6 @@ async def _require_twilio_signature(request: Request) -> None:
     raise HTTPException(status_code=403, detail="Invalid signature")
 
 
-def _normalize_phone(raw: str) -> str:
-    """Return last 10 digits of a phone string (strips country code, dashes, etc.)."""
-    digits = "".join(c for c in raw if c.isdigit())
-    return digits[-10:] if len(digits) >= 10 else digits
-
-
 def _twiml_reply(msg: str) -> Response:
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>'
@@ -158,7 +152,11 @@ async def twilio_sms(
     log.info("sms_received", from_number=From, message_sid=MessageSid, body=Body)
 
     # ---- Phase 6: STOP / HELP / START keyword handling (runs FIRST) ----
-    from src.services.sms_compliance import handle_opt_in, handle_opt_out
+    from src.services.sms_compliance import (
+        driver_for_inbound_sms,
+        handle_opt_in,
+        handle_opt_out,
+    )
 
     body_stripped = Body.strip().upper()
     if body_stripped == "STOP":
@@ -185,17 +183,9 @@ async def twilio_sms(
         )
     # ---- End keyword handling ----
 
-    # 1. Look up driver by phone number (normalize both sides to last 10 digits)
-    last10 = _normalize_phone(From)
-    result = await db.execute(
-        select(Driver).where(
-            text("regexp_replace(phone, '[^0-9]', '', 'g') LIKE :pat").bindparams(
-                pat=f"%{last10}"
-            ),
-            Driver.archived_at.is_(None),
-        )
-    )
-    driver = result.scalars().first()
+    # 1. Look up driver by phone number (last 10 digits). A number on more than
+    #    one carrier goes to the carrier that texted it last (sms_compliance.py).
+    driver = await driver_for_inbound_sms(db, From)
 
     if driver is None:
         log.warning("sms_unknown_sender", from_number=From, message_sid=MessageSid)

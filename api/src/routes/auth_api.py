@@ -22,6 +22,7 @@ from src.auth.roles import OFFICE_ROLES, effective_role
 from src.db.models import AuditLog, Carrier, User, UserRole
 from src.db.session import get_db
 from src.middleware.ratelimit import RateLimit
+from src.services.carrier_email import ADDRESS_IN_USE, address_taken
 from src.services.plans import is_valid_tier
 from src.services.subscription import trial_end
 from src.utils.time import utcnow
@@ -149,7 +150,13 @@ async def get_me(
     }
 
 
-@router.post("/register", response_model=TokenResponse, status_code=201)
+@router.post(
+    "/register",
+    response_model=TokenResponse,
+    status_code=201,
+    # Each signup creates a carrier on a trial; caps scripted signups from one caller.
+    dependencies=[Depends(RateLimit("register", times=5, seconds=3600))],
+)
 async def register(
     body: RegisterBody,
     db: AsyncSession = Depends(get_db),
@@ -169,6 +176,11 @@ async def register(
     if len(body.password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
 
+    # Gmail's push names only the mailbox, so one address may belong to one carrier.
+    dispatch_email = body.dispatch_email.strip()
+    if await address_taken(db, dispatch_email):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ADDRESS_IN_USE)
+
     # Self-serve signup ALWAYS starts on 'trial'. The plan a user picks on the
     # register page is only an intent hint (validated for sanity, then used by the
     # UI to pre-select checkout) — it must NOT grant a paid tier without payment.
@@ -185,7 +197,7 @@ async def register(
         dot_number=body.dot_number or None,
         contact_email=body.email,
         contact_phone=body.phone or None,
-        email_address=body.dispatch_email,
+        email_address=dispatch_email,
         email_provider="gmail",
         subscription_tier="trial",
         isolation_tier="starter",

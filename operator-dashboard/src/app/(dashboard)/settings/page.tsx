@@ -219,7 +219,7 @@ export default function SettingsPage() {
   const [gmailSwitching, setGmailSwitching] = useState(false)
   const [gmailSwitchError, setGmailSwitchError] = useState<string | null>(null)
   const [gmailStarting, setGmailStarting] = useState(false)
-  // Back from Google's sign-in: ?gmail=connected|cancelled|not_owner|no_refresh|failed
+  // Back from Google's sign-in: ?gmail=connected|cancelled|not_owner|no_refresh|address_in_use|failed
   const [gmailOutcome, setGmailOutcome] = useState<string | null>(null)
   const [carrierState,   setCarrierState]   = useState<LoadState>('loading')
   const [carrierSaving,  setCarrierSaving]  = useState(false)
@@ -981,6 +981,7 @@ export default function SettingsPage() {
                     : gmailOutcome === 'cancelled' ? t('The Google sign-in was cancelled. Nothing changed.')
                     : gmailOutcome === 'not_owner' ? t('Only the account owner can connect Gmail. Nothing changed.')
                     : gmailOutcome === 'no_refresh' ? t('Google didn’t give Dispatch lasting access. Remove Olink Dispatch from your Google account’s third-party access, then connect again.')
+                    : gmailOutcome === 'address_in_use' ? t('That Gmail address is already connected to another carrier in Dispatch. Nothing changed. Connect a different Gmail, or contact support if it is yours.')
                     : t('Gmail couldn’t be connected. Nothing changed. Try again in a moment.')}
                 </Note>
               )}

@@ -7,7 +7,7 @@ import {
   Shield, Headphones, MessageSquare, Building2,
   ChevronRight, BadgeCheck, Camera
 } from 'lucide-react'
-import { api, type DriverProfile } from '@/lib/api'
+import { api, type CarrierInfo, type DriverProfile } from '@/lib/api'
 import { t, type Lang } from '@/lib/i18n'
 import BottomNav from '@/components/BottomNav'
 
@@ -16,8 +16,6 @@ const DUTY_BADGE: Record<string, { label: string; color: string; bg: string; bor
   on_load:   { label: 'On Load',   color: '#2563EB', bg: '#EFF6FF', border: 'rgba(37,99,235,0.2)',  dot: '#2563EB' },
   off_duty:  { label: 'Off Duty',  color: '#71717A', bg: '#F4F4F5', border: 'rgba(113,113,122,0.2)',dot: '#A1A1AA' },
 }
-
-const DISPATCHER = { name: 'Ayele Kassaye', role: 'Owner / Dispatcher', phone: '+12029458518' }
 
 function InfoRow({
   icon, iconBg, iconColor, label, value
@@ -56,6 +54,8 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<DriverProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [avatar, setAvatar]   = useState<string | null>(null)
+  // The driver's own carrier, so dispatch contact and company show whoever they drive for.
+  const [carrier, setCarrier] = useState<CarrierInfo | null>(null)
 
   useEffect(() => {
     const token = localStorage.getItem('driver_token')
@@ -70,6 +70,7 @@ export default function ProfilePage() {
       .then(p => { setProfile(p); setLang(p.preferred_language as Lang) })
       .catch(() => {})
       .finally(() => setLoading(false))
+    api.carrier().then(setCarrier).catch(() => {})
   }, [router])
 
   function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -270,20 +271,20 @@ export default function ProfilePage() {
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <p className="text-[16px] font-bold text-zinc-900">{DISPATCHER.name}</p>
+                <p className="text-[16px] font-bold text-zinc-900">{carrier?.name ?? '—'}</p>
                 <BadgeCheck size={15} color="#2563EB" />
               </div>
               <div className="flex items-center gap-1.5 mt-0.5">
-                <p className="text-[13px]" style={{ color: '#71717A' }}>{DISPATCHER.role}</p>
+                <p className="text-[13px]" style={{ color: '#71717A' }}>{t(lang, 'dispatcherContact')}</p>
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: '#F0FDF4', color: '#16A34A' }}>
                   Available
                 </span>
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          {carrier?.phone && <div className="grid grid-cols-2 gap-2">
             <a
-              href={`tel:${DISPATCHER.phone}`}
+              href={`tel:${carrier.phone}`}
               className="flex items-center justify-center gap-2 py-3.5 rounded-2xl active:opacity-70 transition-opacity"
               style={{ background: '#F97316' }}
             >
@@ -291,18 +292,18 @@ export default function ProfilePage() {
               <span className="text-[13px] font-bold text-white">{t(lang, 'callDispatcher')}</span>
             </a>
             <a
-              href={`sms:${DISPATCHER.phone}`}
+              href={`sms:${carrier.phone}`}
               className="flex items-center justify-center gap-2 py-3.5 rounded-2xl active:opacity-70 transition-opacity"
               style={{ background: '#F4F4F5' }}
             >
               <MessageSquare size={15} color="#71717A" strokeWidth={2.2} />
               <span className="text-[13px] font-bold" style={{ color: '#71717A' }}>{t(lang, 'textDispatcher')}</span>
             </a>
-          </div>
+          </div>}
         </div>
 
         {/* ── Company ───────────────────────────────────────────────────── */}
-        <div
+        {carrier && <div
           className="rounded-2xl px-5 py-4 flex items-center gap-3"
           style={{ background: '#FFFFFF', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}
         >
@@ -310,13 +311,13 @@ export default function ProfilePage() {
             <Building2 size={18} color="#71717A" />
           </div>
           <div>
-            <p className="text-[15px] font-bold text-zinc-900">Nehm Trucking LLC</p>
+            <p className="text-[15px] font-bold text-zinc-900">{carrier.name}</p>
             <div className="flex items-center gap-1.5 mt-1.5">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: '#EFF6FF', color: '#2563EB' }}>MC-1219813</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: '#F4F4F5', color: '#71717A' }}>DOT 3596118</span>
+              {carrier.mc_number && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: '#EFF6FF', color: '#2563EB' }}>MC {carrier.mc_number}</span>}
+              {carrier.dot_number && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: '#F4F4F5', color: '#71717A' }}>DOT {carrier.dot_number}</span>}
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* ── Logout ────────────────────────────────────────────────────── */}
         <button

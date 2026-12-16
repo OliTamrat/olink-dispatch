@@ -56,5 +56,6 @@
   "The Google sign-in was cancelled. Nothing changed.": "Se canceló el acceso con Google. No cambió nada.",
   "Only the account owner can connect Gmail. Nothing changed.": "Solo el dueño de la cuenta puede conectar Gmail. No cambió nada.",
   "Google didn’t give Dispatch lasting access. Remove Olink Dispatch from your Google account’s third-party access, then connect again.": "Google no le dio a Dispatch acceso permanente. Quita Olink Dispatch del acceso de terceros de tu cuenta de Google y vuelve a conectar.",
-  "Gmail couldn’t be connected. Nothing changed. Try again in a moment.": "No se pudo conectar Gmail. No cambió nada. Inténtalo de nuevo en un momento."
+  "Gmail couldn’t be connected. Nothing changed. Try again in a moment.": "No se pudo conectar Gmail. No cambió nada. Inténtalo de nuevo en un momento.",
+  "That Gmail address is already connected to another carrier in Dispatch. Nothing changed. Connect a different Gmail, or contact support if it is yours.": "Esa dirección de Gmail ya está conectada a otra empresa en Dispatch. No cambió nada. Conecta otro Gmail, o contacta a soporte si es tuya."
 }

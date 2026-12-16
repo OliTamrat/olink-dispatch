@@ -89,6 +89,42 @@ _defer_rate_con: ContextVar[bool] = ContextVar("_defer_rate_con", default=False)
 # ---------------------------------------------------------------------------
 
 
+async def _carrier_for_mailbox(
+    db: AsyncSession, email_address: str
+) -> tuple[Carrier | None, str]:
+    """The one carrier whose Gmail this push is about, or (None, why not).
+
+    Matched without regard to case. New addresses are unique per carrier
+    (services/carrier_email.py), but rows saved before that check may share
+    one: then only a carrier with a Gmail sign-in can be the mailbox's owner,
+    and if that is still more than one, the push is logged and skipped rather
+    than guessed.
+    """
+    wanted = email_address.strip().lower()
+    rows = (
+        await db.execute(
+            select(Carrier).where(func.lower(func.trim(Carrier.email_address)) == wanted)
+        )
+    ).scalars().all()
+    if not rows:
+        log.warning("gmail_push_unknown_carrier", email_address=email_address)
+        return None, "unknown_carrier"
+    if len(rows) == 1:
+        return rows[0], ""
+    signed_in = [
+        c for c in rows
+        if c.email_oauth is not None and (c.email_provider or "gmail") == "gmail"
+    ]
+    if len(signed_in) == 1:
+        return signed_in[0], ""
+    log.error(
+        "gmail_push_ambiguous_carrier",
+        email_address=email_address,
+        carrier_ids=[str(c.id) for c in rows],
+    )
+    return None, "ambiguous_carrier"
+
+
 @router.post("/gmail")
 async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     """Receive a Pub/Sub push notification from Gmail and run the dispatch pipeline."""
@@ -105,14 +141,10 @@ async def gmail_push(request: Request, db: AsyncSession = Depends(get_db)) -> di
 
     log.info("gmail_push_received", email_address=email_address, history_id=history_id)
 
-    # Resolve carrier by dispatch email address
-    result = await db.execute(
-        select(Carrier).where(Carrier.email_address == email_address)
-    )
-    carrier = result.scalar_one_or_none()
+    carrier, reason = await _carrier_for_mailbox(db, email_address)
     if carrier is None:
-        log.warning("gmail_push_unknown_carrier", email_address=email_address)
-        return {"status": "ignored", "reason": "unknown_carrier"}
+        # Acknowledge: Pub/Sub retries anything that isn't a 2xx, forever.
+        return {"status": "ignored", "reason": reason}
 
     # Phase 7: set RLS tenant context for this non-JWT code path
     await set_tenant_id(db, carrier.id)
@@ -1007,9 +1039,11 @@ async def _upsert_thread(
     if not provider_thread.messages:
         return None, False, set()
 
+    # Provider thread ids are unique only within one mailbox, so per carrier.
     result = await db.execute(
         select(EmailThread).where(
-            EmailThread.provider_thread_id == provider_thread.provider_thread_id
+            EmailThread.carrier_id == carrier.id,
+            EmailThread.provider_thread_id == provider_thread.provider_thread_id,
         )
     )
     existing = result.scalar_one_or_none()
@@ -1033,8 +1067,10 @@ async def _upsert_thread(
 
     new_ids: set[str] = set()
     for msg in provider_thread.messages:
-        # Idempotent insert: ON CONFLICT (gmail_message_id) DO NOTHING
+        # Idempotent insert: ON CONFLICT (thread_id, gmail_message_id) DO NOTHING
         # This prevents duplicate messages from Pub/Sub at-least-once delivery.
+        # The thread row is this carrier's, so the same provider message id in
+        # another carrier's mailbox is a separate row, never a conflict.
         from sqlalchemy.dialects.postgresql import insert as pg_insert
 
         stmt = pg_insert(EmailMessage.__table__).values(
@@ -1050,7 +1086,7 @@ async def _upsert_thread(
             sent_at=_parse_sent_at(msg.sent_at),
             processing_status="received",
             processing_attempts=0,
-        ).on_conflict_do_nothing(index_elements=["gmail_message_id"]).returning(
+        ).on_conflict_do_nothing(index_elements=["thread_id", "gmail_message_id"]).returning(
             EmailMessage.__table__.c.gmail_message_id
         )
         inserted = (await db.execute(stmt)).scalar_one_or_none()
@@ -1244,7 +1280,8 @@ async def _handle_pipeline_failure(
         # Find the thread and first message by provider_thread_id
         thread_result = await db.execute(
             select(EmailThread).where(
-                EmailThread.provider_thread_id == provider_thread_id
+                EmailThread.carrier_id == carrier.id,
+                EmailThread.provider_thread_id == provider_thread_id,
             )
         )
         thread_row = thread_result.scalar_one_or_none()

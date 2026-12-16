@@ -47,6 +47,9 @@ export const api = {
 
   me: () => req<DriverProfile>('/driver/me'),
 
+  /** The driver's own carrier: name, dispatch phone, MC/DOT. */
+  carrier: () => req<CarrierInfo>('/driver/carrier'),
+
   updateLocation: (loc: LocationPayload) =>
     req<{ ok: boolean }>('/driver/location', {
       method: 'POST',
@@ -86,6 +89,15 @@ export interface DriverProfile {
   cdl_number: string | null
   cdl_state: string | null
   cdl_expiry: string | null
+}
+
+export interface CarrierInfo {
+  name: string
+  address: string | null
+  phone: string | null
+  email: string | null
+  mc_number: string | null
+  dot_number: string | null
 }
 
 export interface LocationPayload {

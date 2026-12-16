@@ -41,6 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.config import settings
 from src.db.models import Carrier, User, UserRole
 from src.db.session import get_db, set_tenant_id
+from src.services.carrier_email import address_taken, normalize_address
 from src.services.encryption import encrypt_json
 from src.services.oauth_state import BadState, make_state, read_state
 
@@ -55,6 +56,8 @@ SCOPES = " ".join([
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+# Gmail's own profile call: the signed-in mailbox's address (gmail.readonly covers it).
+GMAIL_PROFILE_URL = "https://gmail.googleapis.com/gmail/v1/users/me/profile"
 
 # Where Google's callback may send the browser back to. The owner's dashboard
 # passes its own origin; anything else falls back to the live dashboard.
@@ -121,6 +124,24 @@ def _back(origin: str, outcome: str) -> RedirectResponse:
     )
 
 
+async def _signed_in_address(client: httpx.AsyncClient, access_token: str) -> str | None:
+    """The Gmail address these tokens belong to, or None if Google didn't say."""
+    try:
+        resp = await client.get(
+            GMAIL_PROFILE_URL,
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=15,
+        )
+        if resp.status_code != 200:
+            log.warning("gmail_profile_failed", status=resp.status_code)
+            return None
+        address = resp.json().get("emailAddress")
+    except Exception as e:  # the sign-in still works; the address just isn't learned
+        log.warning("gmail_profile_failed", error=str(e))
+        return None
+    return address.strip() if isinstance(address, str) and "@" in address else None
+
+
 @router.get("/callback")
 async def gmail_callback(
     state: str,
@@ -179,16 +200,29 @@ async def gmail_callback(
             timeout=15,
         )
 
-    if resp.status_code != 200:
-        log.error("gmail_token_exchange_failed", status=resp.status_code)
-        return _back(origin, "failed")
+        if resp.status_code != 200:
+            log.error("gmail_token_exchange_failed", status=resp.status_code)
+            return _back(origin, "failed")
 
-    token_data = resp.json()
+        token_data = resp.json()
 
-    if "refresh_token" not in token_data:
-        # Google only sends one on a fresh consent; prompt=consent normally forces it.
-        log.error("gmail_no_refresh_token", carrier_id=str(carrier_uuid))
-        return _back(origin, "no_refresh")
+        if "refresh_token" not in token_data:
+            # Google only sends one on a fresh consent; prompt=consent normally forces it.
+            log.error("gmail_no_refresh_token", carrier_id=str(carrier_uuid))
+            return _back(origin, "no_refresh")
+
+        connected = await _signed_in_address(client, token_data["access_token"])
+
+    # Gmail's push names only this mailbox's address, so the webhook finds the
+    # carrier by it: record the address actually signed in, but never one that
+    # another carrier already has (its pushes would then be ambiguous).
+    if connected:
+        if await address_taken(db, connected, except_carrier=carrier.id):
+            log.warning("gmail_oauth_address_in_use", carrier_id=str(carrier_uuid))
+            return _back(origin, "address_in_use")
+        if normalize_address(connected) != normalize_address(carrier.email_address):
+            log.info("gmail_oauth_address_recorded", carrier_id=str(carrier_uuid))
+            carrier.email_address = connected
 
     oauth_data = {
         "access_token": token_data["access_token"],

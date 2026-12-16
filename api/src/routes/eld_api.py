@@ -118,7 +118,12 @@ async def _get_provider(carrier_id: uuid.UUID, db: AsyncSession) -> Any:
         return MotiveProvider(api_key=api_key)
     elif provider == "ezlogz":
         from src.integrations.eld.ezlogz import EzlogzClient
-        return EzlogzClient()
+        # The carrier's own fleet key. Never a shared one: that would read
+        # another fleet's drivers and trucks.
+        try:
+            return EzlogzClient(app_key=api_key)
+        except RuntimeError as e:
+            raise HTTPException(status_code=503, detail=str(e)) from None
     else:
         raise HTTPException(status_code=400, detail=f"Unsupported ELD provider: {provider}")
 
@@ -201,7 +206,9 @@ async def connect_eld(
                 vehicle_count = len(vehicles)
 
         else:
-            vehicle_count = 0  # Ezlogz uses env vars, not per-carrier keys
+            # Ezlogz: the key is saved as this carrier's own fleet key. It is
+            # not test-called here because the partner key may not exist yet.
+            vehicle_count = 0
 
     except PermissionError as e:
         raise HTTPException(status_code=401, detail=f"ELD authentication failed: {e}")

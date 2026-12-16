@@ -1071,13 +1071,17 @@ class EmailThread(Base):
             "'sent','escalated','ignored')",
             name="ck_thread_status",
         ),
+        # A provider's thread id is unique within one mailbox, not across carriers (0045).
+        UniqueConstraint(
+            "carrier_id", "provider_thread_id", name="uq_email_threads_carrier_thread"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     carrier_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("carriers.id", ondelete="CASCADE"), nullable=False
     )
-    provider_thread_id: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    provider_thread_id: Mapped[str] = mapped_column(Text, nullable=False)
     broker_email: Mapped[str | None] = mapped_column(Text)
     subject: Mapped[str | None] = mapped_column(Text)
     intent: Mapped[str | None] = mapped_column(Text)
@@ -1103,13 +1107,16 @@ class EmailMessage(Base):
             "processing_status IN ('received','classified','replied','queued','done','failed')",
             name="ck_msg_processing_status",
         ),
+        # Unique within its thread, which belongs to one carrier (0045). Two
+        # carriers' mailboxes can hold the same provider message id.
+        UniqueConstraint("thread_id", "gmail_message_id", name="uq_email_messages_thread_msg"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     thread_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("email_threads.id", ondelete="CASCADE"), nullable=False
     )
-    gmail_message_id: Mapped[str | None] = mapped_column(Text, unique=True)
+    gmail_message_id: Mapped[str | None] = mapped_column(Text)
     direction: Mapped[str | None] = mapped_column(Text)
     from_addr: Mapped[str | None] = mapped_column(Text)
     to_addr: Mapped[str | None] = mapped_column(Text)
