@@ -121,7 +121,7 @@ function useEscape(onClose: () => void) {
 }
 
 /** The right-hand panel every dialog in the dashboard uses (see components/Modal). */
-const PANEL = 'absolute top-0 right-0 h-full w-full max-w-full bg-bg border-l border-border shadow-2xl flex flex-col animate-panel-in'
+const PANEL = 'panel-edge absolute w-full bg-bg border-l border-border shadow-2xl flex flex-col animate-panel-in'
 
 /** Dialog chrome shared by the documents and create-load overlays. */
 function DialogHeader({ eyebrow, title, subtitle, onClose }: {

@@ -576,7 +576,7 @@ function FormPanel({ open, onClose, eyebrow, title, children }: {
       <button type="button" aria-label={t('Close panel')} tabIndex={-1}
         className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-[9998] cursor-default animate-backdrop-in" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label={title}
-        className="fixed right-0 top-0 h-screen w-full max-w-[680px] bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl animate-panel-in">
+        className="panel-edge fixed w-full sm:w-[680px] bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl animate-panel-in">
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-border shrink-0">
           <div className="min-w-0">
             <p className="eyebrow mb-1.5">{eyebrow}</p>

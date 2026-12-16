@@ -54,7 +54,7 @@ export default function SlideOut({
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          'fixed top-0 right-0 h-full max-w-full bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl outline-none',
+          'panel-edge fixed bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl outline-none',
           'transition-[transform,visibility] duration-300 ease-[cubic-bezier(.32,.72,0,1)]',
           width,
           // invisible once closed, so its buttons drop out of the Tab order

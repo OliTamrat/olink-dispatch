@@ -82,8 +82,10 @@ body {
     rgb(var(--bg));
   background-attachment: fixed;
   color: rgb(var(--t-primary));
-  -webkit-font-smoothing: antialiased;
 }
+/* Thin-stroke smoothing only on the dark theme, where it keeps light text from
+   blooming. On the light theme it makes dark text look grey and faded. */
+.dark body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 
 /* Figures stay lining so totals and rates line up the same in every row. */
 .tabular-nums { font-variant-numeric: lining-nums tabular-nums !important; }
@@ -98,6 +100,13 @@ body {
   background: linear-gradient(180deg, var(--card-top), var(--card-bot));
   border: 1px solid rgb(var(--border));
   box-shadow: var(--card-edge), var(--card-shadow);
+}
+
+/* Side panels: full screen on a phone; from 640px up they float 10px in from
+   the window's edge with the same 20px corners as the cards. */
+.panel-edge { top: 0; right: 0; bottom: 0; max-width: 100%; }
+@media (min-width: 640px) {
+  .panel-edge { top: 10px; right: 10px; bottom: 10px; max-width: calc(100% - 20px); border-radius: 20px; border: 1px solid rgb(var(--border)); overflow: hidden; }
 }
 
 /* Status chip words: the status colour, drawn a fifth of the way toward the

@@ -77,7 +77,7 @@ const config: Config = {
           to:   { transform: "translateX(0)" },
         },
         "panel-in": {
-          from: { transform: "translateX(100%)" },
+          from: { transform: "translateX(calc(100% + 16px))" },
           to:   { transform: "translateX(0)" },
         },
         "backdrop-in": {

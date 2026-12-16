@@ -69,7 +69,7 @@ export default function Modal({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'absolute top-0 right-0 h-full w-full max-w-full bg-bg border-l border-border shadow-2xl flex flex-col outline-none animate-panel-in',
+          'panel-edge absolute w-full bg-bg border-l border-border shadow-2xl flex flex-col outline-none animate-panel-in',
           WIDTHS[width] ?? width,
         )}
       >
