@@ -168,5 +168,5 @@ export const btn = {
   primary: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] bg-accent text-accent-ink text-[15.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50',
   secondary: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-border bg-card text-t-muted text-[15.5px] font-medium hover:bg-raised transition-colors disabled:bg-raised disabled:text-t-subtle disabled:cursor-not-allowed',
   ghost: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-accent/40 bg-accent/10 text-accent text-[15.5px] font-medium hover:bg-accent/15 transition-colors disabled:opacity-50',
-  danger: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-danger/40 bg-danger/10 text-danger text-[15.5px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
+  danger: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-danger/40 bg-danger/10 danger-ink text-[15.5px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
 }

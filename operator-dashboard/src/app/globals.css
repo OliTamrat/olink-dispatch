@@ -5,21 +5,22 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Theme tokens: "Blue Hour" (dark) and "Daylight" (light), ADR-0017 ────
+/* ── Theme tokens: "Blue Hour" (dark) and "Lilac paper" (light), ADR-0017 ────
    One accent. Status colours are separate and keep their meaning. Every
    colour on the dashboard comes from these; JS reads them through
    src/lib/palette.ts so charts and status maps follow the theme too. */
 :root {
-  /* Daylight */
-  --bg:        247 246 242;
+  /* Lilac paper (Dec 16): a faint lilac page, firmer edges and near-black
+     body text, so light mode reads crisp instead of washed out. */
+  --bg:        245 243 250;
   --surface:   255 255 255;
-  --raised:    240 238 232;
+  --raised:    236 233 244;
   --card:      255 255 255;
-  --border:    226 223 214;
-  --subtle:    96 90 82;
-  --t-primary: 12 11 9;
-  --t-muted:   44 40 35;
-  --t-subtle:  98 92 84;
+  --border:    217 212 232;
+  --subtle:    58 54 76;
+  --t-primary: 12 11 18;
+  --t-muted:   20 18 30;
+  --t-subtle:  58 54 76;
 
   --accent:      91 69 214;
   --accent-ink:  255 255 255;
@@ -28,18 +29,18 @@
   --error:       200 30 30;
   --info:        29 104 160;
 
-  --glow-cool:   rgba(91, 69, 214, 0.06);
-  --glow-warm:   rgba(232, 152, 82, 0.08);
+  --glow-cool:   rgba(91, 69, 214, 0.05);
+  --glow-warm:   rgba(185, 168, 255, 0.06);
 
   /* The lane: the Dispatch signature, dusk blue to lilac to evening peach. */
   --lane: linear-gradient(90deg, #6E8BFF, #B9A8FF 55%, #F3A98E);
   --lane-v: linear-gradient(180deg, #6E8BFF, #B9A8FF 55%, #F3A98E);
   --ease: cubic-bezier(.2, .75, .2, 1);
   --card-top: #FFFFFF;
-  --card-bot: #FBFAF7;
+  --card-bot: #FDFCFF;
   /* Card depth: a hairline lift and a soft fall-off in the page's own ink,
-     so white cards read as cards on the warm page without a darker border. */
-  --card-shadow: 0 1px 2px rgba(12, 11, 9, .05), 0 10px 28px -14px rgba(12, 11, 9, .14);
+     so white cards read as cards on the lilac page. */
+  --card-shadow: 0 1px 2px rgba(12, 11, 18, .05), 0 10px 28px -14px rgba(12, 11, 18, .14);
   --card-edge:   inset 0 1px 0 rgba(255, 255, 255, .9);
 }
 
@@ -113,6 +114,9 @@ body {
    page's own ink so they pass WCAG AA on their tint, on any card or panel.
    The dot keeps the pure colour. */
 .chip-text { color: var(--chip); color: color-mix(in srgb, var(--chip) 80%, rgb(var(--t-primary))); }
+/* Danger button words: the error red drawn slightly toward the ink, so they
+   pass AA on the button's own red tint on any page or panel. */
+.danger-ink { color: rgb(var(--error)); color: color-mix(in srgb, rgb(var(--error)) 85%, rgb(var(--t-primary))); }
 
 /* A list or panel that reaches its end stops there, instead of scrolling the
    page behind it. Covers every dialog, slide-out panel and the sidebar. */
