@@ -262,7 +262,7 @@ function FindLoadsBox() {
   const [q, setQ] = useState('')
   const go = (text: string) => { if (text.trim()) router.push(`/find-loads?q=${encodeURIComponent(text.trim())}`) }
   return (
-    <ListCard ariaLabel={t('Find loads')}>
+    <ListCard ariaLabel={t('Find loads')} className="xl:flex-1 flex flex-col">
       <form onSubmit={e => { e.preventDefault(); go(q) }} className="flex items-center gap-2 px-4 md:px-5 pt-5">
         <input
           value={q}
@@ -281,6 +281,9 @@ function FindLoadsBox() {
           </button>
         ))}
       </div>
+      <p className="mt-auto px-4 md:px-5 py-3.5 border-t border-border text-[14px] text-t-muted">
+        {t('Offers you pick go to Approvals for your OK before anything is sent.')}
+      </p>
     </ListCard>
   )
 }
@@ -329,7 +332,7 @@ function NeedsYouCard({ item }: { item: Approval }) {
         </p>
         {summary && <p className="text-[15px] text-t-muted mt-2 leading-relaxed">{summary}</p>}
         <div className="flex flex-wrap gap-2 mt-5">
-          <Link href={open} className={btn.danger}><ShieldAlert size={16} />{t('Check this email')}</Link>
+          <Link href={open} className="inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] bg-danger text-accent-ink text-[15.5px] font-semibold hover:opacity-90 transition-opacity"><ShieldAlert size={16} />{t('Check this email')}</Link>
           <Link href="/inbox" className={btn.secondary}>{t('Open inbox')}</Link>
         </div>
       </div>
@@ -644,7 +647,7 @@ export default function DashboardPage() {
           )}
         </div>
 
-        <div className="min-w-0">
+        <div className="min-w-0 xl:flex xl:flex-col">
           <SectionLabel action={t('Load board')} href="/find-loads">{t('Find loads')}</SectionLabel>
           <FindLoadsBox />
         </div>

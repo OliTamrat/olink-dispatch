@@ -52,9 +52,11 @@ export function KpiStrip({ items, onOpen }: { items: Kpi[]; onOpen: (key: string
             i < items.length - 1 && 'xl:border-r',
             i % 2 === 0 && 'border-r sm:border-r-0',
             'sm:[&:not(:nth-child(3n))]:border-r xl:[&:nth-child(3n)]:border-r',
+            // On a phone an odd last tile fills the row instead of leaving an empty half.
+            'max-sm:[&:last-child:nth-child(odd)]:col-span-2 max-sm:[&:last-child:nth-child(odd)]:border-r-0',
           )}
         >
-          <span className="text-[12.5px] text-t-subtle">{k.label}</span>
+          <span className="text-[13.5px] text-t-subtle">{k.label}</span>
           <span className="flex items-baseline gap-2">
             <b className="font-display text-[24px] leading-none tabular-nums text-t-primary">{k.value}</b>
             {k.note && <span className={cn('text-[12.5px] font-semibold', NOTE_TONE[k.tone ?? 'muted'])}>{k.note}</span>}

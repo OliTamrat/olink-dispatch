@@ -95,7 +95,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 min-h-0 px-2 pb-3 overflow-y-auto">
+      <nav className="flex-1 min-h-0 px-2 pb-6 overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
         {SECTIONS.map((section) => (
           <div key={section.title} className="mt-2.5">
             {!collapsed && <p className="eyebrow px-2.5 pb-1.5">{t(section.title) /* i18n-ok */}</p>}

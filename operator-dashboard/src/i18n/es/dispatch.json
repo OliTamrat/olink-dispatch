@@ -132,5 +132,6 @@
   "Archive": "Archivar",
   "1 thread": "1 conversación",
   "{n} threads": "{n} conversaciones",
-  "The assistant classified {n} emails and auto-replied to {m}.": "El asistente clasificó {n} correos y respondió automáticamente a {m}."
+  "The assistant classified {n} emails and auto-replied to {m}.": "El asistente clasificó {n} correos y respondió automáticamente a {m}.",
+  "Offers you pick go to Approvals for your OK before anything is sent.": "Las ofertas que elijas van a Aprobaciones para tu visto bueno antes de enviar nada."
 }
