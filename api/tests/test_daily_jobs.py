@@ -226,3 +226,11 @@ async def test_background_run_purges_only_when_enabled(
     await daily_jobs._run_in_background(date(2026, 11, 24))
 
     assert calls == (["sweep", "purge"] if enabled else ["sweep"])
+
+
+def test_location_history_delete_is_on_by_default() -> None:
+    """The Privacy Policy says location history is deleted after 90 days."""
+    from src.config import Settings
+
+    assert Settings.model_fields["location_purge_enabled"].default is True
+    assert daily_jobs.LOCATION_RETENTION_DAYS == 90

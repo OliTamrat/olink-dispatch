@@ -141,6 +141,12 @@ function AcceptInvite() {
             </button>
           </form>
 
+          <p className="text-[14px] text-t-subtle mt-4 text-center leading-relaxed">
+            {t('By accepting, you agree to the')}{' '}
+            <a href="/terms" target="_blank" rel="noopener" className="text-accent hover:underline">{t('Terms of Service')}</a>
+            {' '}{t('and the')}{' '}
+            <a href="/privacy" target="_blank" rel="noopener" className="text-accent hover:underline">{t('Privacy Policy')}</a>.
+          </p>
           <p className="text-[14px] text-t-subtle mt-5 text-center">{t('This invitation expires on {date}.', { date: expires })}</p>
         </>
       )}

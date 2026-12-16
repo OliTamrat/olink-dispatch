@@ -71,6 +71,8 @@ export const api = {
     company_name: string; mc_number: string; dot_number: string
     dispatch_email: string; full_name: string; email: string; phone: string; password: string
     subscription_tier?: string
+    /** The Terms and Privacy version the owner ticked to agree to. */
+    accepted_terms?: string
   }) => req<{ access_token: string; carrier_id: string; user_id: string; role: string }>(
     '/auth/register', { method: 'POST', body: JSON.stringify(body) }
   ),

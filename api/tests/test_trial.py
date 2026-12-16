@@ -165,6 +165,49 @@ async def test_register_starts_a_locked_on_expiry_seven_day_trial(
 
 @pytest.mark.asyncio
 @requires_postgres
+async def test_sign_up_records_which_terms_the_owner_agreed_to(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    r = await client.post("/auth/register", json={
+        "company_name": "Terms Trucking", "full_name": "Ana Terms",
+        "email": f"{uuid.uuid4().hex[:8]}@example.com", "password": "terms-pass-1",
+        "dispatch_email": f"{uuid.uuid4().hex[:8]}@example.com",
+        "accepted_terms": "2026-12-16",
+    })
+    assert r.status_code == 201, r.text
+    rows = (await db_session.execute(
+        select(AuditLog).where(
+            AuditLog.carrier_id == uuid.UUID(r.json()["carrier_id"]),
+            AuditLog.action == "terms_accepted",
+        )
+    )).scalars().all()
+    assert len(rows) == 1
+    assert rows[0].actor == f"user:{r.json()['user_id']}"
+    assert rows[0].log_metadata == {"version": "2026-12-16", "documents": ["terms", "privacy"]}
+
+
+@pytest.mark.asyncio
+@requires_postgres
+async def test_an_older_app_can_still_sign_up_without_the_terms_field(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    r = await client.post("/auth/register", json={
+        "company_name": "Old App Trucking", "full_name": "Ben Old",
+        "email": f"{uuid.uuid4().hex[:8]}@example.com", "password": "old-app-pass-1",
+        "dispatch_email": f"{uuid.uuid4().hex[:8]}@example.com",
+    })
+    assert r.status_code == 201, r.text
+    rows = (await db_session.execute(
+        select(AuditLog).where(
+            AuditLog.carrier_id == uuid.UUID(r.json()["carrier_id"]),
+            AuditLog.action == "terms_accepted",
+        )
+    )).scalars().all()
+    assert rows == []
+
+
+@pytest.mark.asyncio
+@requires_postgres
 async def test_locked_carrier_gets_no_ai_processing(
     client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

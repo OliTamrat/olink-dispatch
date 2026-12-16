@@ -63,9 +63,10 @@ class Settings(BaseSettings):
     # The API runs its own daily jobs (subscription sweep, ADR-0018) off incoming
     # requests. Tests turn this off so requests never start background work.
     run_daily_jobs: bool = True
-    # Deletes driver location history older than 90 days (ADR-0021). Off until
-    # the owner decides: the first run removes pilot history and can't be undone.
-    location_purge_enabled: bool = False
+    # Deletes driver location history older than 90 days (ADR-0021), as the
+    # Privacy Policy promises. Switched on by the owner on 2026-12-16; deletes
+    # can't be undone.
+    location_purge_enabled: bool = True
     # One push a day to the office phones when a CDL, medical card, registration,
     # inspection, insurance or service date is coming up (services/renewals.py).
     renewal_reminders_enabled: bool = True
