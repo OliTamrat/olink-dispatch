@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { Search, ChevronRight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Send, Truck, Pencil, Ban, RotateCcw, ListChecks } from 'lucide-react'
 import { ListCard, Toolbar, Chips, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 import { cn, takeParam } from '@/lib/utils'
+import { useScrollLock } from '@/lib/scrollLock'
 import SlideOut from '@/components/SlideOut'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
 import { mkInitials } from '@/components/DriverDetailPanel'
@@ -125,6 +126,9 @@ function useEscape(onClose: () => void) {
   }, [])
 }
 
+/** The right-hand panel every dialog in the dashboard uses (see components/Modal). */
+const PANEL = 'absolute top-0 right-0 h-full w-full max-w-full bg-bg border-l border-border shadow-2xl flex flex-col animate-panel-in'
+
 /** Dialog chrome shared by the documents and create-load overlays. */
 function DialogHeader({ eyebrow, title, subtitle, onClose }: {
   eyebrow?: string; title: string; subtitle?: string; onClose: () => void
@@ -152,6 +156,7 @@ function DocumentsModal(
   { loadId: string; brokerEmail: string | null; loadRef: string; onClose: (count?: number) => void },
 ) {
   useEscape(() => onClose())
+  useScrollLock(true)
   const [docs, setDocs] = useState<ApiLoadDocument[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -233,11 +238,11 @@ function DocumentsModal(
   }
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[10000]">
       <button type="button" aria-label={t('Close dialog')} tabIndex={-1}
-        className="absolute inset-0 bg-black/60 cursor-default" onClick={() => onClose(docs.length)} />
+        className="absolute inset-0 bg-black/50 backdrop-blur-[2px] cursor-default animate-backdrop-in" onClick={() => onClose(docs.length)} />
       <div role="dialog" aria-modal="true" aria-label={t('Documents')}
-        className="relative bg-bg border border-border rounded-xl shadow-2xl w-full max-w-lg flex flex-col max-h-[82vh]">
+        className={PANEL + ' sm:w-[520px]'}>
         <DialogHeader
           eyebrow={t('Load {ref}', { ref: loadRef })}
           title={t('Documents')}
@@ -708,6 +713,7 @@ function FormSection({ title, children }: { title: string; children: React.React
 }
 
 function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: (load: ApiLoad) => void }) {
+  useScrollLock(true)
   useEscape(onClose)
   const [drivers, setDrivers] = useState<ApiDriver[]>([])
   const [saving, setSaving] = useState(false)
@@ -746,13 +752,13 @@ function AddLoadModal({ onClose, onCreated }: { onClose: () => void; onCreated: 
   const rpm = ratePerMile(form.rate, form.miles)
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[10000]">
       <button type="button" aria-label={t('Close dialog')} tabIndex={-1}
-        className="absolute inset-0 bg-black/60 cursor-default" onClick={onClose} />
+        className="absolute inset-0 bg-black/50 backdrop-blur-[2px] cursor-default animate-backdrop-in" onClick={onClose} />
       <form
         onSubmit={handleSubmit}
         role="dialog" aria-modal="true" aria-label={t('Load')}
-        className="relative bg-bg border border-border rounded-xl shadow-2xl w-full max-w-2xl flex flex-col max-h-[90vh]"
+        className={PANEL + ' sm:w-[660px]'}
       >
         <DialogHeader
           eyebrow={t('New load')}

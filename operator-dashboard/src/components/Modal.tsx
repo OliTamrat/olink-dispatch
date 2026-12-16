@@ -2,17 +2,15 @@
 
 import { t } from '@/lib/i18n'
 import { useEffect, useRef } from 'react'
+import { useScrollLock } from '@/lib/scrollLock'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
- * Centered modal.
- *
- * The dashboard had three of these written separately — documents, load form,
- * driver detail — and each had drifted: none closed on Escape, none announced
- * itself as a dialog, and each backdrop was a plain div carrying a click
- * handler, so a keyboard user could open one and not get out. SlideOut already
- * solved this for side panels; this is the same contract for centered ones.
+ * Dialog panel. Every form and detail view in the dashboard opens the same way:
+ * a panel that slides in from the right, full width on a phone. It closes on
+ * Escape, on the backdrop and on its close button, and announces itself as a
+ * dialog. SlideOut is the same look for panels that stay mounted.
  *
  * Not for anything deliberately blocking. RenewalWall must not be dismissible,
  * so it stays as it is.
@@ -23,11 +21,21 @@ interface ModalProps {
   onClose: () => void
   title: string
   subtitle?: string
-  /** Tailwind max-width, e.g. 'max-w-xl'. Defaults to a comfortable form width. */
+  /** Panel width on tablet and up. The old max-w-* sizes still work. */
   width?: string
   children: React.ReactNode
   /** Rendered in the footer, right-aligned. */
   footer?: React.ReactNode
+}
+
+// The centered sizes these dialogs were written for, as panel widths.
+const WIDTHS: Record<string, string> = {
+  'max-w-sm': 'sm:w-[420px]',
+  'max-w-md': 'sm:w-[460px]',
+  'max-w-lg': 'sm:w-[520px]',
+  'max-w-xl': 'sm:w-[580px]',
+  'max-w-2xl': 'sm:w-[660px]',
+  'max-w-3xl': 'sm:w-[760px]',
 }
 
 export default function Modal({
@@ -35,25 +43,29 @@ export default function Modal({
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
 
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useScrollLock(open)
+
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current() }
     window.addEventListener('keydown', onKey)
-    // Move focus into the dialog so the next Tab lands inside it, not behind it.
+    // Move focus into the panel once, when it opens, so the next Tab lands inside it.
     panelRef.current?.focus()
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[10000]">
       <button
         type="button"
         aria-label={t('Close dialog')}
         tabIndex={-1}
         onClick={onClose}
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm cursor-default"
+        className="absolute inset-0 bg-black/50 backdrop-blur-[2px] cursor-default animate-backdrop-in"
       />
       <div
         ref={panelRef}
@@ -62,29 +74,29 @@ export default function Modal({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'relative bg-bg border border-border rounded-2xl shadow-2xl w-full flex flex-col max-h-[85vh] outline-none',
-          width,
+          'absolute top-0 right-0 h-full w-full max-w-full bg-bg border-l border-border shadow-2xl flex flex-col outline-none animate-panel-in',
+          WIDTHS[width] ?? width,
         )}
       >
-        <div className="flex items-start justify-between px-6 pt-5 pb-4 border-b border-border shrink-0">
-          <div>
-            <p className="font-display text-[24px] leading-tight text-t-primary">{title}</p>
+        <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-4 border-b border-border shrink-0">
+          <div className="min-w-0">
+            <h2 className="font-display text-[27px] leading-tight text-t-primary">{title}</h2>
             {subtitle && <p className="text-[14.5px] text-t-subtle mt-1">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t('Close dialog')}
-            className="p-1 rounded text-t-subtle hover:text-t-primary hover:bg-raised transition-colors"
+            className="p-1.5 rounded-lg border border-border hover:bg-raised text-t-subtle hover:text-t-primary transition-colors -mt-0.5 -mr-0.5 shrink-0"
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto">{children}</div>
 
         {footer && (
-          <div className="px-6 py-4 border-t border-border shrink-0 flex items-center justify-end gap-2">
+          <div className="px-6 py-4 border-t border-border shrink-0 flex items-center justify-end gap-2 bg-bg">
             {footer}
           </div>
         )}

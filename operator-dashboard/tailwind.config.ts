@@ -60,6 +60,8 @@ const config: Config = {
         "pulse-soft": "pulse-soft 2.5s ease-in-out infinite",
         "fade-in":    "fade-in 0.2s ease",
         "slide-in":   "slide-in 0.25s cubic-bezier(0.4,0,0.2,1)",
+        "panel-in":   "panel-in 0.3s cubic-bezier(.32,.72,0,1)",
+        "backdrop-in": "backdrop-in 0.2s ease",
       },
       keyframes: {
         "pulse-soft": {
@@ -73,6 +75,14 @@ const config: Config = {
         "slide-in": {
           from: { transform: "translateX(-100%)" },
           to:   { transform: "translateX(0)" },
+        },
+        "panel-in": {
+          from: { transform: "translateX(100%)" },
+          to:   { transform: "translateX(0)" },
+        },
+        "backdrop-in": {
+          from: { opacity: "0" },
+          to:   { opacity: "1" },
         },
       },
     },

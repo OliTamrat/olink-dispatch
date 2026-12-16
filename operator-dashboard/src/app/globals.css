@@ -37,6 +37,10 @@
   --ease: cubic-bezier(.2, .75, .2, 1);
   --card-top: #FFFFFF;
   --card-bot: #FBFAF7;
+  /* Card depth: a hairline lift and a soft fall-off in the page's own ink,
+     so white cards read as cards on the warm page without a darker border. */
+  --card-shadow: 0 1px 2px rgba(12, 11, 9, .05), 0 10px 28px -14px rgba(12, 11, 9, .14);
+  --card-edge:   inset 0 1px 0 rgba(255, 255, 255, .9);
 }
 
 .dark {
@@ -62,6 +66,8 @@
   --glow-warm:   rgba(232, 152, 82, 0.18);
   --card-top:    #14161D;
   --card-bot:    #101217;
+  --card-shadow: 0 1px 0 rgba(0, 0, 0, .35), 0 14px 36px -18px rgba(0, 0, 0, .7);
+  --card-edge:   inset 0 1px 0 rgba(255, 255, 255, .045);
 }
 
 * { box-sizing: border-box; }
@@ -88,7 +94,16 @@ body {
 .eyebrow { font-family: var(--font-mono), ui-monospace, monospace; font-size: 11.5px; font-weight: 500; letter-spacing: 0.11em; text-transform: uppercase; color: rgb(var(--t-subtle)); }
 
 /* v5 card: a faint top-lit gradient on a hairline. */
-.card-v5 { background: linear-gradient(180deg, var(--card-top), var(--card-bot)); border: 1px solid rgb(var(--border)); }
+.card-v5 {
+  background: linear-gradient(180deg, var(--card-top), var(--card-bot));
+  border: 1px solid rgb(var(--border));
+  box-shadow: var(--card-edge), var(--card-shadow);
+}
+
+/* A list or panel that reaches its end stops there, instead of scrolling the
+   page behind it. Covers every dialog, slide-out panel and the sidebar. */
+[role="dialog"] .overflow-y-auto, [role="dialog"] .overflow-auto, [role="dialog"].overflow-y-auto,
+aside .overflow-y-auto { overscroll-behavior: contain; }
 /* The lane as a rule, a bar and text. */
 .lane-rule { height: 2px; border-radius: 2px; background: var(--lane); box-shadow: 0 0 12px rgba(185, 168, 255, .35); }
 .lane-bar { background: var(--lane-v); }

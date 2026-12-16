@@ -6,6 +6,7 @@ import {
   RefreshCw, Settings2, Trash2, Undo2, X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useScrollLock } from '@/lib/scrollLock'
 import { tone, alpha } from '@/lib/palette'
 import { SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
 import {
@@ -119,6 +120,7 @@ function Drawer({ open, eyebrow, title, subtitle, onClose, children, footer }: {
   open: boolean; eyebrow: string; title: string; subtitle?: string; onClose: () => void
   children: React.ReactNode; footer?: React.ReactNode
 }) {
+  useScrollLock(open)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -129,9 +131,9 @@ function Drawer({ open, eyebrow, title, subtitle, onClose, children, footer }: {
   if (!open) return null
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-[9998]" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-[9998] animate-backdrop-in" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label={title}
-        className="fixed right-0 top-0 h-screen w-full max-w-[640px] bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl">
+        className="fixed right-0 top-0 h-screen w-full max-w-[640px] bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl animate-panel-in">
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-border shrink-0">
           <div className="min-w-0">
             <p className="eyebrow mb-1.5">{eyebrow}</p>

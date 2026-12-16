@@ -26,11 +26,11 @@ export function ListCard({ title, count, right, children, className, ariaLabel }
   return (
     <section aria-label={ariaLabel} className={cn('card-v5 rounded-[20px] overflow-hidden', className)}>
       {(title || right) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 md:px-5 py-3 border-b border-border">
+        <div className="flex flex-wrap items-center justify-between gap-3 min-h-[56px] px-4 md:px-5 py-3 border-b border-border">
           {title && (
             <h2 className="text-[16px] font-semibold text-t-primary flex items-baseline gap-2">
               {title}
-              {count !== undefined && <span className="font-mono text-[13px] font-normal text-t-subtle tabular-nums">{count}</span>}
+              {count !== undefined && <span className="font-mono text-[13px] font-normal text-t-subtle tabular-nums rounded-full bg-raised px-2 py-px">{count}</span>}
             </h2>
           )}
           {right && <div className="flex items-center gap-2 min-w-0">{right}</div>}

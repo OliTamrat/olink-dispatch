@@ -4,6 +4,7 @@ import { tone, alpha } from '@/lib/palette'
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Plus, Printer, Trash2, X, Check, CalendarDays, Sparkles, Loader2, Fuel, FileText, Search, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useScrollLock } from '@/lib/scrollLock'
 import { ListCard, Toolbar, Chips, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
 import { api, fuelFromPay, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction, type StaffRole } from '@/lib/api'
@@ -564,6 +565,7 @@ function SettlementForm({
 function FormPanel({ open, onClose, eyebrow, title, children }: {
   open: boolean; onClose: () => void; eyebrow: string; title: string; children: React.ReactNode
 }) {
+  useScrollLock(open)
   // Escape closes the panel. Without it the only way out is a mouse click on the
   // backdrop or the X, which strands anyone working from the keyboard.
   useEffect(() => {
@@ -577,9 +579,9 @@ function FormPanel({ open, onClose, eyebrow, title, children }: {
   return (
     <>
       <button type="button" aria-label={t('Close panel')} tabIndex={-1}
-        className="fixed inset-0 bg-black/50 z-[9998] cursor-default" onClick={onClose} />
+        className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-[9998] cursor-default animate-backdrop-in" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-label={title}
-        className="fixed right-0 top-0 h-screen w-full max-w-[680px] bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl">
+        className="fixed right-0 top-0 h-screen w-full max-w-[680px] bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl animate-panel-in">
         <div className="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-border shrink-0">
           <div className="min-w-0">
             <p className="eyebrow mb-1.5">{eyebrow}</p>

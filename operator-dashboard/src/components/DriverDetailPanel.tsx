@@ -186,7 +186,7 @@ function AssignLoadModal({ driverId, driverName, onClose, onAssigned }: {
   }
 
   return (
-    <Modal open onClose={onClose} title={t('Assign a load')} subtitle={t('to {name}', { name: driverName })} width="w-[440px] max-w-[440px]">
+    <Modal open onClose={onClose} title={t('Assign a load')} subtitle={t('to {name}', { name: driverName })} width="max-w-md">
       <>
         {error && (
           <div className="mx-5 mt-4 px-3 py-2 bg-danger/10 border border-danger/30 rounded-lg text-[14.5px] text-danger">

@@ -4,6 +4,7 @@ import { t } from '@/lib/i18n'
 import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useScrollLock } from '@/lib/scrollLock'
 
 interface SlideOutProps {
   open: boolean
@@ -24,25 +25,20 @@ export default function SlideOut({
 }: SlideOutProps) {
   const panelRef = useRef<HTMLDivElement>(null)
 
-  // Close on Escape
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  // The page behind stays still while the panel is open.
+  useScrollLock(open)
+
+  // Close on Escape, and move focus into the panel once, when it opens.
   useEffect(() => {
     if (!open) return
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') closeRef.current()
     }
     window.addEventListener('keydown', onKey)
+    panelRef.current?.focus()
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
-
-  // Prevent body scroll when open — defer to avoid layout thrash on click
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => {
-      document.body.style.overflow = open ? 'hidden' : ''
-    })
-    return () => {
-      cancelAnimationFrame(raf)
-      document.body.style.overflow = ''
-    }
   }, [open])
 
   return (
@@ -62,11 +58,13 @@ export default function SlideOut({
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        tabIndex={-1}
         className={cn(
-          'fixed top-0 right-0 h-full max-w-full bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl',
-          'transition-transform duration-300 ease-[cubic-bezier(.32,.72,0,1)]',
+          'fixed top-0 right-0 h-full max-w-full bg-bg border-l border-border z-[9999] flex flex-col shadow-2xl outline-none',
+          'transition-[transform,visibility] duration-300 ease-[cubic-bezier(.32,.72,0,1)]',
           width,
-          open ? 'translate-x-0' : 'translate-x-full'
+          // invisible once closed, so its buttons drop out of the Tab order
+          open ? 'translate-x-0 visible' : 'translate-x-full invisible'
         )}
       >
         {/* Header */}

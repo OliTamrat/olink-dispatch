@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import Sidebar from '@/components/Sidebar'
 import Header  from '@/components/Header'
 import RenewalWall from '@/components/RenewalWall'
+import { useScrollLock } from '@/lib/scrollLock'
 import { api, type StaffRole } from '@/lib/api'
 import { connect, disconnect, subscribe } from '@/lib/sse'
 
@@ -33,6 +34,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [sidebarOpen])
+
+  // The phone menu holds the page still behind it, like any other panel.
+  useScrollLock(isMobile && sidebarOpen)
 
   const sidebarW = isMobile ? 0 : (collapsed ? 60 : 220)
 

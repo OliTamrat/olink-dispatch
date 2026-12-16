@@ -121,7 +121,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: w, height: info.project.name === 'laptop' ? 900 : 844 })
       await page.waitForTimeout(400)
       await page.screenshot({ path: path.join(OUT, `home-${theme}-${w}.png`), fullPage: true })
-      if (process.env.LOOK_PRINT) {
+      if (process.env.LOOK_PRINT?.includes('home')) {
         // CI artifacts aren't always reachable, so the picture also goes into the log in chunks.
         const b64 = (await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true })).toString('base64')
         const name = `home-${theme}-${w}`
@@ -141,4 +141,52 @@ test('Home fraud card opens that email on Approvals', async ({ page }) => {
   await expect(page.getByText('Updated remit-to details for load 4471').filter({ visible: true }).first()).toBeVisible()
   await expect(page.getByText(/fraud/i).filter({ visible: true }).first()).toBeVisible()
   await expect(page).not.toHaveURL(/open=/)
+})
+
+// Every dialog is a panel from the right, and the page behind it holds still.
+for (const theme of ['light', 'dark'] as const) {
+  test(`Panels in ${theme}: slide out from the right and hold the page still`, async ({ page }, info) => {
+    await mockApi(page)
+    await page.addInitScript(t => localStorage.setItem('olink_theme', t), theme)
+    await page.goto('/drivers')
+    await page.getByText('Kebede Haile').filter({ visible: true }).first().click()
+    const driver = page.getByRole('dialog', { name: 'Kebede Haile' })
+    await expect(driver).toBeVisible()
+    await driver.getByRole('button', { name: 'Edit' }).click()
+    const form = page.getByRole('dialog', { name: 'Edit driver' })
+    await expect(form).toBeVisible()
+    await page.waitForTimeout(500)
+    const vw = page.viewportSize()!.width
+    const box = (await form.boundingBox())!
+    expect(Math.round(box.x + box.width), 'panel sits on the right edge').toBe(vw)
+    expect(box.y, 'panel runs from the top').toBe(0)
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow), 'page held still').toBe('hidden')
+    fs.mkdirSync(OUT, { recursive: true })
+    const name = `panel-${theme}-${vw}`
+    await page.screenshot({ path: path.join(OUT, `${name}.png`) })
+    if (process.env.LOOK_PRINT?.includes('panel')) {
+      const b64 = (await page.screenshot({ type: 'jpeg', quality: 55 })).toString('base64')
+      for (let i = 0; i * 8000 < b64.length; i++) console.log(`LOOKIMG ${name} ${i} ${b64.slice(i * 8000, (i + 1) * 8000)}`)
+    }
+    const misses = await contrastMisses(page)
+    console.log(`LOOKMISSES panel-${theme} ${info.project.name} ${JSON.stringify(misses)}`)
+    expect(misses, `text under WCAG AA in the panel (${theme})`).toEqual([])
+    // Closing both panels lets the page scroll again.
+    await page.keyboard.press('Escape')
+    await expect(form).toHaveCount(0)
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe('hidden')
+    await page.keyboard.press('Escape')
+    await expect(driver).toBeHidden()
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden')
+  })
+}
+
+test('Load form slides out from the right', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/loads?create=1')
+  const form = page.getByRole('dialog', { name: 'Load' })
+  await expect(form).toBeVisible()
+  await page.waitForTimeout(400)
+  const box = (await form.boundingBox())!
+  expect(Math.round(box.x + box.width)).toBe(page.viewportSize()!.width)
 })
