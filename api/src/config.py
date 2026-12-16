@@ -131,6 +131,15 @@ class Settings(BaseSettings):
     dat_client_id: str = ""
     dat_client_secret: str = ""
     truckstop_integration_id: str = ""
+    # Truckstop load search (src/integrations/loadboards_truckstop.py). Off
+    # until Truckstop's integration access is in place; even when on, a
+    # carrier's search reaches Truckstop only after the owner saves the
+    # carrier's own Truckstop login in Settings.
+    loadboard_truckstop_enabled: bool = False
+    # Truckstop's reference lists http://webservices.truckstop.com (staging
+    # http://testws.truckstop.com:8080); its method samples call https. The
+    # carrier's password is in the request body, so https is the default.
+    truckstop_base_url: str = "https://webservices.truckstop.com"
     jwt_secret: str = "dev-secret-change-in-production"  # HS256 signing key for operator JWTs
     jwt_access_token_expire_hours: int = 720  # 30 days — drivers shouldn't re-login daily
 

@@ -4,12 +4,16 @@ Find loads must never suggest it searched a board it didn't. Each board here
 says plainly whether it is connected and, if not, what is missing, and the
 search reports that list next to its results.
 
-DAT and Truckstop both need partner access before any search is possible:
-DAT's API sits behind its developer portal (developer.dat.com) and Truckstop's
-load search needs an integration ID plus the carrier's own Truckstop login.
-Their request and response formats are only published to partners, so no
-search code is written for them until that access and documentation arrive;
-the boards report "not connected" instead of guessing.
+Truckstop: the search is built (loadboards_truckstop.py) against Truckstop's
+public SOAP reference. It runs only when the `loadboard_truckstop_enabled`
+switch is on AND the carrier's owner has saved the carrier's own Truckstop
+login (user name, password, integration ID). Otherwise the board says which of
+the two is missing.
+
+DAT: its API sits behind its partner portal (developer.dat.com) and its
+documentation is only published to partners, so no search code is written for
+it. It needs Olink's DAT partner access and the carrier's own DAT subscription,
+and stays "not connected" until both exist and the search is built.
 
 123Loadboard publishes an API too, but no client is built for it yet.
 """
@@ -25,6 +29,10 @@ class BoardStatus:
     name: str
     connected: bool
     needs: str  # what is missing, in a dispatcher's words; "" when connected
+    # Whether this search actually asked the board, and what went wrong if it
+    # failed. A connected board that failed is not "searched".
+    searched: bool = False
+    problem: str = ""
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -32,22 +40,44 @@ class BoardStatus:
             "name": self.name,
             "connected": self.connected,
             "needs": self.needs,
+            "searched": self.searched,
+            "problem": self.problem,
         }
 
 
-def _partner_note(has_partner_keys: bool, board: str) -> str:
-    if has_partner_keys:
-        return f"Olink's {board} partner access is set; the search itself is still being built."
-    return f"Waiting on Olink's {board} partner access."
+DAT_NEEDS = (
+    "Waiting on Olink's DAT partner access, and the carrier's own DAT load board subscription."
+)
 
 
-def board_statuses() -> list[BoardStatus]:
+def truckstop_status(
+    *, has_login: bool, searched: bool = False, problem: str = ""
+) -> BoardStatus:
+    """Truckstop is connected only with the switch on and the carrier's login saved."""
+    if not settings.loadboard_truckstop_enabled:
+        needs = "Truckstop search isn't switched on in Dispatch yet."
+        return BoardStatus("truckstop", "Truckstop", False, needs)
+    if not has_login:
+        needs = "The owner hasn't added the carrier's Truckstop login in Settings."
+        return BoardStatus("truckstop", "Truckstop", False, needs)
+    return BoardStatus(
+        "truckstop", "Truckstop", True, "", searched=searched and not problem, problem=problem
+    )
+
+
+def board_statuses(
+    *,
+    warp_searched: bool = False,
+    truckstop_login: bool = False,
+    truckstop_searched: bool = False,
+    truckstop_problem: str = "",
+) -> list[BoardStatus]:
     """Every board the search knows about, Warp first because it is live."""
-    dat_keys = bool(settings.dat_client_id and settings.dat_client_secret)
-    ts_keys = bool(settings.truckstop_integration_id)
     return [
-        BoardStatus("warp", "Warp Freight", True, ""),
-        BoardStatus("dat", "DAT", False, _partner_note(dat_keys, "DAT")),
-        BoardStatus("truckstop", "Truckstop", False, _partner_note(ts_keys, "Truckstop")),
+        BoardStatus("warp", "Warp Freight", True, "", searched=warp_searched),
+        BoardStatus("dat", "DAT", False, DAT_NEEDS),
+        truckstop_status(
+            has_login=truckstop_login, searched=truckstop_searched, problem=truckstop_problem
+        ),
         BoardStatus("123loadboard", "123Loadboard", False, "No connection built yet."),
     ]

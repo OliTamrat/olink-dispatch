@@ -21,6 +21,7 @@ from src.routes import (
     ifta_api,
     invoices_api,
     load_changes_api,
+    loadboards_api,
     mailbox_api,
     operator_api,
     owner_api,
@@ -112,6 +113,7 @@ app.include_router(ifta_api.router, prefix="/operator", tags=["ifta"])
 app.include_router(eld_api.router, prefix="/operator", tags=["eld"])
 app.include_router(mailbox_api.router, prefix="/operator", tags=["mailbox"])
 app.include_router(accounting_api.router, prefix="/operator", tags=["accounting"])
+app.include_router(loadboards_api.router, prefix="/operator", tags=["load-boards"])
 app.include_router(sse_api.router, prefix="/operator", tags=["sse"])
 app.include_router(cron_api.router, prefix="/cron", tags=["cron"])
 if load_search_api is not None:

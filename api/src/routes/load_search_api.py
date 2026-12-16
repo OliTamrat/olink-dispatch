@@ -1,7 +1,8 @@
 """AI Load Finder — search load boards, score results, draft broker emails.
 
 Endpoints:
-  POST /operator/loads/search           — NL or structured search → Warp + AI scoring
+  POST /operator/loads/search           — NL or structured search → Warp (+ Truckstop when
+                                          connected) + rule-based scoring
   POST /operator/loads/search/bid       — draft broker outreach email (never sends)
   POST /operator/loads/search/{cache_id}/offer — put an offer email in the approval queue
   GET  /operator/loads/search/results   — paginated cached results
@@ -33,6 +34,7 @@ from src.db.models import (
     LoadSearchProfile,
 )
 from src.db.session import get_db
+from src.integrations import loadboards_truckstop as truckstop
 from src.integrations.loadboards import board_statuses
 from src.routes.sse_api import broadcast
 from src.utils.time import utcnow
@@ -252,14 +254,151 @@ def _score_load(rate: float | None, miles: int | None, market_avg: float | None)
     return round(score, 1), verdict
 
 
-def _boards() -> list[dict[str, Any]]:
-    return [b.as_dict() for b in board_statuses()]
+def _boards(carrier: Carrier | None = None, **searched: Any) -> list[dict[str, Any]]:
+    has_login = carrier is not None and truckstop.login_from_carrier(carrier) is not None
+    return [b.as_dict() for b in board_statuses(truckstop_login=has_login, **searched)]
 
 
-def _empty(query: str | None, parsed: dict[str, Any]) -> "SearchResponse":
+def _empty(
+    query: str | None, parsed: dict[str, Any], carrier: Carrier | None = None
+) -> "SearchResponse":
     return SearchResponse(
-        query=query, parsed_params=parsed, total=0, sources=[], results=[], boards=_boards()
+        query=query, parsed_params=parsed, total=0, sources=[], results=[],
+        boards=_boards(carrier),
     )
+
+
+async def _cache_upsert(
+    db: AsyncSession, carrier_id: uuid.UUID, values: dict[str, Any]
+) -> LoadBoardCache:
+    """Cache one result. (carrier, source, external id) is unique, so a load
+    seen before is updated in place and keeps its id; a plain insert would fail
+    the whole commit and leave the page with ids that do not exist. A load
+    already offered on keeps its status."""
+    existing = (await db.execute(
+        select(LoadBoardCache).where(
+            LoadBoardCache.carrier_id == carrier_id,
+            LoadBoardCache.source == values["source"],
+            LoadBoardCache.external_load_id == values["external_load_id"],
+        )
+    )).scalar_one_or_none()
+    if existing is not None:
+        keep_status = existing.status not in (None, "new")
+        for key, val in values.items():
+            if key == "status" and keep_status:
+                continue
+            setattr(existing, key, val)
+        return existing
+    # id set here: the default only fills in at flush, after the id has
+    # already gone into the response.
+    entry = LoadBoardCache(id=uuid.uuid4(), **values)
+    db.add(entry)
+    return entry
+
+
+async def _search_truckstop(
+    db: AsyncSession,
+    carrier: Carrier | None,
+    carrier_id: uuid.UUID,
+    body: "SearchRequest",
+    origin_state: str,
+    dest_state: str | None,
+    avail_drivers: int,
+) -> tuple[list["SearchResultOut"], bool, str]:
+    """Truckstop results for this search, whether it was asked, and its problem.
+
+    Asks Truckstop only when the switch is on and the carrier saved its own
+    login. A Truckstop failure comes back as the board's problem; it never
+    fails the whole search.
+    """
+    if carrier is None or not truckstop.truckstop_ready(carrier):
+        return [], False, ""
+    login = truckstop.login_from_carrier(carrier)
+    if login is None:
+        return [], False, ""
+    today = date.today()
+    try:
+        search = truckstop.search_from_request(
+            origin_state,
+            origin_city=body.origin_city,
+            destination_state=dest_state,
+            destination_city=body.destination_city,
+            equipment_type=body.equipment_type,
+            pickup_dates=(today, today + timedelta(days=1)),
+        )
+        loads = await truckstop.search_loads(login, search)
+    except truckstop.TruckstopError as exc:
+        log.warning("truckstop_search_failed", carrier_id=str(carrier_id), error=str(exc))
+        return [], False, str(exc)
+    except ValueError as exc:
+        return [], False, f"Truckstop search wasn't sent: {exc}"
+
+    out: list[SearchResultOut] = []
+    for ld in loads:
+        rate, miles, rpm = ld["rate"], ld["miles"], ld["rate_per_mile"]
+        if body.min_rpm and rpm and rpm < body.min_rpm:
+            continue
+        ai_score, ai_verdict = _score_load(rate, miles, None)
+        pickup: date | None = ld["pickup_date"]
+        delivery: date | None = ld["delivery_date"]
+        # Only what the results show is cached (so an offer can be made on the
+        # load); Truckstop's raw reply is not kept. Truckstop's terms bar using
+        # its data to train AI or ML models, and nothing here does.
+        values = dict(
+            carrier_id=carrier_id,
+            source="truckstop",
+            external_load_id=ld["external_load_id"],
+            origin_city=ld["origin_city"],
+            origin_state=ld["origin_state"],
+            destination_city=ld["destination_city"],
+            destination_state=ld["destination_state"],
+            pickup_date=pickup,
+            delivery_date=delivery,
+            rate=Decimal(str(rate)) if rate else None,
+            rate_per_mile=Decimal(str(rpm)) if rpm else None,
+            miles=miles,
+            weight_lbs=ld["weight_lbs"],
+            equipment_type=ld["equipment_type"],
+            commodity=None,
+            broker_name=ld["broker_name"],
+            broker_email=ld["broker_email"],
+            broker_phone=ld["broker_phone"],
+            broker_mc=ld["broker_mc"],
+            special_instructions=ld["special_instructions"],
+            raw_json=None,
+            ai_score=Decimal(str(ai_score)),
+            ai_verdict=ai_verdict,
+            status="new",
+            expires_at=utcnow() + timedelta(hours=24),
+        )
+        entry = await _cache_upsert(db, carrier_id, values)
+        out.append(SearchResultOut(
+            cache_id=str(entry.id),
+            source="truckstop",
+            external_load_id=ld["external_load_id"],
+            origin=ld["origin"],
+            destination=ld["destination"],
+            pickup_date=pickup.isoformat() if pickup else None,
+            delivery_date=delivery.isoformat() if delivery else None,
+            rate=rate,
+            rate_per_mile=rpm,
+            miles=miles,
+            weight_lbs=ld["weight_lbs"],
+            equipment_type=ld["equipment_type"],
+            commodity=None,
+            broker_name=ld["broker_name"],
+            broker_email=ld["broker_email"],
+            broker_phone=ld["broker_phone"],
+            broker_mc=ld["broker_mc"],
+            special_instructions=ld["special_instructions"],
+            deadhead_miles=ld["deadhead_miles"],
+            ai_score=ai_score,
+            ai_verdict=ai_verdict,
+            market_rate_avg=None,
+            driver_count=avail_drivers,
+            status=entry.status or "new",
+        ))
+    return out, True, ""
 
 
 def _draft_broker_email(
@@ -324,8 +463,9 @@ async def search_loads(
     current: ActiveSubscription,
     db: AsyncSession = Depends(get_db),
 ) -> SearchResponse:
-    """Search for loads via Warp Freight API with AI scoring."""
+    """Search Warp Freight, and Truckstop when it is connected, and score the loads."""
     user, carrier_id = current
+    carrier = await db.get(Carrier, carrier_id)
 
     # Parse natural language query if provided
     parsed: dict[str, Any] = {}
@@ -339,11 +479,11 @@ async def search_loads(
         parsed = {"origin": origin_state, "destination": dest_state, "equipment": body.equipment_type, "min_rpm": body.min_rpm}
 
     if not origin_state:
-        return _empty(body.query, parsed)
+        return _empty(body.query, parsed, carrier)
 
     origin_zip = STATE_ZIPS.get(origin_state.upper(), "")
     if not origin_zip:
-        return _empty(body.query, parsed)
+        return _empty(body.query, parsed, carrier)
 
     # Determine destination zips to query
     pickup = (date.today() + timedelta(days=1)).isoformat()
@@ -386,10 +526,6 @@ async def search_loads(
 
             ext_id = data.get("quote_id", f"warp-{origin_zip}-{dz}")
 
-            # Cache in DB. (carrier, source, external id) is unique, so a load
-            # seen before is updated in place and keeps its id; a plain insert
-            # would fail the whole commit and leave the page with ids that do
-            # not exist.
             values = dict(
                 carrier_id=carrier_id,
                 source="warp",
@@ -410,25 +546,7 @@ async def search_loads(
                 status="new",
                 expires_at=utcnow() + timedelta(hours=24),
             )
-            existing = (await db.execute(
-                select(LoadBoardCache).where(
-                    LoadBoardCache.carrier_id == carrier_id,
-                    LoadBoardCache.source == "warp",
-                    LoadBoardCache.external_load_id == ext_id,
-                )
-            )).scalar_one_or_none()
-            if existing is not None:
-                keep_status = existing.status not in (None, "new")
-                for key, val in values.items():
-                    if key == "status" and keep_status:
-                        continue
-                    setattr(existing, key, val)
-                cache_entry = existing
-            else:
-                # id set here: the default only fills in at flush, after the id
-                # has already gone into the response below.
-                cache_entry = LoadBoardCache(id=uuid.uuid4(), **values)
-                db.add(cache_entry)
+            cache_entry = await _cache_upsert(db, carrier_id, values)
             sources.add("warp")
 
             results.append(SearchResultOut(
@@ -458,22 +576,36 @@ async def search_loads(
                 status=cache_entry.status or "new",
             ))
 
+    warp_searched = True
+
+    ts_results, ts_searched, ts_problem = await _search_truckstop(
+        db, carrier, carrier_id, body, origin_state, dest_state, avail_drivers
+    )
+    results.extend(ts_results)
+    if ts_searched:
+        sources.add("truckstop")
+
     try:
         await db.commit()
     except Exception:
         await db.rollback()
         log.warning("load_search_cache_commit_failed")
 
-    # Sort by AI score descending
+    # Sort by score descending
     results.sort(key=lambda r: r.ai_score, reverse=True)
 
     return SearchResponse(
         query=body.query,
         parsed_params=parsed,
         total=len(results),
-        sources=list(sources),
+        sources=sorted(sources),
         results=results,
-        boards=_boards(),
+        boards=_boards(
+            carrier,
+            warp_searched=warp_searched,
+            truckstop_searched=ts_searched,
+            truckstop_problem=ts_problem,
+        ),
     )
 
 

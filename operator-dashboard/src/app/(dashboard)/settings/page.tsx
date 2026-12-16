@@ -12,6 +12,7 @@ import TeamSettings from '@/components/TeamSettings'
 import OtherMailbox from '@/components/OtherMailbox'
 import OutlookMailbox from '@/components/OutlookMailbox'
 import QuickbooksCard from '@/components/QuickbooksCard'
+import TruckstopCard from '@/components/TruckstopCard'
 import { t, dateLocale, LANGS, useLang } from '@/lib/i18n'
 
 type Tab = 'account' | 'team' | 'notifications' | 'ai' | 'carrier' | 'connections' | 'billing' | 'deductions'
@@ -1047,6 +1048,8 @@ export default function SettingsPage() {
               />
 
               <QuickbooksCard canConnect={isOwner || myRole === 'accountant'} />
+
+              <TruckstopCard isOwner={isOwner} ownerNote={ownerNote} />
 
               {eldState === 'error' && (
                 <ErrorBanner

@@ -203,6 +203,15 @@ export const api = {
       req<{ url: string }>('/operator/mailbox/gmail/start', { method: 'POST', body: JSON.stringify(body) }),
   },
 
+  // Load boards Find loads can search, and the carrier's own Truckstop login
+  // (api/src/routes/loadboards_api.py). The password is sent, never returned.
+  loadboards: {
+    get: () => req<LoadBoardsStatus>('/operator/loadboards'),
+    saveTruckstop: (body: { username: string; password: string; integration_id?: string }) =>
+      req<LoadBoardsStatus>('/operator/loadboards/truckstop', { method: 'PUT', body: JSON.stringify(body) }),
+    clearTruckstop: () => req<LoadBoardsStatus>('/operator/loadboards/truckstop', { method: 'DELETE' }),
+  },
+
   // QuickBooks Online (api/src/routes/accounting_api.py). Same sign-in shape
   // as Outlook: start, the browser goes to Intuit, /settings/quickbooks finishes.
   accounting: {
@@ -943,7 +952,33 @@ export interface LoadSearchResponse {
   sources: string[]
   results: LoadSearchResult[]
   /** Every board the search knows of; `needs` says what is missing when not connected. */
-  boards?: { source: string; name: string; connected: boolean; needs: string }[]
+  boards?: LoadBoard[]
+}
+
+/** One load board. `searched` is true only when this search actually asked it;
+ *  `problem` is what went wrong when a connected board failed. */
+export interface LoadBoard {
+  source: string
+  name: string
+  connected: boolean
+  needs: string
+  searched?: boolean
+  problem?: string
+}
+
+export interface LoadBoardsStatus {
+  boards: LoadBoard[]
+  truckstop: {
+    /** Dispatch's Truckstop switch; off until Truckstop access is in place. */
+    enabled: boolean
+    saved: boolean
+    username: string | null
+    integration_id: string | null
+    /** False in production until the encryption key is set. */
+    available: boolean
+    /** True when the integration ID has to come from the carrier. */
+    integration_id_needed: boolean
+  }
 }
 
 export interface SearchProfile {

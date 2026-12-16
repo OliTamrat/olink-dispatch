@@ -38,10 +38,11 @@ import fasterPay from './faster-pay.json'
 import mailbox from './mailbox.json'
 import payTypes from './pay-types.json'
 import quickbooks from './quickbooks.json'
+import loadboards from './loadboards.json'
 
 const es: Record<string, string> = {
   ...common, ...dispatch, ...loads, ...fleet, ...payroll, ...settings, ...tools, ...auth, ...redesign, ...listkit,
-  ...sweepHome, ...sweepQueue, ...sweepFleet, ...sweepMoney, ...sweepTools, ...sweepSettings, ...fleetManage, ...loadManage, ...invoices, ...brokers, ...ownerTools, ...rateCons, ...fraud, ...fasterPay, ...mailbox, ...payTypes, ...quickbooks,
+  ...sweepHome, ...sweepQueue, ...sweepFleet, ...sweepMoney, ...sweepTools, ...sweepSettings, ...fleetManage, ...loadManage, ...invoices, ...brokers, ...ownerTools, ...rateCons, ...fraud, ...fasterPay, ...mailbox, ...payTypes, ...quickbooks, ...loadboards,
 }
 
 export default es

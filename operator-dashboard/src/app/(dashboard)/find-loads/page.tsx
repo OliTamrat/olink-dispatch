@@ -367,6 +367,15 @@ export default function FindLoadsPage() {
   // Boards the search knows of but could not use, named on the page so a
   // short result list is never mistaken for the whole market.
   const offBoards = (response?.boards ?? []).filter(b => !b.connected).map(b => sourceName(b.source))
+  // Boards this search actually asked. Older API replies have no `searched`
+  // flag; they only ever searched Warp Freight.
+  const boards = response?.boards ?? []
+  const searchedBoards = boards.some(b => b.searched !== undefined)
+    ? boards.filter(b => b.searched).map(b => sourceName(b.source))
+    : ['Warp Freight']
+  const onlyWarp = searchedBoards.length === 1 && searchedBoards[0] === 'Warp Freight'
+  // Connected boards that failed this time, with what the board said.
+  const failedBoards = boards.filter(b => b.connected && b.problem)
 
   const results = useMemo(() => response?.results ?? [], [response])
 
@@ -544,7 +553,12 @@ export default function FindLoadsPage() {
                 body={(parsed.destination
                   ? t('Nothing was quoted from {origin} to {destination} right now.', { origin: parsed.origin, destination: parsed.destination })
                   : t('Nothing was quoted from {origin} right now.', { origin: parsed.origin }))
-                  + (offBoards.length > 0 ? ' ' + t('Only Warp Freight was searched. Not connected yet: {boards}.', { boards: offBoards.join(', ') }) : '')}
+                  + (offBoards.length > 0
+                    ? ' ' + (onlyWarp
+                      ? t('Only Warp Freight was searched. Not connected yet: {boards}.', { boards: offBoards.join(', ') })
+                      : t('Searched {searched}. Not connected yet: {boards}.', { searched: searchedBoards.join(', '), boards: offBoards.join(', ') }))
+                    : '')
+                  + failedBoards.map(b => ' ' + t('Couldn’t search {board} this time. {problem}', { board: sourceName(b.source), problem: b.problem ?? '' })).join('')}
               />
             )
           ) : filtered.length === 0 ? (
@@ -579,6 +593,9 @@ export default function FindLoadsPage() {
               </p>
               {anyEstimated && <p>{t('Miles and per-mile rates from Warp Freight are estimates.')}</p>}
               {offBoards.length > 0 && <p>{t('Not connected yet: {boards}.', { boards: offBoards.join(', ') })}</p>}
+              {failedBoards.map(b => (
+                <p key={b.source} role="status">{t('Couldn’t search {board} this time. {problem}', { board: sourceName(b.source), problem: b.problem ?? '' })}</p>
+              ))}
             </div>
           )}
         </ListCard>

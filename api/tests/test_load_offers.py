@@ -50,8 +50,11 @@ def test_partner_keys_alone_do_not_mark_a_board_connected(
 ) -> None:
     monkeypatch.setattr(settings, "dat_client_id", "x")
     monkeypatch.setattr(settings, "dat_client_secret", "y")
-    dat = next(b for b in board_statuses() if b.source == "dat")
-    assert not dat.connected and "still being built" in dat.needs
+    monkeypatch.setattr(settings, "truckstop_integration_id", "1")
+    monkeypatch.setattr(settings, "loadboard_truckstop_enabled", False)
+    boards = {b.source: b for b in board_statuses()}
+    assert not boards["dat"].connected and "subscription" in boards["dat"].needs
+    assert not boards["truckstop"].connected and not boards["truckstop"].searched
 
 
 def test_offer_email_names_the_offer_and_the_load() -> None:

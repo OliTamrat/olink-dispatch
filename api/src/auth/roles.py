@@ -140,6 +140,10 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/operator/loads/search/bid"): OPS,
     ("POST", "/operator/loads/search/{cache_id}/offer"): OPS,
     ("POST", "/operator/loads/search/profiles"): OPS,
+    # The carrier's own Truckstop login (src/routes/loadboards_api.py): a
+    # password to an outside account, so the owner's, like the mailbox and ELD.
+    ("PUT", "/operator/loadboards/truckstop"): OWNER,
+    ("DELETE", "/operator/loadboards/truckstop"): OWNER,
     # Documents
     ("POST", "/operator/loads/{load_id}/documents"): DOCS,
     ("POST", "/operator/loads/{load_id}/documents/send"): DOCS,

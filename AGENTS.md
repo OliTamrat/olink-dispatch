@@ -188,10 +188,10 @@ infra/                 Cloud Run, Pub/Sub, Supabase setup
 
 ### Product Development Roadmap (active)
 
-#### Phase A — AI Load Finder (Warp live; DAT, Truckstop, 123Loadboard not connected)
-- **Status (Dec 15, 2026):** Find loads searches Warp Freight quotes only. No 123Loadboard, DAT or Truckstop client exists yet: DAT and Truckstop need partner access (their API docs are partner-only), and `api/src/integrations/loadboards.py` reports each board's status so the page never claims a board it didn't search.
+#### Phase A — AI Load Finder (Warp live; Truckstop built behind a switch; DAT, 123Loadboard not connected)
+- **Status (Dec 16, 2026):** Find loads searches Warp Freight quotes. A Truckstop client (`api/src/integrations/loadboards_truckstop.py`, SOAP v13 LoadSearch, built from Truckstop's public reference) is in place but runs only when `LOADBOARD_TRUCKSTOP_ENABLED` is on AND the carrier's owner has saved the carrier's own Truckstop login (user name, password, integration ID) in Settings; it has never been run against Truckstop. No 123Loadboard or DAT client exists: DAT's API docs are partner-only, and DAT also needs the carrier's own DAT subscription. `api/src/integrations/loadboards.py` reports each board's status, and whether this search actually asked it, so the page never claims a board it didn't search. Truckstop's terms bar using its data to train AI/ML models; only the fields shown in results are cached (no raw reply).
 - An offer on a load goes to Approvals as a draft email (`POST /operator/loads/search/{cache_id}/offer`) and is sent from the carrier's mailbox only when someone approves it. Nothing sends straight from Find loads.
-- Once partner access arrives: set `DAT_CLIENT_ID`/`DAT_CLIENT_SECRET` or `TRUCKSTOP_INTEGRATION_ID` (Secret Manager), then build that board's search against its real docs.
+- Truckstop go-live: once Truckstop enables the integration, test against staging (`TRUCKSTOP_BASE_URL`), then turn on `LOADBOARD_TRUCKSTOP_ENABLED`. DAT: once partner access arrives, set `DAT_CLIENT_ID`/`DAT_CLIENT_SECRET` (Secret Manager), then build its search against its real docs.
 
 #### Phase B — Native Mobile Apps (IN PROGRESS)
 Two separate Expo React Native apps — Uber-quality, not a web port:

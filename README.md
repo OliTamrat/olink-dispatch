@@ -580,6 +580,7 @@ olink-dispatch/
 |   |   |   +-- twilio_sms.py      Twilio SMS/Verify
 |   |   |   +-- maps.py            Google Distance Matrix
 |   |   |   +-- loadboards.py      Load boards and whether each is connected
+|   |   |   +-- loadboards_truckstop.py  Truckstop load search (SOAP), behind a switch
 |   |   |
 |   |   +-- tools/                 Agent tool functions
 |   |   +-- auth/                  JWT + dependency injection
