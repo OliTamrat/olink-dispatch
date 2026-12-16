@@ -214,7 +214,7 @@ class Carrier(Base):
     # Phase 7: Encrypted credential columns (AES-256-GCM, base64-encoded)
     email_oauth_encrypted: Mapped[str | None] = mapped_column(Text)
     eld_credentials_encrypted: Mapped[str | None] = mapped_column(Text)
-    # The carrier's own Truckstop login for load search (0045), encrypted JSON.
+    # The carrier's own Truckstop login for load search (0046), encrypted JSON.
     truckstop_login_encrypted: Mapped[str | None] = mapped_column(Text)
     # Sender domains the office marked as fraud (0041).
     fraud_domains: Mapped[list[str] | None] = mapped_column(ARRAY(Text))
