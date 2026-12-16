@@ -7,12 +7,17 @@ Sensitivity tiering (Phase 1 trust hardening):
   - public:      company name, MC, DOT, address, contact_email, contact_phone
   - restricted:  insurance_cert_url (only for verified brokers)
   - never_auto:  w9_url, EIN, banking info (ALWAYS routes to approval regardless)
+
+An insurance certificate whose policy end date (carrier.insurance_expiry) has
+passed is never sent on its own: a document request goes to Approvals with the
+date named, and other replies leave the certificate out.
 """
 
 import logging
 import re
 import uuid
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from sqlalchemy import select
@@ -21,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.db.models import Carrier, Driver, Load, Truck
 from src.tools.carrier import get_carrier_packet
 from src.tools.load import get_recent_loads
+from src.utils.time import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +76,25 @@ def _detect_sensitive_request(email_body: str) -> bool:
     return False
 
 
+def _insurance_lapsed(packet: dict[str, Any], today: date | None = None) -> date | None:
+    """The policy end date when it has already passed, else None.
+
+    Compared with today's UTC date, which turns over in the US evening, so the
+    certificate is held back a few hours early rather than sent a day late.
+    """
+    expiry = packet.get("insurance_expiry")
+    if not isinstance(expiry, date):
+        return None
+    return expiry if expiry < (today or utcnow().date()) else None
+
+
+def _lapsed_reason(expiry: date) -> str:
+    return (
+        f"Insurance on file ran out on {expiry:%B} {expiry.day}, {expiry.year}. "
+        "Check the certificate before any paperwork goes out."
+    )
+
+
 def _filter_carrier_packet(
     packet: dict[str, Any],
     broker_tier: str,
@@ -91,6 +116,9 @@ def _filter_carrier_packet(
 
     # Never include never_auto fields in any auto-reply
     allowed_fields -= NEVER_AUTO_FIELDS
+    # Never send a certificate for a policy that has run out
+    if _insurance_lapsed(packet):
+        allowed_fields -= RESTRICTED_FIELDS
 
     return {k: v for k, v in packet.items() if k in allowed_fields}
 
@@ -252,6 +280,10 @@ async def gather_document_request_data(
 
     carrier_packet = await get_carrier_packet(db, carrier_id)
     filtered_packet = _filter_carrier_packet(carrier_packet, broker_tier)
+    lapsed = _insurance_lapsed(carrier_packet)
+    if lapsed and not force_approval:
+        force_approval = True
+        force_reason = _lapsed_reason(lapsed)
 
     logger.info(
         "document_request_data_gathered",

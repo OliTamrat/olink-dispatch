@@ -25,5 +25,8 @@ async def get_carrier_packet(db: AsyncSession, carrier_id: str) -> dict[str, Any
         "contact_email": carrier.contact_email,
         "contact_phone": carrier.contact_phone,
         "insurance_cert_url": carrier.insurance_cert_url,
+        # Internal: never sent (not in any sharing tier); lets the reply hold
+        # back a certificate whose policy has run out.
+        "insurance_expiry": carrier.insurance_expiry,
         "w9_url": carrier.w9_url,
     }

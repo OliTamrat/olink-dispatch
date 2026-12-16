@@ -4,6 +4,7 @@ Gemini API calls are mocked so tests run offline without credentials.
 """
 
 import uuid
+from datetime import date
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -224,3 +225,43 @@ async def test_compose_reply_no_rate_commitment(mock_get_client: MagicMock) -> N
         thread_subject="Can you do this load for $2.50/mile?",
     )
     assert "$" not in reply or "rate confirmation" in reply.lower()
+
+
+# ---------------------------------------------------------------------------
+# Insurance that has run out is never sent on its own
+# ---------------------------------------------------------------------------
+
+_LAPSED_PACKET = {
+    "name": "Nehim Trucking", "mc_number": "MC123456",
+    "insurance_cert_url": "https://storage/cert.pdf",
+    "insurance_expiry": date(2020, 1, 31),
+}
+
+
+@pytest.mark.asyncio
+@patch("src.agents.info_agent.get_carrier_packet", return_value=dict(_LAPSED_PACKET))
+async def test_lapsed_insurance_sends_a_document_request_to_approvals(mock_packet: MagicMock) -> None:
+    result = await gather_document_request_data(_make_db(), CARRIER_ID, broker_tier="verified")
+    assert result.force_approval is True
+    assert "January 31, 2020" in result.force_approval_reason
+    assert "insurance_cert_url" not in result.data["carrier"]
+    assert "insurance_expiry" not in result.data["carrier"]
+
+
+@pytest.mark.asyncio
+@patch("src.agents.info_agent.get_carrier_packet", return_value=dict(_LAPSED_PACKET))
+async def test_lapsed_insurance_is_left_out_of_other_replies(mock_packet: MagicMock) -> None:
+    result = await gather_info_request_data(_make_db(), CARRIER_ID, broker_tier="verified")
+    assert result.force_approval is False
+    assert "insurance_cert_url" not in result.data["carrier"]
+
+
+@pytest.mark.asyncio
+@patch("src.agents.info_agent.get_carrier_packet", return_value={
+    **_LAPSED_PACKET, "insurance_expiry": date(2999, 1, 1),
+})
+async def test_current_insurance_still_goes_to_verified_brokers(mock_packet: MagicMock) -> None:
+    result = await gather_document_request_data(_make_db(), CARRIER_ID, broker_tier="verified")
+    assert result.force_approval is False
+    assert result.data["carrier"]["insurance_cert_url"] == "https://storage/cert.pdf"
+    assert "insurance_expiry" not in result.data["carrier"]
