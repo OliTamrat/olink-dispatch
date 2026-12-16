@@ -2,6 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useEscapeLayer, useScrollLock } from '@/lib/scrollLock'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -51,9 +52,12 @@ export default function Modal({
     if (open) panelRef.current?.focus()
   }, [open])
 
-  if (!open) return null
+  if (!open || typeof document === 'undefined') return null
 
-  return (
+  // Rendered at the page's top level, so a panel opened from inside another
+  // panel (Send invoice from an invoice, Edit from a driver) still covers the
+  // whole window instead of being boxed into the panel behind it.
+  return createPortal(
     <div className="fixed inset-0 z-[10000]">
       <button
         type="button"
@@ -96,6 +100,7 @@ export default function Modal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

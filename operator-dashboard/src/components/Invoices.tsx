@@ -503,7 +503,7 @@ export function EditInvoiceModal({ open, inv, onClose, onSaved }: {
         <button type="button" className={btn.primary} disabled={saving} onClick={submit}>{saving ? t('Saving…') : t('Save')}</button>
       </>}
     >
-      <div className="space-y-5">
+      <div className="px-6 py-5 space-y-5">
         <FormError text={err} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label={t('Bill to')}><input className={inputCls} value={d.bill_to_name} onChange={set('bill_to_name')} /></Field>
@@ -586,7 +586,7 @@ export function SendInvoiceModal({ open, packet, inv, onClose, onSent }: {
         </button>
       </>}
     >
-      <div className="space-y-4">
+      <div className="px-6 py-5 space-y-4">
         {!inv.mailbox_connected && (
           <Note>{t('No mailbox is connected, so Olink can’t email it. Download the PDF, send it yourself, then mark it sent.')}</Note>
         )}
@@ -681,7 +681,7 @@ export function MarkInvoiceModal({ open, status, inv, onClose, onSaved }: {
         </button>
       </>}
     >
-      <div className="space-y-4">
+      <div className="px-6 py-5 space-y-4">
         <FormError text={err} />
         {status === 'paid' && (
           <div className="grid grid-cols-2 gap-3">
@@ -765,6 +765,7 @@ export function BillingSettingsModal({ open, onClose, canEdit, onSaved }: {
         <button type="button" className={btn.primary} onClick={save} disabled={saving || !d}>{saving ? t('Saving…') : t('Save')}</button>
       </> : <button type="button" className={btn.secondary} onClick={onClose}>{t('Close')}</button>}
     >
+      <div className="px-6 py-5">
       {!d || !s ? (err ? <FormError text={err} /> : <div className="h-40 skeleton rounded-xl" aria-hidden />) : (
         <fieldset disabled={!canEdit} className="space-y-5">
           {!canEdit && <Note>{t('Only an owner or accountant can change these.')}</Note>}
@@ -796,6 +797,7 @@ export function BillingSettingsModal({ open, onClose, canEdit, onSaved }: {
           {!s.mailbox_connected && <Note>{t('No mailbox is connected, so invoices can be downloaded but not emailed from Olink.')}</Note>}
         </fieldset>
       )}
+      </div>
     </Modal>
   )
 }
@@ -965,7 +967,7 @@ function FollowupModal({ f, onClose, onSent }: { f: InvoiceFollowup; onClose: ()
         </button>
       </>}
     >
-      <div className="space-y-4">
+      <div className="px-6 py-5 space-y-4">
         <FormError text={err} />
         <Field label={t('To')}><input type="email" className={inputCls} value={to} onChange={e => setTo(e.target.value)} /></Field>
         <Field label={t('Subject')}><input className={inputCls} value={subject} onChange={e => setSubject(e.target.value)} /></Field>

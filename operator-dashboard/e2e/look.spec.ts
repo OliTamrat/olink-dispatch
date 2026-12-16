@@ -193,3 +193,61 @@ test('Load form slides out from the right', async ({ page }) => {
   const vw = page.viewportSize()!.width
   expect(Math.round(box.x + box.width)).toBe(vw - (vw >= 640 ? 10 : 0))
 })
+
+// A panel opened from inside another panel (Send invoice from an open invoice)
+// covers the whole window and keeps its fields inside its own margins.
+const INV_LOOK = {
+  id: 'fa500000-0000-4000-8000-0000000000b1', invoice_number: '1003', status: 'draft', load_id: 'fa500000-0000-4000-8000-0000000000b2',
+  load_number: 'OLK-0623', load_status: 'delivered', route: 'Baltimore, MD to New York, NY', delivered_at: '2026-12-14T18:00:00+00:00',
+  bill_to_name: 'Northeast Freight Solutions', bill_to_email: 'ap@northeast-freight.example', bill_to_address: null, reference: 'NFS-1003',
+  lines: [{ label: 'Linehaul', amount: 3800, detail: null }], linehaul: 3800, fuel_surcharge: null, detention_amount: null,
+  detention_detail: null, lumper_amount: null, tonu_amount: null, other_amount: null, other_label: null, total: 3800,
+  factoring_company: null, factoring_fee_pct: null, factoring_fee: null, net_amount: null, terms_days: 30,
+  created_at: '2026-12-14T18:05:00+00:00', submitted_at: null, sent_to: null, due_at: null, overdue_days: 0,
+  factored_at: null, paid_at: null, paid_amount: null, short_paid: null, disputed_reason: null, void_reason: null,
+  voided_at: null, notes: null, editable: true, next: ['submitted', 'factored', 'void'],
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`Invoice panels in ${theme}: Send invoice covers the window, fields inside the margins`, async ({ page }, info) => {
+    await mockApi(page, {
+      overrides: {
+        '/operator/invoices': { invoices: [INV_LOOK], totals: {}, counts: {} },
+        [`/operator/invoices/${INV_LOOK.id}`]: { ...INV_LOOK, documents: [], mailbox_connected: true },
+      },
+    })
+    await page.addInitScript(t => localStorage.setItem('olink_theme', t), theme)
+    await page.goto(`/billing?invoice=${INV_LOOK.id}`)
+    await expect(page.getByRole('button', { name: 'Send to the broker' })).toBeVisible()
+    await page.waitForTimeout(600)
+    const vw = page.viewportSize()!.width
+    const shots: [string, Buffer][] = [[`invoice-${theme}-${vw}`, await page.screenshot({ type: 'jpeg', quality: 55 })]]
+    let misses = await contrastMisses(page)
+    await page.getByRole('button', { name: 'Send to the broker' }).click()
+    const send = page.getByRole('dialog', { name: 'Send invoice 1003' })
+    await expect(send).toBeVisible()
+    await page.waitForTimeout(600)
+    const inset = vw >= 640 ? 10 : 0
+    const box = (await send.boundingBox())!
+    expect(Math.round(box.x + box.width), 'panel sits on the window edge').toBe(vw - inset)
+    expect(Math.round(box.y), 'panel runs from the top of the window').toBe(inset)
+    expect(Math.round(box.y + box.height), 'panel runs to the bottom of the window').toBe(page.viewportSize()!.height - inset)
+    const label = (await send.getByText('To', { exact: true }).boundingBox())!
+    expect(label.x - box.x, 'field labels keep the panel margin').toBeGreaterThanOrEqual(20)
+    shots.push([`invoice-send-${theme}-${vw}`, await page.screenshot({ type: 'jpeg', quality: 55 })])
+    misses = misses.concat(await contrastMisses(page))
+    fs.mkdirSync(OUT, { recursive: true })
+    for (const [name, buf] of shots) {
+      fs.writeFileSync(path.join(OUT, `${name}.jpg`), buf)
+      if (process.env.LOOK_PRINT?.includes('invoice')) {
+        const b64 = buf.toString('base64')
+        for (let i = 0; i * 8000 < b64.length; i++) console.log(`LOOKIMG ${name} ${i} ${b64.slice(i * 8000, (i + 1) * 8000)}`)
+      }
+    }
+    console.log(`LOOKMISSES invoice-${theme} ${info.project.name} ${JSON.stringify(misses)}`)
+    expect(misses, `text under WCAG AA on the invoice panels (${theme})`).toEqual([])
+    await page.keyboard.press('Escape')
+    await expect(send).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Send to the broker' })).toBeVisible()
+  })
+}

@@ -111,7 +111,7 @@ jobs:
       - name: screen checks (phone + laptop, recorded API data)
         run: npx playwright test
         env:
-          LOOK_PRINT: home,panel
+          LOOK_PRINT: home,panel,invoice
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
