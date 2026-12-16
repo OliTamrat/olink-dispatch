@@ -100,6 +100,11 @@ body {
   box-shadow: var(--card-edge), var(--card-shadow);
 }
 
+/* Status chip words: the status colour, drawn a fifth of the way toward the
+   page's own ink so they pass WCAG AA on their tint, on any card or panel.
+   The dot keeps the pure colour. */
+.chip-text { color: var(--chip); color: color-mix(in srgb, var(--chip) 80%, rgb(var(--t-primary))); }
+
 /* A list or panel that reaches its end stops there, instead of scrolling the
    page behind it. Covers every dialog, slide-out panel and the sidebar. */
 [role="dialog"] .overflow-y-auto, [role="dialog"] .overflow-auto, [role="dialog"].overflow-y-auto,

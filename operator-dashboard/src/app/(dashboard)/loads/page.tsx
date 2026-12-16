@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { Search, ChevronRight, FileText, RefreshCw, Upload, X, Download, Trash2, Loader2, Plus, Send, Truck, Pencil, Ban, RotateCcw, ListChecks } from 'lucide-react'
 import { ListCard, Toolbar, Chips, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 import { cn, takeParam } from '@/lib/utils'
-import { useScrollLock } from '@/lib/scrollLock'
+import { useEscapeLayer, useScrollLock } from '@/lib/scrollLock'
 import SlideOut from '@/components/SlideOut'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
 import { mkInitials } from '@/components/DriverDetailPanel'
@@ -116,14 +116,8 @@ function Notice({ kind, children }: { kind: 'ok' | 'error'; children: React.Reac
  *  before components/Modal existed; they get the same keyboard contract until
  *  they are folded into it. */
 function useEscape(onClose: () => void) {
-  // Held in a ref so an inline callback does not re-bind the listener each render.
-  const cb = useRef(onClose)
-  cb.current = onClose
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') cb.current() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  // Escape closes this dialog only, not the load panel under it.
+  useEscapeLayer(true, onClose)
 }
 
 /** The right-hand panel every dialog in the dashboard uses (see components/Modal). */

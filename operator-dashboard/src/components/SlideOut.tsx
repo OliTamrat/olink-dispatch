@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n'
 import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useScrollLock } from '@/lib/scrollLock'
+import { useEscapeLayer, useScrollLock } from '@/lib/scrollLock'
 
 interface SlideOutProps {
   open: boolean
@@ -25,20 +25,14 @@ export default function SlideOut({
 }: SlideOutProps) {
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
-  // The page behind stays still while the panel is open.
+  // The page behind stays still while the panel is open, and Escape closes
+  // the top panel only.
   useScrollLock(open)
+  useEscapeLayer(open, onClose)
 
-  // Close on Escape, and move focus into the panel once, when it opens.
+  // Move focus into the panel once, when it opens.
   useEffect(() => {
-    if (!open) return
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') closeRef.current()
-    }
-    window.addEventListener('keydown', onKey)
-    panelRef.current?.focus()
-    return () => window.removeEventListener('keydown', onKey)
+    if (open) panelRef.current?.focus()
   }, [open])
 
   return (

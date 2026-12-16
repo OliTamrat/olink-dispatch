@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 // One page-scroll lock shared by every panel, dialog and the phone menu.
 // Each open overlay adds to the count; the page scrolls again only when the
@@ -36,5 +36,31 @@ export function useScrollLock(active: boolean) {
     if (!active) return
     lock()
     return unlock
+  }, [active])
+}
+
+// Escape closes only the panel on top. Each open panel joins the stack; one
+// window listener hands the key to the newest, so a form opened over a driver
+// panel closes on its own and leaves the driver panel open.
+const layers: { current: () => void }[] = []
+function onEscape(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || layers.length === 0) return
+  layers[layers.length - 1].current()
+}
+
+/** Escape calls `onClose` while `active`, but only when this is the top panel. */
+export function useEscapeLayer(active: boolean, onClose: () => void) {
+  const ref = useRef(onClose)
+  ref.current = onClose
+  useEffect(() => {
+    if (!active) return
+    const layer = { current: () => ref.current() }
+    if (layers.length === 0) window.addEventListener('keydown', onEscape)
+    layers.push(layer)
+    return () => {
+      const i = layers.indexOf(layer)
+      if (i >= 0) layers.splice(i, 1)
+      if (layers.length === 0) window.removeEventListener('keydown', onEscape)
+    }
   }, [active])
 }

@@ -95,8 +95,8 @@ export function StatusDot({ status, label, color }: { status?: string; label?: s
   const words = label ? label : t(raw.charAt(0).toUpperCase() + raw.slice(1)) // i18n-ok
   return (
     <span
-      className="inline-flex w-fit max-w-full items-center gap-1.5 h-[22px] px-2 rounded-full text-[14px] font-medium whitespace-nowrap"
-      style={{ color: c, background: alpha(c, 0.14), boxShadow: `inset 0 0 0 1px ${alpha(c, 0.22)}` }}
+      className="chip-text inline-flex w-fit max-w-full items-center gap-1.5 h-[22px] px-2 rounded-full text-[14px] font-medium whitespace-nowrap"
+      style={{ '--chip': c, background: alpha(c, 0.14), boxShadow: `inset 0 0 0 1px ${alpha(c, 0.22)}` } as React.CSSProperties}
     >
       <span className="w-[6px] h-[6px] rounded-full shrink-0" style={{ background: c }} />
       {words.charAt(0).toUpperCase() + words.slice(1)}

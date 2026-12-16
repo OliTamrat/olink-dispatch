@@ -4,7 +4,7 @@ import { tone, alpha } from '@/lib/palette'
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Plus, Printer, Trash2, X, Check, CalendarDays, Sparkles, Loader2, Fuel, FileText, Search, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useScrollLock } from '@/lib/scrollLock'
+import { useEscapeLayer, useScrollLock } from '@/lib/scrollLock'
 import { ListCard, Toolbar, Chips, GroupHeader, EmptyState, ErrorBanner, SkeletonRows, optionsFrom, dateWindowOptions, inWindow, matches } from '@/components/ListKit'
 import { PageHeader, SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
 import { api, fuelFromPay, type ApiDriver, type ApiSettlement, type SettlementLoad, type SettlementDeduction, type StaffRole } from '@/lib/api'
@@ -568,12 +568,7 @@ function FormPanel({ open, onClose, eyebrow, title, children }: {
   useScrollLock(open)
   // Escape closes the panel. Without it the only way out is a mouse click on the
   // backdrop or the X, which strands anyone working from the keyboard.
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  useEscapeLayer(open, onClose)
 
   if (!open) return null
   return (

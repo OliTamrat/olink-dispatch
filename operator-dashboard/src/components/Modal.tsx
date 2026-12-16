@@ -2,7 +2,7 @@
 
 import { t } from '@/lib/i18n'
 import { useEffect, useRef } from 'react'
-import { useScrollLock } from '@/lib/scrollLock'
+import { useEscapeLayer, useScrollLock } from '@/lib/scrollLock'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -43,17 +43,12 @@ export default function Modal({
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
   useScrollLock(open)
+  useEscapeLayer(open, onClose)
 
+  // Move focus into the panel once, when it opens, so the next Tab lands inside it.
   useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current() }
-    window.addEventListener('keydown', onKey)
-    // Move focus into the panel once, when it opens, so the next Tab lands inside it.
-    panelRef.current?.focus()
-    return () => window.removeEventListener('keydown', onKey)
+    if (open) panelRef.current?.focus()
   }, [open])
 
   if (!open) return null

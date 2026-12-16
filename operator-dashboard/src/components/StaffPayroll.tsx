@@ -6,7 +6,7 @@ import {
   RefreshCw, Settings2, Trash2, Undo2, X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useScrollLock } from '@/lib/scrollLock'
+import { useEscapeLayer, useScrollLock } from '@/lib/scrollLock'
 import { tone, alpha } from '@/lib/palette'
 import { SectionLabel, Panel, StatRow, StatusDot, Avatar, btn } from '@/components/ui'
 import {
@@ -121,12 +121,7 @@ function Drawer({ open, eyebrow, title, subtitle, onClose, children, footer }: {
   children: React.ReactNode; footer?: React.ReactNode
 }) {
   useScrollLock(open)
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  useEscapeLayer(open, onClose)
 
   if (!open) return null
   return (
