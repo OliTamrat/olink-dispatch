@@ -640,3 +640,4 @@ async def test_the_button_also_counts_as_this_hours_check(
     assert r.status_code == 200, r.text
     status = (await client.get("/operator/accounting", headers=h)).json()
     assert status["payments_checked_at"] and status["problem"] is None
+    assert status["last_sync_at"] is None  # Settings' "last sent": nothing was sent

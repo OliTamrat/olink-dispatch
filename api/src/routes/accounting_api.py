@@ -378,6 +378,8 @@ async def check_quickbooks_payments(
         result = await apply_quickbooks_payments(db, carrier, books, user.id)
     except (AccountingError, AccountingLoginError) as e:
         raise await _failed(db, carrier, books, e) from None
-    _keep(carrier, books, last_sync_at=utcnow().isoformat(), last_error=None)
+    # Settings shows last_sync_at as "last sent", so a check leaves it alone;
+    # apply_quickbooks_payments records the check as payments_checked_at.
+    _keep(carrier, books, last_error=None)
     await db.commit()
     return result
