@@ -18,7 +18,9 @@ email, and its days-to-pay come from real paid invoices.
 The email pipeline (src/services/broker_verify.py) reads these records: a
 verified broker's domains count as that broker, and a blocked broker's mail is
 held. So free-mail domains are refused as broker domains, and verifying,
-blocking and changing domains are written to the audit log.
+blocking and changing domains are written to the audit log. Adding a domain to a
+verified broker puts it back to pending until someone verifies it again.
+Only the owner and dispatchers can verify, block or change brokers (roles.py).
 """
 
 import re
@@ -659,6 +661,7 @@ async def update_broker(
     if "is_preferred" in sent and body.is_preferred is not None:
         b.is_preferred = body.is_preferred
         changed.append("is_preferred")
+    domains_before = set(usable_domains(b.domains))
     if "domains" in sent:
         before = usable_domains(b.domains)
         new_domains = _domains(body.domains)
@@ -681,6 +684,29 @@ async def update_broker(
         b.domains = _with_email_domain(
             usable_domains(b.domains), b.email, b.billing_email, taken=taken
         )
+
+    # A verified broker's domains are trusted for automatic replies, so a domain
+    # added later isn't trusted on the strength of the old check: the broker goes
+    # back to pending until someone verifies it again (in this same save, or later).
+    added = set(usable_domains(b.domains)) - domains_before
+    reverify = (
+        bool(added)
+        and b.verification_status == "verified"
+        and body.verification_status != "verified"
+    )
+    if reverify:
+        db.add(
+            _audit(
+                carrier_id,
+                user,
+                "broker_pending_new_domain",
+                b,
+                {"from": "verified", "added_domains": sorted(added)},
+            )
+        )
+        b.verification_status = "pending"
+        b.verified_at = b.verified_by = None
+        changed.append("verification_status")
 
     if "verification_status" in sent and body.verification_status is not None:
         status = body.verification_status

@@ -486,3 +486,62 @@ async def test_a_domain_stands_for_one_broker(
         headers=_h(other_owner, other),
     )
     assert r.status_code == 201, r.text
+
+
+@requires_postgres
+async def test_only_the_desk_verifies_and_a_new_domain_needs_verifying_again(
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verified means the inbox may answer that broker's domains on its own."""
+    monkeypatch.setattr(settings, "fmcsa_api_key", "")
+    carrier, owner = await _carrier(db_session, "Broker V")
+    h = _h(owner, carrier)
+    b = (
+        await client.post(
+            "/operator/brokers", headers=h,
+            json={"company_name": "Lane Freight", "email": "ops@lanefreight.test"},
+        )
+    ).json()
+    url = f"/operator/brokers/{b['id']}"
+
+    for role in ("accountant", "driver_manager", "read_only"):
+        u = await _user(db_session, carrier, role)
+        r = await client.patch(url, headers=_h(u, carrier, role),
+                               json={"verification_status": "verified"})
+        assert r.status_code == 403, role
+
+    dispatcher = await _user(db_session, carrier, "dispatcher")
+    hd = _h(dispatcher, carrier, "dispatcher")
+    r = await client.patch(url, headers=hd, json={"verification_status": "verified"})
+    assert r.status_code == 200 and r.json()["verification_status"] == "verified"
+
+    # Editing notes keeps it verified.
+    r = await client.patch(url, headers=hd, json={"notes": "Pays in 30 days"})
+    assert r.json()["verification_status"] == "verified"
+
+    # A look-alike domain added later is not trusted on the old check.
+    r = await client.patch(url, headers=hd,
+                           json={"domains": ["lanefreight.test", "lanefreight-pay.test"]})
+    assert r.status_code == 200, r.text
+    assert r.json()["verification_status"] == "pending" and not r.json()["verified_at"]
+    actions = (
+        (await db_session.execute(select(AuditLog.action).where(AuditLog.entity_id == b["id"])))
+        .scalars()
+        .all()
+    )
+    assert "broker_pending_new_domain" in actions
+
+    # A new billing email on another domain counts the same.
+    await client.patch(url, headers=hd, json={"verification_status": "verified"})
+    r = await client.patch(url, headers=hd, json={"billing_email": "ap@lanefreight-billing.test"})
+    assert r.json()["verification_status"] == "pending"
+
+    # Adding a domain and verifying in the same save is an explicit check.
+    r = await client.patch(url, headers=hd, json={
+        "domains": ["lanefreight.test", "lanefreight.example"], "verification_status": "verified",
+    })
+    assert r.json()["verification_status"] == "verified"
+
+    # Removing a domain keeps it verified.
+    r = await client.patch(url, headers=hd, json={"domains": ["lanefreight.test"]})
+    assert r.json()["verification_status"] == "verified"
