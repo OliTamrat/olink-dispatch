@@ -9,7 +9,7 @@
   --l-ink:#14100c;
   --l-ink2:#38312a;
   --l-ink3:#575047;
-  --l-ink4:#7d766c;
+  --l-ink4:#6b645a; /* darkened from #7d766c to pass WCAG AA 4.5:1 on --l-0 */
   --l-line:#dbd4c4;
   --l-line2:#c6bda9;
   --l-ember:#6E56CF; /* Dispatch fill (v5); was another kit's ember */
@@ -107,7 +107,7 @@
   text-transform: uppercase;
   color: var(--l-ink4);
 }
-.legal .legal-eyebrow { color: var(--l-ember); margin-bottom: 12px; }
+.legal main > p.legal-eyebrow { color: var(--l-ember); margin-bottom: 12px; }
 .legal main h1 { margin-bottom: 12px; }
 .legal .legal-lead { color: var(--l-ink3); font-size: 17px; max-width: 60ch; }
 .legal .legal-facts {
