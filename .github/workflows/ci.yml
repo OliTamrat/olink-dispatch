@@ -25,7 +25,8 @@ jobs:
     # row-level security applies to them as it does in production.
     services:
       postgres:
-        image: postgres:16
+        # Docker Hub limits unsigned pulls (CI failed on 429s); same official image via Google's mirror.
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_PASSWORD: postgres
         ports: ['5432:5432']
