@@ -262,7 +262,7 @@ function FindLoadsBox() {
   const [q, setQ] = useState('')
   const go = (text: string) => { if (text.trim()) router.push(`/find-loads?q=${encodeURIComponent(text.trim())}`) }
   return (
-    <ListCard ariaLabel={t('Find loads')} className="xl:flex-1 flex flex-col">
+    <ListCard ariaLabel={t('Find loads')}>
       <form onSubmit={e => { e.preventDefault(); go(q) }} className="flex items-center gap-2 px-4 md:px-5 pt-5">
         <input
           value={q}
@@ -281,9 +281,6 @@ function FindLoadsBox() {
           </button>
         ))}
       </div>
-      <p className="mt-auto px-4 md:px-5 py-3.5 border-t border-border text-[14px] text-t-muted">
-        {t('Offers you pick go to Approvals for your OK before anything is sent.')}
-      </p>
     </ListCard>
   )
 }
@@ -622,9 +619,10 @@ export default function DashboardPage() {
         <KpiStrip items={kpis} onOpen={setKpi} />
       )}
 
-      {/* What to act on: the email that needs a decision, and the load search, side by side. */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-x-6">
-        <div className="min-w-0">
+      {/* Laptop: the email that needs a decision on the left; load search and the smaller to-dos stacked on the right.
+          Phone: the to-dos stay right under the email, before load search. */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] xl:grid-rows-[auto_1fr] gap-x-6">
+        <div className="min-w-0 xl:col-start-1 xl:row-start-1 xl:row-span-2">
           <SectionLabel action={approvals.length > 1 ? t('{n} more', { n: approvals.length - 1 }) : undefined} href="/approvals">{t('Needs you')}</SectionLabel>
           {loadingOf('approvals') ? (
             <div className="card-v5 rounded-[20px] p-5 space-y-3" aria-hidden>
@@ -639,15 +637,18 @@ export default function DashboardPage() {
               <EmptyState icon={CheckSquare} title={t('All clear')} body={t('Nothing is waiting on you. New broker emails that need a decision land here.')} />
             </ListCard>
           )}
-          {(pending > 0 || unassigned.length > 0) && (
+        </div>
+
+        {(pending > 0 || unassigned.length > 0) && (
+          <div className="min-w-0 xl:col-start-2 xl:row-start-2">
             <Panel className="mt-3">
               {pending > 0 && <Row href="/inbox" title={pending > 1 ? t('{n} broker emails waiting for a reply', { n: pending }) : t('1 broker email waiting for a reply')} subtitle={t('Classified, not answered yet')} trailingSub={<StatusDot status="awaiting_approval" label={t('Waiting')} />} />}
               {unassigned.length > 0 && <Row href="/loads" title={unassigned.length > 1 ? t('{n} loads without a driver', { n: unassigned.length }) : t('1 load without a driver')} subtitle={t('In flight, nobody assigned')} trailingSub={<StatusDot color={tone.warning} label={t('Needs driver')} />} />}
             </Panel>
-          )}
-        </div>
+          </div>
+        )}
 
-        <div className="min-w-0 xl:flex xl:flex-col">
+        <div className="min-w-0 xl:col-start-2 xl:row-start-1">
           <SectionLabel action={t('Load board')} href="/find-loads">{t('Find loads')}</SectionLabel>
           <FindLoadsBox />
         </div>
