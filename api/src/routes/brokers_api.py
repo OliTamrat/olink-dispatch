@@ -51,7 +51,7 @@ from src.services.brokers import (
     usable_domains,
 )
 from src.services.fmcsa import check_broker, clean_number
-from src.utils.time import utcnow
+from src.utils.time import as_naive_utc, utcnow
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -310,13 +310,13 @@ async def _stats(
             total = float(i.total_amount if i.total_amount is not None else i.amount or 0)
             if i.status in ("submitted", "disputed"):
                 s["owed"] += total
-                if i.due_at and i.due_at < now:
+                if i.due_at and as_naive_utc(i.due_at) < now:
                     s["overdue"] += 1
             # Days to pay is the broker's own speed, so factored invoices
             # (paid by the factoring company) don't count.
             if i.status == "paid" and i.paid_at and i.submitted_at and not i.factored_at:
                 s["paid_invoices"] += 1
-                days.setdefault(bid, []).append(max(0, (i.paid_at - i.submitted_at).days))
+                days.setdefault(bid, []).append(max(0, (as_naive_utc(i.paid_at) - as_naive_utc(i.submitted_at)).days))
         for bid, ds in days.items():
             stats[bid]["avg_days_to_pay"] = round(sum(ds) / len(ds))
     for s in stats.values():

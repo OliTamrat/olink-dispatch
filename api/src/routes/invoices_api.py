@@ -56,7 +56,7 @@ from src.services.invoice_pdf import (
     money,
     render_invoice,
 )
-from src.utils.time import utcnow
+from src.utils.time import as_naive_utc, utcnow
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -160,7 +160,8 @@ def _recompute(inv: Invoice) -> None:
 def overdue_days(inv: Invoice, now: datetime | None = None) -> int:
     if inv.status not in OPEN or inv.due_at is None:
         return 0
-    days = ((now or utcnow()) - inv.due_at).days
+    # due_at is TIMESTAMPTZ in the database, so a read-back value is timezone-aware.
+    days = ((now or utcnow()) - as_naive_utc(inv.due_at)).days
     return max(0, days)
 
 
@@ -404,7 +405,7 @@ async def list_invoices(
         elif inv.status == "factored":
             totals["factored"] += total
             counts["factored"] += 1
-        elif inv.status == "paid" and inv.paid_at and inv.paid_at >= since:
+        elif inv.status == "paid" and inv.paid_at and as_naive_utc(inv.paid_at) >= since:
             totals["paid_30d"] += inv.paid_amount if inv.paid_amount is not None else total
             counts["paid_30d"] += 1
         out.append(invoice_out(inv, load))
@@ -672,7 +673,7 @@ async def send_invoice(
     if inv.submitted_at is None:
         inv.submitted_at = now
     if inv.due_at is None:
-        inv.due_at = inv.submitted_at + timedelta(days=inv.terms_days if inv.terms_days is not None else DEFAULT_TERMS)
+        inv.due_at = as_naive_utc(inv.submitted_at) + timedelta(days=inv.terms_days if inv.terms_days is not None else DEFAULT_TERMS)
     _recompute(inv)
 
     pdf = render_invoice(inv, carrier, load)
@@ -989,7 +990,7 @@ async def mark_invoice(
             inv.paid_at = None
             inv.paid_amount = None
         inv.submitted_at = inv.submitted_at or now
-        inv.due_at = inv.due_at or inv.submitted_at + timedelta(
+        inv.due_at = inv.due_at or as_naive_utc(inv.submitted_at) + timedelta(
             days=inv.terms_days if inv.terms_days is not None else DEFAULT_TERMS
         )
         inv.disputed_reason = None

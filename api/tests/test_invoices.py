@@ -8,7 +8,7 @@ email here is made up.
 import uuid
 import zlib
 from collections.abc import Iterator
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -83,6 +83,8 @@ def test_overdue_counts_only_open_invoices_past_due() -> None:
     assert overdue_days(_inv(status="paid", due_at=due), now) == 0
     assert overdue_days(_inv(status="factored", due_at=due), now) == 0
     assert overdue_days(_inv(status="submitted", due_at=now + timedelta(days=2)), now) == 0
+    # Postgres hands due_at back timezone-aware (TIMESTAMPTZ); that must not crash the list.
+    assert overdue_days(_inv(status="submitted", due_at=due.replace(tzinfo=UTC)), now) == 5
 
 
 def test_void_is_final_and_paid_can_only_be_undone() -> None:
