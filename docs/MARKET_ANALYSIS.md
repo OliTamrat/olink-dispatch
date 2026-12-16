@@ -2,7 +2,7 @@
 
 **Version:** 1.0
 **Date:** May 2026
-**Author:** Olink Technologies PLC
+**Author:** Olink Technologies LLC
 
 ---
 

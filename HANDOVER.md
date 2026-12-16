@@ -1,7 +1,7 @@
 # Olink Dispatch — Project Handover
 
 > **Product:** Olink Dispatch
-> **Owner / Builder:** Olink Technologies PLC (Oli, Founder & CEO)
+> **Owner / Builder:** Olink Technologies LLC (Oli, Founder & CEO)
 > **Pilot customer:** Nehim Trucking — small US trucking dispatch company; validation partner for the MVP
 > **Status:** Week 1 scaffold complete. Database: Supabase. GCP project: olink-dispatch (separate from other Olink products).
 > **Long-term goal:** Validate with Nehim, then launch Olink Dispatch as a SaaS platform for small, medium, and large US fleets.
@@ -13,7 +13,7 @@
 
 ## 1. Problem Statement
 
-**Olink Dispatch** is a multi-agent dispatch assistant for small US trucking fleets, built by Olink Technologies PLC.
+**Olink Dispatch** is a multi-agent dispatch assistant for small US trucking fleets, built by Olink Technologies LLC.
 
 **Pilot customer:** Nehim Trucking, a small dispatch operator who currently dispatches loads while also driving routes himself. While on the road, he can't keep up with broker emails asking for:
 

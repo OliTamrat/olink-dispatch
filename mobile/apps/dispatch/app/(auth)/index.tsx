@@ -110,7 +110,7 @@ export default function LoginScreen() {
             <Text style={s.secureText}>{t('v5more.auth.secure', 'Your password is never stored on this phone.')}</Text>
           </View>
 
-          <Text style={s.footer}>Olink Technologies PLC · v{Constants.expoConfig?.version ?? '?'}</Text>
+          <Text style={s.footer}>Olink Technologies LLC · v{Constants.expoConfig?.version ?? '?'}</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

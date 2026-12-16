@@ -1,6 +1,6 @@
 # Olink Dispatch — Strategic Product Roadmap 2026-2035
 
-**Document Classification:** Confidential — Olink Technologies PLC
+**Document Classification:** Confidential — Olink Technologies LLC
 **Prepared by:** DAPS Analytics PLC
 **Date:** July 21, 2026
 **Version:** 1.0
@@ -637,9 +637,9 @@ Billing: stripe_events
 
 ---
 
-*This document is confidential and intended for internal strategic planning by Olink Technologies PLC. Distribution outside the organization requires written approval from the CEO.*
+*This document is confidential and intended for internal strategic planning by Olink Technologies LLC. Distribution outside the organization requires written approval from the CEO.*
 
 ---
 
 **Document prepared by DAPS Analytics PLC**
-**Olink Technologies PLC — Building the future of small-carrier dispatch**
+**Olink Technologies LLC — Building the future of small-carrier dispatch**
