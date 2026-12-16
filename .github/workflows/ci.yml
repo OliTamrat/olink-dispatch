@@ -116,3 +116,10 @@ jobs:
           name: playwright-report
           path: operator-dashboard/playwright-report
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-look
+          path: operator-dashboard/look
+          retention-days: 7
+          if-no-files-found: ignore
