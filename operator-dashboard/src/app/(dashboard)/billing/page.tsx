@@ -82,6 +82,8 @@ export default function BillingPage() {
   const [drill, setDrill] = useState<string | null>(null)
   const [openInv, setOpenInv] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // Bumped when billing settings are saved, so an open invoice picks up a new factoring company.
+  const [settingsRev, setSettingsRev] = useState(0)
   // Loads list
   const [chip, setChip] = useState<ChipKey>('all')
   const [broker, setBroker] = useState('')
@@ -446,10 +448,10 @@ export default function BillingPage() {
         subtitle={invoices.find(i => i.id === openInv)?.bill_to_name ?? undefined}
         width="w-full sm:w-[560px]"
       >
-        {openInv && <InvoicePanel invoiceId={openInv} role={role} onChanged={invoiceChanged} />}
+        {openInv && <InvoicePanel key={`${openInv}-${settingsRev}`} invoiceId={openInv} role={role} onChanged={invoiceChanged} onOpenSettings={() => setSettingsOpen(true)} />}
       </SlideOut>
 
-      <BillingSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} canEdit={canSettings} onSaved={() => {}} />
+      <BillingSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} canEdit={canSettings} onSaved={() => setSettingsRev(n => n + 1)} />
     </div>
   )
 }

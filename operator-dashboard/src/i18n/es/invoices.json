@@ -139,5 +139,10 @@
   "You receive": "Recibes",
   "{n} days past due": "{n} días vencida",
   "{n} invoices": "{n} facturas",
-  "{n} need a rate": "{n} sin tarifa"
+  "{n} need a rate": "{n} sin tarifa",
+  "Send to factoring": "Enviar a factoring",
+  "Add your factoring company and the email they take packets at. Then this sends the invoice and the load papers to them in one step, and the invoice tells the broker to pay them.": "Agrega tu empresa de factoring y el correo donde reciben los paquetes. Así esto les envía la factura y los papeles de la carga en un solo paso, y la factura le indica al bróker que les pague a ellos.",
+  "Set up factoring": "Configurar factoring",
+  "An owner or accountant can add it in Billing settings.": "Un dueño o contador puede agregarlo en la configuración de facturación.",
+  "Send it to the broker first, or mark it sent. Then it can go to QuickBooks from here.": "Primero envíala al bróker o márcala como enviada. Después puede ir a QuickBooks desde aquí."
 }

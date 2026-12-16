@@ -345,6 +345,82 @@ test('faster pay: an invoice drafted from the POD goes to the factoring company 
   expect(errors, 'uncaught errors').toEqual([])
 })
 
+test('billing: with no factoring company yet, a draft says how to set one up and where QuickBooks comes in', async ({ page }) => {
+  const errors = collectErrors(page)
+  const settings = {
+    company_name: 'Get It Trucking LLC', mc_number: null, dot_number: null, address: '12 Main St, Dallas, TX',
+    contact_email: null, contact_phone: null, invoice_prefix: '', invoice_next_number: 1043, invoice_terms_days: 30,
+    remit_to: null, factoring_company: null, factoring_email: null, factoring_fee_pct: null, factoring_remit_to: null,
+    mailbox_connected: true,
+  }
+  let factoringSet = false
+  await mockApi(page, {
+    overrides: {
+      '/operator/accounting': {
+        provider: 'quickbooks', connected: true, company_name: 'Sandbox Company US 1d9c', connected_at: '2026-12-16T16:10:00',
+        last_sync_at: null, problem: null, available: true, sandbox: true,
+      },
+      '/operator/invoices': { invoices: [INVOICE], totals: {}, counts: {} },
+      '/operator/billing-settings': settings,
+    },
+  })
+  // The invoice is ready to factor once billing settings have a company and an email.
+  await page.route(`**/api/proxy/operator/invoices/${INV_ID}`, async route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    await route.fulfill({ json: {
+      ...INVOICE, documents: [], pod_on_file: true, mailbox_connected: true, factoring_ready: factoringSet,
+      factoring_company_default: factoringSet ? 'RTS Financial' : null,
+      factoring_email_default: factoringSet ? 'docs@rtsfinancial.com' : null,
+    } })
+  })
+  let saved: Record<string, unknown> | null = null
+  await page.route('**/api/proxy/operator/billing-settings', async route => {
+    if (route.request().method() !== 'PUT') return route.fallback()
+    saved = route.request().postDataJSON()
+    factoringSet = true
+    await route.fulfill({ json: { ...settings, factoring_company: 'RTS Financial', factoring_email: 'docs@rtsfinancial.com' } })
+  })
+  await page.goto(`/billing?invoice=${INV_ID}`)
+  await expect(page.getByText('Send it to the broker first, or mark it sent. Then it can go to QuickBooks from here.')).toBeVisible()
+  await page.getByRole('button', { name: 'Send to factoring' }).click()
+  await expect(page.getByTestId('factor-setup').getByText('Add your factoring company and the email they take packets at.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Set up factoring' }).click()
+  const form = page.getByRole('dialog', { name: 'Invoice settings' })
+  await form.getByLabel('Factoring company').fill('RTS Financial')
+  await form.getByLabel('Their email for packets').fill('docs@rtsfinancial.com')
+  const save = form.getByRole('button', { name: 'Save' })
+  // The form fits a phone screen: nothing wider than the window, so the page doesn't zoom out.
+  const wide = await form.evaluate((dlg, w) => Array.from(dlg.querySelectorAll('*'))
+    .filter(e => e.getBoundingClientRect().right > w + 1)
+    .slice(0, 3).map(e => `${e.tagName}.${(e as HTMLElement).className}`.slice(0, 80)), page.viewportSize()!.width)
+  expect(wide, 'wider than the window').toEqual([])
+  expect(await page.evaluate(() => window.innerWidth)).toBe(page.viewportSize()!.width)
+  await save.click()
+  expect(saved).toMatchObject({ factoring_company: 'RTS Financial', factoring_email: 'docs@rtsfinancial.com' })
+  await expect(save).toBeEnabled()
+  await form.getByRole('button', { name: 'Close', exact: true }).click()
+  // Back on the invoice, the factoring step is there now.
+  await expect(page.getByRole('button', { name: 'Send to RTS Financial' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Send to factoring' })).toHaveCount(0)
+  expect(errors, 'uncaught errors').toEqual([])
+})
+
+test('billing: a dispatcher without settings access is told who adds the factoring company', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page, {
+    overrides: {
+      '/auth/me': { ...((fixtures as Record<string, unknown>)['/auth/me'] as Record<string, unknown>), role: 'dispatcher' },
+      '/operator/invoices': { invoices: [INVOICE], totals: {}, counts: {} },
+      [`/operator/invoices/${INV_ID}`]: { ...INVOICE, documents: [], pod_on_file: true, mailbox_connected: true, factoring_ready: false },
+    },
+  })
+  await page.goto(`/billing?invoice=${INV_ID}`)
+  await page.getByRole('button', { name: 'Send to factoring' }).click()
+  await expect(page.getByText('An owner or accountant can add it in Billing settings.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Set up factoring' })).toHaveCount(0)
+  expect(errors, 'uncaught errors').toEqual([])
+})
+
 test('faster pay: a payment reminder can be edited and sent, in Spanish', async ({ page }) => {
   const errors = collectErrors(page)
   await mockApi(page, {

@@ -152,11 +152,13 @@ export async function openInvoicePdf(inv: Pick<ApiInvoice, 'id' | 'invoice_numbe
 // --------------------------------------------------------------------------- //
 // One invoice
 
-export function InvoicePanel({ invoiceId, role, onChanged }: {
+export function InvoicePanel({ invoiceId, role, onChanged, onOpenSettings }: {
   invoiceId: string
   role: StaffRole | null
   /** Called with the updated invoice after any change, so the list can refresh. */
   onChanged: (inv: ApiInvoice) => void
+  /** Opens billing settings, where the factoring company is set up. */
+  onOpenSettings?: () => void
 }) {
   const [inv, setInv] = useState<InvoiceDetail | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -164,6 +166,7 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
   const [actionErr, setActionErr] = useState<string | null>(null)
   const [modal, setModal] = useState<null | 'edit' | 'send' | 'packet' | InvoiceMark['status']>(null)
   const [confirmFactor, setConfirmFactor] = useState(false)
+  const [factorSetup, setFactorSetup] = useState(false)
   const [factoring, setFactoring] = useState(false)
   const [done, setDone] = useState<string | null>(null)
   const canMoney = !!role && MONEY_ROLES.includes(role)
@@ -177,7 +180,7 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
   const reload = () => api.invoice(invoiceId)
     .then(d => { setInv(d); setFailed(null) })
     .catch(e => setFailed(errText(e, t('This invoice didn’t load.'))))
-  useEffect(() => { setInv(null); setConfirmFactor(false); setDone(null); reload() }, [invoiceId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setInv(null); setConfirmFactor(false); setFactorSetup(false); setDone(null); reload() }, [invoiceId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function changed(next: ApiInvoice) {
     onChanged(next)
@@ -237,7 +240,11 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
 
   const sendable = inv.status !== 'void' && inv.status !== 'paid'
   const packetDocs = inv.documents.filter(d => d.in_packet)
-  const canFactor = canMoney && inv.factoring_ready && (inv.status === 'draft' || inv.status === 'submitted' || inv.status === 'disputed')
+  const factorable = inv.status === 'draft' || inv.status === 'submitted' || inv.status === 'disputed'
+  const canFactor = canMoney && inv.factoring_ready && factorable
+  // No factoring company on file yet: the button still shows, and says how to set one up.
+  const needsFactorSetup = canMoney && !inv.factoring_ready && factorable
+  const canSettings = !!role && SETTINGS_ROLES.includes(role)
   const markable = inv.next.filter(s => s !== 'submitted' || inv.status !== 'draft')
 
   return (
@@ -282,7 +289,29 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
                 <Landmark size={15} /> {t('Send to {company}', { company: inv.factoring_company_default ?? t('factoring') })}
               </button>
             )}
+            {needsFactorSetup && (
+              <button type="button" className={btn.secondary} aria-expanded={factorSetup} onClick={() => setFactorSetup(v => !v)}>
+                <Landmark size={15} /> {t('Send to factoring')}
+              </button>
+            )}
           </div>
+          {needsFactorSetup && factorSetup && (
+            <div className="mt-3 rounded-xl border border-border bg-raised/60 px-4 py-3 space-y-2.5" data-testid="factor-setup">
+              <p className="text-[14px] text-t-primary">
+                {t('Add your factoring company and the email they take packets at. Then this sends the invoice and the load papers to them in one step, and the invoice tells the broker to pay them.')}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {canSettings && onOpenSettings ? (
+                  <button type="button" className={btn.primary} onClick={() => { setFactorSetup(false); onOpenSettings() }}>
+                    {t('Set up factoring')}
+                  </button>
+                ) : (
+                  <p className="text-[13.5px] text-t-subtle">{t('An owner or accountant can add it in Billing settings.')}</p>
+                )}
+                <button type="button" className={btn.secondary} onClick={() => setFactorSetup(false)}>{t('Cancel')}</button>
+              </div>
+            </div>
+          )}
           {canFactor && confirmFactor && (
             <div className="mt-3 rounded-xl border border-border bg-raised/60 px-4 py-3 space-y-2.5" data-testid="factor-confirm">
               {!inv.pod_on_file ? (
@@ -347,6 +376,12 @@ export function InvoicePanel({ invoiceId, role, onChanged }: {
                 : t('Not in QuickBooks yet.')}
             </span>
           </div>
+        </section>
+      )}
+      {canMoney && books && inv.status === 'draft' && (
+        <section>
+          <SectionLabel>{t('QuickBooks')}</SectionLabel>
+          <p className="text-[13.5px] text-t-subtle">{t('Send it to the broker first, or mark it sent. Then it can go to QuickBooks from here.')}</p>
         </section>
       )}
       {canMoney && inv.status === 'draft' && (
@@ -767,7 +802,7 @@ export function BillingSettingsModal({ open, onClose, canEdit, onSaved }: {
     >
       <div className="px-6 py-5">
       {!d || !s ? (err ? <FormError text={err} /> : <div className="h-40 skeleton rounded-xl" aria-hidden />) : (
-        <fieldset disabled={!canEdit} className="space-y-5">
+        <fieldset disabled={!canEdit} className="space-y-5 min-w-0">
           {!canEdit && <Note>{t('Only an owner or accountant can change these.')}</Note>}
           <FormError text={err} />
           <div>
