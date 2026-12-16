@@ -45,4 +45,6 @@ async def test_the_alert_escapes_what_the_sender_wrote(monkeypatch: pytest.Monke
     assert "&lt;a href=&quot;https://evil.example&quot;&gt;" in page
     assert "<script>" not in page and "&lt;script&gt;" in page
     assert "\r" not in sent[0]["subject"] and "\n" not in sent[0]["subject"]
-    assert "Bcc: x@example.net" in sent[0]["subject"]  # kept as text, on one line
+    # Kept as text on one line (the subject line is cut at 60 characters).
+    assert "Subject: Load 4411 <a href" in sent[0]["text"]
+    assert "Pay here</a> Bcc: x@example.net\n" in sent[0]["text"]

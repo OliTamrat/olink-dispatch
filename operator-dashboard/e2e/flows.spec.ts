@@ -401,7 +401,7 @@ test('settings: the owner connects a Yahoo inbox and Gmail shows as not in use',
   await card.getByRole('button', { name: 'Connect mailbox' }).click()
   await expect(card.getByText('Reading dispatch@yahoo.com every few minutes')).toBeVisible()
   await expect(page.getByText('Not in use while another mailbox is connected')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Switch back to Gmail' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Switch back to Gmail' })).toBeVisible()
   // The password is sent once to connect and is not left in the form.
   expect(sent).toEqual({ address: 'dispatch@yahoo.com', password: 'abcd efgh ijkl mnop' })
   await expect(card.getByLabel('App password')).toHaveCount(0)
@@ -431,10 +431,34 @@ test('settings: switching back to Gmail uses the saved Gmail sign-in, with no Go
   await page.getByRole('button', { name: 'Switch back to Gmail' }).click()
   await expect(page.getByText('Watching dispatch@getittrucking.com for broker emails')).toBeVisible()
   expect(switched).toBe(1)
-  await expect(page.getByRole('link', { name: 'Reconnect Gmail' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reconnect Gmail' })).toBeVisible()
   const outlook = page.getByRole('region', { name: 'Outlook', exact: true })
   await expect(outlook.getByRole('button', { name: 'Connect Outlook' })).toBeVisible()
   expect(errors, 'uncaught errors').toEqual([])
+})
+
+test('settings: Connect Gmail asks the server for a sign-in tied to this owner and shows the result', async ({ page }) => {
+  const errors = collectErrors(page)
+  await mockApi(page)
+  let asked: Record<string, unknown> | null = null
+  await page.route('**/api/proxy/operator/mailbox/gmail/start', async route => {
+    asked = route.request().postDataJSON()
+    // Stands in for Google sending the browser back after the sign-in.
+    await route.fulfill({ json: { url: '/settings?tab=connections&gmail=connected' } })
+  })
+  await page.goto('/settings?tab=connections')
+  await page.getByRole('button', { name: 'Connect Gmail', exact: true }).click()
+  await expect(page.getByText('Gmail is connected. Dispatch is reading the inbox now.')).toBeVisible()
+  expect(asked).toMatchObject({ back_to: new URL(page.url()).origin })
+  // The result is shown once; the address bar no longer carries it.
+  expect(new URL(page.url()).searchParams.get('gmail')).toBeNull()
+  expect(errors, 'uncaught errors').toEqual([])
+})
+
+test('settings: coming back from a Google sign-in that was not the owner says nothing changed', async ({ page }) => {
+  await mockApi(page)
+  await page.goto('/settings?tab=connections&gmail=not_owner')
+  await expect(page.getByText('Only the account owner can connect Gmail. Nothing changed.')).toBeVisible()
 })
 
 test('settings: the owner connects Outlook through the Microsoft sign-in and comes back to a result', async ({ page }) => {
