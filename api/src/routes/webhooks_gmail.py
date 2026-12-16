@@ -910,19 +910,26 @@ async def _notify_operator(
 
     dashboard_url = f"{settings.app_base_url}/approvals"
     intent_label = intent.replace("_", " ").title()
+    # The sender and subject are written by whoever emailed the carrier, so they
+    # are escaped for the HTML part and kept to one line for the subject.
+    one_line_subject = " ".join(subject.split())
+    h_from = html.escape(broker_email)
+    h_subject = html.escape(one_line_subject)
+    h_intent = html.escape(intent_label)
+    h_url = html.escape(dashboard_url, quote=True)
 
     html_body = f"""
 <h2 style="color:#18181b;font-family:sans-serif">New item in approval queue</h2>
 <table style="font-family:sans-serif;font-size:14px;border-collapse:collapse">
   <tr><td style="padding:4px 12px 4px 0;color:#71717a">From</td>
-      <td style="padding:4px 0"><strong>{broker_email}</strong></td></tr>
+      <td style="padding:4px 0"><strong>{h_from}</strong></td></tr>
   <tr><td style="padding:4px 12px 4px 0;color:#71717a">Subject</td>
-      <td style="padding:4px 0">{subject}</td></tr>
+      <td style="padding:4px 0">{h_subject}</td></tr>
   <tr><td style="padding:4px 12px 4px 0;color:#71717a">Intent</td>
-      <td style="padding:4px 0">{intent_label}</td></tr>
+      <td style="padding:4px 0">{h_intent}</td></tr>
 </table>
 <p style="margin-top:20px">
-  <a href="{dashboard_url}"
+  <a href="{h_url}"
      style="background:#18181b;color:#fff;padding:10px 20px;border-radius:8px;
             text-decoration:none;font-family:sans-serif;font-size:14px;font-weight:600">
     Review &amp; Send
@@ -932,7 +939,7 @@ async def _notify_operator(
     text_body = (
         f"New item in approval queue\n\n"
         f"From:    {broker_email}\n"
-        f"Subject: {subject}\n"
+        f"Subject: {one_line_subject}\n"
         f"Intent:  {intent_label}\n\n"
         f"Review at: {dashboard_url}\n"
     )
@@ -940,7 +947,7 @@ async def _notify_operator(
     payload = {
         "from": f"Olink Dispatch <{settings.resend_from_email}>",
         "to": to_list,
-        "subject": f"[Action Required] {intent_label}: {subject[:60]}",
+        "subject": f"[Action Required] {intent_label}: {one_line_subject[:60]}",
         "text": text_body,
         "html": html_body,
     }
