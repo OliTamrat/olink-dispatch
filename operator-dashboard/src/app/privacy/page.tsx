@@ -4,7 +4,7 @@ import { Truck, ArrowLeft } from 'lucide-react'
 
 export const metadata = {
   title: 'Privacy Policy — Olink Dispatch',
-  description: 'Privacy Policy for Olink Dispatch by Olink Technologies PLC.',
+  description: 'Privacy Policy for Olink Dispatch by Olink Technologies LLC.',
 }
 
 export default function PrivacyPage() {
@@ -41,7 +41,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-[22px] font-bold text-gray-900 mb-3">1. Introduction</h2>
             <p>
-              Olink Technologies PLC (&quot;Olink,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) operates the Olink Dispatch platform
+              Olink Technologies LLC (&quot;Olink,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) operates the Olink Dispatch platform
               (&quot;Service&quot;), an AI-powered dispatch management system for trucking carriers. This Privacy Policy
               describes how we collect, use, store, and protect your information when you use our website
               at olinkgo.us, our mobile applications (Olink Driver and Olink Dispatch), and our API services.
@@ -216,7 +216,7 @@ export default function PrivacyPage() {
             <h2 className="text-[22px] font-bold text-gray-900 mb-3">11. Contact Us</h2>
             <p>If you have questions about this Privacy Policy or our data practices, contact us at:</p>
             <div className="mt-3 bg-white border border-gray-200 rounded-lg p-5">
-              <p className="font-semibold text-gray-900">Olink Technologies PLC</p>
+              <p className="font-semibold text-gray-900">Olink Technologies LLC</p>
               <p className="mt-1">Website: <a href="https://olinkgo.us" className="legal-link">olinkgo.us</a></p>
               <p>Email: <a href="mailto:support@olinkgo.us" className="legal-link">support@olinkgo.us</a></p>
             </div>
@@ -228,7 +228,7 @@ export default function PrivacyPage() {
       {/* Footer */}
       <footer className="border-t border-gray-200 bg-white">
         <div className="max-w-3xl mx-auto px-6 py-6 text-center text-[13.5px] text-gray-400">
-          &copy; 2026 Olink Technologies PLC. All rights reserved.
+          &copy; 2026 Olink Technologies LLC. All rights reserved.
         </div>
       </footer>
     </div>

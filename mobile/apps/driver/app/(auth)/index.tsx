@@ -61,7 +61,7 @@ export default function LoginScreen() {
 
           <View style={s.footer}>
             <Text style={s.footerText}>{t('auth.agree', 'By continuing you agree to the Terms of Service and Privacy Policy.')}</Text>
-            <Text style={s.footerText}>Olink Technologies PLC</Text>
+            <Text style={s.footerText}>Olink Technologies LLC</Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

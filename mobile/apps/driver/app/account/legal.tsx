@@ -10,18 +10,18 @@ const CONTENT: Record<string, { title: string; sections: { heading: string; body
   terms: {
     title: 'Terms of Service',
     sections: [
-      { heading: '1. Acceptance of Terms', body: 'By downloading, installing, or using the Olink Driver application ("App"), you agree to be bound by these Terms of Service ("Terms"). The App is operated by Olink Technologies PLC ("Company", "we", "our"). If you do not agree to these Terms, do not use the App.' },
+      { heading: '1. Acceptance of Terms', body: 'By downloading, installing, or using the Olink Driver application ("App"), you agree to be bound by these Terms of Service ("Terms"). The App is operated by Olink Technologies LLC ("Company", "we", "our"). If you do not agree to these Terms, do not use the App.' },
       { heading: '2. Eligibility & Account', body: 'You must be at least 21 years old, hold a valid Commercial Driver\'s License (CDL), and be authorized to work in the United States. You are responsible for maintaining the confidentiality of your account credentials and for all activities conducted through your account. You must immediately notify your dispatcher of any unauthorized access.' },
       { heading: '3. Driver Responsibilities', body: 'As a driver using the App, you agree to: (a) maintain a valid CDL and all required endorsements; (b) comply with all federal, state, and local laws including FMCSA Hours of Service regulations; (c) provide accurate and timely load status updates; (d) follow all safety protocols and driver instructions; (e) maintain required insurance coverage; (f) report accidents, incidents, or cargo damage immediately to your dispatcher.' },
       { heading: '4. Load Management', body: 'Load information including pickup/delivery locations, rates, commodity details, and broker contact information is provided through your carrier\'s dispatch system. The Company facilitates the display of this information but does not guarantee its accuracy. Rate agreements are between you and your carrier. The Company is not a party to any freight brokerage or carrier-driver employment relationship.' },
       { heading: '5. GPS & Location Data', body: 'The App collects GPS location data while you are on duty to: (a) provide navigation assistance; (b) enable your dispatcher to track fleet operations; (c) provide estimated arrival times to brokers and shippers. You may disable location sharing through the App\'s GPS & Privacy settings, but this may limit functionality and your carrier\'s ability to assign loads.' },
       { heading: '6. Payment & Settlements', body: 'The App displays settlement information provided by your carrier. The Company does not process payments directly. Settlement amounts, deductions (including dispatch fees, fuel advances, and insurance), and payment schedules are governed by your agreement with your carrier. Disputes regarding pay should be directed to your carrier\'s payroll department.' },
       { heading: '7. Fuel & Expense Tracking', body: 'Fuel purchase logging is provided for your convenience and your carrier\'s fleet management. The Company does not guarantee tax deductibility of logged expenses. Consult a tax professional for guidance on deductible expenses.' },
-      { heading: '8. Intellectual Property', body: 'The App, including its design, code, features, and content, is the intellectual property of Olink Technologies PLC. You are granted a limited, non-exclusive, non-transferable license to use the App for its intended purpose. You may not reverse engineer, decompile, or create derivative works from the App.' },
+      { heading: '8. Intellectual Property', body: 'The App, including its design, code, features, and content, is the intellectual property of Olink Technologies LLC. You are granted a limited, non-exclusive, non-transferable license to use the App for its intended purpose. You may not reverse engineer, decompile, or create derivative works from the App.' },
       { heading: '9. Limitation of Liability', body: 'The App is provided "as is" without warranties of any kind. The Company is not liable for: (a) losses arising from inaccurate load information; (b) navigation errors or route suggestions; (c) disputes between drivers and carriers or brokers; (d) loss of data due to device failure. Our total liability shall not exceed the amount paid by your carrier for App services in the preceding 12 months.' },
       { heading: '10. Termination', body: 'Your access to the App may be terminated by your carrier at any time. The Company may suspend or terminate accounts that violate these Terms or engage in fraudulent activity. Upon termination, your right to use the App ceases immediately.' },
       { heading: '11. Governing Law', body: 'These Terms are governed by the laws of the State of Maryland, United States. Any disputes shall be resolved through binding arbitration in Montgomery County, Maryland.' },
-      { heading: '12. Contact', body: 'For questions about these Terms, contact us at legal@olinkgo.us or write to: Olink Technologies PLC, Burtonsville, MD 20866.' },
+      { heading: '12. Contact', body: 'For questions about these Terms, contact us at legal@olinkgo.us or write to: Olink Technologies LLC, Burtonsville, MD 20866.' },
     ],
   },
   privacy: {
@@ -35,7 +35,7 @@ const CONTENT: Record<string, { title: string; sections: { heading: string; body
       { heading: '6. Your Rights', body: 'You have the right to:\n\n- Access: Request a copy of all personal data we hold about you\n- Correction: Request correction of inaccurate information\n- Deletion: Request deletion of your personal data (subject to legal retention requirements)\n- Portability: Receive your data in a machine-readable format\n- Opt-out: Turn off push notifications and location sharing in the App settings\n\nTo exercise these rights, contact support@olinkgo.us or call your dispatch office.' },
       { heading: '7. Children\'s Privacy', body: 'The App is not intended for use by individuals under 21 years of age. We do not knowingly collect information from minors.' },
       { heading: '8. Changes to This Policy', body: 'We may update this Privacy Policy periodically. Material changes will be communicated through an in-app notification. Continued use of the App after changes constitutes acceptance.' },
-      { heading: '9. Contact Us', body: 'For privacy-related inquiries:\n\nEmail: support@olinkgo.us\nPhone: Contact your dispatch office\nMail: Olink Technologies PLC, Burtonsville, MD 20866\n\nData Protection Officer: privacy@olinkgo.us' },
+      { heading: '9. Contact Us', body: 'For privacy-related inquiries:\n\nEmail: support@olinkgo.us\nPhone: Contact your dispatch office\nMail: Olink Technologies LLC, Burtonsville, MD 20866\n\nData Protection Officer: privacy@olinkgo.us' },
     ],
   },
 }
@@ -52,7 +52,7 @@ export default function LegalScreen() {
     <Screen>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
         <BackBar label={title} />
-        <PageHeader eyebrow="Olink Technologies PLC" title={title} subtitle={t('legal.effective', 'Effective June 1, 2026')} />
+        <PageHeader eyebrow="Olink Technologies LLC" title={title} subtitle={t('legal.effective', 'Effective June 1, 2026')} />
         {/* The terms are the English legal text; Spanish users are told so rather than given an unofficial translation. */}
         {t('legal.englishOnly', '') ? <Text style={s.note}>{t('legal.englishOnly')}</Text> : null}
         {content.sections.map((section) => (
