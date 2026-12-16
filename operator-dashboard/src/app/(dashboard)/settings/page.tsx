@@ -218,6 +218,9 @@ export default function SettingsPage() {
   const otherMailbox = emailProvider === 'imap' || emailProvider === 'outlook'
   const [gmailSwitching, setGmailSwitching] = useState(false)
   const [gmailSwitchError, setGmailSwitchError] = useState<string | null>(null)
+  const [gmailStarting, setGmailStarting] = useState(false)
+  // Back from Google's sign-in: ?gmail=connected|cancelled|not_owner|no_refresh|failed
+  const [gmailOutcome, setGmailOutcome] = useState<string | null>(null)
   const [carrierState,   setCarrierState]   = useState<LoadState>('loading')
   const [carrierSaving,  setCarrierSaving]  = useState(false)
   const [carrierSaved,   setCarrierSaved]   = useState(false)
@@ -252,6 +255,14 @@ export default function SettingsPage() {
     // Deep link from the trial banner and the reminder email: /settings?tab=billing
     const want = params.get('tab')
     if (want && TABS.some(x => x.key === want)) setTab(want as Tab)
+    const g = params.get('gmail')
+    if (g) {
+      setGmailOutcome(g)
+      setTab('connections')
+      params.delete('gmail')
+      const qs = params.toString()
+      window.history.replaceState({}, '', window.location.pathname + (qs ? `?${qs}` : ''))
+    }
     const b = params.get('billing')
     if (b === 'success' || b === 'cancelled') {
       setBillingBanner(b)
@@ -300,6 +311,22 @@ export default function SettingsPage() {
     } catch (e) {
       setGmailSwitchError(e instanceof Error && e.message ? e.message : t('Dispatch is still using the other mailbox. Try again in a moment.'))
     } finally { setGmailSwitching(false) }
+  }
+
+  // Connect or reconnect Gmail. The address comes from the API so the sign-in
+  // is tied to this signed-in owner; the browser then goes to Google.
+  async function connectGmail() {
+    setGmailStarting(true); setGmailSwitchError(null)
+    try {
+      const { url } = await api.mailbox.gmailStart({
+        email: dispatchEmail || undefined,
+        back_to: window.location.origin,
+      })
+      window.location.href = url
+    } catch (e) {
+      setGmailSwitchError(e instanceof Error && e.message ? e.message : t('Couldn’t start the Google sign-in. Try again in a moment.'))
+      setGmailStarting(false)
+    }
   }
 
   const loadMe = useCallback(() => {
@@ -948,6 +975,15 @@ export default function SettingsPage() {
 
             {/* ── Connections ── */}
             {tab === 'connections' && (<>
+              {gmailOutcome && (
+                <Note color={gmailOutcome === 'connected' ? tone.success : gmailOutcome === 'cancelled' ? tone.muted : tone.error} onClose={() => setGmailOutcome(null)}>
+                  {gmailOutcome === 'connected' ? t('Gmail is connected. Dispatch is reading the inbox now.')
+                    : gmailOutcome === 'cancelled' ? t('The Google sign-in was cancelled. Nothing changed.')
+                    : gmailOutcome === 'not_owner' ? t('Only the account owner can connect Gmail. Nothing changed.')
+                    : gmailOutcome === 'no_refresh' ? t('Google didn’t give Dispatch lasting access. Remove Olink Dispatch from your Google account’s third-party access, then connect again.')
+                    : t('Gmail couldn’t be connected. Nothing changed. Try again in a moment.')}
+                </Note>
+              )}
               {carrierState === 'error' && carrierError}
               <ListCard title={t('Email')}>
                 <Row
@@ -977,13 +1013,18 @@ export default function SettingsPage() {
                       {t('Switch back to Gmail')}
                     </button>
                   </>) : (
-                    <a
-                      href={carrierId ? `/api/proxy/gmail/auth?carrier_id=${carrierId}&email=${encodeURIComponent(dispatchEmail)}` : '#'}
+<>
+                    {gmailSwitchError && <span role="alert" className="text-[14px] text-danger mr-auto">{gmailSwitchError}</span>}
+                    <button
+                      type="button"
+                      disabled={gmailStarting || !carrierId}
+                      onClick={connectGmail}
                       className={gmailConnected ? btn.secondary : btn.primary}
                     >
+                      {gmailStarting && <Loader2 size={14} className="animate-spin" />}
                       {otherMailbox ? t('Switch back to Gmail') : gmailConnected ? t('Reconnect Gmail') : t('Connect Gmail')}
-                    </a>
-                  ))}
+                    </button>
+                  </>))}
                 </CardFooter>}
               </ListCard>
               <p className="text-[14px] text-t-subtle px-1 -mt-1 leading-relaxed">

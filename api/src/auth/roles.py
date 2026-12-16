@@ -165,6 +165,7 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/operator/mailbox/outlook/finish"): OWNER,
     ("DELETE", "/operator/mailbox/outlook"): OWNER,
     ("POST", "/operator/mailbox/gmail"): OWNER,
+    ("POST", "/operator/mailbox/gmail/start"): OWNER,
     ("POST", "/operator/eld/sync"): OPS_AND_DRIVERS,
     # Metrics
     ("POST", "/operator/metrics/refresh"): ANY_EDITOR,

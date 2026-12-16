@@ -405,8 +405,8 @@ async def seed(session: AsyncSession) -> None:
     else:
         print(f"   Password:    {OWNER_PASSWORD}  (generated; set SEED_OWNER_PASSWORD to choose one)")
     print(f"\n   Login → POST /auth/token  (form: username={OWNER_EMAIL} password=<the password above>)")
-    print(f"\n   Next step → connect Gmail:")
-    print(f"   https://olink-dispatch-api-nrbngyuukq-ue.a.run.app/gmail/auth?carrier_id={carrier.id}")
+    print("\n   Next step → connect Gmail: sign in to the dashboard as this owner,")
+    print("   then Settings > Connections > Connect Gmail.")
 
 
 async def main() -> None:

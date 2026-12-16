@@ -3,11 +3,15 @@
 Gmail Pub/Sub watches expire after 7 days. Two endpoints:
 
   POST /gmail/watch/{carrier_id}
-      Call once after OAuth to start watching the inbox.
+      Restart one carrier's watch by hand. Connect Gmail already starts it.
 
-  POST /gmail/watch/renew-all  (cron endpoint)
-      Called by Cloud Scheduler every 6 days to renew all active watches.
-      Protected by a shared secret header: X-Cron-Secret.
+  POST /gmail/watch/renew-all
+      Renews every watch: after each API deploy and daily from
+      subscription-cron.yml.
+
+Both need the shared X-Cron-Secret header, checked in constant time and
+refused when no secret is set. The single-carrier route used to take any
+carrier id from anyone.
 """
 
 import uuid
@@ -20,9 +24,9 @@ from google.oauth2.credentials import Credentials  # type: ignore[import-untyped
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.config import settings
 from src.db.models import Carrier
 from src.db.session import get_db
+from src.routes.cron_api import _require_cron_secret
 
 log = structlog.get_logger()
 router = APIRouter()
@@ -86,8 +90,7 @@ async def renew_all_watches(
     Called by Cloud Scheduler every 6 days.
     Requires header  X-Cron-Secret: <settings.cron_secret>.
     """
-    if x_cron_secret != settings.cron_secret:
-        raise HTTPException(status_code=403, detail="Invalid cron secret")
+    _require_cron_secret(x_cron_secret)
 
     result = await db.execute(
         select(Carrier).where(Carrier.email_oauth.isnot(None))
@@ -117,9 +120,11 @@ async def renew_all_watches(
 @router.post("/watch/{carrier_id}")
 async def setup_watch(
     carrier_id: str,
+    x_cron_secret: str = Header(alias="X-Cron-Secret"),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Start a Gmail Pub/Sub watch for the given carrier."""
+    _require_cron_secret(x_cron_secret)
     try:
         carrier_uuid = uuid.UUID(carrier_id)
     except ValueError:
@@ -130,12 +135,12 @@ async def setup_watch(
     if carrier is None:
         raise HTTPException(status_code=404, detail="Carrier not found")
     if carrier.email_oauth is None:
-        raise HTTPException(status_code=400, detail="Carrier has no Gmail OAuth tokens — run /gmail/auth first")
+        raise HTTPException(status_code=400, detail="Carrier has no Gmail sign-in. Use Settings > Connections > Connect Gmail.")
 
     try:
         watch_resp = await _watch_carrier(carrier)
     except Exception as e:
         log.error("gmail_watch_error", carrier_id=carrier_id, error=str(e))
-        raise HTTPException(status_code=502, detail=f"Gmail watch failed: {e}")
+        raise HTTPException(status_code=502, detail="Gmail watch failed") from None
 
     return {"status": "ok", "carrier_id": carrier_id, "watch": watch_resp}

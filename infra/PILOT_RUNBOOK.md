@@ -285,14 +285,15 @@ curl -s "${CLOUD_RUN_URL}/operator/approvals" \
 
 ## STEP 8 — Connect Get It Trucking Gmail (after custom domain is live)
 
-```bash
-# Open this URL in a browser (must be logged in as $OPERATOR_EMAIL)
-echo "${CLOUD_RUN_URL}/gmail/auth?carrier_id=<GET_IT_TRUCKING_CARRIER_ID>&email=${OPERATOR_EMAIL}"
+Sign in to the dashboard as the carrier's owner and press
+Settings > Connections > Connect Gmail. Google sends you back to Settings,
+and the inbox watch starts on its own.
 
-# After OAuth, start the watch:
+```bash
+# Only if a watch ever has to be restarted by hand:
 GET_IT_CARRIER_ID="<paste carrier UUID here>"
 curl -s -X POST "${CLOUD_RUN_URL}/gmail/watch/${GET_IT_CARRIER_ID}" \
-  -H "Authorization: Bearer $TOKEN" | jq .
+  -H "X-Cron-Secret: $CRON_SECRET" | jq .
 ```
 
 ---

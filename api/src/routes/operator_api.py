@@ -19,8 +19,6 @@ from typing import Any
 import httpx
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile
-from fastapi.responses import RedirectResponse
-from google_auth_oauthlib.flow import Flow  # type: ignore[import-untyped]
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -80,51 +78,26 @@ from src.utils.time import as_naive_utc, utcnow
 log = structlog.get_logger()
 router = APIRouter()
 
-_GMAIL_SCOPES = [
-    "https://www.googleapis.com/auth/gmail.readonly",
-    "https://www.googleapis.com/auth/gmail.send",
-    "https://www.googleapis.com/auth/gmail.modify",
-]
-
-_GMAIL_CLIENT_CONFIG = {
-    "web": {
-        "client_id": settings.gmail_client_id,
-        "client_secret": settings.gmail_client_secret,
-        "redirect_uris": [settings.gmail_redirect_uri],
-        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-        "token_uri": "https://oauth2.googleapis.com/token",
-    }
-}
-
-
 # ---------------------------------------------------------------------------
-# Gmail OAuth (legacy flow — carrier_id-aware flow is in /gmail/auth)
+# Gmail OAuth (retired; Connect Gmail is POST /operator/mailbox/gmail/start)
 # ---------------------------------------------------------------------------
 
 
 @router.get("/gmail/authorize")
-async def gmail_authorize() -> RedirectResponse:
-    """Start Gmail OAuth — redirect operator to Google consent screen."""
-    flow = Flow.from_client_config(
-        _GMAIL_CLIENT_CONFIG,
-        scopes=_GMAIL_SCOPES,
-        redirect_uri=settings.gmail_redirect_uri,
+async def gmail_authorize() -> None:
+    """Retired: it started a Google sign-in for no one in particular."""
+    raise HTTPException(
+        status_code=410,
+        detail="Connect Gmail from Settings > Connections in the Dispatch dashboard.",
     )
-    auth_url, _ = flow.authorization_url(
-        access_type="offline",
-        prompt="consent",
-        include_granted_scopes="true",
-    )
-    return RedirectResponse(url=auth_url)
 
 
 @router.get("/gmail/callback")
-async def gmail_callback_legacy() -> dict[str, str]:
-    """Legacy OAuth callback stub — use /gmail/auth?carrier_id=<uuid> instead."""
-    return {
-        "status": "deprecated",
-        "note": "Use GET /gmail/auth?carrier_id=<uuid> for the carrier-aware OAuth flow.",
-    }
+async def gmail_callback_legacy() -> None:
+    raise HTTPException(
+        status_code=410,
+        detail="Connect Gmail from Settings > Connections in the Dispatch dashboard.",
+    )
 
 
 # ---------------------------------------------------------------------------

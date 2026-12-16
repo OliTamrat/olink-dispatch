@@ -527,9 +527,10 @@ ApprovalQueue row (draft_reply + context_json + action_summary)
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/gmail/auth` | GET | Initiate OAuth flow for carrier email |
-| `/gmail/callback` | GET | OAuth callback — stores tokens |
-| `/gmail/watch/renew-all` | POST | Renew Pub/Sub watches (called by Cloud Scheduler) |
+| `/operator/mailbox/gmail/start` | POST | Google sign-in address for Connect Gmail (owner only) |
+| `/gmail/callback` | GET | Google's callback: checks the signed state and that the owner still owns the carrier, stores tokens, starts the watch |
+| `/gmail/watch/{carrier_id}` | POST | Restart one carrier's watch (X-Cron-Secret) |
+| `/gmail/watch/renew-all` | POST | Renew all watches (X-Cron-Secret; after each deploy and daily) |
 
 ### Driver Endpoints
 

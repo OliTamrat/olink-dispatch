@@ -50,5 +50,11 @@
   "Outlook didn’t connect. Nothing was saved.": "Outlook no se conectó. No se guardó nada.",
   "Finishing the Microsoft sign-in…": "Terminando el inicio de sesión de Microsoft…",
   "Dispatch now reads and sends broker email from {email}. It checks for new mail every few minutes.": "Olink Dispatch ahora lee y envía el correo de los brokers desde {email}. Revisa si hay correo nuevo cada pocos minutos.",
-  "Back to Settings": "Volver a Configuración"
+  "Back to Settings": "Volver a Configuración",
+  "Couldn’t start the Google sign-in. Try again in a moment.": "No se pudo iniciar el acceso con Google. Inténtalo de nuevo en un momento.",
+  "Gmail is connected. Dispatch is reading the inbox now.": "Gmail está conectado. Dispatch ya está leyendo la bandeja de entrada.",
+  "The Google sign-in was cancelled. Nothing changed.": "Se canceló el acceso con Google. No cambió nada.",
+  "Only the account owner can connect Gmail. Nothing changed.": "Solo el dueño de la cuenta puede conectar Gmail. No cambió nada.",
+  "Google didn’t give Dispatch lasting access. Remove Olink Dispatch from your Google account’s third-party access, then connect again.": "Google no le dio a Dispatch acceso permanente. Quita Olink Dispatch del acceso de terceros de tu cuenta de Google y vuelve a conectar.",
+  "Gmail couldn’t be connected. Nothing changed. Try again in a moment.": "No se pudo conectar Gmail. No cambió nada. Inténtalo de nuevo en un momento."
 }

@@ -3,6 +3,7 @@
 GET    /operator/mailbox                  which mailbox Dispatch reads, and how it's doing
 POST   /operator/mailbox/imap             sign in to an IMAP/SMTP mailbox (owner only)
 DELETE /operator/mailbox/imap             stop reading it (owner only)
+POST   /operator/mailbox/gmail/start      the Google sign-in address (owner only)
 POST   /operator/mailbox/outlook/start    the Microsoft sign-in address (owner only)
 POST   /operator/mailbox/outlook/finish   finish the sign-in on the dashboard page (owner only)
 DELETE /operator/mailbox/outlook          stop reading it (owner only)
@@ -38,6 +39,7 @@ from src.db.session import get_db
 from src.integrations.email import outlook as outlook_mod
 from src.integrations.email.factory import mailbox_connected
 from src.integrations.email.imap import ImapProvider, MailboxConnectError, MailboxLoginError
+from src.routes import gmail_oauth
 from src.services.encryption import encrypt, encryption_ready
 from src.services.oauth_state import BadState, check_state, make_state
 from src.utils.time import utcnow
@@ -284,6 +286,23 @@ async def use_gmail_again(
     await db.commit()
     log.info("mailbox_back_to_gmail", carrier_id=str(carrier_id), was=was)
     return mailbox_status(carrier)
+
+
+class GmailStart(BaseModel):
+    email: str | None = Field(default=None, max_length=320)
+    # The dashboard's own origin, so Google's callback can send the owner back.
+    # Only known dashboards are accepted (gmail_oauth.dashboard_origin).
+    back_to: str | None = Field(default=None, max_length=200)
+
+
+@router.post("/mailbox/gmail/start")
+async def gmail_start(body: GmailStart, current: CurrentUser) -> dict[str, str]:
+    """The Google sign-in address for Connect Gmail, tied to this owner and carrier."""
+    user, carrier_id = current
+    if not gmail_oauth.gmail_available():
+        raise HTTPException(status_code=503, detail="Gmail sign-in isn't set up on this server.")
+    email = (body.email or "").strip() or None
+    return {"url": gmail_oauth.google_signin_url(carrier_id, user.id, email, body.back_to)}
 
 
 # --------------------------------------------------------------------------- #

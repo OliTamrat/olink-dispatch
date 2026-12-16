@@ -35,7 +35,7 @@ gcloud pubsub subscriptions create "$SUBSCRIPTION_NAME" \
 
 echo ""
 echo "Done. Set GMAIL_PUBSUB_TOPIC=projects/${PROJECT_ID}/topics/${TOPIC_NAME} in Secret Manager."
-echo "Then trigger Gmail OAuth flow at: ${CLOUD_RUN_URL}/operator/gmail/authorize"
+echo "Then sign in to the dashboard as the owner and press Settings > Connections > Connect Gmail."
 echo ""
 echo "IMPORTANT: Gmail watch expires every 7 days."
 echo "Set up a Cloud Scheduler job to POST to /operator/gmail/renew-watch daily."
