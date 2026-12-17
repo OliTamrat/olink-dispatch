@@ -1,0 +1,65 @@
+name: App screens
+
+# Renders every screen of the Dispatch and Driver apps for the web at three
+# phone sizes (iPhone SE, iPhone 16 Pro, Android) with recorded API data, and
+# prints screenshots and axe results into the log for review. Nothing is
+# published and no app build starts.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/apps-screen-audit']
+    paths: ['mobile/**', '.github/workflows/app-look.yml']
+
+concurrency:
+  group: app-look-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [dispatch, driver]
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm install
+      - name: web export with the screen-check stand-ins
+        working-directory: mobile/apps/${{ matrix.app }}
+        run: |
+          cp ../../look/metro.config.js metro.config.js
+          if [ -f app.json ]; then node -e "const f='app.json',j=require('./'+f);j.expo.web={...j.expo.web,output:'single'};require('fs').writeFileSync(f,JSON.stringify(j,null,2))"; fi
+          npx expo export --platform web --output-dir ../../look/dist-${{ matrix.app }}
+      - name: playwright
+        working-directory: mobile/look
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: screens on iPhone 16 Pro (with axe)
+        working-directory: mobile/look
+        run: |
+          node serve.mjs dist-${{ matrix.app }} 8081 &
+          sleep 1
+          LOOK_PORT=8081 LOOK_APP=${{ matrix.app }} LOOK_DEVICE=pro npx playwright test
+      - name: screens on iPhone SE
+        if: always()
+        working-directory: mobile/look
+        run: |
+          node serve.mjs dist-${{ matrix.app }} 8082 &
+          sleep 1
+          LOOK_PORT=8082 LOOK_APP=${{ matrix.app }} LOOK_DEVICE=se npx playwright test
+      - name: screens on Android
+        if: always()
+        working-directory: mobile/look
+        run: |
+          node serve.mjs dist-${{ matrix.app }} 8083 &
+          sleep 1
+          LOOK_PORT=8083 LOOK_APP=${{ matrix.app }} LOOK_DEVICE=android npx playwright test
