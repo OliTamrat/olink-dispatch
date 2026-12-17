@@ -22,9 +22,15 @@ import { AuthProvider, useAuth } from '../src/services/AuthContext';
 import { registerPushToken } from '../src/services/operator';
 import RenewalWall from '../src/components/RenewalWall';
 import { Toaster } from '../src/components/Toast';
+import * as SplashScreen from 'expo-splash-screen';
+import LaunchMoment from '../src/components/brand/LaunchMoment';
 
 // Before any component mounts, so a crash during startup is still caught.
 initSentry();
+
+// Keep the native splash up until the launch moment has drawn its first frame,
+// so the hand-off from the native splash to the animation has no gap.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { isReady, isLoggedIn } = useAuth();
@@ -69,14 +75,21 @@ function RootNavigator() {
     }
   }, [isReady, isLoggedIn, fontsLoaded, segments]);
 
-  if (!isReady || !fontsLoaded) {
-    return (
-      <View style={styles.loader}>
-        <ActivityIndicator size="large" color={colors.brandLight} />
-      </View>
-    );
-  }
+  const ready = isReady && fontsLoaded;
 
+  return (
+    <View style={styles.root}>
+      {ready ? <AppStack isLoggedIn={isLoggedIn} /> : (
+        <View style={styles.loader}>
+          <ActivityIndicator size="large" color={colors.brandLight} />
+        </View>
+      )}
+      <LaunchMoment ready={ready} />
+    </View>
+  );
+}
+
+function AppStack({ isLoggedIn }: { isLoggedIn: boolean }) {
   return (
     <>
       <StatusBar style="light" />
@@ -113,6 +126,7 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
   loader: {
     flex: 1,
     justifyContent: 'center',

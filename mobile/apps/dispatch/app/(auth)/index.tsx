@@ -12,6 +12,7 @@ import { Screen, Eyebrow, Field, Button, Panel, GUTTER } from '../../src/compone
 import { useAuth } from '../../src/services/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react-native';
+import StackedLogo from '../../src/components/brand/StackedLogo';
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -70,10 +71,7 @@ export default function LoginScreen() {
           contentContainerStyle={[s.inner, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={s.brand}>
-            <View style={s.mark}><Text style={s.markText}>O</Text></View>
-            <Eyebrow>{t('v5more.auth.brand', 'Olink Dispatch')}</Eyebrow>
-          </View>
+          <StackedLogo height={56} style={s.brand} />
           <Text style={s.title}>{t('v5more.auth.title', 'Calm control for')} <Text style={s.titleEm}>{t('v5more.auth.titleEm', 'the people who keep trucks moving.')}</Text></Text>
           <Text style={s.sub}>{t('v5more.auth.sub', 'Sign in to approve replies, assign loads and run payroll.')}</Text>
 
@@ -119,9 +117,7 @@ export default function LoginScreen() {
 
 const s = StyleSheet.create({
   inner: { flexGrow: 1, paddingHorizontal: GUTTER + 4 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 28 },
-  mark: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  markText: { fontFamily: fonts.display, fontSize: 22, color: colors.accentInk, marginTop: -2 },
+  brand: { alignSelf: 'flex-start', marginBottom: 28 },
   title: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, color: colors.textPrimary, letterSpacing: -0.4 },
   titleEm: { fontFamily: fonts.displayItalic, color: colors.accent },
   sub: { fontSize: 16, color: colors.textMuted, marginTop: 14, lineHeight: 21 },

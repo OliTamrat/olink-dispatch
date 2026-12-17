@@ -22,6 +22,8 @@ import { registerPushToken, setSessionExpiredHandler } from '@/lib/api'
 import { toast } from '@/components/Toast'
 import i18n from '@/lib/i18n'
 import { initSentry } from '@/lib/sentry'
+import { View } from 'react-native'
+import LaunchMoment, { LAUNCH_BG } from '@/components/brand/LaunchMoment'
 import '@/lib/i18n'
 
 initSentry()
@@ -50,17 +52,14 @@ export default function RootLayout() {
     if (error) throw error
   }, [error])
 
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync()
-    }
-  }, [loaded])
-
-  if (!loaded) {
-    return null
-  }
-
-  return <RootLayoutNav />
+  // The launch moment hides the native splash once its first frame is drawn,
+  // then plays over the app and fades out when the fonts are in.
+  return (
+    <View style={{ flex: 1, backgroundColor: LAUNCH_BG }}>
+      {loaded && <RootLayoutNav />}
+      <LaunchMoment ready={loaded} />
+    </View>
+  )
 }
 
 function RootLayoutNav() {

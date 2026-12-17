@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { useTranslation } from 'react-i18next'
 import { requestOtp } from '@/lib/api'
+import StackedLogo from '@/components/brand/StackedLogo'
 
 export default function LoginScreen() {
   const { t } = useTranslation()
@@ -37,10 +38,7 @@ export default function LoginScreen() {
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={[s.inner, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
-          <View style={s.brand}>
-            <View style={s.mark}><Text style={s.markText}>O</Text></View>
-            <Eyebrow>{t('auth.appName')}</Eyebrow>
-          </View>
+          <StackedLogo height={56} style={s.brand} />
           <Text style={s.title}>{t('auth.heroTitle', 'Your loads, your route,')} <Text style={s.titleEm}>{t('auth.heroEm', 'your pay.')}</Text></Text>
           <Text style={s.sub}>{t('auth.signInTitle')}</Text>
 
@@ -71,9 +69,7 @@ export default function LoginScreen() {
 
 const s = StyleSheet.create({
   inner: { flexGrow: 1, paddingHorizontal: 24 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 28 },
-  mark: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  markText: { fontFamily: fonts.display, fontSize: 22, color: colors.accentInk, marginTop: -2 },
+  brand: { alignSelf: 'flex-start', marginBottom: 28 },
   title: { fontFamily: fonts.display, fontSize: 42, lineHeight: 46, color: colors.textPrimary, letterSpacing: -0.4 },
   titleEm: { fontFamily: fonts.displayItalic, color: colors.accent },
   sub: { fontSize: textSize.body, color: colors.textMuted, marginTop: 14, lineHeight: leading.body },
