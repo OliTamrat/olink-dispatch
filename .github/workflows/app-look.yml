@@ -7,7 +7,7 @@ name: App screens
 on:
   workflow_dispatch:
   push:
-    branches: ['feat/apps-screen-audit']
+    branches: ['feat/apps-screen-audit', 'feat/apps-screen-audit-before']
     paths: ['mobile/**', '.github/workflows/app-look.yml']
 
 concurrency:
