@@ -13,7 +13,8 @@ const OUT = path.join(__dirname, '..', 'look')
 
 async function logosLoaded(page: Page, selector: string) {
   const imgs = page.locator(selector)
-  await expect(imgs.first()).toBeVisible()
+  // In auto tone the light file comes first and is hidden in dark mode, so wait for a visible one.
+  await expect(imgs.filter({ visible: true }).first()).toBeVisible()
   const sizes = await imgs.evaluateAll(els =>
     els.filter(e => (e as HTMLElement).offsetParent !== null).map(e => (e as HTMLImageElement).naturalWidth))
   expect(sizes.length, `visible logos for ${selector}`).toBeGreaterThan(0)
