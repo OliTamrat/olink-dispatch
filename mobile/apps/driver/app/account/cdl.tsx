@@ -41,7 +41,7 @@ export default function CdlScreen() {
             </View>
             {isExpired ? <Notice tone="error">{t('cdl.cdlExpired')}</Notice> : null}
             {daysUntilExpiry !== null && daysUntilExpiry >= 0 && daysUntilExpiry < 90 ? (
-              <Notice>{t('cdl.cdlExpiresSoon', { days: daysUntilExpiry })}</Notice>
+              <Notice>{daysUntilExpiry === 0 ? t('cdl.cdlExpiresToday') : t('cdl.cdlExpiresSoon', { count: daysUntilExpiry, days: daysUntilExpiry })}</Notice>
             ) : null}
             <Panel>
               <InfoRow label={t('cdl.licenseNumber')} value={profile.cdl_number} mono />

@@ -92,25 +92,34 @@ function ToastItem({ msg, onDone }: { msg: Msg; onDone: (id: number) => void }) 
   );
 }
 
-export function Toaster() {
+export function Toaster({ top }: { top?: number } = {}) {
   const insets = useSafeAreaInsets();
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const hostRef = useRef<Host | null>(null);
   useEffect(() => {
+    // `live` mirrors msgs without waiting for a render, so a toast sent in the
+    // same tap that closes a sheet is not lost when the sheet's host unmounts:
+    // whatever is still showing moves to the host underneath.
+    let live: Msg[] = [];
     const host: Host = {
-      show: (msg) => setMsgs((m) => [...m.slice(-2), msg]),
-      hide: (id) => setMsgs((cur) => cur.filter((x) => x.id !== id)),
+      show: (msg) => { live = [...live.slice(-2), msg]; setMsgs(live); },
+      hide: (id) => { live = live.filter((x) => x.id !== id); setMsgs(live); },
     };
+    hostRef.current = host;
     hosts.push(host);
     return () => {
       const i = hosts.indexOf(host);
       if (i >= 0) hosts.splice(i, 1);
+      const under = hosts[hosts.length - 1];
+      if (under) live.forEach((m) => under.show(m));
+      live = [];
     };
   }, []);
   if (msgs.length === 0) return null;
   return (
-    <View pointerEvents="box-none" style={[s.host, { top: insets.top + 8 }]}>
+    <View pointerEvents="box-none" style={[s.host, { top: top ?? insets.top + 8 }]}>
       {msgs.map((m) => (
-        <ToastItem key={m.id} msg={m} onDone={(id) => setMsgs((cur) => cur.filter((x) => x.id !== id))} />
+        <ToastItem key={m.id} msg={m} onDone={(id) => hostRef.current?.hide(id)} />
       ))}
     </View>
   );

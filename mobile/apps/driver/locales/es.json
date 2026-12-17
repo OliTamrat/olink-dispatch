@@ -368,7 +368,10 @@
     "expirationDate": "Fecha de vencimiento",
     "cdlExpired": "Tu CDL ha expirado. Contacta a tu despachador.",
     "cdlExpiresSoon": "Tu CDL expira en {{days}} días. Planifica tu renovación.",
-    "askDispatch": "Pide a tu despachador que agregue los datos de tu CDL."
+    "askDispatch": "Pide a tu despachador que agregue los datos de tu CDL.",
+    "cdlExpiresToday": "Tu CDL expira hoy. Planifica tu renovación.",
+    "cdlExpiresSoon_one": "Tu CDL expira en {{count}} día. Planifica tu renovación.",
+    "cdlExpiresSoon_other": "Tu CDL expira en {{count}} días. Planifica tu renovación."
   },
   "truck": {
     "title": "Asignación de camión",

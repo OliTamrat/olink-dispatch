@@ -310,7 +310,7 @@ export default function LoadDetailScreen() {
         ) : null}
       </ScrollView>
       {/* This screen opens as a modal over the root toast host, so it carries its own. */}
-      <Toaster />
+      <Toaster top={topPad} />
     </Screen>
   )
 }

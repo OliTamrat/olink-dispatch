@@ -368,7 +368,10 @@
     "expirationDate": "Expiration Date",
     "cdlExpired": "Your CDL has expired. Contact your dispatcher.",
     "cdlExpiresSoon": "Your CDL expires in {{days}} days. Plan your renewal.",
-    "askDispatch": "Ask your dispatcher to add your CDL details."
+    "askDispatch": "Ask your dispatcher to add your CDL details.",
+    "cdlExpiresToday": "Your CDL expires today. Plan your renewal.",
+    "cdlExpiresSoon_one": "Your CDL expires in {{count}} day. Plan your renewal.",
+    "cdlExpiresSoon_other": "Your CDL expires in {{count}} days. Plan your renewal."
   },
   "truck": {
     "title": "Truck Assignment",
