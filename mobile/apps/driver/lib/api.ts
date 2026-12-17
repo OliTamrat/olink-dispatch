@@ -74,7 +74,11 @@ function getClient(): AxiosInstance {
     // token whose driver is gone; it is the same dead session.
     const dead = error?.response?.status === 401
       || (error?.response?.status === 404 && error?.response?.data?.detail === 'Driver not found')
-    if (dead && !url.startsWith('/driver/auth/')) {
+    // Only a call that carried a token can have an expired sign-in. A call made
+    // before the first sign-in (Home mounting under the onboarding redirect)
+    // must not tell a new driver their sign-in expired.
+    const hadToken = !!(error?.config?.headers?.Authorization)
+    if (dead && hadToken && !url.startsWith('/driver/auth/')) {
       try {
         await SecureStore.deleteItemAsync('olink_token')
         await SecureStore.deleteItemAsync('olink_role')
