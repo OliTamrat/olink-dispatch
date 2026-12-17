@@ -21,8 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The sign-in options branch renders only the Driver sign-in screens.
-        app: ${{ fromJSON(github.ref_name == 'feat/apps-signin-options' && '["driver"]' || '["dispatch","driver"]') }}
+        # The sign-in branch renders the sign-in, code and intro screens of both apps.
+        app: ${{ fromJSON('["dispatch","driver"]') }}
         side: ${{ fromJSON(github.ref_name == 'feat/apps-signin-options' && '["after"]' || '["before","after"]') }}
     env:
       LOOK_SIDE: ${{ matrix.side }}

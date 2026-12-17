@@ -54,7 +54,12 @@
       "signingIn": "Iniciando sesión…",
       "sub": "Inicia sesión para aprobar respuestas, asignar cargas y hacer la nómina.",
       "title": "Control tranquilo para",
-      "titleEm": "quienes mantienen los camiones en marcha."
+      "titleEm": "quienes mantienen los camiones en marcha.",
+      "lane": "Control sereno.",
+      "welcome": "Bienvenido de nuevo.",
+      "language": "Idioma",
+      "showPassword": "Mostrar contraseña",
+      "hidePassword": "Ocultar contraseña"
     },
     "bill": {
       "allBrokers": "Todos los brókers",
@@ -477,6 +482,20 @@
       "past7": "Últimos 7 días",
       "today": "Hoy",
       "yesterday": "Ayer"
+    },
+    "intro": {
+      "count": "{{i}} de {{n}}",
+      "inboxTitle": "Tu bandeja, en orden",
+      "inboxSub": "Olink lee cada correo de los brókers y redacta la respuesta. Tú la apruebas con un toque.",
+      "loadsTitle": "Encuentra cargas rápido",
+      "loadsSub": "Busca en los load boards con tus palabras. Las rutas mejor pagadas salen primero.",
+      "officeTitle": "Lleva la oficina",
+      "officeSub": "Conductores, camiones, nómina y facturación, todo desde tu teléfono.",
+      "bestFirst": "Mejor pago primero",
+      "loaded": "Cargado",
+      "atPickup": "En recogida",
+      "delivered": "Entregado",
+      "payrollFriday": "Nómina lista el viernes"
     }
   }
 }

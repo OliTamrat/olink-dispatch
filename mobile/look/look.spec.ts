@@ -39,6 +39,8 @@ type Shot = { name: string; path: string; state: State }
 const L1 = '53ff5496-530d-4ad9-a082-bc4f7a293a3c'
 const ROUTES: Shot[] = APP === 'dispatch' ? [
   { name: 'onboarding', path: '/onboarding', state: 'new' },
+  { name: 'onboarding-2', path: '/onboarding?p=1', state: 'new' },
+  { name: 'onboarding-3', path: '/onboarding?p=2', state: 'new' },
   { name: 'sign-in', path: '/', state: 'out' },
   { name: 'command', path: '/command', state: 'in' },
   { name: 'inbox', path: '/inbox', state: 'in' },

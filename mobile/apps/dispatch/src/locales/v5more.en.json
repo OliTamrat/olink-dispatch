@@ -54,7 +54,12 @@
       "signingIn": "Signing in…",
       "sub": "Sign in to approve replies, assign loads and run payroll.",
       "title": "Calm control for",
-      "titleEm": "the people who keep trucks moving."
+      "titleEm": "the people who keep trucks moving.",
+      "lane": "Calm control.",
+      "welcome": "Welcome back.",
+      "language": "Language",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
     },
     "bill": {
       "allBrokers": "All brokers",
@@ -477,6 +482,20 @@
       "past7": "Last 7 days",
       "today": "Today",
       "yesterday": "Yesterday"
+    },
+    "intro": {
+      "count": "{{i}} of {{n}}",
+      "inboxTitle": "Your inbox, sorted",
+      "inboxSub": "Olink reads every broker email and drafts the reply. You approve it with one tap.",
+      "loadsTitle": "Find loads in seconds",
+      "loadsSub": "Search the load boards in plain words. The best-paying lanes come first.",
+      "officeTitle": "Run the back office",
+      "officeSub": "Drivers, trucks, payroll and billing, all from your phone.",
+      "bestFirst": "Best pay first",
+      "loaded": "Loaded",
+      "atPickup": "At pickup",
+      "delivered": "Delivered",
+      "payrollFriday": "Payroll ready Friday"
     }
   }
 }
