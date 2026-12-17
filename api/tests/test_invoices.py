@@ -18,16 +18,31 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth.jwt import create_access_token, hash_password
-from src.db.models import AuditLog, Carrier, Invoice, Load, LoadDocument, User, UserRole
+from src.db.models import (
+    AuditLog,
+    Broker,
+    Carrier,
+    Invoice,
+    Load,
+    LoadDocument,
+    LoadStop,
+    User,
+    UserRole,
+)
 from src.middleware import ratelimit
 from src.routes import invoices_api
 from src.routes.invoices_api import TRANSITIONS, detention_detail, overdue_days
 from src.services.invoice_pdf import (
+    MAX_STOPS,
+    invoice_details,
     invoice_email,
     invoice_lines,
     invoice_total,
     money,
+    print_gaps,
+    recipient_rows,
     render_invoice,
+    sender_rows,
 )
 from src.services.pdf_lite import Pdf, clean, text_width, wrap
 from tests.conftest import requires_postgres
@@ -166,6 +181,71 @@ def test_invoice_pdf_renders_with_factoring_assignment() -> None:
     assert b"OL-1001" in content
     assert b"assigned to Example Factoring" in content
     assert b"$2,100.00" in content
+
+
+def _page_text(data: bytes) -> bytes:
+    return zlib.decompress(data.split(b"stream\n", 1)[1].split(b"\nendstream", 1)[0])
+
+
+def test_invoice_prints_both_companies_the_invoice_facts_and_the_stops() -> None:
+    carrier = Carrier(name="Lakeside Freight Test", mc_number="000111", dot_number="222333",
+                      address="1 Test Way\nNowhere, OH 00000", contact_phone="(000) 555-0100",
+                      contact_email="billing@example.com")
+    broker = Broker(company_name="Example Brokerage", mc_number="999888", contact_name="Dana Example",
+                    phone="(000) 555-0199", billing_address="9 Example Rd\nTest, TX 00000",
+                    billing_email="ap@example.com")
+    load = Load(load_number="T-100", pickup_location="Baltimore, MD", delivery_location="Columbus, OH",
+                weight_lbs=38500, equipment_type="dry_van", miles=420, commodity="Paper")
+    stops = [
+        LoadStop(seq=1, kind="pickup", location="Shipper Co, Baltimore, MD", reference="PU-1",
+                 departed_at=datetime(2027, 1, 15, 9)),
+        LoadStop(seq=2, kind="delivery", location="Receiver Co, Columbus, OH", reference="DEL-2",
+                 arrived_at=datetime(2027, 1, 16, 13)),
+    ]
+    inv = _inv(terms_days=30, created_at=datetime(2027, 1, 17), due_at=datetime(2027, 2, 16),
+               total_amount=Decimal("2100"), bill_to_name="Example Brokerage", reference="BRK-77")
+    content = _page_text(render_invoice(inv, carrier, load, broker=broker, stops=stops, rate_con_number="RC-5"))
+    for want in (b"FROM", b"BILL TO", b"1 Test Way", b"USDOT 222333", b"555-0100", b"billing@example.com",
+                 b"9 Example Rd", b"MC 999888", b"Attn: Dana Example", b"ap@example.com",
+                 b"BROKER REF / PO", b"BRK-77", b"RATE CON", b"RC-5", b"Shipper Co, Baltimore, MD",
+                 b"Ref PU-1", b"Ref DEL-2", b"Dry van", b"38,500 lb", b"Remit to"):
+        assert want in content, want
+
+
+def test_invoice_bill_to_uses_the_invoice_first_then_the_saved_broker() -> None:
+    broker = Broker(company_name="B", billing_address="Saved St", billing_email="saved@example.com")
+    assert recipient_rows(_inv(), broker) == ["Saved St", "saved@example.com"]
+    own = _inv(bill_to_address="Typed St", bill_to_email="typed@example.com")
+    assert recipient_rows(own, broker) == ["Typed St", "typed@example.com"]
+    assert recipient_rows(_inv(), None) == []
+
+
+def test_invoice_details_skip_repeats_and_blanks() -> None:
+    load = Load(load_number="T-1")
+    inv = _inv(reference="T-1", created_at=datetime(2027, 1, 1))
+    assert [k for k, _ in invoice_details(inv, load, rate_con_number="T-1")] == ["Invoice date", "Load"]
+
+
+def test_sender_rows_print_nothing_that_is_not_on_file() -> None:
+    assert sender_rows(Carrier(name="Bare Carrier")) == []
+    rows = sender_rows(Carrier(name="X", address="A\nB", dot_number="1", email_address="d@example.com"))
+    assert rows == ["A", "B", "USDOT 1", "d@example.com"]
+
+
+def test_print_gaps_name_what_the_invoice_is_missing() -> None:
+    bare = Carrier(name="Bare Carrier")
+    assert print_gaps(_inv(), bare, None) == [
+        "company_address", "company_mc_dot", "company_phone", "company_email", "broker_address",
+    ]
+    full = Carrier(name="F", address="A", mc_number="1", contact_phone="p", contact_email="e@example.com")
+    assert print_gaps(_inv(), full, Broker(company_name="B", billing_address="Saved St")) == []
+
+
+def test_long_runs_list_the_first_stops_and_count_the_rest() -> None:
+    stops = [LoadStop(seq=i, kind="pickup" if i == 0 else "delivery", location=f"Stop {i}") for i in range(9)]
+    content = _page_text(render_invoice(_inv(total_amount=Decimal("1")), Carrier(name="C"), Load(), stops=stops))
+    assert f"and {9 - MAX_STOPS} more stops".encode() in content
+    assert b"Stop 8" not in content
 
 
 # --------------------------------------------------------------------------- #
@@ -513,3 +593,32 @@ async def test_roles_who_can_bill(client: AsyncClient, db_session: AsyncSession)
     assert (await client.put("/operator/billing-settings", headers=dh,
                              json={"remit_to": "x"})).status_code == 403
     assert (await client.get("/operator/billing-settings", headers=dh)).status_code == 200
+
+
+@pytest.mark.asyncio
+@requires_postgres
+async def test_invoice_prints_this_carriers_own_broker_details_only(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    carrier, owner = await _carrier(db_session, "Invoice Print A")
+    h = _h(owner, carrier)
+    other, other_owner = await _carrier(db_session, "Invoice Print B")
+    oh = _h(other_owner, other)
+    # Both carriers save the same broker, with different billing addresses.
+    for hh, street in ((h, "11 Mine Rd"), (oh, "22 Theirs Rd")):
+        r = await client.post("/operator/brokers", headers=hh, json={
+            "company_name": "Example Brokerage", "email": "ap@example.com", "mc_number": "999888",
+            "billing_address": f"{street}\nTest, TX 00000", "check_fmcsa": False,
+        })
+        assert r.status_code == 201, r.text
+
+    load = await _delivered_load(client, db_session, h)
+    inv = (await client.post(f"/operator/loads/{load['id']}/invoice", headers=h)).json()
+    detail = (await client.get(f"/operator/invoices/{inv['id']}", headers=h)).json()
+    # The test carrier has an address but no MC, DOT, phone or email on file.
+    assert detail["print_gaps"] == ["company_mc_dot", "company_phone", "company_email"]
+
+    r = await client.get(f"/operator/invoices/{inv['id']}/pdf", headers=h)
+    content = _page_text(r.content)
+    assert b"11 Mine Rd" in content and b"MC 999888" in content
+    assert b"22 Theirs Rd" not in content

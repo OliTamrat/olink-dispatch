@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 from decimal import Decimal
 
-from src.db.models import Carrier, Invoice, Load
+from src.db.models import Broker, Carrier, Invoice, Load, LoadStop
 from src.services.pdf_lite import PAGE_H, PAGE_W, Pdf
 
 # Olink's printed-document look: the same colours, type and layout as the pay
@@ -133,98 +133,212 @@ def _status_chip(inv: Invoice) -> tuple[str, tuple[int, int, int], tuple[int, in
     return None
 
 
-def render_invoice(inv: Invoice, carrier: Carrier, load: Load) -> bytes:
+EQUIPMENT = {
+    "dry_van": "Dry van", "reefer": "Reefer", "flatbed": "Flatbed", "step_deck": "Step deck",
+    "power_only": "Power only", "other": "Other",
+}
+MAX_STOPS = 6
+
+
+def _rows(*values: str | None) -> list[str]:
+    """Non-empty lines, with multi-line values (addresses) split into their lines."""
+    out: list[str] = []
+    for v in values:
+        for r in (v or "").split("\n"):
+            if r.strip():
+                out.append(r.strip())
+    return out
+
+
+def sender_rows(carrier: Carrier) -> list[str]:
+    """The carrier's own details under its name, in print order."""
+    ids = " · ".join(p for p in (
+        f"MC {carrier.mc_number}" if carrier.mc_number else "",
+        f"USDOT {carrier.dot_number}" if carrier.dot_number else "",
+    ) if p)
+    return _rows(carrier.address, ids, carrier.contact_phone, carrier.contact_email or carrier.email_address)
+
+
+def recipient_rows(inv: Invoice, broker: Broker | None) -> list[str]:
+    """The broker's details under its name, in print order. The invoice's own
+    bill-to fields win; the saved broker fills what they leave out."""
+    address = inv.bill_to_address or (broker.billing_address if broker else None)
+    mc = f"MC {broker.mc_number}" if broker and broker.mc_number else ""
+    attn = f"Attn: {broker.contact_name}" if broker and broker.contact_name else ""
+    phone = broker.phone if broker and broker.phone else ""
+    email = inv.bill_to_email or (broker.billing_email or broker.email if broker else None)
+    return _rows(address, mc, attn, phone, email)
+
+
+def _stop_rows(load: Load, stops: list[LoadStop] | None) -> list[tuple[str, str, str, str]]:
+    """(kind, place, date, reference) for each stop. A load saved before stops
+    existed prints its pickup and delivery."""
+    out: list[tuple[str, str, str, str]] = []
+    if stops:
+        pickups = sum(1 for s in stops if s.kind == "pickup")
+        drops = sum(1 for s in stops if s.kind != "pickup")
+        p = d = 0
+        for s in stops:
+            if s.kind == "pickup":
+                p += 1
+                kind = "Pickup" + (f" {p}" if pickups > 1 else "")
+                when = s.departed_at or s.arrived_at or s.appt_start
+            else:
+                d += 1
+                kind = "Delivery" + (f" {d}" if drops > 1 else "")
+                when = s.arrived_at or s.departed_at or s.appt_start
+            out.append((kind, s.location or "", _date(when), s.reference or ""))
+        return out
+    if load.pickup_location:
+        out.append(("Pickup", load.pickup_location, _date(load.pickup_time), load.pickup_number or ""))
+    if load.delivery_location:
+        out.append(("Delivery", load.delivery_location, _date(load.delivery_time), load.delivery_number or ""))
+    return out
+
+
+def invoice_details(inv: Invoice, load: Load, rate_con_number: str | None = None) -> list[tuple[str, str]]:
+    """(label, value) for the invoice facts row, in print order."""
+    issued = inv.submitted_at or inv.created_at
+    rows = [
+        ("Invoice date", _date(issued)),
+        ("Due date", _date(inv.due_at)),
+        ("Terms", f"Net {inv.terms_days}" if inv.terms_days else ""),
+        ("Load", load.load_number or ""),
+    ]
+    if inv.reference and inv.reference != load.load_number:
+        rows.append(("Broker ref / PO", inv.reference))
+    if rate_con_number and rate_con_number not in (load.load_number, inv.reference):
+        rows.append(("Rate con", rate_con_number))
+    return [(k, v) for k, v in rows if v]
+
+
+def print_gaps(inv: Invoice, carrier: Carrier, broker: Broker | None) -> list[str]:
+    """What a broker expects on an invoice that this one will print without.
+    Keys, in the order the office should fix them."""
+    gaps: list[str] = []
+    if not (carrier.address or "").strip():
+        gaps.append("company_address")
+    if not (carrier.mc_number or carrier.dot_number):
+        gaps.append("company_mc_dot")
+    if not (carrier.contact_phone or "").strip():
+        gaps.append("company_phone")
+    if not (carrier.contact_email or carrier.email_address or "").strip():
+        gaps.append("company_email")
+    if not (inv.bill_to_address or (broker.billing_address if broker else None) or "").strip():
+        gaps.append("broker_address")
+    return gaps
+
+
+def _party(pdf: Pdf, x: float, width: float, y: float, label: str, name: str, rows: list[str]) -> float:
+    """A labelled block: small caps label, the name in bold, then its rows. Returns the y after."""
+    pdf.text(x, y, label, size=7.5, bold=True, color=MUTED)
+    y += 18
+    for part in pdf.wrap(name or "-", 14, width, bold=True):
+        pdf.text(x, y, part, size=14, bold=True, color=INK)
+        y += 16
+    y += 1
+    for row in rows:
+        for part in pdf.wrap(row, 9.5, width):
+            pdf.text(x, y, part, size=9.5, color=BODY)
+            y += 12.5
+    return y
+
+
+def render_invoice(
+    inv: Invoice,
+    carrier: Carrier,
+    load: Load,
+    broker: Broker | None = None,
+    stops: list[LoadStop] | None = None,
+    rate_con_number: str | None = None,
+) -> bytes:
     number = inv.invoice_number or "Draft"
     pdf = Pdf(title=f"Invoice {number}", family="plex")
     total = inv.total_amount if inv.total_amount is not None else invoice_total(inv)
 
-    # --- Top: what this is on the left, whose it is on the right -----------
-    y = 52.0
-    pdf.text(LEFT, y, "Invoice", size=13, bold=True, color=INK)
-    pdf.text(LEFT + pdf.width("Invoice ", 13, bold=True), y, number, size=13, bold=True, color=VIOLET_SOFT)
-    issued = [p for p in (
-        f"Issued {_date(inv.submitted_at or inv.created_at)}" if (inv.submitted_at or inv.created_at) else "",
-        f"Net {inv.terms_days}" if inv.terms_days else "",
-        f"Due {_date(inv.due_at)}" if inv.due_at else "",
-    ) if p]
-    if issued:
-        pdf.text(LEFT, y + 16, " · ".join(issued), size=9.5, color=MUTED)
-
-    ids = " · ".join(p for p in (
-        f"MC {carrier.mc_number}" if carrier.mc_number else "",
-        f"DOT {carrier.dot_number}" if carrier.dot_number else "",
-    ) if p)
-    by = y + 2
-    for part in pdf.wrap(carrier.name or "", 16, 250, bold=True):
-        pdf.text(RIGHT, by, part, size=16, bold=True, color=VIOLET, align="right")
-        by += 18
-    if ids:
-        pdf.text(RIGHT, by - 3, ids, size=8.5, color=MUTED, align="right")
-        by += 10
-    y = max(y + 16, by) + 26
-
-    # --- Who it is billed to, and where it stands --------------------------
-    pdf.text(LEFT, y, "BILL TO", size=7.5, bold=True, color=MUTED)
-    y += 22
-    bill_name = inv.bill_to_name or load.broker_name or "-"
-    for part in pdf.wrap(bill_name, 20, RIGHT - LEFT - 150, bold=True):
-        pdf.text(LEFT, y, part, size=20, bold=True, color=INK)
-        y += 22
-    sub = [r.strip() for r in (*(inv.bill_to_address or "").split("\n"), inv.bill_to_email or "") if r and r.strip()]
-    if sub:
-        y -= 4
-        for part in pdf.wrap(" · ".join(sub), 10, RIGHT - LEFT - 150):
-            pdf.text(LEFT, y, part, size=10, color=MUTED)
-            y += 13
+    # --- Top: whose document it is on the left, what it is on the right ------
+    y = 50.0
+    ty = y + 2
+    for part in pdf.wrap(carrier.name or "", 18, 300, bold=True):
+        pdf.text(LEFT, ty, part, size=18, bold=True, color=VIOLET)
+        ty += 20
+    pdf.text(RIGHT, y + 2, "INVOICE", size=18, bold=True, color=INK, align="right")
+    pdf.text(RIGHT, y + 20, number, size=12, bold=True, color=VIOLET_SOFT, align="right")
     chip = _status_chip(inv)
     if chip:
-        _chip(pdf, RIGHT, y - 13, *chip)
-    y += 10
+        _chip(pdf, RIGHT, y + 42, *chip)
+    y = max(ty, y + 48) + 10
 
-    # --- The panel: amount due, the load, the charges ----------------------
+    # --- From and Bill to ------------------------------------------------------
+    mid = (LEFT + RIGHT) / 2
+    col = mid - 22 - LEFT
+    ly = _party(pdf, LEFT, col, y, "FROM", carrier.name or "", sender_rows(carrier))
+    bill_name = inv.bill_to_name or (broker.company_name if broker else None) or load.broker_name or "-"
+    ry = _party(pdf, mid + 22, RIGHT - mid - 22, y, "BILL TO", bill_name, recipient_rows(inv, broker))
+    y = max(ly, ry) + 10
+
+    # --- Invoice details, in a row of label over value --------------------------
+    details = invoice_details(inv, load, rate_con_number)
+    if details:
+        pdf.line(LEFT, y, RIGHT, y, width=1, color=RULE)
+        y += 18
+        per = (RIGHT - LEFT) / max(len(details), 4)
+        for i, (label, value) in enumerate(details):
+            x = LEFT + i * per
+            pdf.text(x, y, label.upper(), size=7, bold=True, color=MUTED)
+            pdf.text(x, y + 14, pdf.wrap(value, 10.5, per - 8, bold=True)[0], size=10.5, bold=True, color=INK)
+        y += 26
+        pdf.line(LEFT, y, RIGHT, y, width=1, color=RULE)
+    y += 14
+
+    # --- The panel: amount due, the shipment, the charges ----------------------
     panel_top = y
     under = pdf.mark()
     px, pr = LEFT + 26, RIGHT - 26
-    y += 18 + 24
-    pdf.text((LEFT + RIGHT) / 2, y, money(total), size=24, bold=True, color=INK, align="center")
-    y += 17
-    pdf.text((LEFT + RIGHT) / 2, y, "Paid" if inv.status == "paid" else "Amount due",
-             size=10.5, color=BODY, align="center")
-    y += 14
+    y += 16 + 22
+    pdf.text(px, y, "Paid" if inv.status == "paid" else "Amount due", size=13, bold=True, color=BODY)
+    pdf.text(pr, y, money(total), size=24, bold=True, color=INK, align="right")
+    y += 12
     pdf.line(px, y, pr, y, width=1.5, color=INK)
 
-    # The load, with its facts in a two-by-two grid on the right.
-    y += 26
-    half = (pr - px) * 0.42
-    ty = y
-    pdf.text(px, ty, f"Load {load.load_number}" if load.load_number else "Load", size=15, bold=True, color=INK)
-    ty += 17
-    route = " to ".join(p for p in (load.pickup_location, load.delivery_location) if p)
-    for part in pdf.wrap(route, 10.5, half - 10):
-        pdf.text(px, ty, part, size=10.5, color=BODY)
-        ty += 14
-    if load.commodity:
-        for part in pdf.wrap(load.commodity, 9.5, half - 10):
-            pdf.text(px, ty, part, size=9.5, color=MUTED)
-            ty += 12
-    stats = [(v, label) for v, label in (
-        (_date(load.pickup_time), "Picked up"),
-        (_date(load.delivery_time), "Delivered"),
-        (load.pickup_number or "", "Pickup number"),
-        (load.delivery_number or "", "Delivery number"),
-        (inv.reference or "", "Reference"),
-    ) if v][:4]
-    sx, col = px + half + 18, (pr - (px + half + 18)) / 2
-    sy = y - 4
-    for i, (value, label) in enumerate(stats):
-        cx = sx + (i % 2) * col
-        ry = sy + (i // 2) * 34
-        pdf.text(cx, ry, pdf.wrap(value, 11, col - 8, bold=True)[0], size=11, bold=True, color=INK)
-        pdf.text(cx, ry + 13, label, size=9.5, color=BODY)
-    y = max(ty, sy + ((len(stats) + 1) // 2) * 34) + 12
+    # Shipment: each stop on its own row, then the load's facts.
+    y += 24
+    y = _section_head(pdf, px, pr, y, "Shipment")
+    rows = _stop_rows(load, stops)
+    shown = rows[:MAX_STOPS]
+    kx, dx, rx = px, px + 82, pr
+    for kind, place, when, ref in shown:
+        y += 17
+        pdf.text(kx, y, kind, size=9.5, bold=True, color=INK)
+        right_bits = " · ".join(p for p in (when, f"Ref {ref}" if ref else "") if p)
+        rw = pdf.width(right_bits, 9.5) if right_bits else 0
+        lines = pdf.wrap(place, 10, rx - dx - rw - 16) or [""]
+        pdf.text(dx, y, lines[0], size=10, color=BODY)
+        if right_bits:
+            pdf.text(rx, y, right_bits, size=9.5, color=BODY, align="right")
+        for extra in lines[1:]:
+            y += 12.5
+            pdf.text(dx, y, extra, size=10, color=BODY)
+    if len(rows) > MAX_STOPS:
+        y += 15
+        pdf.text(dx, y, f"and {len(rows) - MAX_STOPS} more stops", size=9, color=MUTED)
+    facts = [(label, value) for label, value in (
+        ("Equipment", EQUIPMENT.get(load.equipment_type or "", (load.equipment_type or "").replace("_", " ").capitalize())),
+        ("Weight", f"{load.weight_lbs:,} lb" if load.weight_lbs else ""),
+        ("Miles", f"{load.miles:,}" if load.miles else ""),
+        ("Commodity", load.commodity or ""),
+    ) if value]
+    if facts:
+        y += 24
+        per = (pr - px) / 4
+        for i, (label, value) in enumerate(facts):
+            x = px + i * per
+            pdf.text(x, y, pdf.wrap(value, 10.5, per - 8, bold=True)[0], size=10.5, bold=True, color=INK)
+            pdf.text(x, y + 13, label, size=9, color=BODY)
+        y += 13
 
     # Charges.
-    y += 6
+    y += 26
     y = _section_head(pdf, px, pr, y, "Charges", money(total))
     for label, amount, detail in invoice_lines(inv):
         y += 18
@@ -234,14 +348,21 @@ def render_invoice(inv: Invoice, carrier: Carrier, load: Load) -> bytes:
             for part in pdf.wrap(detail, 8.5, pr - px - 120):
                 y += 11.5
                 pdf.text(px, y, part, size=8.5, color=MUTED)
-    y += 18
+    y += 14
     pdf.round_box(LEFT, panel_top, RIGHT - LEFT, y - panel_top, 6, TINT, at=under)
 
     # --- Where to pay, and the sum ------------------------------------------
-    y += 28
-    mid = (LEFT + RIGHT) / 2
+    # Keep the remit-to, the total and the notes together, on a new page if
+    # the shipment ran long.
+    remit_lines = 1 + len(_rows(carrier.factoring_remit_to if inv.factoring_company else (carrier.remit_to or carrier.address)))
+    note_lines = len(pdf.wrap(f"Notes: {inv.notes}", 9.5, RIGHT - LEFT)) if inv.notes else 0
+    need = 24 + 22 + max(14 * remit_lines + (30 if inv.factoring_company else 0), 80) + 26 + 12.5 * note_lines
+    if y + need > PAGE_H - 52:
+        pdf.add_page()
+        y = 30.0
+    y += 24
     top = y
-    ly = _section_head(pdf, LEFT, mid - 22, y, "Pay to")
+    ly = _section_head(pdf, LEFT, mid - 22, y, "Remit to")
     if inv.factoring_company:
         remit = [inv.factoring_company, *(carrier.factoring_remit_to or "").split("\n")]
     else:
@@ -264,13 +385,11 @@ def render_invoice(inv: Invoice, carrier: Carrier, load: Load) -> bytes:
 
     rx = mid + 22
     ry = _section_head(pdf, rx, RIGHT, y, "Summary")
-    rows = [(label, value) for label, value in (
+    summary = [(label, value) for label, value in (
         ("Invoice", number),
-        ("Load", load.load_number or ""),
-        ("Terms", f"Net {inv.terms_days}" if inv.terms_days else ""),
         ("Due", _date(inv.due_at)),
     ) if value]
-    for label, value in rows:
+    for label, value in summary:
         ry += 19
         pdf.text(rx, ry, label, size=10.5, color=BODY)
         pdf.text(RIGHT, ry, value, size=10.5, color=BODY, align="right")
@@ -298,23 +417,9 @@ def render_invoice(inv: Invoice, carrier: Carrier, load: Load) -> bytes:
             y += 12.5
 
     # --- Foot -------------------------------------------------------------------
-    fy = PAGE_H - 58
-    pdf.line(LEFT, fy, RIGHT, fy, width=1.5, color=INK)
-    contact = [p.strip() for p in (
-        ", ".join(r.strip() for r in (carrier.address or "").split("\n") if r.strip()),
-        carrier.contact_phone or "",
-        carrier.contact_email or carrier.email_address or "",
-        ids,
-    ) if p and p.strip()]
-    fy += 13
-    name = carrier.name or ""
-    if name:
-        pdf.text(LEFT, fy, name, size=8, bold=True, color=BODY)
-    rest = " · ".join(contact)
-    if rest:
-        x = LEFT + (pdf.width(name + " · ", 8, bold=True) if name else 0)
-        for i, part in enumerate(pdf.wrap(rest, 8, RIGHT - x)):
-            pdf.text(x if i == 0 else LEFT, fy + i * 11, part, size=8, color=MUTED)
-        fy += 11 * (len(pdf.wrap(rest, 8, RIGHT - x)) - 1)
-    pdf.text(LEFT, fy + 12, f"Please include invoice {number} with your payment.", size=8, color=MUTED)
+    fy = PAGE_H - 46
+    pdf.line(LEFT, fy, RIGHT, fy, width=1, color=RULE)
+    fy += 14
+    thanks = f"Please include invoice {number} with your payment. Thank you for your business."
+    pdf.text(LEFT, fy, thanks, size=8.5, color=MUTED)
     return pdf.output()

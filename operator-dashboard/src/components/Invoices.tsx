@@ -262,6 +262,7 @@ export function InvoicePanel({ invoiceId, role, onChanged, onOpenSettings }: {
       {inv.auto_drafted && inv.status === 'draft' && (
         <Note>{t('Olink drafted this invoice when the POD came in. Check the charges, then send it.')}</Note>
       )}
+      {sendable && <PrintGaps gaps={inv.print_gaps ?? []} canSettings={canSettings} canEdit={canMoney && inv.editable} onEdit={() => setModal('edit')} />}
       {done && <p role="status" className="rounded-xl border border-success/30 bg-success/[0.08] px-3.5 py-2.5 text-[14px] text-t-primary">{done}</p>}
 
       <div className="flex flex-wrap gap-2">
@@ -478,6 +479,39 @@ function markLabel(s: InvoiceMark['status']): string {
 
 // --------------------------------------------------------------------------- //
 // Edit
+
+/** Says what the invoice will print blank, before it goes to the broker, and where to fill it in. */
+function PrintGaps({ gaps, canSettings, canEdit, onEdit }: { gaps: string[]; canSettings: boolean; canEdit: boolean; onEdit: () => void }) {
+  const labels: Record<string, string> = {
+    company_address: t('your address'),
+    company_mc_dot: t('your MC or USDOT number'),
+    company_phone: t('your phone'),
+    company_email: t('your email'),
+  }
+  const company = gaps.filter(g => g in labels).map(g => labels[g])
+  const broker = gaps.includes('broker_address')
+  if (!company.length && !broker) return null
+  return (
+    <div className="rounded-xl border border-border bg-raised/60 px-4 py-3 space-y-1.5 text-[14px] text-t-primary" data-testid="print-gaps">
+      {company.length > 0 && (
+        <p>
+          {t('The invoice will print without {missing}.', { missing: company.join(', ') })}{' '}
+          {canSettings
+            ? <Link href="/settings" className="text-accent hover:underline">{t('Add them in Settings')}</Link>
+            : t('An owner or accountant can add them in Settings.')}
+        </p>
+      )}
+      {broker && (
+        <p>
+          {t('The broker’s billing address is missing.')}{' '}
+          {canEdit
+            ? <button type="button" className="text-accent hover:underline" onClick={onEdit}>{t('Add it to this invoice')}</button>
+            : t('Add it on the broker’s page.')}
+        </p>
+      )}
+    </div>
+  )
+}
 
 type EditDraft = Record<'bill_to_name' | 'bill_to_email' | 'bill_to_address' | 'reference' | 'terms_days' | 'linehaul' | 'fuel_surcharge' |
   'detention_amount' | 'detention_detail' | 'lumper_amount' | 'tonu_amount' | 'other_amount' | 'other_label' | 'notes', string>

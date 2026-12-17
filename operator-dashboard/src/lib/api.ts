@@ -1519,6 +1519,8 @@ export interface InvoiceDetail extends ApiInvoice {
   pod_on_file?: boolean
   /** Olink drafted it when the POD came in; nobody has made it by hand. */
   auto_drafted?: boolean
+  /** What the PDF will print blank: company_address, company_mc_dot, company_phone, company_email, broker_address. */
+  print_gaps?: string[]
   factoring_ready: boolean
   factoring_company_default: string | null
   factoring_email_default: string | null

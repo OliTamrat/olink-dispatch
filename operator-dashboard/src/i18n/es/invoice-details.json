@@ -1,0 +1,12 @@
+{
+  "your address": "tu dirección",
+  "your MC or USDOT number": "tu número MC o USDOT",
+  "your phone": "tu teléfono",
+  "your email": "tu correo",
+  "The invoice will print without {missing}.": "La factura saldrá sin {missing}.",
+  "Add them in Settings": "Agrégalos en Ajustes",
+  "An owner or accountant can add them in Settings.": "Un dueño o contador puede agregarlos en Ajustes.",
+  "The broker’s billing address is missing.": "Falta la dirección de facturación del bróker.",
+  "Add it to this invoice": "Agrégala a esta factura",
+  "Add it on the broker’s page.": "Agrégala en la página del bróker."
+}
