@@ -22,12 +22,15 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  // Hold the form back until we know this isn't a first launch, so the
+  // sign-in screen doesn't flash before onboarding.
+  const [ready, setReady] = useState(false);
 
   // First launch → walk through onboarding before showing login.
   useEffect(() => {
     SecureStore.getItemAsync(ONBOARDING_KEY)
-      .then((v) => { if (!v) router.replace('/(auth)/onboarding'); })
-      .catch(() => {});
+      .then((v) => { if (!v) router.replace('/(auth)/onboarding'); else setReady(true); })
+      .catch(() => setReady(true));
   }, []);
 
   const handleLogin = async () => {
@@ -63,6 +66,8 @@ export default function LoginScreen() {
       setLoading(false);
     }
   };
+
+  if (!ready) return <Screen>{null}</Screen>;
 
   return (
     <Screen>

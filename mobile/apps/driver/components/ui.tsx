@@ -146,14 +146,14 @@ export function ListRow({
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <View style={s.rowLine}>
           {typeof title === 'string'
-            ? <Text style={[s.rowTitle, titleStyle]} numberOfLines={1}>{title}</Text>
+            ? <Text style={[s.rowTitle, titleStyle]} numberOfLines={2}>{title}</Text>
             : <View style={{ flex: 1, minWidth: 0 }}>{title}</View>}
           {typeof trailing === 'string' ? <Text style={s.rowValue}>{trailing}</Text> : trailing}
         </View>
         {subtitle || trailingSub ? (
           <View style={s.rowLine}>
             {typeof subtitle === 'string'
-              ? <Text style={s.rowSub} numberOfLines={1}>{subtitle}</Text>
+              ? <Text style={s.rowSub} numberOfLines={2}>{subtitle}</Text>
               : <View style={{ flex: 1, minWidth: 0 }}>{subtitle}</View>}
             {trailingSub}
           </View>

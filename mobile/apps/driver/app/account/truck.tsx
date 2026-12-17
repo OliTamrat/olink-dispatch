@@ -31,7 +31,7 @@ export default function TruckScreen() {
           <>
             <View style={s.hero}>
               <Eyebrow>{t('truck.unitNumber')}</Eyebrow>
-              <Text style={s.unit}>{profile.truck_unit}</Text>
+              <Text style={s.unit} numberOfLines={1} adjustsFontSizeToFit>{profile.truck_unit}</Text>
             </View>
             <Panel>
               <InfoRow label={t('truck.unitNumber')} value={profile.truck_unit} mono />

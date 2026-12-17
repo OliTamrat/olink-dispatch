@@ -146,7 +146,7 @@ export default function PayScreen() {
           <Eyebrow>
             {summary ? `${t('pay.thisWeek', 'This week')} · ${dateRange(summary.week_start, summary.week_end)}` : t('pay.thisWeek', 'This week')}
           </Eyebrow>
-          {!loaded ? <View style={s.heroSk} /> : <Text style={s.heroAmount}>{w ? usd(w.net) : '—'}</Text>}
+          {!loaded ? <View style={s.heroSk} /> : <Text style={s.heroAmount} numberOfLines={1} adjustsFontSizeToFit>{w ? usd(w.net) : '—'}</Text>}
           {summary ? <Text style={s.payday}>{t('pay.paysOn', 'Pays {{date}}', { date: payday(summary.pays_on) })}</Text> : null}
           {change !== null ? (
             <Text style={[s.change, { color: change > 0 ? colors.success : colors.textMuted }]}>

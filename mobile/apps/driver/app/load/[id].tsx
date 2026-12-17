@@ -4,7 +4,7 @@ import StatusBadge from '../../components/StatusBadge';
 import LoadFacts from '../../components/LoadFacts';
 import { money, dateLocale } from '../../lib/format';
 import { useEffect, useState } from 'react'
-import { View, StyleSheet, ScrollView, Pressable, Alert, RefreshControl, Linking } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, Alert, RefreshControl, Linking, Platform } from 'react-native';
 import Text from '../../components/AppText';
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -161,13 +161,16 @@ export default function LoadDetailScreen() {
     ])
   }
 
+  // On iOS this screen opens as a page sheet that already starts below the
+  // status bar, so the safe-area top would leave a second gap there.
+  const topPad = Platform.OS === 'ios' ? 16 : insets.top + 8
   const isActive = load ? isActiveStatus(load.status) : false
   const isDelivered = load?.status === 'delivered'
 
   if (!load) {
     return (
       <Screen>
-        <View style={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER }}>
+        <View style={{ paddingTop: topPad, paddingHorizontal: GUTTER }}>
           <BackBar label={t('loads.load', 'Load')} />
           {loading ? (
             <View style={{ marginTop: 18, gap: 14 }}>
@@ -230,7 +233,7 @@ export default function LoadDetailScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ paddingTop: topPad, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
         <BackBar label={load.load_number ? `#${load.load_number}` : t('loads.load', 'Load')} right={<StatusBadge status={load.status} />} />
@@ -238,7 +241,7 @@ export default function LoadDetailScreen() {
 
         <View style={s.hero}>
           <Eyebrow>{isDelivered ? t('loadDetail.earned') : t('loadDetail.rate')}</Eyebrow>
-          <Text style={s.rate}>{load.rate != null ? money(load.rate) : '—'}</Text>
+          <Text style={s.rate} numberOfLines={1} adjustsFontSizeToFit>{load.rate != null ? money(load.rate) : '—'}</Text>
           <Text style={s.lane} numberOfLines={2}>{lane}</Text>
           {[load.miles ? `${load.miles.toLocaleString('en-US')} mi` : null, rpm].filter(Boolean).length ? (
             <Text style={s.laneSub}>{[load.miles ? `${load.miles.toLocaleString('en-US')} mi` : null, rpm].filter(Boolean).join(' · ')}</Text>

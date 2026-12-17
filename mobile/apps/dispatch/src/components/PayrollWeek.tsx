@@ -147,7 +147,7 @@ export default function PayrollWeek({ drivers, settlements, carrier, onOpenState
 
       <View style={s.totalCard}>
         <Text style={s.totalLabel}>{t('payrollWeek.total', 'Driver pay this week')}</Text>
-        <Text style={s.total}>{loading && !rows.length ? '—' : usd(total)}</Text>
+        <Text style={s.total} numberOfLines={1} adjustsFontSizeToFit>{loading && !rows.length ? '—' : usd(total)}</Text>
         <Text style={s.totalSub}>{t('payrollWeek.gross', '{{gross}} gross across {{count}} drivers', { gross: usd(gross), count: rows.filter((r) => r.kind !== 'empty').length })}</Text>
       </View>
 

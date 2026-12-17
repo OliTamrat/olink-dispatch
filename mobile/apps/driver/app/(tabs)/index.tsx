@@ -5,7 +5,7 @@ import HosClocks, { HosLine, HosStrip } from '../../components/HosClocks';
 import LoadFacts from '../../components/LoadFacts';
 import SlideToConfirm from '../../components/SlideToConfirm';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
-import { View, StyleSheet, Pressable, RefreshControl, Linking, type LayoutChangeEvent } from 'react-native';
+import { View, StyleSheet, Pressable, RefreshControl, Linking, Platform, type LayoutChangeEvent } from 'react-native';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
@@ -23,6 +23,7 @@ import {
 } from '@/lib/api'
 import { STATUS_META, STATUS_ACTION, PIPELINE, getPipelineIndex } from '@/lib/loadStatus'
 import { cacheCurrentLoad, getCachedCurrentLoad } from '@/lib/cache'
+import { DARK_MAP_STYLE } from '@/lib/darkMap'
 import { cityLine, durationText, milesText, appointmentTime } from '@/lib/stops'
 import { usePendingStatus, UNDO_MS, type Pending } from '@/lib/pendingStatus'
 import { useDrivingMode } from '@/lib/driving'
@@ -320,6 +321,7 @@ export default function HomeScreen() {
         // Not bound to `region`: snapping back on every GPS tick made it
         // impossible to look ahead. Recentring is the driver's choice.
         showsUserLocation showsMyLocationButton={false} userInterfaceStyle="dark"
+        customMapStyle={Platform.OS === 'android' ? DARK_MAP_STYLE : undefined}
       >
         {/* The route to the next stop only — the trip after it is one tap down. */}
         {route ? (

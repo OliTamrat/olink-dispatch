@@ -1,6 +1,7 @@
 import { colors, fonts } from '../../src/constants/theme';
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
-import { View, ScrollView, RefreshControl, Linking, StyleSheet, Pressable } from 'react-native';
+import { View, ScrollView, RefreshControl, Linking, StyleSheet, Pressable, Platform } from 'react-native';
+import { DARK_MAP_STYLE } from '../../src/lib/darkMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -304,6 +305,7 @@ export default function FleetScreen() {
               style={StyleSheet.absoluteFill}
               initialRegion={region}
               userInterfaceStyle="dark"
+              customMapStyle={Platform.OS === 'android' ? DARK_MAP_STYLE : undefined}
               pitchEnabled={false}
               rotateEnabled={false}
             >

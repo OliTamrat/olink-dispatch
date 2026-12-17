@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import type { Tabs } from 'expo-router';
 import Animated, {
   useAnimatedProps,
@@ -49,6 +49,16 @@ type Box = { x: number; w: number };
  */
 export default function LiquidNotchTabBar({ state, descriptors, navigation, insets }: TabBarProps) {
   const reduceMotion = useReducedMotion();
+
+  // Android lifts the window over the keyboard, which would float the bar on
+  // top of it while typing; hide it until the keyboard goes away.
+  const [keyboardUp, setKeyboardUp] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardUp(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardUp(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const routes = state.routes.filter((route) => {
     const item = StyleSheet.flatten(descriptors[route.key]?.options.tabBarItemStyle);
     return item?.display !== 'none';
@@ -129,6 +139,8 @@ export default function LiquidNotchTabBar({ state, descriptors, navigation, inse
   const activeIcon = activeRoute
     ? descriptors[activeRoute.key].options.tabBarIcon?.({ focused: true, color: colors.accent, size: 24 })
     : null;
+
+  if (keyboardUp) return null;
 
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
