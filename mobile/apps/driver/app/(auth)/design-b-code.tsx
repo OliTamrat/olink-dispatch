@@ -13,7 +13,7 @@ export default function DesignBCode() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { height } = useWindowDimensions()
-  const hero = Math.round(Math.min(Math.max(height * 0.3, 200), 270))
+  const art = height < 700 ? 96 : Math.round(Math.min(height * 0.16, 150))
   const { phone = '4045550187', code: pre } = useLocalSearchParams<{ phone: string; code?: string }>()
   const [code, setCode] = useState(pre ?? '')
   const [wait, restart] = useCountdown(30)
@@ -21,12 +21,11 @@ export default function DesignBCode() {
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
-          <View style={{ height: hero }}>
-            <RouteArt height={hero} progress={0.86} style={StyleSheet.absoluteFill} />
-            <View style={[s.heroIn, { paddingTop: insets.top + 6 }]}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.back}><ChevronLeft size={22} color={colors.textPrimary} /></Pressable>
-              <View><Eyebrow>Step 2 of 2</Eyebrow><Text style={[display(30), { marginTop: 8 }]}>Almost there</Text></View>
-            </View>
+          <View style={[s.heroIn, { paddingTop: insets.top + 6 }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.back}><ChevronLeft size={22} color={colors.textPrimary} /></Pressable>
+            <RouteArt band height={art} progress={0.86} style={{ marginHorizontal: -20 }} />
+            <Eyebrow>Step 2 of 2</Eyebrow>
+            <Text style={[display(30), { marginTop: 8 }]}>Almost there</Text>
           </View>
           <View style={[s.sheet, { paddingBottom: insets.bottom + 18 }]}>
             <Text style={display(22)}>Enter the code</Text>
@@ -47,9 +46,9 @@ export default function DesignBCode() {
 }
 
 const s = StyleSheet.create({
-  heroIn: { flex: 1, paddingHorizontal: 20, paddingBottom: 38, justifyContent: 'space-between' },
+  heroIn: { paddingHorizontal: 20, paddingBottom: 22 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
-  sheet: { flex: 1, marginTop: -24, paddingHorizontal: 24, paddingTop: 24, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#12141A', borderTopWidth: 1, borderColor: '#26282F' },
+  sheet: { flex: 1, paddingHorizontal: 24, paddingTop: 24, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#12141A', borderTopWidth: 1, borderColor: '#26282F' },
   sub: { fontSize: 15, lineHeight: 21, color: colors.textMuted, marginTop: 6 },
   phone: { color: colors.textPrimary, fontWeight: '600' },
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: 20, minHeight: 44 },

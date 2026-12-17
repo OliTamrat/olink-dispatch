@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, Stop, Path } from 'react-native-svg'
 import Text from '../../components/AppText'
 import { Screen } from '../../components/ui'
-import { Mark, PhoneField, GoButton, Legal, Card, LaneText, LangSwitch, display } from '@/components/designs/kit'
+import StackedLogo from '@/components/brand/StackedLogo'
+import { PhoneField, GoButton, Legal, Card, LaneText, LangSwitch, display } from '@/components/designs/kit'
 import { colors, fonts } from '../../lib/theme'
 
 /** The Driver app's Neon Wave line. Decorative. */
@@ -37,13 +38,7 @@ export default function DesignC() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.inner, { paddingTop: insets.top + (short ? 8 : 16), paddingBottom: insets.bottom + 16 }]}>
           <View style={s.brandRow}>
-            <View style={s.brand}>
-              <Mark size={36} />
-              <View>
-                <Text style={s.word}>Olink</Text>
-                <Text style={s.tag}>DRIVER</Text>
-              </View>
-            </View>
+            <StackedLogo height={short ? 34 : 38} />
             <LangSwitch />
           </View>
           <View style={s.headWrap}>

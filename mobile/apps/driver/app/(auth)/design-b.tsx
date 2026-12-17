@@ -14,7 +14,7 @@ export default function DesignB() {
   const insets = useSafeAreaInsets()
   const { height } = useWindowDimensions()
   const short = height < 700
-  const hero = Math.round(Math.min(Math.max(height * 0.45, 280), 400))
+  const art = short ? 110 : Math.round(Math.min(height * 0.2, 190))
   const size = short ? 30 : 34
   const pre = useLocalSearchParams<{ phone?: string }>()
   const [phone, setPhone] = useState(pre.phone ?? '')
@@ -27,15 +27,11 @@ export default function DesignB() {
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
-          <View style={{ height: hero }}>
-            <RouteArt height={hero} style={StyleSheet.absoluteFill} />
-            <View style={[s.heroIn, { paddingTop: insets.top + (short ? 8 : 14) }]}>
-              <View style={s.top}><StackedLogo height={short ? 34 : 38} /><LangSwitch /></View>
-              <View>
-                <LaneText lines={['Your loads.']} size={size} />
-                <Text style={display(size)}>{'Your route.\nYour pay.'}</Text>
-              </View>
-            </View>
+          <View style={[s.heroIn, { paddingTop: insets.top + (short ? 8 : 14) }]}>
+            <View style={s.top}><StackedLogo height={short ? 34 : 38} /><LangSwitch /></View>
+            <RouteArt band height={art} style={{ marginHorizontal: -20, marginTop: short ? 0 : 6 }} />
+            <LaneText lines={['Your loads.']} size={size} />
+            <Text style={display(size)}>{'Your route.\nYour pay.'}</Text>
           </View>
           <View style={[s.sheet, { paddingBottom: insets.bottom + 18 }]}>
             <Text style={display(22)}>Sign in</Text>
@@ -51,8 +47,8 @@ export default function DesignB() {
 }
 
 const s = StyleSheet.create({
-  heroIn: { flex: 1, paddingHorizontal: 20, paddingBottom: 44, justifyContent: 'space-between' },
+  heroIn: { paddingHorizontal: 20, paddingBottom: 22 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sheet: { flex: 1, marginTop: -24, paddingHorizontal: 20, paddingTop: 22, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#12141A', borderTopWidth: 1, borderColor: '#26282F' },
+  sheet: { flex: 1, paddingHorizontal: 20, paddingTop: 22, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#12141A', borderTopWidth: 1, borderColor: '#26282F' },
   sub: { fontSize: 15, lineHeight: 21, color: colors.textMuted, marginTop: 4 },
 })

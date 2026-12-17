@@ -122,12 +122,12 @@ export function useCountdown(from = 30) {
 }
 
 /** The Driver app's lane signature as a route: pickup, the truck, delivery. Decorative. */
-export function RouteArt({ height, progress = 0.62, style }: { height: number; progress?: number; style?: StyleProp<ViewStyle> }) {
+export function RouteArt({ height, progress = 0.62, band, style }: { height: number; progress?: number; band?: boolean; style?: StyleProp<ViewStyle> }) {
   const tx = 40 + progress * 320
   const ty = 190 - Math.sin(progress * Math.PI) * 120 + progress * -10
   return (
     <View pointerEvents="none" style={[{ height, overflow: 'hidden' }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width="100%" height="100%" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
+      <Svg width="100%" height="100%" viewBox={band ? '0 28 400 190' : '0 0 400 260'} preserveAspectRatio={band ? 'xMidYMid meet' : 'xMidYMid slice'}>
         <Defs>
           <LinearGradient id="lane" x1="0" y1="0" x2="1" y2="0">
             <Stop offset="0" stopColor={colors.laneA} />
@@ -148,7 +148,7 @@ export function RouteArt({ height, progress = 0.62, style }: { height: number; p
         <Circle cx={360} cy={170} r={9} fill={colors.bg} stroke={colors.laneC} strokeWidth={4} />
         <Circle cx={tx} cy={ty} r={26} fill={colors.laneB} fillOpacity={0.16} />
         <Circle cx={tx} cy={ty} r={11} fill={colors.slit} />
-        <Rect x={0} y={150} width={400} height={110} fill="url(#fade)" />
+        {band ? null : <Rect x={0} y={150} width={400} height={110} fill="url(#fade)" />}
       </Svg>
     </View>
   )
@@ -182,7 +182,7 @@ export const INTRO = [
   {
     key: 'stops', title: 'Every stop, in order', sub: 'Your loads show up here. Tap a stop and your maps app takes you there.',
     rows: [
-      { key: 'pin', title: 'Pickup and delivery', line: 'Times, addresses and numbers in one place' },
+      { key: 'pin', title: 'Pickup and delivery', line: 'Times, addresses, load numbers' },
       { key: 'nav', title: 'One-tap directions', line: 'Opens your maps app' },
       { key: 'eye', title: 'The office sees where you are', line: 'Fewer check calls' },
     ],
@@ -207,12 +207,13 @@ export const INTRO = [
 
 /** Display type as the dashboard sets it: Plus Jakarta Sans Bold, tight, line height 1.06. */
 export function display(size: number): TextStyle {
-  return { fontFamily: 'PlusJakartaSans_700Bold', fontSize: size, lineHeight: Math.round(size * 1.08), letterSpacing: -0.035 * size, color: colors.textPrimary }
+  // The dashboard sets -0.035em; Plus Jakarta's narrow word space needs a little less on a phone.
+  return { fontFamily: 'PlusJakartaSans_700Bold', fontSize: size, lineHeight: Math.round(size * 1.1), letterSpacing: -0.02 * size, color: colors.textPrimary }
 }
 
 /** Headline lines filled with the lane gradient, like the dashboard's sign-in headline. */
 export function LaneText({ lines, size, style }: { lines: string[]; size: number; style?: StyleProp<ViewStyle> }) {
-  const lh = Math.round(size * 1.08)
+  const lh = Math.round(size * 1.1)
   return (
     <View style={style} accessible accessibilityRole="header" accessibilityLabel={lines.join(' ')}>
       <Svg width="100%" height={lh * lines.length + Math.round(size * 0.2)}>
@@ -222,7 +223,7 @@ export function LaneText({ lines, size, style }: { lines: string[]; size: number
           </LinearGradient>
         </Defs>
         {lines.map((l, n) => (
-          <SvgText key={n} x={0} y={lh * n + size * 0.92} fill="url(#laneText)" fontFamily="PlusJakartaSans_700Bold" fontSize={size} letterSpacing={-0.035 * size}>{l}</SvgText>
+          <SvgText key={n} x={0} y={lh * n + size * 0.92} fill="url(#laneText)" fontFamily="PlusJakartaSans_700Bold" fontSize={size} letterSpacing={-0.02 * size}>{l}</SvgText>
         ))}
       </Svg>
     </View>

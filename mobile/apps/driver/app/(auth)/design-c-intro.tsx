@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Route, ListChecks, DollarSign } from 'lucide-react-native'
 import Text from '../../components/AppText'
 import { Screen } from '../../components/ui'
-import { Mark, GoButton, Card, Eyebrow, display, INTRO } from '@/components/designs/kit'
+import StackedLogo from '@/components/brand/StackedLogo'
+import { GoButton, Card, Eyebrow, display, INTRO } from '@/components/designs/kit'
 import { colors } from '../../lib/theme'
 
 const ICON = { stops: Route, status: ListChecks, pay: DollarSign } as const
@@ -19,8 +20,8 @@ export default function DesignCIntro() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={[s.inner, { paddingTop: insets.top + (short ? 14 : 24), paddingBottom: insets.bottom + 16 }]}>
-        <Mark size={short ? 44 : 52} />
-        <Eyebrow style={{ marginTop: short ? 16 : 24 }}>Olink Driver</Eyebrow>
+        <StackedLogo height={short ? 34 : 38} />
+        <Eyebrow style={{ marginTop: short ? 16 : 24 }}>Welcome</Eyebrow>
         <Text style={[display(short ? 30 : 34), { marginTop: 10 }]}>{'Everything for\nthe road, in\none app'}</Text>
         <View style={[s.rows, short && { gap: 10, marginTop: 18 }]}>
           {INTRO.map((x) => {
