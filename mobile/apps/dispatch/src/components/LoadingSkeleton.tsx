@@ -58,7 +58,7 @@ export function MapSkeleton({ height = 220 }: { height?: number }) {
 
 const s = StyleSheet.create({
   kpiRow: { flexDirection: 'row', gap: 8, marginBottom: 22 },
-  panel: { backgroundColor: colors.panel, borderRadius: 16, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  panel: { backgroundColor: colors.cardFace, borderRadius: 16, borderWidth: 1, borderColor: colors.cardEdge, overflow: 'hidden' },
   row: { paddingHorizontal: 16, paddingVertical: 15 },
-  divider: { borderTopWidth: 0.5, borderTopColor: colors.border },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border },
 });

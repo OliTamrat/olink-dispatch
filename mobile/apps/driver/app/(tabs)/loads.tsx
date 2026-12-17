@@ -268,7 +268,7 @@ const s = StyleSheet.create({
   rpm: { fontSize: textSize.secondary, color: colors.textMuted, fontVariant: ['lining-nums'] },
   fold: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: touch.cab,
-    paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel,
+    paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.cardEdge, backgroundColor: colors.cardFace,
   },
   foldText: { fontSize: textSize.body, fontWeight: '600', color: colors.textBody },
 })

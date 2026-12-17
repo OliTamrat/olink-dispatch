@@ -599,7 +599,7 @@ const s = StyleSheet.create({
   powered: { fontSize: 13, color: colors.textTertiary },
   toast: { position: 'absolute', bottom: 24, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, borderWidth: 1, borderColor: colors.accentLine, paddingHorizontal: 16, paddingVertical: 9 },
   toastText: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
-  compareCard: { width: 200, backgroundColor: colors.panel, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 4 },
+  compareCard: { width: 200, backgroundColor: colors.cardFace, borderRadius: 16, borderWidth: 1, borderColor: colors.cardEdge, padding: 16, gap: 4 },
   comparePrice: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },
   compareTo: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
   compareMeta: { fontSize: 13.5, color: colors.textMuted },

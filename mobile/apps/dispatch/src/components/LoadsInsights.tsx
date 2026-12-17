@@ -82,13 +82,13 @@ export default function LoadsInsightsCard({ data, period }: { data: LoadsInsight
 
 const s = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: 10 },
-  tile: { flex: 1, padding: 14, borderRadius: 16, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border, gap: 2 },
+  tile: { flex: 1, padding: 14, borderRadius: 16, backgroundColor: colors.cardFace, borderWidth: 1, borderColor: colors.cardEdge, gap: 2 },
   skeleton: { backgroundColor: colors.card },
   value: { fontSize: 22, fontWeight: '700', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   label: { fontSize: 14, color: colors.textSecondary },
   delta: { fontSize: 14, fontWeight: '600', marginTop: 4 },
   section: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textMuted, marginBottom: 10, paddingHorizontal: 4 },
-  lanes: { padding: 16, borderRadius: 16, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border, gap: 16 },
+  lanes: { padding: 16, borderRadius: 16, backgroundColor: colors.cardFace, borderWidth: 1, borderColor: colors.cardEdge, gap: 16 },
   laneLine: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   laneName: { flex: 1, fontSize: 16, color: colors.textBody },
   laneRpm: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, fontVariant: ['lining-nums'] },

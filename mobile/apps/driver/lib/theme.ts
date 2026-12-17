@@ -59,9 +59,13 @@ export const colors = {
   accentSoft: 'rgba(185,168,255,0.12)',
   accentLine: 'rgba(185,168,255,0.38)',
 
-  // Panels are solid, the dashboard's card colour, so cards read crisp over the glow (Oli, Dec 17 2026).
-  panel: '#12141A',
-  panelPressed: '#1A1D25',
+  // A faint lift for chips, tags and placeholders inside a card.
+  panel: 'rgba(255,255,255,0.035)',
+  panelPressed: 'rgba(255,255,255,0.07)',
+  // Cards are solid, the dashboard's card colour and edge, so they read crisp over the glow (Oli, Dec 17 2026).
+  cardFace: '#12141A',
+  cardFacePressed: '#1A1D25',
+  cardEdge: '#26282F',
   // A raised surface inside a panel (selected segment, icon tile), the dashboard's raised colour.
   raised: '#1D212B',
   lineSoft: '#1B1E26',

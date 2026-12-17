@@ -614,7 +614,7 @@ const s = StyleSheet.create({
   address: { fontSize: textSize.secondary, lineHeight: leading.secondary, color: colors.textMuted },
   roundBtn: { width: touch.action, height: touch.action, borderRadius: touch.action / 2, borderWidth: 1, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  tile: { flex: 1, minHeight: 68, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6 },
+  tile: { flex: 1, minHeight: 68, borderRadius: 18, borderWidth: 1, borderColor: colors.cardEdge, backgroundColor: colors.cardFace, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6 },
   tileText: { fontSize: textSize.secondary, fontWeight: '600', color: colors.textSecondary, textAlign: 'center' },
   prog: { flexDirection: 'row', gap: 4, marginTop: 10 },
   progSeg: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border },

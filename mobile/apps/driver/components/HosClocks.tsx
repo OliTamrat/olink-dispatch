@@ -132,7 +132,7 @@ export default function HosClocks({ hos }: { hos: Hos | null }) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.panel, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 12 },
+  card: { backgroundColor: colors.cardFace, borderRadius: 16, borderWidth: 1, borderColor: colors.cardEdge, padding: 16, marginTop: 12 },
   cardViolation: { borderColor: 'rgba(240,140,127,0.45)', backgroundColor: colors.errorSoft },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontFamily: fonts.mono, fontSize: textSize.min, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textMuted },

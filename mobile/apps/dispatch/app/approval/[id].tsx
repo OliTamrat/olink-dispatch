@@ -238,11 +238,11 @@ const s = StyleSheet.create({
   note: { fontSize: 15, lineHeight: 21, color: colors.textSecondary },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   label: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textMuted },
-  draft: { padding: 16, borderRadius: 16, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border, fontSize: 17, lineHeight: 25, color: colors.textBody },
+  draft: { padding: 16, borderRadius: 16, backgroundColor: colors.cardFace, borderWidth: 1, borderColor: colors.cardEdge, fontSize: 17, lineHeight: 25, color: colors.textBody },
   draftInput: { minHeight: 200, textAlignVertical: 'top', borderColor: colors.accentLine },
   link: { fontSize: 16, fontWeight: '600', color: colors.accent },
   counterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: colors.accentLine, borderRadius: 14, paddingLeft: 14, paddingRight: 6, minHeight: 60 },
   dollar: { fontSize: 18, color: colors.textSecondary },
   counterInput: { flex: 1, fontSize: 18, color: colors.textPrimary },
-  bar: { paddingHorizontal: GUTTER, paddingTop: 12, gap: 10, borderTopWidth: 0.5, borderTopColor: colors.border, backgroundColor: colors.bg },
+  bar: { paddingHorizontal: GUTTER, paddingTop: 12, gap: 10, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg },
 });

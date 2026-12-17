@@ -308,7 +308,7 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, marginBottom: 18 },
   title: { fontFamily: fonts.display, fontSize: 36, lineHeight: 40, color: colors.textPrimary, letterSpacing: -0.3 },
   stats: { flexDirection: 'row', gap: 8, marginBottom: 16 },
-  stat: { flex: 1, minWidth: 0, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border },
+  stat: { flex: 1, minWidth: 0, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.cardFace, borderWidth: 1, borderColor: colors.cardEdge },
   statLabel: { fontSize: 13, color: colors.textTertiary },
   statValue: { fontSize: 21, fontWeight: '700', color: colors.textPrimary, marginTop: 2, fontVariant: ['lining-nums'] },
   deck: { position: 'relative', marginBottom: 30 },

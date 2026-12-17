@@ -14,7 +14,7 @@ import {
   type StyleProp, type ViewStyle, type TextStyle, type TextInputProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
+import Svg, { Defs, RadialGradient, LinearGradient, Stop, Rect } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { ChevronRight, ChevronLeft, X, Truck, PhoneCall, MessageSquare, FileText, BadgeDollarSign, AlertTriangle, Mail } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -64,13 +64,28 @@ export function Eyebrow({ children, style }: { children: React.ReactNode; style?
   return <Text style={[s.eyebrow, style]}>{children}</Text>;
 }
 
+/** The short lane-coloured dash that leads a page's eyebrow, as on sign-in. */
+export function LaneDash() {
+  return (
+    <Svg width={18} height={2} accessible={false}>
+      <Defs><LinearGradient id="pageLaneDash" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={colors.laneA} /><Stop offset="1" stopColor={colors.laneC} /></LinearGradient></Defs>
+      <Rect x="0" y="0" width="18" height="2" rx="1" fill="url(#pageLaneDash)" />
+    </Svg>
+  );
+}
+
 export function PageHeader({ eyebrow, title, subtitle, right }: {
   eyebrow?: string; title: string; subtitle?: string; right?: React.ReactNode;
 }) {
   return (
     <View style={s.pageHeader}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        {eyebrow ? <Eyebrow style={{ marginBottom: 4 }}>{eyebrow}</Eyebrow> : null}
+        {eyebrow ? (
+          <View style={s.pageEyebrow}>
+            <LaneDash />
+            <Eyebrow style={{ flexShrink: 1 }}>{eyebrow}</Eyebrow>
+          </View>
+        ) : null}
         <Text style={s.pageTitle} numberOfLines={2}>{title}</Text>
         {subtitle ? <Text style={s.pageSub}>{subtitle}</Text> : null}
       </View>
@@ -173,7 +188,7 @@ export function ListRow({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [action ? { flex: 1 } : null, pressed ? { backgroundColor: colors.panelPressed } : null]}
+      style={({ pressed }) => [action ? { flex: 1 } : null, pressed ? { backgroundColor: colors.cardFacePressed } : null]}
     >
       {body}
     </Pressable>
@@ -473,15 +488,16 @@ const s = StyleSheet.create({
 
   eyebrow: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textTertiary },
   pageHeader: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, marginBottom: 18 },
+  pageEyebrow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   pageTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.textPrimary, letterSpacing: -0.6 },
   pageSub: { fontSize: 16, color: colors.textSecondary, marginTop: 4 },
   backBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, marginBottom: 6 },
-  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.panel, borderWidth: 1, borderColor: '#26282F', alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardFace, borderWidth: 1, borderColor: colors.cardEdge, alignItems: 'center', justifyContent: 'center' },
   backLabel: { flex: 1, fontFamily: fonts.mono, fontSize: 13, letterSpacing: 1.2, color: colors.textMuted, textTransform: 'uppercase', textAlign: 'center' },
   sectionLabel: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, marginBottom: 8, marginTop: 22 },
   sectionAction: { fontSize: 16, color: colors.accent, fontWeight: '500' },
 
-  panel: { backgroundColor: colors.panel, borderRadius: 18, borderWidth: 1, borderColor: '#26282F', overflow: 'hidden' },
+  panel: { backgroundColor: colors.cardFace, borderRadius: 18, borderWidth: 1, borderColor: colors.cardEdge, overflow: 'hidden' },
   panelLight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.05)' },
   divider: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 15 },
@@ -514,7 +530,7 @@ const s = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   iconBadge: { position: 'absolute', top: -4, right: -4 },
 
-  seg: { flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: colors.panel, borderWidth: 1, borderColor: '#26282F' },
+  seg: { flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: colors.cardFace, borderWidth: 1, borderColor: colors.cardEdge },
   segItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 10 },
   segItemOn: { backgroundColor: colors.raised, borderWidth: 1, borderColor: '#30343F' },
   segText: { fontSize: 16, color: colors.textMuted, fontWeight: '500' },
@@ -538,13 +554,13 @@ const s = StyleSheet.create({
   emptyBody: { fontSize: 16, color: colors.textSecondary, textAlign: 'center', lineHeight: 22 },
 
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(4,5,8,0.72)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: '#26282F' },
+  sheet: { backgroundColor: colors.cardFace, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: colors.cardEdge },
   sheetGrip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: 8 },
   sheetHead: { flexShrink: 0, flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 14 },
   sheetTitle: { fontFamily: fonts.display, fontSize: 26, color: colors.textPrimary },
   sheetClose: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   sheetBody: { flexGrow: 0, flexShrink: 1, paddingHorizontal: GUTTER },
-  sheetFoot: { flexShrink: 0, paddingHorizontal: GUTTER, paddingTop: 12, gap: 8, borderTopWidth: 0.5, borderTopColor: colors.border },
+  sheetFoot: { flexShrink: 0, paddingHorizontal: GUTTER, paddingTop: 12, gap: 8, borderTopWidth: 1, borderTopColor: colors.border },
 
   formSection: { marginTop: 18, marginBottom: 2 },
   field: { marginTop: 12 },
