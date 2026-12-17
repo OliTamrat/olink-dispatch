@@ -69,7 +69,8 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#0A0B0E"
+          "imageWidth": 161,
+          "backgroundColor": "#15131F"
         }
       ],
       [
