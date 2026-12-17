@@ -59,7 +59,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         image: './assets/splash-icon.png',
         resizeMode: 'contain',
-        backgroundColor: '#0A0B0E',
+        // Ink, and the size the in-app launch moment starts at, so the
+        // native splash hands over to the animation without a jump.
+        imageWidth: 161,
+        backgroundColor: '#15131F',
       },
     ],
     // Expo's default purpose strings ("Allow $(PRODUCT_NAME) to access your
