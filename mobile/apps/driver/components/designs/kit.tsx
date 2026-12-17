@@ -252,7 +252,7 @@ export function LangSwitch({ style }: { style?: StyleProp<ViewStyle> }) {
       {(['en', 'es'] as const).map((l, n) => (
         <React.Fragment key={l}>
           {n > 0 ? <Text style={{ color: colors.textTertiary, fontSize: 13.5 }}>·</Text> : null}
-          <Pressable accessibilityRole="radio" accessibilityState={{ checked: lang === l }} onPress={() => setLang(l)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
+          <Pressable accessibilityRole="radio" accessibilityState={{ checked: lang === l }} aria-checked={lang === l} onPress={() => setLang(l)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
             <Text style={{ fontSize: 13.5, fontWeight: lang === l ? '600' : '400', color: lang === l ? colors.textPrimary : colors.textMuted }}>{l === 'en' ? 'English' : 'Español'}</Text>
           </Pressable>
         </React.Fragment>
