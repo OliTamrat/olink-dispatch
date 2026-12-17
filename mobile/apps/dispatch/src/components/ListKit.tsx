@@ -58,6 +58,7 @@ export function CountChips({ items, value, onChange }: { items: CountChip[]; val
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => { Haptics.selectionAsync(); onChange(c.key); }}
+            hitSlop={{ top: 4, bottom: 4 }}
             style={[s.chip, on && s.chipOn]}
           >
             <Text style={[s.chipText, on && s.chipTextOn]}>{c.label}</Text>
@@ -217,17 +218,17 @@ export function cityOf(addr: string | null | undefined): string {
 const s = StyleSheet.create({
   bar: { gap: 10, marginBottom: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, borderRadius: 12, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, paddingHorizontal: 12 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.inputLine, backgroundColor: colors.panel, paddingHorizontal: 12 },
   searchInput: { flex: 1, color: colors.textPrimary, fontSize: 15, paddingVertical: 0 },
-  filterBtn: { height: 42, minWidth: 42, paddingHorizontal: 11, borderRadius: 12, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  filterBtn: { height: 44, minWidth: 44, paddingHorizontal: 11, borderRadius: 12, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   filterBtnOn: { borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
   filterCount: { color: colors.accent, fontFamily: fonts.mono, fontSize: 13 },
   chips: { gap: 6, paddingRight: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 10, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel },
   chipOn: { backgroundColor: colors.accentSoft, borderColor: colors.accentLine },
   chipText: { color: colors.textMuted, fontSize: 14 },
   chipTextOn: { color: colors.accent, fontWeight: '600' },
-  chipCount: { color: colors.textTertiary, fontFamily: fonts.mono, fontSize: 12.5 },
+  chipCount: { color: colors.textTertiary, fontFamily: fonts.mono, fontSize: 13 },
   chipCountOn: { color: colors.accent },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   metaText: { color: colors.textTertiary, fontSize: 13 },
@@ -238,5 +239,5 @@ const s = StyleSheet.create({
   optText: { color: colors.textBody, fontSize: 15, flex: 1, marginRight: 10 },
   group: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18, marginBottom: 8 },
   groupDot: { width: 7, height: 7, borderRadius: 4 },
-  groupCount: { color: colors.textTertiary, fontFamily: fonts.mono, fontSize: 12 },
+  groupCount: { color: colors.textTertiary, fontFamily: fonts.mono, fontSize: 13 },
 });

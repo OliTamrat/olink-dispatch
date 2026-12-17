@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef, useMemo } from 'react';
-import { View, StyleSheet, Pressable, RefreshControl, Linking, ScrollView } from 'react-native';
+import { View, StyleSheet, Pressable, RefreshControl, Linking, ScrollView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import * as Haptics from 'expo-haptics';
@@ -7,7 +7,7 @@ import { useRouter } from 'expo-router';
 import { Plus, X, Check, FileText, ChevronLeft, ChevronRight, CheckCircle2, Inbox as InboxIcon, Phone, AlertTriangle } from 'lucide-react-native';
 import Text from '../../src/components/AppText';
 import { colors, fonts } from '../../src/constants/theme';
-import { Screen, Panel, ListRow, Avatar, IconTile, Notice, SectionLabel, IconButton, Eyebrow, GUTTER } from '../../src/components/ui';
+import { Screen, Panel, ListRow, Avatar, IconTile, Notice, SectionLabel, IconButton, Eyebrow, GUTTER, TAB_SCREEN_BOTTOM } from '../../src/components/ui';
 import { ListSkeleton, ErrorRetry } from '../../src/components/ListKit';
 import DeckCard, { type DeckCardHandle } from '../../src/components/ApprovalCard';
 import { roadLoadsByDriver, driverState, STATE_COLOR } from '../../src/components/DriverCard';
@@ -25,6 +25,9 @@ import type { ApprovalItem, InboxThread, Driver, Load } from '../../src/types';
 const detail = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || fallback;
 
+// The cards are stacked absolutely, so the deck needs a set height. It grows
+// with the phone's text size (up to 1.6x) so a card's header and facts don't
+// push the drafted reply out of sight at large text.
 const DECK_HEIGHT = 404;
 
 /**
@@ -36,6 +39,8 @@ const DECK_HEIGHT = 404;
  */
 export default function CommandScreen() {
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+  const deckHeight = Math.round(DECK_HEIGHT * Math.min(Math.max(fontScale, 1), 1.6));
   const router = useRouter();
   const { t, i18n } = useTranslation();
   const [approvals, setApprovals] = useState<ApprovalItem[]>([]);
@@ -117,7 +122,7 @@ export default function CommandScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 140 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: TAB_SCREEN_BOTTOM }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
@@ -151,7 +156,7 @@ export default function CommandScreen() {
 
               {deck.length ? (
                 <>
-                  <View style={[s.deck, { height: DECK_HEIGHT }]}>
+                  <View style={[s.deck, { height: deckHeight }]}>
                     {visible.slice().reverse().map((item) => {
                       const depth = visible.indexOf(item);
                       return (

@@ -110,7 +110,11 @@
     "dispatchWillText": "Despacho te enviará un mensaje cuando te asigne una carga.",
     "driving": "Conduciendo",
     "drivingNote": "La pantalla completa vuelve cuando te detengas.",
-    "dutyServerError": "Despacho no pudo guardar tu estado. Inténtalo de nuevo en un minuto."
+    "dutyServerError": "Despacho no pudo guardar tu estado. Inténtalo de nuevo en un minuto.",
+    "locationOff": "Ubicación apagada",
+    "locationOffHint": "Abre los ajustes para activar la ubicación",
+    "cantCheckLoad": "No se puede revisar si hay carga",
+    "cantCheckLoadBody": "No hay conexión con despacho. Tu carga aparecerá aquí en cuanto tengas señal."
   },
   "loads": {
     "title": "Cargas",
@@ -329,7 +333,8 @@
     "noDocuments": "Aún no hay nada. Agrega el BOL, la prueba de entrega, el recibo de lumper o el ticket de báscula.",
     "takePhoto": "Tomar foto",
     "uploading": "Subiendo…",
-    "whichDocument": "¿Qué vas a guardar?"
+    "whichDocument": "¿Qué vas a guardar?",
+    "statusFailed": "No se pudo contactar a despacho. Inténtalo de nuevo cuando tengas señal."
   },
   "profile": {
     "title": "Perfil",
@@ -500,7 +505,8 @@
     "slide3Subtitle": "Ve el desglose de tus ganancias en tiempo real. Rastrea gastos de combustible, tarifas de despacho y descarga PDFs de liquidación.",
     "slide3Feature1": "Ganancias en tiempo real",
     "slide3Feature2": "Gestión de tarjetas de combustible",
-    "slide3Feature3": "Exportación de PDF de liquidación"
+    "slide3Feature3": "Exportación de PDF de liquidación",
+    "step": "Paso {{i}} de {{n}}"
   },
   "pipeline": {
     "dispatched": "Despacho",

@@ -40,6 +40,9 @@ export const colors = {
   surface: '#111318',
   card: '#191C23',
   border: '#242833',
+  // Edge of a field, checkbox or search box: 3:1 against bg, panel and card
+  // (WCAG 1.4.11), where the card border above is only 1.3:1.
+  inputLine: '#6B6782',
   textPrimary: '#FFFFFF',
   textBody: '#EEEAE3',
   textSecondary: '#CFCAC2',

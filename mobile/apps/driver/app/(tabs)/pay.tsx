@@ -1,7 +1,7 @@
 import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { View, StyleSheet, ScrollView, RefreshControl } from 'react-native';
-import { Screen, PageHeader, IconButton, Eyebrow, StatRow, SectionLabel, Panel, ListRow, InfoRow, Button, EmptyState, Notice, Sheet, GUTTER } from '../../components/ui';
+import { Screen, PageHeader, IconButton, Eyebrow, StatRow, SectionLabel, Panel, ListRow, InfoRow, Button, EmptyState, Notice, Sheet, GUTTER, TAB_SCREEN_BOTTOM } from '../../components/ui';
 import StatusBadge, { statusLabel } from '../../components/StatusBadge';
 import { money, dateRange, dateLocale } from '../../lib/format';
 import Text from '../../components/AppText';
@@ -130,7 +130,7 @@ export default function PayScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 120 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: TAB_SCREEN_BOTTOM }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         keyboardShouldPersistTaps="handled"
       >

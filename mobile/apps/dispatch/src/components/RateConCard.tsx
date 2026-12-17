@@ -140,7 +140,7 @@ export default function RateConCard({ ctx, onDone, locked = false }: { ctx: Rate
 
 const st = StyleSheet.create({
   row: { paddingHorizontal: 16, paddingVertical: 10, gap: 4 },
-  sev: { fontSize: 12.5, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  sev: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   line: { fontSize: 15, lineHeight: 21, color: colors.textBody, paddingHorizontal: 0 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
   hint: { fontSize: 14, lineHeight: 20, color: colors.textTertiary, marginTop: 8 },

@@ -1,7 +1,7 @@
 import { textSize, leading, colors, fonts } from '../../lib/theme';
 import { Screen, Eyebrow, Button } from '../../components/ui';
 import { useRef, useState } from 'react'
-import { View, StyleSheet, Pressable, Dimensions, FlatList, Animated } from 'react-native';
+import { View, StyleSheet, Pressable, FlatList, Animated, ScrollView, useWindowDimensions } from 'react-native';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
@@ -13,8 +13,6 @@ import {
   Bell, Zap, ChevronRight,
 } from 'lucide-react-native'
 
-const { width: SCREEN_W } = Dimensions.get('window')
-
 const SLIDE_CONFIG = [
   { icon: Navigation, accentIcon: MapPin, color: colors.brandLight, titleKey: 'onboarding.slide1Title', subtitleKey: 'onboarding.slide1Subtitle', featureKeys: ['onboarding.slide1Feature1', 'onboarding.slide1Feature2', 'onboarding.slide1Feature3'] },
   { icon: Package, accentIcon: Truck, color: colors.success, titleKey: 'onboarding.slide2Title', subtitleKey: 'onboarding.slide2Subtitle', featureKeys: ['onboarding.slide2Feature1', 'onboarding.slide2Feature2', 'onboarding.slide2Feature3'] },
@@ -23,6 +21,8 @@ const SLIDE_CONFIG = [
 
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets()
+  // Read on every render, not once at load, so rotation and split view keep the pages whole.
+  const { width: SCREEN_W } = useWindowDimensions()
   const router = useRouter()
   const { t } = useTranslation()
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -58,7 +58,7 @@ export default function OnboardingScreen() {
       <View style={s.topBar}>
         <Eyebrow>Olink Driver</Eyebrow>
         {currentIndex < SLIDES.length - 1 ? (
-          <Pressable accessibilityRole="button" onPress={handleComplete} hitSlop={10}>
+          <Pressable accessibilityRole="button" onPress={handleComplete} hitSlop={10} style={s.skipBtn}>
             <Text style={s.skip}>{t('onboarding.skip')}</Text>
           </Pressable>
         ) : <View />}
@@ -74,20 +74,24 @@ export default function OnboardingScreen() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: false })}
         onMomentumScrollEnd={(e) => setCurrentIndex(Math.round(e.nativeEvent.contentOffset.x / SCREEN_W))}
         keyExtractor={(_, i) => i.toString()}
+        getItemLayout={(_, i) => ({ length: SCREEN_W, offset: SCREEN_W * i, index: i })}
         renderItem={({ item, index }) => (
-          <View style={[s.slide, { width: SCREEN_W }]}>
-            <View style={s.iconTile}><item.icon size={26} color={colors.accent} strokeWidth={1.6} /></View>
-            <Eyebrow style={{ marginBottom: 10 }}>{`Step ${index + 1} of ${SLIDES.length}`}</Eyebrow>
-            <Text style={s.title}>{item.title}</Text>
-            <Text style={s.subtitle}>{item.subtitle}</Text>
-            <View style={s.features}>
-              {item.features.map((feat: string, i: number) => (
-                <View key={i} style={[s.feature, i === item.features.length - 1 && s.featureLast]}>
-                  <Text style={s.featureNum}>{i + 1}</Text>
-                  <Text style={s.featureText}>{feat}</Text>
-                </View>
-              ))}
-            </View>
+          <View style={{ width: SCREEN_W }}>
+            {/* Scrolls when a slide is taller than the phone (small screens, large text). */}
+            <ScrollView contentContainerStyle={s.slide} showsVerticalScrollIndicator={false}>
+              <View style={s.iconTile}><item.icon size={26} color={colors.accent} strokeWidth={1.6} /></View>
+              <Eyebrow style={{ marginBottom: 10 }}>{t('onboarding.step', { i: index + 1, n: SLIDES.length, defaultValue: 'Step {{i}} of {{n}}' })}</Eyebrow>
+              <Text style={s.title}>{item.title}</Text>
+              <Text style={s.subtitle}>{item.subtitle}</Text>
+              <View style={s.features}>
+                {item.features.map((feat: string, i: number) => (
+                  <View key={i} style={[s.feature, i === item.features.length - 1 && s.featureLast]}>
+                    <Text style={s.featureNum}>{i + 1}</Text>
+                    <Text style={s.featureText}>{feat}</Text>
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
           </View>
         )}
       />
@@ -110,7 +114,8 @@ export default function OnboardingScreen() {
 const s = StyleSheet.create({
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 14 },
   skip: { fontSize: textSize.body, color: colors.textSecondary },
-  slide: { flex: 1, paddingHorizontal: 28, justifyContent: 'center' },
+  skipBtn: { minHeight: 44, justifyContent: 'center' },
+  slide: { flexGrow: 1, paddingHorizontal: 28, paddingVertical: 12, justifyContent: 'center' },
   iconTile: { width: 56, height: 56, borderRadius: 16, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
   title: { fontFamily: fonts.display, fontSize: 38, lineHeight: 43, color: colors.textPrimary, letterSpacing: -0.3, marginBottom: 14 },
   subtitle: { fontSize: textSize.body, color: colors.textMuted, lineHeight: leading.body, marginBottom: 26 },

@@ -38,6 +38,24 @@ export function dateRange(start?: string | null, end?: string | null): string {
   return [f(start), f(end)].filter(Boolean).join(' – ');
 }
 
+/**
+ * A calendar date ("2027-03-15") as that day on the phone. `new Date` reads a
+ * bare date as UTC midnight, which is the evening before anywhere in the US,
+ * so a licence would show, and lapse, a day early. Full times pass through.
+ */
+export function calendarDate(value: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
+}
+
+/** Whole days from today to a calendar date: 0 is today, negative is past. */
+export function daysUntil(date: Date): number {
+  const today = new Date();
+  const a = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const b = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.round((b - a) / 86400000);
+}
+
 /** "Oct 8" for an ISO time. */
 export function shortDate(iso?: string | null): string {
   return iso ? new Date(iso).toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' }) : '';

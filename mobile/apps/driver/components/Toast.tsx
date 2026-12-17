@@ -4,7 +4,10 @@
  * Destructive confirmations (delete, sign out) intentionally stay as Alerts.
  *
  * Usage:  toast.success('Load created')  ·  toast.error('Upload failed')
- * The <Toaster /> host is mounted once in the root layout.
+ * A <Toaster /> host is mounted in the root layout, and another inside every
+ * Sheet and modal screen: a native modal covers the root host, so a toast
+ * sent from inside one would otherwise play out of sight. The host mounted
+ * last (the one on top) shows the toast.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
@@ -18,22 +21,32 @@ type Kind = 'success' | 'error' | 'info';
 interface Action { label: string; onPress: () => void; durationMs: number }
 interface Msg { id: number; text: string; kind: Kind; action?: Action }
 
-let emit: ((text: string, kind: Kind, action?: Action) => void) | null = null;
-let dismiss: ((id: number) => void) | null = null;
+interface Host { show: (msg: Msg) => void; hide: (id: number) => void }
+const hosts: Host[] = [];
 let nextId = 1;
 
+function emit(text: string, kind: Kind, action?: Action): number {
+  const id = nextId++;
+  const host = hosts[hosts.length - 1];
+  if (!host) return id;
+  Haptics.notificationAsync(
+    kind === 'error' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Success,
+  );
+  host.show({ id, text, kind, action });
+  return id;
+}
+
 export const toast = {
-  success: (text: string) => emit?.(text, 'success'),
-  error: (text: string) => emit?.(text, 'error'),
-  info: (text: string) => emit?.(text, 'info'),
+  success: (text: string) => { emit(text, 'success'); },
+  error: (text: string) => { emit(text, 'error'); },
+  info: (text: string) => { emit(text, 'info'); },
   /**
    * A toast with one button (e.g. Undo) that stays up for `durationMs`.
    * Returns a function that removes it early (when the action no longer applies).
    */
   action: (text: string, action: { label: string; onPress: () => void; durationMs?: number }): (() => void) => {
-    const id = nextId;
-    emit?.(text, 'success', { durationMs: 2600, ...action });
-    return () => dismiss?.(id);
+    const id = emit(text, 'success', { durationMs: 2600, ...action });
+    return () => hosts.forEach((h) => h.hide(id));
   },
 };
 
@@ -83,17 +96,15 @@ export function Toaster() {
   const insets = useSafeAreaInsets();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   useEffect(() => {
-    dismiss = (id) => setMsgs((cur) => cur.filter((x) => x.id !== id));
-    emit = (text, kind, action) => {
-      Haptics.notificationAsync(
-        kind === 'error' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Success,
-      );
-      // The id is taken now, not inside the updater, so toast.action() can
-      // hand back a dismiss for exactly this toast.
-      const id = nextId++;
-      setMsgs((m) => [...m.slice(-2), { id, text, kind, action }]);
+    const host: Host = {
+      show: (msg) => setMsgs((m) => [...m.slice(-2), msg]),
+      hide: (id) => setMsgs((cur) => cur.filter((x) => x.id !== id)),
     };
-    return () => { emit = null; dismiss = null; };
+    hosts.push(host);
+    return () => {
+      const i = hosts.indexOf(host);
+      if (i >= 0) hosts.splice(i, 1);
+    };
   }, []);
   if (msgs.length === 0) return null;
   return (

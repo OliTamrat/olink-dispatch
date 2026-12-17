@@ -1,8 +1,8 @@
 import { toast } from '../../components/Toast';
 import { textSize, leading, colors, fonts } from '../../lib/theme';
-import { Screen, PageHeader, SectionLabel, Panel, ListRow, IconTile, Avatar, Button, GUTTER } from '../../components/ui';
+import { Screen, PageHeader, SectionLabel, Panel, ListRow, IconTile, Avatar, Button, GUTTER, TAB_SCREEN_BOTTOM } from '../../components/ui';
 import { StaleNotice } from '../../components/ListKit';
-import { dateLocale } from '../../lib/format';
+import { dateLocale, calendarDate, daysUntil } from '../../lib/format';
 import StatusBadge from '../../components/StatusBadge';
 import { useEffect, useState } from 'react'
 import { View, StyleSheet, Pressable, Alert, ScrollView, RefreshControl, Linking, Image } from 'react-native';
@@ -84,15 +84,15 @@ export default function AccountScreen() {
   const name = profile?.full_name || (loaded ? t('v5.me.driver', 'Driver') : '')
 
   // The CDL's date, said the way the office reads it: good until, soon, or out.
-  const cdlExpiry = profile?.cdl_expiry ? new Date(profile.cdl_expiry) : null
-  const cdlDays = cdlExpiry ? Math.ceil((cdlExpiry.getTime() - Date.now()) / 86400000) : null
+  const cdlExpiry = profile?.cdl_expiry ? calendarDate(profile.cdl_expiry) : null
+  const cdlDays = cdlExpiry ? daysUntil(cdlExpiry) : null
   const cdlSub = !profile?.cdl_number
     ? t('v5.me.cdlMissing', 'Not on file yet. Ask your dispatcher to add it.')
     : cdlExpiry
       ? t('v5.me.goodUntil', 'Good until {{date}}', { date: cdlExpiry.toLocaleDateString(dateLocale(), { month: 'short', year: 'numeric' }) })
       : `CDL ${profile.cdl_number}`
   const cdlTag = !profile?.cdl_number ? null
-    : cdlDays !== null && cdlDays <= 0 ? { label: t('v5.me.expired', 'Expired'), color: colors.error }
+    : cdlDays !== null && cdlDays < 0 ? { label: t('v5.me.expired', 'Expired'), color: colors.error }
     : cdlDays !== null && cdlDays < 90 ? { label: t('v5.me.expiresSoon', 'Expires soon'), color: colors.warning }
     : { label: t('v5.me.onFile', 'On file'), color: colors.success }
 
@@ -101,7 +101,7 @@ export default function AccountScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 120 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: TAB_SCREEN_BOTTOM }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
         <PageHeader eyebrow={[carrier?.name, profile?.truck_unit ? t('truck.unit', 'Unit {{unit}}', { unit: profile.truck_unit }) : null].filter(Boolean).join(' · ') || undefined} title={t('account.title', 'Account')} />
@@ -114,7 +114,7 @@ export default function AccountScreen() {
             <Pressable accessibilityRole="button" accessibilityLabel={t('account.editProfile', 'Edit profile')} onPress={go('/account/profile')}>
               {photoUri ? <Image source={{ uri: photoUri }} style={s.photo} /> : <Avatar name={name} size={64} ring={colors.accentLine} />}
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('account.changePhoto', 'Change photo')} onPress={pickPhoto} style={s.camera} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('account.changePhoto', 'Change photo')} onPress={pickPhoto} style={s.camera} hitSlop={10}>
               <Camera size={13} color={colors.accentInk} />
             </Pressable>
           </View>

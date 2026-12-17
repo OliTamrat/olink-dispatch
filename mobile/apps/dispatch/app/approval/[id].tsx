@@ -211,8 +211,11 @@ export default function ApprovalScreen() {
         </ScrollView>
 
         {!isWarning && <View style={[s.bar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+          {/* A disabled button is drawn at half strength, so the instruction sits
+              above it at full contrast instead of inside it. */}
+          {mustCheck ? <Text style={s.mustCheck} accessibilityLiveRegion="polite">{t('fraud.checkFirst', 'Check by phone before sending')}</Text> : null}
           <Button size="lg" icon={Check}
-            label={mustCheck ? t('fraud.checkFirst', 'Check by phone before sending') : t('approval.send', 'Approve & send')}
+            label={t('approval.send', 'Approve & send')}
             onPress={send} loading={busy === 'send'} disabled={mustCheck || (!!busy && busy !== 'send')} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button style={{ flex: 1 }} variant="secondary" label={editing ? t('approval.cancelEdit', 'Undo edits') : t('approval.editReply', 'Edit reply')}
@@ -226,6 +229,7 @@ export default function ApprovalScreen() {
 }
 
 const s = StyleSheet.create({
+  mustCheck: { fontSize: 15, fontWeight: '600', color: colors.warning, textAlign: 'center' },
   chips: { flexDirection: 'row', gap: 8 },
   title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 33, color: colors.textPrimary, letterSpacing: -0.4 },
   from: { fontSize: 16, color: colors.textSecondary },
@@ -237,7 +241,7 @@ const s = StyleSheet.create({
   draft: { padding: 16, borderRadius: 16, backgroundColor: colors.panel, borderWidth: 0.5, borderColor: colors.border, fontSize: 17, lineHeight: 25, color: colors.textBody },
   draftInput: { minHeight: 200, textAlignVertical: 'top', borderColor: colors.accentLine },
   link: { fontSize: 16, fontWeight: '600', color: colors.accent },
-  counterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 0.5, borderColor: colors.accentLine, borderRadius: 14, paddingLeft: 14, paddingRight: 6, height: 60 },
+  counterRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 0.5, borderColor: colors.accentLine, borderRadius: 14, paddingLeft: 14, paddingRight: 6, minHeight: 60 },
   dollar: { fontSize: 18, color: colors.textSecondary },
   counterInput: { flex: 1, fontSize: 18, color: colors.textPrimary },
   bar: { paddingHorizontal: GUTTER, paddingTop: 12, gap: 10, borderTopWidth: 0.5, borderTopColor: colors.border, backgroundColor: colors.bg },

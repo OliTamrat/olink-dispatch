@@ -8,7 +8,7 @@ import { IdCard } from 'lucide-react-native'
 import { Screen, BackBar, Eyebrow, Panel, InfoRow, Notice, EmptyState, GUTTER } from '../../components/ui'
 import { getDriverProfile, type DriverProfile } from '@/lib/api'
 import { ListSkeleton, ErrorRetry } from '@/components/ListKit'
-import { dateLocale } from '@/lib/format'
+import { dateLocale, calendarDate, daysUntil } from '@/lib/format'
 
 export default function CdlScreen() {
   const insets = useSafeAreaInsets()
@@ -20,13 +20,14 @@ export default function CdlScreen() {
   const fetchProfile = () => getDriverProfile().then(p => { if (p) setProfile(p); setFailed(!p); setLoaded(true) })
   useEffect(() => { fetchProfile() }, [])
 
-  const expiryDate = profile?.cdl_expiry ? new Date(profile.cdl_expiry) : null
-  const isExpired = expiryDate ? expiryDate < new Date() : false
-  const daysUntilExpiry = expiryDate ? Math.ceil((expiryDate.getTime() - Date.now()) / 86400000) : null
+  // A CDL is good through its expiry day, in the driver's own time zone.
+  const expiryDate = profile?.cdl_expiry ? calendarDate(profile.cdl_expiry) : null
+  const daysUntilExpiry = expiryDate ? daysUntil(expiryDate) : null
+  const isExpired = daysUntilExpiry !== null && daysUntilExpiry < 0
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}>
         <BackBar label={t('cdl.title')} />
         {!loaded ? (
           <View style={{ marginTop: 14, gap: 14 }}><View style={sk.hero} /><ListSkeleton count={3} /></View>
@@ -39,7 +40,7 @@ export default function CdlScreen() {
               <Text style={s.number}>{profile.cdl_number}</Text>
             </View>
             {isExpired ? <Notice tone="error">{t('cdl.cdlExpired')}</Notice> : null}
-            {daysUntilExpiry !== null && daysUntilExpiry > 0 && daysUntilExpiry < 90 ? (
+            {daysUntilExpiry !== null && daysUntilExpiry >= 0 && daysUntilExpiry < 90 ? (
               <Notice>{t('cdl.cdlExpiresSoon', { days: daysUntilExpiry })}</Notice>
             ) : null}
             <Panel>

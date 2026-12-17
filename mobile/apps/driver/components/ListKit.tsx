@@ -334,7 +334,7 @@ export function groupBy<T>(items: T[], key: (x: T) => string, label: (x: T) => s
 const s = StyleSheet.create({
   bar: { gap: 10, marginBottom: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: touch.action, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, paddingHorizontal: 14 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: touch.action, borderRadius: 14, borderWidth: 1, borderColor: colors.inputLine, backgroundColor: colors.panel, paddingHorizontal: 14 },
   searchInput: { flex: 1, color: colors.textPrimary, fontSize: textSize.body, paddingVertical: 0 },
   filterBtn: { height: touch.action, minWidth: touch.action, paddingHorizontal: 12, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   filterBtnOn: { borderColor: colors.accentLine, backgroundColor: colors.accentSoft },

@@ -21,6 +21,7 @@ import { useRouter } from 'expo-router';
 import Text from './AppText';
 import { colors, fonts } from '../constants/theme';
 import { initials } from '../lib/initials';
+import { Toaster } from './Toast';
 
 type Icon = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -297,7 +298,7 @@ export function Button({
       ]}
     >
       {loading ? <ActivityIndicator size="small" color={fg} /> : I ? <I size={16} color={fg} /> : null}
-      <Text style={[s.btnText, { color: fg }]} numberOfLines={1}>{label}</Text>
+      <Text style={[s.btnText, { color: fg }]} numberOfLines={2}>{label}</Text>
     </Pressable>
   );
 }
@@ -433,6 +434,8 @@ export function Sheet({ visible, title, eyebrow, onClose, children, footer }: {
           {footer ? <View style={s.sheetFoot}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
+      {/* The modal covers the root toast host, so the sheet carries its own. */}
+      {visible ? <Toaster /> : null}
     </Modal>
   );
 }
@@ -457,6 +460,12 @@ export function Field({ label, prefix, style, ...input }: TextInputProps & { lab
 // ── Styles ─────────────────────────────────────────────────────────────────
 
 export const GUTTER = 20;
+/**
+ * Space under the last item of a screen inside the tabs. The tab bar sits below
+ * the screen (not over it) and already keeps clear of the home indicator, so
+ * the screen needs a little air, not the bar's height plus the inset again.
+ */
+export const TAB_SCREEN_BOTTOM = 32;
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
@@ -492,13 +501,13 @@ const s = StyleSheet.create({
   statValue: { fontSize: 24, lineHeight: 30, fontWeight: '700', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   statLabel: { fontSize: 14, color: colors.textSecondary },
 
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, paddingHorizontal: 16, borderRadius: 12 },
-  btnLg: { height: 56, borderRadius: 16 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12 },
+  btnLg: { minHeight: 56, borderRadius: 16 },
   btnPrimary: { backgroundColor: colors.accent },
   btnSecondary: { borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel },
   btnDanger: { borderWidth: 0.5, borderColor: 'rgba(240,140,127,0.35)', backgroundColor: colors.errorSoft },
   btnGhost: { borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
-  btnText: { fontSize: 17, fontWeight: '600' },
+  btnText: { fontSize: 17, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
 
   iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   iconBadge: { position: 'absolute', top: -4, right: -4 },
@@ -515,8 +524,8 @@ const s = StyleSheet.create({
   chipText: { fontSize: 15, color: colors.textMuted, fontWeight: '500' },
   chipTextOn: { color: colors.accent },
 
-  count: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  countText: { fontSize: 11.5, fontWeight: '700', color: colors.accentInk, fontVariant: ['lining-nums'] },
+  count: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  countText: { fontSize: 13, lineHeight: 16, fontWeight: '700', color: colors.accentInk, fontVariant: ['lining-nums'] },
 
   notice: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 12 },
   noticeDot: { width: 7, height: 7, borderRadius: 3.5 },
@@ -531,14 +540,14 @@ const s = StyleSheet.create({
   sheetGrip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: 8 },
   sheetHead: { flexShrink: 0, flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 14 },
   sheetTitle: { fontFamily: fonts.display, fontSize: 26, color: colors.textPrimary },
-  sheetClose: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  sheetClose: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   sheetBody: { flexGrow: 0, flexShrink: 1, paddingHorizontal: GUTTER },
   sheetFoot: { flexShrink: 0, paddingHorizontal: GUTTER, paddingTop: 12, gap: 8, borderTopWidth: 0.5, borderTopColor: colors.border },
 
   formSection: { marginTop: 18, marginBottom: 2 },
   field: { marginTop: 12 },
   fieldLabel: { fontSize: 15, color: colors.textMuted, marginBottom: 6 },
-  fieldBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.bg, borderRadius: 12, borderWidth: 0.5, borderColor: colors.border, paddingHorizontal: 14 },
+  fieldBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.bg, borderRadius: 12, borderWidth: 1, borderColor: colors.inputLine, paddingHorizontal: 14 },
   fieldPrefix: { fontSize: 16, color: colors.textMuted },
   fieldInput: { flex: 1, paddingVertical: 14, fontSize: 17, color: colors.textPrimary },
 });

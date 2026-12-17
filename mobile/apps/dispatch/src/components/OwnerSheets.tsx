@@ -356,5 +356,5 @@ export function ServiceSheet({ visible, record, trucks, trailers, onClose, onSav
 const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   gap: { height: 12 },
-  hint: { fontSize: 12.5, color: colors.textTertiary, marginTop: -4, marginBottom: 8, lineHeight: 17 },
+  hint: { fontSize: 13, color: colors.textTertiary, marginTop: -4, marginBottom: 8, lineHeight: 18 },
 });

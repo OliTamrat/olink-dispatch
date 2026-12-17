@@ -71,7 +71,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}>
         <BackBar label={t('profile.title')} />
         <View style={s.hero}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('profile.profilePhoto')} onPress={pickPhoto}>

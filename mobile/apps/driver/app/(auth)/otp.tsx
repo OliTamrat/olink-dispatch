@@ -1,6 +1,6 @@
 import { textSize, colors, fonts } from '../../lib/theme';
 import { useState, useRef, useEffect } from 'react'
-import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import Text from '../../components/AppText';
 import { Screen, BackBar, Eyebrow, Button } from '../../components/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -69,7 +69,12 @@ export default function OtpScreen() {
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={[styles.inner, { paddingTop: insets.top + 8 }]}>
+        {/* Scrolls so the Verify button stays reachable above the keyboard on
+            small phones and at large text. */}
+        <ScrollView
+          contentContainerStyle={[styles.inner, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]}
+          keyboardShouldPersistTaps="handled"
+        >
           <BackBar />
           <Eyebrow style={{ marginTop: 20 }}>{t('auth.stepVerify', 'Verify your number')}</Eyebrow>
           <Text style={styles.title}>{t('auth.enterCode')}</Text>
@@ -132,20 +137,20 @@ export default function OtpScreen() {
             onPress={handleResend}
             style={{ marginTop: 24, alignSelf: 'center', paddingHorizontal: 24 }}
           />
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   )
 }
 
 const styles = StyleSheet.create({
-  inner: { flex: 1, paddingHorizontal: 24 },
+  inner: { flexGrow: 1, paddingHorizontal: 24 },
   title: { fontFamily: fonts.display, fontSize: 38, lineHeight: 42, color: colors.textPrimary, marginTop: 6 },
   subtitle: { fontSize: textSize.body, color: colors.textMuted, marginTop: 8, marginBottom: 30 },
   codeWrap: { marginBottom: 20 },
   codeRow: { flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
   codeInput: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, color: 'transparent', backgroundColor: 'transparent', fontSize: 1, opacity: 0.02 },
-  codeBox: { flex: 1, maxWidth: 54, height: 62, borderRadius: 14, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
+  codeBox: { flex: 1, maxWidth: 54, minHeight: 62, borderRadius: 14, borderWidth: 1, borderColor: colors.inputLine, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center' },
   codeBoxActive: { borderWidth: 1.5, borderColor: colors.accent },
   codeBoxDone: { borderColor: 'rgba(95,207,155,0.5)', backgroundColor: colors.successSoft },
   codeDigit: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },

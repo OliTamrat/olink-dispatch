@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Plus, Package, SearchX } from 'lucide-react-native';
-import { Screen, PageHeader, IconButton, Segmented, Sheet, FormSection, Field, Button, Panel, Notice, GUTTER } from '../../src/components/ui';
+import { Screen, PageHeader, IconButton, Segmented, Sheet, FormSection, Field, Button, Panel, Notice, GUTTER, TAB_SCREEN_BOTTOM } from '../../src/components/ui';
 import { Toolbar, GroupHeader, EmptyState, ErrorRetry, ListSkeleton, optionsFrom, matches, inWindow } from '../../src/components/ListKit';
 import Insights from '../../src/components/LoadsInsights';
 import BriefCard from '../../src/components/BriefCard';
@@ -236,7 +236,7 @@ export default function LoadsScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 120 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: TAB_SCREEN_BOTTOM }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

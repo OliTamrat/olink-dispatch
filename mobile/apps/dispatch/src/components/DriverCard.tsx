@@ -139,7 +139,7 @@ function DriverCardInner({ driver, state, load, truckUnit, hos, onPress, onCall 
 }
 
 const s = StyleSheet.create({
-  call: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
+  call: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1, borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
   callText: { fontSize: 15, color: colors.accent, fontWeight: '600' },
   meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2 },
   metaText: { fontSize: 14, color: colors.textTertiary, fontVariant: ['lining-nums'] },

@@ -110,7 +110,11 @@
     "dispatchWillText": "Dispatch will text you when a load is assigned.",
     "driving": "Driving",
     "drivingNote": "The full screen comes back when you stop.",
-    "dutyServerError": "Dispatch could not save your status. Try again in a minute."
+    "dutyServerError": "Dispatch could not save your status. Try again in a minute.",
+    "locationOff": "Location off",
+    "locationOffHint": "Opens settings to turn on location",
+    "cantCheckLoad": "Can't check for a load",
+    "cantCheckLoadBody": "Dispatch is out of reach. Your load shows here as soon as you have signal."
   },
   "loads": {
     "title": "Loads",
@@ -329,7 +333,8 @@
     "noDocuments": "Nothing filed yet. Add the BOL, POD, lumper receipt or scale ticket.",
     "takePhoto": "Take Photo",
     "uploading": "Uploading…",
-    "whichDocument": "What are you filing?"
+    "whichDocument": "What are you filing?",
+    "statusFailed": "Could not reach dispatch. Try again when you have signal."
   },
   "profile": {
     "title": "Profile",
@@ -500,7 +505,8 @@
     "slide3Subtitle": "See your earnings breakdown in real-time. Track fuel expenses, dispatch fees, and download settlement PDFs.",
     "slide3Feature1": "Real-time earnings",
     "slide3Feature2": "Fuel card management",
-    "slide3Feature3": "Settlement PDF export"
+    "slide3Feature3": "Settlement PDF export",
+    "step": "Step {{i}} of {{n}}"
   },
   "pipeline": {
     "dispatched": "Dispatch",

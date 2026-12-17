@@ -445,7 +445,7 @@ const s = StyleSheet.create({
   total: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   lineLabel: { fontSize: 15, color: colors.textSecondary },
-  lineSub: { fontSize: 12.5, color: colors.textTertiary, marginTop: 2 },
+  lineSub: { fontSize: 13, color: colors.textTertiary, marginTop: 2 },
   lineValue: { fontSize: 15.5, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   marks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   markBtn: { flexGrow: 1 },

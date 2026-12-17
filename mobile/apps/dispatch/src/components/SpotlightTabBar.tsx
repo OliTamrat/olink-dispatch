@@ -21,6 +21,8 @@ const PAD = 8;
 const SLIT = 34;
 // The same spring as the motion prototype: calm enough to read at a glance.
 const SPRING = { stiffness: 170, damping: 21, mass: 1 };
+// Screens without a tab, and the tab each one belongs to.
+const PARENT_TAB: Record<string, string> = { 'find-loads': 'activity' };
 
 type Box = { x: number; w: number };
 
@@ -35,7 +37,9 @@ type Box = { x: number; w: number };
  *   the outer tabs.
  * - With Reduce Motion on there is no spring: the light jumps to the new tab
  *   with a short fade.
- * - Labels are 12.5pt, on one baseline.
+ * - Labels are 13pt (the apps' smallest size), on one baseline.
+ * - A screen that has no tab of its own (Find loads) lights the tab it was
+ *   opened from, so the light never points at the wrong place.
  *
  * Needs only react-native-reanimated and react-native-svg, which the app
  * already ships, so it goes out as an over-the-air update.
@@ -46,8 +50,9 @@ export default function SpotlightTabBar({ state, descriptors, navigation, insets
     const item = StyleSheet.flatten(descriptors[route.key]?.options.tabBarItemStyle);
     return item?.display !== 'none';
   });
-  const activeKey = state.routes[state.index]?.key;
-  const activeIndex = Math.max(0, routes.findIndex((r) => r.key === activeKey));
+  const current = state.routes[state.index];
+  const activeName = current ? PARENT_TAB[current.name] ?? current.name : undefined;
+  const activeIndex = Math.max(0, routes.findIndex((r) => r.name === activeName));
 
   const [boxes, setBoxes] = useState<Record<number, Box>>({});
   const onTabLayout = useCallback((i: number, e: LayoutChangeEvent) => {
@@ -109,14 +114,15 @@ export default function SpotlightTabBar({ state, descriptors, navigation, insets
 
           {routes.map((route, i) => {
             const { options } = descriptors[route.key];
-            const focused = route.key === activeKey;
+            const focused = route.name === activeName;
             const color = focused ? colors.accent : colors.textTertiary;
             const label = typeof options.title === 'string' ? options.title : route.name;
             const badge = options.tabBarBadge;
 
             const onPress = () => {
               const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+              // From a screen without a tab, its own tab still takes you back there.
+              if (route.key !== current?.key && !event.defaultPrevented) navigation.navigate(route.name, route.params);
             };
             const onLongPress = () => navigation.emit({ type: 'tabLongPress', target: route.key });
 
@@ -197,7 +203,7 @@ const styles = StyleSheet.create({
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 56 },
   icon: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 12.5, lineHeight: 15, fontWeight: '600', letterSpacing: 0.1 },
+  label: { fontSize: 13, lineHeight: 16, fontWeight: '600', letterSpacing: 0.1 },
   badge: {
     position: 'absolute',
     top: -6,
@@ -210,5 +216,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: colors.bg, fontSize: 12, lineHeight: 15, fontWeight: '700' },
+  badgeText: { color: colors.bg, fontSize: 13, lineHeight: 16, fontWeight: '700' },
 });

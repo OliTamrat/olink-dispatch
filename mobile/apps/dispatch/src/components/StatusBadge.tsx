@@ -55,7 +55,7 @@ export default function StatusBadge({ status, label, color }: { status: string; 
 const s = StyleSheet.create({
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start',
-    paddingHorizontal: 8, height: 22, borderRadius: 11, borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 10, minHeight: 26, borderRadius: 13, borderWidth: StyleSheet.hairlineWidth,
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
   text: { fontSize: 13.5, fontWeight: '600' },

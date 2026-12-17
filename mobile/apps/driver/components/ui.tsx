@@ -21,6 +21,7 @@ import { useRouter } from 'expo-router';
 import Text from './AppText';
 import { colors, fonts, textSize, leading, touch } from '../lib/theme';
 import { initials } from '../lib/initials';
+import { Toaster } from './Toast';
 
 type Icon = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -263,7 +264,7 @@ export function Button({
       ]}
     >
       {loading ? <ActivityIndicator size="small" color={fg} /> : I ? <I size={size === 'lg' ? 20 : 18} color={fg} /> : null}
-      <Text style={[s.btnText, size === 'lg' && s.btnTextLg, { color: fg }]} numberOfLines={1}>{label}</Text>
+      <Text style={[s.btnText, size === 'lg' && s.btnTextLg, { color: fg }]} numberOfLines={2}>{label}</Text>
     </Pressable>
   );
 }
@@ -399,6 +400,8 @@ export function Sheet({ visible, title, eyebrow, onClose, children, footer }: {
           {footer ? <View style={s.sheetFoot}>{footer}</View> : null}
         </View>
       </KeyboardAvoidingView>
+      {/* The modal covers the root toast host, so the sheet carries its own. */}
+      {visible ? <Toaster /> : null}
     </Modal>
   );
 }
@@ -423,6 +426,12 @@ export function Field({ label, prefix, style, ...input }: TextInputProps & { lab
 // ── Styles ─────────────────────────────────────────────────────────────────
 
 export const GUTTER = 20;
+/**
+ * Space under the last item of a screen inside the tabs. The tab bar sits below
+ * the screen (not over it) and already keeps clear of the home indicator, so
+ * the screen needs a little air, not the bar's height plus the inset again.
+ */
+export const TAB_SCREEN_BOTTOM = 32;
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
@@ -458,13 +467,13 @@ const s = StyleSheet.create({
   statValue: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   statLabel: { fontSize: textSize.secondary, color: colors.textMuted },
 
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: touch.action, paddingHorizontal: 16, borderRadius: 12 },
-  btnLg: { height: touch.cab, borderRadius: 16 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: touch.action, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12 },
+  btnLg: { minHeight: touch.cab, borderRadius: 16 },
   btnPrimary: { backgroundColor: colors.accent },
   btnSecondary: { borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel },
   btnDanger: { borderWidth: 0.5, borderColor: 'rgba(240,140,127,0.35)', backgroundColor: colors.errorSoft },
   btnGhost: { borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
-  btnText: { fontSize: textSize.body, fontWeight: '600' },
+  btnText: { fontSize: textSize.body, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
   btnTextLg: { fontSize: textSize.button, fontWeight: '700' },
 
   iconBtn: { width: touch.min, height: touch.min, borderRadius: touch.min / 2, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
@@ -505,7 +514,7 @@ const s = StyleSheet.create({
   formSection: { marginTop: 18, marginBottom: 2 },
   field: { marginTop: 12 },
   fieldLabel: { fontSize: textSize.secondary, color: colors.textMuted, marginBottom: 6 },
-  fieldBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.bg, borderRadius: 12, borderWidth: 0.5, borderColor: colors.border, paddingHorizontal: 14 },
+  fieldBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.bg, borderRadius: 12, borderWidth: 1, borderColor: colors.inputLine, paddingHorizontal: 14 },
   fieldPrefix: { fontSize: textSize.body, color: colors.textMuted },
   fieldInput: { flex: 1, paddingVertical: 14, fontSize: textSize.body, color: colors.textPrimary },
 });

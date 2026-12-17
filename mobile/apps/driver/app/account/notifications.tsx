@@ -30,7 +30,7 @@ export default function NotificationsScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}>
         <BackBar label={t('notifications.title')} />
         <PageHeader title={t('notifications.title')} />
 

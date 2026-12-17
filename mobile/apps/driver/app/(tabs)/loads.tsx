@@ -1,7 +1,7 @@
 import { textSize, leading, colors, touch } from '../../lib/theme';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { View, StyleSheet, ScrollView, RefreshControl, Pressable } from 'react-native';
-import { Screen, PageHeader, Panel, ListRow, GUTTER } from '../../components/ui';
+import { Screen, PageHeader, Panel, ListRow, GUTTER, TAB_SCREEN_BOTTOM } from '../../components/ui';
 import { money } from '../../lib/format';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -162,7 +162,7 @@ export default function LoadsScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 120 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: TAB_SCREEN_BOTTOM }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         keyboardShouldPersistTaps="handled"
       >

@@ -13,7 +13,7 @@ import DriverCard, {
 } from '../../src/components/DriverCard';
 import { laneOf } from '../../src/components/LoadCard';
 import { Toolbar, GroupHeader, EmptyState, ErrorRetry, ListSkeleton, matches } from '../../src/components/ListKit';
-import { Screen, PageHeader, StatRow, Segmented, Panel, ListRow, IconTile, Notice, Button, IconButton, GUTTER } from '../../src/components/ui';
+import { Screen, PageHeader, StatRow, Segmented, Panel, ListRow, IconTile, Notice, Button, IconButton, GUTTER, TAB_SCREEN_BOTTOM } from '../../src/components/ui';
 import { toast } from '../../src/components/Toast';
 import {
   DriverSheet, TruckSheet, TrailerSheet, FLEET_EDITORS, confirmRemove, daysTo, useEquipmentLabel,
@@ -280,7 +280,7 @@ export default function FleetScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 120 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: TAB_SCREEN_BOTTOM }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

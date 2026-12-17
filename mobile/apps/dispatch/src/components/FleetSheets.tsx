@@ -437,7 +437,7 @@ export function confirmRemove(opts: {
 
 const s = StyleSheet.create({
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.inputLine, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   toggleText: { flex: 1, fontSize: 15, color: colors.textBody },
   pickLabel: { fontSize: 13, color: colors.textSecondary, marginBottom: 6 },

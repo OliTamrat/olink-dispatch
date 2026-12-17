@@ -50,7 +50,7 @@ export default function LegalScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}>
         <BackBar label={title} />
         <PageHeader eyebrow="Olink Technologies LLC" title={title} subtitle={t('legal.effective', 'Effective June 1, 2026')} />
         {/* The terms are the English legal text; Spanish users are told so rather than given an unofficial translation. */}

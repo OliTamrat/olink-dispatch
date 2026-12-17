@@ -296,5 +296,27 @@
     "month": "este mes",
     "title": "Resumen Olink · {{period}}",
     "source": "De tus cargas, bandeja y conductores · {{time}}"
+  },
+  "renewal": {
+    "trialEnded": "Prueba gratuita terminada",
+    "subscription": "Suscripción",
+    "trialTitle": "Elige un plan para seguir despachando",
+    "expiredTitle": "Tu plan ha vencido",
+    "trialBody": "Tu prueba de 7 días terminó, así que el asistente está en pausa. No se ha borrado nada y los choferes pueden seguir usando su app.",
+    "expiredBody": "El plan {{plan}} tiene un pago pendiente. Renueva para recuperar las respuestas de IA, las aprobaciones y las herramientas de flota. Los choferes pueden seguir usando su app.",
+    "monthly": "Mensual",
+    "yearly": "Anual",
+    "yearlyFree": "Anual · {{count}} meses gratis",
+    "perMonth": " /mes",
+    "billedYearly": " · se cobra ${{amount}} al año",
+    "opening": "Abriendo el pago…",
+    "continueWith": "Continuar con {{plan}}",
+    "renew": "Renovar suscripción",
+    "billingSoon": "El cobro en línea se está terminando de preparar. Contacta a soporte para activar un plan.",
+    "secure": "Pago seguro con Stripe",
+    "checkoutFailed": "No se pudo iniciar el pago. Contacta a soporte.",
+    "checkoutDown": "El pago no está disponible. Contacta a soporte.",
+    "checkAgain": "Ya pagué, revisar de nuevo",
+    "signOut": "Cerrar sesión"
   }
 }

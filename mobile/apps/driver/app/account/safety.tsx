@@ -33,7 +33,7 @@ export default function SafetyScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}>
         <BackBar label={t('safety.title')} />
         <PageHeader title={t('safety.title')} />
 
@@ -86,7 +86,7 @@ const s = StyleSheet.create({
   sos: { flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: colors.errorStrong, borderRadius: 18, padding: 20 },
   sosIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
   sosTitle: { fontFamily: fonts.display, fontSize: 26, color: colors.white },
-  sosSub: { fontSize: textSize.secondary, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+  sosSub: { fontSize: textSize.secondary, color: colors.white, marginTop: 2 },
   guide: { flexDirection: 'row', gap: 14, padding: 16 },
   guideNum: { fontFamily: fonts.display, fontSize: 24, color: colors.accent, width: 18 },
   guideTitle: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary },

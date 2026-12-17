@@ -74,7 +74,7 @@ const s = StyleSheet.create({
   titleEm: { fontFamily: fonts.displayItalic, color: colors.accent },
   sub: { fontSize: textSize.body, color: colors.textMuted, marginTop: 14, lineHeight: leading.body },
   error: { fontSize: textSize.secondary, color: colors.error, marginTop: 12 },
-  big: { height: 58, borderRadius: 16, marginTop: 20 },
+  big: { minHeight: 58, borderRadius: 16, marginTop: 20 },
   footer: { marginTop: 'auto', paddingTop: 40, alignItems: 'center', gap: 6 },
   footerText: { fontSize: textSize.min, color: colors.textMuted, textAlign: 'center', lineHeight: leading.min },
 })

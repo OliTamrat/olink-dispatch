@@ -19,7 +19,7 @@ import BriefCard from '../../src/components/BriefCard';
 import { Toolbar, GroupHeader, EmptyState, ErrorRetry, ListSkeleton, optionsFrom, matches, inWindow, cityOf } from '../../src/components/ListKit';
 import {
   Screen, PageHeader, Segmented, Panel, ListRow, InfoRow, SectionLabel, Avatar, IconTile, Button,
-  Sheet, Field, FormSection, Notice, Chips, StatRow, Eyebrow, GUTTER,
+  Sheet, Field, FormSection, Notice, Chips, StatRow, Eyebrow, GUTTER, TAB_SCREEN_BOTTOM,
 } from '../../src/components/ui';
 import {
   getStats, getSettlements, getCarrier, getDrivers, suggestSettlement, createSettlement, updateCarrier, getSubscription, startCheckout,
@@ -605,7 +605,7 @@ export default function BusinessScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 120 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: TAB_SCREEN_BOTTOM }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
       >
@@ -1248,7 +1248,7 @@ export default function BusinessScreen() {
 }
 
 const s = StyleSheet.create({
-  back: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 44, alignSelf: 'flex-start' },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, alignSelf: 'flex-start' },
   backText: { fontSize: 17, fontWeight: '600', color: colors.accent },
   big: { padding: 16, gap: 4 },
   bigNum: { fontFamily: fonts.display, fontSize: 38, lineHeight: 44, color: colors.textPrimary, fontVariant: ['lining-nums'], letterSpacing: -0.8 },
@@ -1260,11 +1260,11 @@ const s = StyleSheet.create({
   check: { fontSize: 13.5, color: colors.warning, fontWeight: '500' },
   selected: { fontSize: 13.5, color: colors.accent },
   foot: { fontSize: 13, color: colors.textTertiary, marginTop: 8, paddingHorizontal: 4, lineHeight: 17 },
-  time: { fontFamily: fonts.monoRegular, fontSize: 12.5, color: colors.textTertiary },
+  time: { fontFamily: fonts.monoRegular, fontSize: 13, color: colors.textTertiary },
   times: { fontFamily: fonts.mono, fontSize: 13, color: colors.accent, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: colors.accentSoft, overflow: 'hidden' },
   runList: { marginLeft: 62, marginRight: 16, borderLeftWidth: 1, borderLeftColor: colors.border },
   runItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, paddingLeft: 12 },
-  runTime: { fontFamily: fonts.monoRegular, fontSize: 12.5, color: colors.textSecondary },
+  runTime: { fontFamily: fonts.monoRegular, fontSize: 13, color: colors.textSecondary },
   runToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 62, paddingBottom: 12, alignSelf: 'flex-start' },
   runToggleText: { fontSize: 13.5, color: colors.accent },
   billing: { marginTop: 12, gap: 10 },

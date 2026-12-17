@@ -1,6 +1,6 @@
 import { toast } from '../../components/Toast';
 import { textSize, colors, fonts } from '../../lib/theme';
-import { Screen, PageHeader, IconButton, StatRow, SectionLabel, Panel, ListRow, InfoRow, IconTile, Sheet, Field, Button, EmptyState, GUTTER } from '../../components/ui';
+import { Screen, PageHeader, IconButton, StatRow, SectionLabel, Panel, ListRow, InfoRow, IconTile, Sheet, Field, Button, EmptyState, GUTTER, TAB_SCREEN_BOTTOM } from '../../components/ui';
 import { money } from '../../lib/format';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { View, StyleSheet, ScrollView, RefreshControl, Switch, Image, Linking } from 'react-native';
@@ -159,7 +159,7 @@ export default function FuelScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 120 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: TAB_SCREEN_BOTTOM }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
       >
@@ -369,7 +369,7 @@ const s = StyleSheet.create({
   two: { flexDirection: 'row', gap: 10 },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   toggleLabel: { flex: 1, fontSize: textSize.body, color: colors.textPrimary },
-  big: { height: 56, borderRadius: 16 },
+  big: { minHeight: 56, borderRadius: 16 },
   payNote: { fontSize: textSize.secondary, color: colors.textMuted, marginTop: 8, marginHorizontal: 4 },
   receipt: { width: '100%', height: 360, borderRadius: 16, backgroundColor: colors.panel },
 })

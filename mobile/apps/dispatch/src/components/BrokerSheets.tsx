@@ -295,8 +295,8 @@ export function BlockSheet({ broker, onClose, onSaved }: { broker: Broker | null
 }
 
 const s = StyleSheet.create({
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 24, borderRadius: 12, alignSelf: 'flex-start' },
-  pillText: { fontSize: 12.5, fontWeight: '600' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 3, minHeight: 26, borderRadius: 12, alignSelf: 'flex-start' },
+  pillText: { fontSize: 13, fontWeight: '600' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   reason: { fontSize: 14, color: colors.textMuted, lineHeight: 19 },
   factRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
@@ -304,7 +304,7 @@ const s = StyleSheet.create({
   factValue: { fontSize: 13.5, color: colors.textBody, flexShrink: 1, textAlign: 'right' },
   loadCard: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14 },
   sub: { fontSize: 13.5, color: colors.textTertiary },
-  hint: { fontSize: 12.5, color: colors.textTertiary, marginTop: -4, marginBottom: 8 },
+  hint: { fontSize: 13, color: colors.textTertiary, marginTop: -4, marginBottom: 8, lineHeight: 18 },
   body: { fontSize: 15, color: colors.textSecondary, lineHeight: 21, marginBottom: 12 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   switchLabel: { fontSize: 15, color: colors.textBody },

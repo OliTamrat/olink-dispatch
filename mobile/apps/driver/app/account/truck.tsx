@@ -21,7 +21,7 @@ export default function TruckScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}>
         <BackBar label={t('truck.title')} />
         {!loaded ? (
           <View style={{ marginTop: 14, gap: 14 }}><View style={sk.hero} /><ListSkeleton count={3} /></View>

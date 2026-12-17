@@ -1,7 +1,7 @@
 import { toast } from '../../src/components/Toast';
 import { colors, fonts } from '../../src/constants/theme';
 import {
-  Screen, BackBar, PageHeader, Segmented, Chips, Panel, ListRow, InfoRow, StatRow, SectionLabel, Button, Field, Sheet, Notice, GUTTER,
+  Screen, BackBar, PageHeader, Segmented, Chips, Panel, ListRow, InfoRow, StatRow, SectionLabel, Button, Field, Sheet, Notice, GUTTER, TAB_SCREEN_BOTTOM,
 } from '../../src/components/ui';
 import { Toolbar, GroupHeader, EmptyState, ErrorRetry, ListSkeleton, optionsFrom, matches } from '../../src/components/ListKit';
 import { money } from '../../src/lib/format';
@@ -273,7 +273,7 @@ export default function FindLoadsScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 120 }}
+          contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: TAB_SCREEN_BOTTOM }}
           showsVerticalScrollIndicator={false}
           refreshControl={lastRun ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} /> : undefined}
         >
@@ -445,6 +445,7 @@ export default function FindLoadsScreen() {
                   accessibilityState={{ selected: compareMode }}
                   accessibilityLabel={t('v5more.find.compare', 'Compare quotes')}
                   style={[s.compareToggle, compareMode && s.compareToggleOn]}
+                  hitSlop={{ top: 5, bottom: 5 }}
                   onPress={() => { setCompareMode(!compareMode); if (compareMode) setCompareItems([]); Haptics.selectionAsync(); }}
                 >
                   <ArrowUpDown size={14} color={colors.accent} />
@@ -587,7 +588,7 @@ const s = StyleSheet.create({
   parsed: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingHorizontal: 4 },
   parsedText: { fontSize: 14.5, color: colors.textMuted },
   sortRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18 },
-  compareToggle: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, marginBottom: 4 },
+  compareToggle: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, marginBottom: 4 },
   compareText: { fontSize: 14, color: colors.accent },
   tier: { fontSize: 13, color: colors.textTertiary },
   compareToggleOn: { borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
@@ -596,7 +597,7 @@ const s = StyleSheet.create({
   price: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   best: { fontSize: 13, color: colors.success },
   powered: { fontSize: 13, color: colors.textTertiary },
-  toast: { position: 'absolute', bottom: 110, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 16, paddingVertical: 9 },
+  toast: { position: 'absolute', bottom: 24, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 16, paddingVertical: 9 },
   toastText: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
   compareCard: { width: 200, backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, padding: 16, gap: 4 },
   comparePrice: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },

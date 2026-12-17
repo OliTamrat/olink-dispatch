@@ -4,7 +4,10 @@
  * Destructive confirmations (delete, sign out) intentionally stay as Alerts.
  *
  * Usage:  toast.success('Load created')  ·  toast.error('Upload failed')
- * The <Toaster /> host is mounted once in the root layout.
+ * A <Toaster /> host is mounted in the root layout, and another inside every
+ * Sheet: a native modal covers the root host, so a toast sent from inside a
+ * sheet would otherwise play out of sight. The host mounted last (the one on
+ * top) shows the toast.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
@@ -17,13 +20,23 @@ import { colors } from '../constants/theme';
 type Kind = 'success' | 'error' | 'info';
 interface Msg { id: number; text: string; kind: Kind }
 
-let emit: ((text: string, kind: Kind) => void) | null = null;
+interface Host { show: (msg: Msg) => void }
+const hosts: Host[] = [];
 let nextId = 1;
 
+function emit(text: string, kind: Kind) {
+  const host = hosts[hosts.length - 1];
+  if (!host) return;
+  Haptics.notificationAsync(
+    kind === 'error' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Success,
+  );
+  host.show({ id: nextId++, text, kind });
+}
+
 export const toast = {
-  success: (text: string) => emit?.(text, 'success'),
-  error: (text: string) => emit?.(text, 'error'),
-  info: (text: string) => emit?.(text, 'info'),
+  success: (text: string) => emit(text, 'success'),
+  error: (text: string) => emit(text, 'error'),
+  info: (text: string) => emit(text, 'info'),
 };
 
 const KIND_META: Record<Kind, { color: string; Icon: typeof CheckCircle2 }> = {
@@ -60,13 +73,12 @@ export function Toaster() {
   const insets = useSafeAreaInsets();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   useEffect(() => {
-    emit = (text, kind) => {
-      Haptics.notificationAsync(
-        kind === 'error' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Success,
-      );
-      setMsgs((m) => [...m.slice(-2), { id: nextId++, text, kind }]);
+    const host: Host = { show: (msg) => setMsgs((m) => [...m.slice(-2), msg]) };
+    hosts.push(host);
+    return () => {
+      const i = hosts.indexOf(host);
+      if (i >= 0) hosts.splice(i, 1);
     };
-    return () => { emit = null; };
   }, []);
   if (msgs.length === 0) return null;
   return (

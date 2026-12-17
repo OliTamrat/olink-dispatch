@@ -12,7 +12,7 @@ import * as Haptics from 'expo-haptics'
 import { useTranslation } from 'react-i18next'
 import { Phone, Mail, FileText, Navigation, CheckCircle2, Camera, Package, Check, ExternalLink } from 'lucide-react-native'
 import * as ImagePicker from 'expo-image-picker'
-import { toast } from '@/components/Toast'
+import { toast, Toaster } from '@/components/Toast'
 import {
   getLoadById, updateLoadStatus, navigateTo, callNumber, sendEmail,
   getLoadDocuments, uploadLoadDocument,
@@ -151,7 +151,10 @@ export default function LoadDetailScreen() {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
           await fetchLoad()
         } catch {
+          // Said out loud, as on Home: a silent failure leaves the driver
+          // thinking dispatch saw the change.
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+          toast.error(t('loadDetail.statusFailed', 'Could not reach dispatch. Try again when you have signal.'))
         }
         setUpdating(false)
       }},
@@ -303,6 +306,8 @@ export default function LoadDetailScreen() {
           <Button size="lg" label={action.label} loading={updating} onPress={handleStatusUpdate} style={[s.big, { marginTop: 24 }]} />
         ) : null}
       </ScrollView>
+      {/* This screen opens as a modal over the root toast host, so it carries its own. */}
+      <Toaster />
     </Screen>
   )
 }
@@ -328,5 +333,5 @@ const s = StyleSheet.create({
   nav: { width: touch.action, height: touch.action, borderRadius: touch.action / 2, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   note: { fontSize: textSize.body, color: colors.textBody, lineHeight: leading.body, padding: 16 },
   two: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  big: { height: touch.cab, borderRadius: 16 },
+  big: { minHeight: touch.cab, borderRadius: 16 },
 })

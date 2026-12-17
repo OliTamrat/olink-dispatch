@@ -5,7 +5,7 @@ import HosClocks, { HosLine, HosStrip } from '../../components/HosClocks';
 import LoadFacts from '../../components/LoadFacts';
 import SlideToConfirm from '../../components/SlideToConfirm';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
-import { View, StyleSheet, Pressable, RefreshControl, type LayoutChangeEvent } from 'react-native';
+import { View, StyleSheet, Pressable, RefreshControl, Linking, type LayoutChangeEvent } from 'react-native';
 import Text from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
@@ -47,6 +47,9 @@ export default function HomeScreen() {
   const router = useRouter()
   const [load, setLoad] = useState<DriverLoad | null>(null)
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null)
+  // 'off' when the driver said no to location, so the badge stops saying
+  // "Locating" forever and offers the setting instead.
+  const [gpsOff, setGpsOff] = useState(false)
   const [nextStop, setNextStop] = useState<NextStop | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [driverOnline, setDriverOnline] = useState(true)
@@ -116,8 +119,11 @@ export default function HomeScreen() {
   useEffect(() => {
     async function gps() {
       const { status } = await Location.requestForegroundPermissionsAsync()
+      setGpsOff(status !== 'granted')
       if (status !== 'granted') return
-      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+      // No fix (tunnel, location services off) throws; try again next minute.
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null)
+      if (!loc) return
       setLocation({ lat: loc.coords.latitude, lng: loc.coords.longitude })
       reportLocation(loc.coords.latitude, loc.coords.longitude, loc.coords.heading ?? undefined, loc.coords.speed ? loc.coords.speed * 2.237 : undefined).catch(() => {})
     }
@@ -248,7 +254,12 @@ export default function HomeScreen() {
   ].filter(Boolean)
 
   const [peekH, setPeekH] = useState(0)
-  const peek = peekH ? Math.round(peekH + HANDLE_H + 12) : PEEK_FALLBACK
+  // The offline notice sits above the peek, so its height is added; without
+  // it the notice pushes the next step out of the resting sheet.
+  const [noticeH, setNoticeH] = useState(0)
+  // With no load on screen the peek itself says dispatch is out of reach.
+  const showOffline = offline && !loading && !!load
+  const peek = peekH ? Math.round(peekH + (showOffline ? noticeH : 0) + HANDLE_H + 12) : PEEK_FALLBACK
   const snapPoints = useMemo(() => (load ? [peek, '55%', '92%'] : [peek, '60%']), [!!load, peek])
   const measurePeek = (e: LayoutChangeEvent) => setPeekH(e.nativeEvent.layout.height)
 
@@ -326,10 +337,22 @@ export default function HomeScreen() {
       <View style={[s.topBar, { top: insets.top + 8 }]}>
         {showStrip ? <HosStrip hos={hos} /> : null}
         <View style={s.badges}>
-        <View style={s.badge}>
-          <View style={[s.dot, { backgroundColor: location ? colors.success : colors.warning }]} />
-          <Text style={s.badgeText}>{location ? t('home.gpsActive') : t('home.locating')}</Text>
-        </View>
+        {gpsOff && !location ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={t('home.locationOffHint', 'Opens settings to turn on location')}
+            onPress={() => Linking.openSettings()}
+            style={({ pressed }) => [s.badge, pressed && { opacity: 0.75 }]}
+          >
+            <View style={[s.dot, { backgroundColor: colors.error }]} />
+            <Text style={s.badgeText}>{t('home.locationOff', 'Location off')}</Text>
+          </Pressable>
+        ) : (
+          <View style={s.badge}>
+            <View style={[s.dot, { backgroundColor: location ? colors.success : colors.warning }]} />
+            <Text style={s.badgeText}>{location ? t('home.gpsActive') : t('home.locating')}</Text>
+          </View>
+        )}
         <View style={s.badge}>
           <View style={[s.dot, { backgroundColor: load ? colors.accent : driverOnline ? colors.success : colors.textMuted }]} />
           <Text style={s.badgeText}>{load ? t('home.onLoad') : driverOnline ? t('home.online') : t('home.offline')}</Text>
@@ -368,6 +391,8 @@ export default function HomeScreen() {
         handleIndicatorStyle={s.sheetHandle}
         backgroundStyle={s.sheetBackground}
         animateOnMount={false}
+        // Keeps the top snap point clear of the status bar and Dynamic Island.
+        topInset={insets.top}
         onChange={(i) => { if (!driving && i >= 0) sheetIndex.current = i }}
         enableHandlePanningGesture={!driving}
         enableContentPanningGesture={!driving}
@@ -377,12 +402,14 @@ export default function HomeScreen() {
           contentContainerStyle={{ paddingBottom: insets.bottom + 108 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await fetchLoad(); await fetchDocs(); setRefreshing(false) }} tintColor={colors.accent} />}
         >
-          {offline && !loading ? (
-            <Notice>
-              {lastSynced
-                ? t('home.offlineSynced', 'Offline — last synced {{mins}}m ago', { mins: Math.max(1, Math.round((Date.now() - lastSynced) / 60000)) })
-                : t('home.offlineNoData', 'Offline — cannot reach dispatch')}
-            </Notice>
+          {showOffline ? (
+            <View onLayout={(e) => setNoticeH(e.nativeEvent.layout.height)}>
+              <Notice>
+                {lastSynced
+                  ? t('home.offlineSynced', 'Offline — last synced {{mins}}m ago', { mins: Math.max(1, Math.round((Date.now() - lastSynced) / 60000)) })
+                  : t('home.offlineNoData', 'Offline — cannot reach dispatch')}
+              </Notice>
+            </View>
           ) : null}
 
           {loading ? (
@@ -511,8 +538,25 @@ export default function HomeScreen() {
               </>)}
             </>
           ) : (
-            /* No load: say so plainly, with the one thing the driver can do. */
+            /* No load: say so plainly, with the one thing the driver can do.
+               If dispatch could not be reached, we don't know that there is no
+               load, so say that instead. */
             <View>
+              {offline ? (
+              <View style={s.peek} onLayout={measurePeek}>
+                <Eyebrow>{t('home.offline')}</Eyebrow>
+                <Text style={s.stopTitle}>{t('home.cantCheckLoad', "Can't check for a load")}</Text>
+                <Text style={s.etaMuted}>{t('home.cantCheckLoadBody', 'Dispatch is out of reach. Your load shows here as soon as you have signal.')}</Text>
+                <Button
+                  size="lg"
+                  variant="primary"
+                  label={t('common.retry', 'Try again')}
+                  loading={refreshing}
+                  onPress={async () => { setRefreshing(true); await fetchLoad(); setRefreshing(false) }}
+                  style={{ marginTop: 16 }}
+                />
+              </View>
+              ) : (
               <View style={s.peek} onLayout={measurePeek}>
                 <Eyebrow>{driverOnline ? t('home.online') : t('home.offline')}</Eyebrow>
                 <Text style={s.stopTitle}>{t('home.noLoad', 'No load right now')}</Text>
@@ -529,6 +573,7 @@ export default function HomeScreen() {
                   style={{ marginTop: 16 }}
                 />
               </View>
+              )}
               <SectionLabel>{t('hos.title', 'Hours of Service')}</SectionLabel>
               <HosLine hos={hos} />
             </View>
@@ -568,7 +613,7 @@ const s = StyleSheet.create({
   roundBtn: { width: touch.action, height: touch.action, borderRadius: touch.action / 2, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', gap: 8, marginTop: 10 },
   tile: { flex: 1, minHeight: 68, borderRadius: 18, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6 },
-  tileText: { fontSize: textSize.min, fontWeight: '600', color: colors.textSecondary, textAlign: 'center' },
+  tileText: { fontSize: textSize.secondary, fontWeight: '600', color: colors.textSecondary, textAlign: 'center' },
   prog: { flexDirection: 'row', gap: 4, marginTop: 10 },
   progSeg: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border },
   progSegOn: { backgroundColor: colors.accent },

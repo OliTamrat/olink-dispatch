@@ -225,7 +225,7 @@ export default function DeductionsScreen() {
                         <Pressable
                           onPress={() => handleDelete(row)}
                           disabled={busy === row.id}
-                          hitSlop={10}
+                          hitSlop={14}
                           accessibilityRole="button"
                           accessibilityLabel={t('deductions.remove', 'Remove {{label}}', { label: row.label })}
                         >
@@ -272,7 +272,7 @@ export default function DeductionsScreen() {
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
-  check: { width: 22, height: 22, borderRadius: 7, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  check: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.inputLine, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   rowLabel: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
   off: { color: colors.textTertiary, textDecorationLine: 'line-through' },

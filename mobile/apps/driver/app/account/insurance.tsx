@@ -58,7 +58,7 @@ export default function InsuranceScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}>
         <BackBar label={t('insurance.title')} />
         <PageHeader title={t('insurance.keepDocsCurrent')} subtitle={t('insurance.uploadPhotos')} />
         {/* Nothing here is sent to the server yet: say so, rather than tell a

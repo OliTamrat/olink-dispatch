@@ -296,5 +296,27 @@
     "month": "this month",
     "title": "Olink brief · {{period}}",
     "source": "From your loads, inbox and drivers · {{time}}"
+  },
+  "renewal": {
+    "trialEnded": "Free trial ended",
+    "subscription": "Subscription",
+    "trialTitle": "Pick a plan to keep dispatching",
+    "expiredTitle": "Your plan has expired",
+    "trialBody": "Your 7-day trial has ended, so the assistant has paused. Nothing has been deleted, and drivers can still use their app.",
+    "expiredBody": "The {{plan}} plan is past due. Renew to bring back AI replies, approvals and fleet tools. Drivers can still use their app.",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "yearlyFree": "Yearly · {{count}} months free",
+    "perMonth": " /month",
+    "billedYearly": " · billed ${{amount}} a year",
+    "opening": "Opening checkout…",
+    "continueWith": "Continue with {{plan}}",
+    "renew": "Renew subscription",
+    "billingSoon": "Online billing is being finalized. Contact support to activate a plan.",
+    "secure": "Secure payment through Stripe",
+    "checkoutFailed": "Could not start checkout. Please contact support.",
+    "checkoutDown": "Checkout unavailable. Please contact support.",
+    "checkAgain": "I've paid, check again",
+    "signOut": "Sign out"
   }
 }

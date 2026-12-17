@@ -83,7 +83,7 @@ export default function FuelCardScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 60 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 40 }}>
         <BackBar label={t('fuelcard.title')} />
         <PageHeader
           title={t('fuelcard.title')}
@@ -110,7 +110,7 @@ export default function FuelCardScreen() {
                 title={card.name}
                 subtitle={`${card.provider} · •••• ${card.number.slice(-4)}`}
                 trailing={(
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('fuelcard.removeCard')} onPress={() => deleteCard(card.id)} hitSlop={12}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('fuelcard.removeCard')} onPress={() => deleteCard(card.id)} hitSlop={14}>
                     <Trash2 size={17} color={colors.textMuted} />
                   </Pressable>
                 )}

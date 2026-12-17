@@ -7,7 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { Check, X, CheckCircle2, Mail, SearchX } from 'lucide-react-native';
 import Text from '../../src/components/AppText';
 import { colors, fonts } from '../../src/constants/theme';
-import { Screen, PageHeader, Notice, Panel, ListRow, IntentTile, Button, GUTTER } from '../../src/components/ui';
+import { Screen, PageHeader, Notice, Panel, ListRow, IntentTile, Button, GUTTER, TAB_SCREEN_BOTTOM } from '../../src/components/ui';
 import { Toolbar, GroupHeader, EmptyState, ErrorRetry, ListSkeleton, matches, inWindow, type Option } from '../../src/components/ListKit';
 import SwipeableRow from '../../src/components/SwipeableRow';
 import StatusBadge from '../../src/components/StatusBadge';
@@ -199,7 +199,7 @@ export default function InboxScreen() {
   return (
     <Screen>
       <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: 120 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: GUTTER, paddingBottom: TAB_SCREEN_BOTTOM }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
