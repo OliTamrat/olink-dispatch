@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import type { Tabs } from 'expo-router';
 import Animated, {
   useAnimatedStyle,
@@ -17,6 +17,8 @@ type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tab
 
 const BAR_HEIGHT = 72;
 const BAR_MARGIN = 16;
+// Small phones (iPhone SE, most Androids) give the five labels a little more room.
+const BAR_MARGIN_NARROW = 10;
 const PAD = 8;
 const SLIT = 34;
 // The same spring as the motion prototype: calm enough to read at a glance.
@@ -37,7 +39,8 @@ type Box = { x: number; w: number };
  *   the outer tabs.
  * - With Reduce Motion on there is no spring: the light jumps to the new tab
  *   with a short fade.
- * - Labels are 13pt (the apps' smallest size), on one baseline.
+ * - Labels are 13pt (the apps' smallest size), on one baseline; on a small
+ *   phone the bar sits closer to the edges so "Command" fits whole.
  * - A screen that has no tab of its own (Find loads) lights the tab it was
  *   opened from, so the light never points at the wrong place.
  *
@@ -46,6 +49,8 @@ type Box = { x: number; w: number };
  */
 export default function SpotlightTabBar({ state, descriptors, navigation, insets }: TabBarProps) {
   const reduceMotion = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const margin = width < 400 ? BAR_MARGIN_NARROW : BAR_MARGIN;
 
   // Android lifts the window over the keyboard, which would float the bar on
   // top of it while typing; hide it until the keyboard goes away.
@@ -107,7 +112,7 @@ export default function SpotlightTabBar({ state, descriptors, navigation, insets
 
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-      <View style={styles.bar}>
+      <View style={[styles.bar, { marginHorizontal: margin }]}>
         <View style={styles.row}>
           <View style={styles.clip} pointerEvents="none">
             <Animated.View style={[styles.cone, coneStyle]}>
@@ -160,7 +165,7 @@ export default function SpotlightTabBar({ state, descriptors, navigation, insets
                     </View>
                   )}
                 </View>
-                <AppText style={[styles.label, { color }]} numberOfLines={1}>{label}</AppText>
+                <AppText style={[styles.label, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</AppText>
               </Pressable>
             );
           })}
@@ -215,7 +220,7 @@ const styles = StyleSheet.create({
   },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 56 },
   icon: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 13, lineHeight: 16, fontWeight: '600', letterSpacing: 0.1 },
+  label: { fontSize: 13, lineHeight: 16, fontWeight: '600', letterSpacing: 0 },
   badge: {
     position: 'absolute',
     top: -6,

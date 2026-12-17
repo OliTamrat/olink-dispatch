@@ -219,7 +219,7 @@ export function StatRow({ items }: { items: { value: string | number; label: str
         const inner = (
           <>
             <Text style={[s.statValue, it.color ? { color: it.color } : null]} numberOfLines={1} adjustsFontSizeToFit>{it.value}</Text>
-            <Text style={s.statLabel} numberOfLines={1}>{it.label}</Text>
+            <Text style={s.statLabel} numberOfLines={2}>{it.label}</Text>
           </>
         );
         return it.onPress ? (
