@@ -72,7 +72,7 @@ export default function DesignBIntro() {
           <View style={{ width, height: listH }}>
             <View style={{ flex: 1 }} onLayout={index === start ? (e) => setArtH(Math.round(e.nativeEvent.layout.height)) : undefined}>
               {artH ? (
-                <View style={[s.art, { top: item.key === 'stops' ? plan.logoY - logo * 0.86 : 0, bottom: item.key === 'stops' ? undefined : artH - plan.routeY + 30, paddingTop: item.key === 'stops' ? 0 : insets.top + 44 }]}>
+                <View style={[s.art, { top: item.key === 'stops' ? plan.logoY - logo * 0.86 : 0, bottom: item.key === 'stops' ? undefined : artH - plan.routeY + 80, paddingTop: item.key === 'stops' ? 0 : insets.top + 44 }]}>
                   {item.key === 'stops' ? <Logo3D size={logo} /> : item.key === 'status' ? <StatusArt /> : <PayArt />}
                 </View>
               ) : null}
