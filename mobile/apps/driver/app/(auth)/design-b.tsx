@@ -33,7 +33,7 @@ export default function DesignB() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
           <View style={[s.hero, { minHeight: topBar + logo * 2.4 }]} onLayout={(e: LayoutChangeEvent) => setHeroH(Math.round(e.nativeEvent.layout.height))}>
-            <FleetMap width={width} height={heroH} routeY={plan.routeY} poolY={plan.logoY} />
+            <FleetMap width={width} height={heroH} routeY={plan.routeY} poolY={plan.logoY} clear={{ x: width / 2 - logo * 0.95, y: plan.logoY - logo * 0.86 - 6, w: logo * 1.9, h: logo * 1.72 + 12 }} />
             <View style={[s.topRow, { paddingTop: insets.top }]}><LangSwitch /></View>
             {heroH ? <View style={[s.logo, { top: plan.logoY - logo * 0.86 }]}><Logo3D size={logo} /></View> : null}
           </View>

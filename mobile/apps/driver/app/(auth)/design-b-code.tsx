@@ -30,7 +30,7 @@ export default function DesignBCode() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
           <View style={[s.hero, { minHeight: topBar + logo * 2 }]} onLayout={(e) => setHeroH(Math.round(e.nativeEvent.layout.height))}>
-            <FleetMap width={width} height={heroH} routeY={plan.routeY} poolY={plan.logoY} progress={0.86} />
+            <FleetMap width={width} height={heroH} routeY={plan.routeY} poolY={plan.logoY} progress={0.86} clear={{ x: width / 2 - logo * 0.8, y: plan.logoY - logo * 0.7, w: logo * 1.6, h: logo * 1.4 }} />
             <View style={[s.topRow, { paddingTop: insets.top + 4 }]}>
               <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.back}><ChevronLeft size={22} color={colors.textPrimary} /></Pressable>
             </View>

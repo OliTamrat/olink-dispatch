@@ -60,7 +60,7 @@ export default function DesignBIntro() {
   const logo = short ? 64 : 88
   return (
     <Screen style={{ paddingBottom: insets.bottom }}>
-      {artH ? <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: artH }}><FleetMap width={width} height={artH} routeY={plan.routeY} poolY={plan.logoY} /></View> : null}
+      {artH ? <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: artH }}><FleetMap width={width} height={artH} routeY={plan.routeY} poolY={plan.logoY} clear={{ x: width / 2 - logo * 0.95, y: plan.logoY - logo * 0.86 - 6, w: logo * 1.9, h: logo * 1.72 + 12 }} /></View> : null}
       <FlatList ref={list} data={INTRO} horizontal pagingEnabled showsHorizontalScrollIndicator={false} bounces={false}
         style={{ flex: 1 }}
         onLayout={(e) => setListH(Math.round(e.nativeEvent.layout.height))}
@@ -79,7 +79,7 @@ export default function DesignBIntro() {
             </View>
             <View style={s.text}>
               <Eyebrow>{`${index + 1} of ${INTRO.length}`}</Eyebrow>
-              <Text style={[display(short ? 28 : 30), { marginTop: 10 }]}>{item.title}</Text>
+              <Text style={[display(width < 380 ? 26 : short ? 28 : 30), { marginTop: 10 }]}>{item.title}</Text>
               <Text style={s.sub}>{item.sub}</Text>
             </View>
           </View>

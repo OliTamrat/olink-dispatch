@@ -43,13 +43,15 @@ export function heroPlan(h: number, topBar: number, overlap: number, split = 0.5
 /**
  * Fills its parent (width x height). The map is scaled to the width and slid so the middle of the route
  * lands at routeY, as long as the map still covers the whole area. poolY dims the map a little behind the logo.
+ * clear is a box in screen pixels (the logo) where no city name, shield or state label is drawn.
  */
-export default function FleetMap({ width, height, routeY, poolY, progress = ROUTE_PROGRESS, style }: {
+export default function FleetMap({ width, height, routeY, poolY, progress = ROUTE_PROGRESS, clear, style }: {
   width: number
   height: number
   routeY: number
   poolY?: number
   progress?: number
+  clear?: { x: number; y: number; w: number; h: number }
   style?: StyleProp<ViewStyle>
 }) {
   const still = useReducedMotion()
@@ -67,6 +69,9 @@ export default function FleetMap({ width, height, routeY, poolY, progress = ROUT
   const k = Math.max(width / MAP_W, height / MAP_H)
   const top = Math.min(0, Math.max(height - MAP_H * k, routeY - ROUTE_MID[1] * k))
   const left = (width - MAP_W * k) / 2
+  // true when a box in map units (x0..x1, y0..y1) touches the clear box
+  const hits = (x0: number, y0: number, x1: number, y1: number) => !!clear &&
+    left + x1 * k > clear.x && left + x0 * k < clear.x + clear.w && top + y1 * k > clear.y && top + y0 * k < clear.y + clear.h
   if (!width || !height) return null
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -76,10 +81,10 @@ export default function FleetMap({ width, height, routeY, poolY, progress = ROUT
         <Path d={STATE_LINES} fill="none" stroke={M.line} strokeWidth={1} strokeLinejoin="round" />
         <Path d={HIGHWAYS} fill="none" stroke={M.road} strokeOpacity={0.35} strokeWidth={0.7} strokeLinecap="round" />
         <Path d={INTERSTATES} fill="none" stroke={M.road} strokeOpacity={0.9} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-        {STATE_LABELS.map(([x, y, ab]) => (
+        {STATE_LABELS.filter(([x, y]) => !hits(x - 12, y - 10, x + 12, y + 3)).map(([x, y, ab]) => (
           <SvgText key={ab} x={x} y={y} textAnchor="middle" fill={M.ink} fontFamily={fonts.mono} fontSize={10.5} letterSpacing={1.3}>{ab}</SvgText>
         ))}
-        {CITIES.map(([x, y, name, rank, dx]) => (
+        {CITIES.filter(([x, y, name, , dx]) => !hits(x - 4, y - 10, x + (dx ?? 0) + (dx == null ? 4 : name.length * 6.6), y + 6)).map(([x, y, name, rank, dx]) => (
           <G key={name}>
             <Circle cx={x} cy={y} r={3} fill={M.ink} stroke={M.water} strokeWidth={1.5} />
             {dx == null ? null : (
@@ -91,7 +96,7 @@ export default function FleetMap({ width, height, routeY, poolY, progress = ROUT
             )}
           </G>
         ))}
-        {SHIELDS.map(([x, y, n]) => (
+        {SHIELDS.filter(([x, y]) => !hits(x - 10, y - 8, x + 10, y + 8)).map(([x, y, n]) => (
           <G key={`${n}-${x}`}>
             <Rect x={x - 9.5} y={y - 7} width={19} height={14} rx={4.5} fill="#A897F0" stroke={M.water} strokeWidth={1.5} />
             <SvgText x={x} y={y + 3.4} textAnchor="middle" fill={colors.accentInk} fontFamily={fonts.mono} fontSize={9.5}>{n}</SvgText>
