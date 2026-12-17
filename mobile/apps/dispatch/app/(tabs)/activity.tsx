@@ -2,10 +2,10 @@ import { toast } from '../../src/components/Toast';
 import i18n, { setLanguage } from '../../src/i18n';
 import { colors, fonts } from '../../src/constants/theme';
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, Pressable, Alert, Linking } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl, Pressable, Alert, Linking, BackHandler } from 'react-native';
 import Text from '../../src/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -352,6 +352,12 @@ export default function BusinessScreen() {
 
   const drafts = settlements.filter((st) => st.status === 'draft').length;
   const go = (to: Section) => { Haptics.selectionAsync(); setSection(to); };
+  // Android back from a Business subsection returns to the Business menu instead of leaving the tab.
+  useFocusEffect(useCallback(() => {
+    if (section === 'hub') return undefined;
+    const backSub = BackHandler.addEventListener('hardwareBackPress', () => { setSection('hub'); return true; });
+    return () => backSub.remove();
+  }, [section]));
   const subStatus = sub
     ? (sub.tier === 'trial' ? t('v5more.biz.subTrial', 'Trial') : sub.status === 'past_due' ? t('v5more.biz.subPastDue', 'Past due') : sub.status === 'canceled' ? t('v5more.biz.subCanceled', 'Canceled') : t('v5more.biz.subActive', 'Active'))
     : '';

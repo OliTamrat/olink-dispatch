@@ -46,6 +46,9 @@ export default function FleetScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const mapRef = useRef<MapView>(null);
+  // Android: the page scroll steals vertical drags from the map, so pause it while a finger is on the map.
+  const [pageScroll, setPageScroll] = useState(true);
+  const holdMap = Platform.OS === 'android' ? { onTouchStart: () => setPageScroll(false), onTouchEnd: () => setPageScroll(true), onTouchCancel: () => setPageScroll(true) } : {};
   const [tab, setTab] = useState<Tab>('drivers');
   const [allDrivers, setAllDrivers] = useState<Driver[]>([]);
   const [allTrucks, setAllTrucks] = useState<Truck[]>([]);
@@ -285,6 +288,7 @@ export default function FleetScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        scrollEnabled={pageScroll}
       >
         <PageHeader
           title={t('tabs.fleet', 'Fleet')}
@@ -299,7 +303,7 @@ export default function FleetScreen() {
         />
 
         {loading ? <MapSkeleton height={220} /> : error ? null : (
-          <View style={s.mapWrap}>
+          <View style={s.mapWrap} {...holdMap}>
             <MapView
               ref={mapRef}
               style={StyleSheet.absoluteFill}
