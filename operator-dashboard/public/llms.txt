@@ -1,0 +1,37 @@
+# Olink Dispatch
+
+> Olink Dispatch is an AI dispatch platform for small US trucking fleets, designed and developed by Olink Technologies LLC. The platform reads every broker email that lands in a carrier's dispatch inbox, classifies it, drafts the reply in seconds, and queues every load offer for the carrier's approval before anything goes back to a broker. It never accepts a rate or commits to a date on its own.
+
+Olink Dispatch is a product of Olink Technologies LLC, a Maryland technology company that designs and develops software products for transportation and logistics. Olink Dispatch is not a broker, freight forwarder, or carrier, and it is not affiliated with Olink AB / olink.com, the proteomics company.
+
+## About Olink Technologies LLC
+
+Olink Technologies LLC designs and develops digital products that bring modern software, automation, and AI to industries that still run on email, phone calls, and paper. Olink Dispatch is the company's dispatch automation platform for trucking fleets. The company's product line also includes Olink School Bus, a school-bus tracking and student-safety platform for school districts and families.
+
+## What Olink Dispatch does
+
+- Reads and classifies broker email from the carrier's connected dispatch mailbox (Gmail, Outlook/Microsoft 365, or IMAP)
+- Drafts replies; information requests, check calls, and document requests can send automatically, while load offers and rate confirmations always wait in an approval queue
+- Tracks drivers and loads on a live fleet map through the Olink Driver app, text updates, or a connected ELD
+- Prepares driver settlements and pay statements in plain words, with fuel and dispatch fee shown
+- Checks broker operating authority against FMCSA records and flags email that looks like freight fraud
+- Prepares invoices and can send them to QuickBooks Online when the carrier asks
+
+## Pricing and trial
+
+- Plans are priced by fleet size (number of drivers): Starter up to 3 drivers, Growth up to 10, Enterprise 11 and up
+- Current plan prices are confirmed before any charge; see the pricing section on the homepage for the latest
+- 7-day free trial, no setup fee, no card, no contract
+
+## Pages
+
+- [Olink Dispatch home](https://olinkgo.us/): product overview, how it works, pricing, and free trial
+- [Support](https://olinkgo.us/help): how to reach a person, adding drivers, how the email processing works, GPS tracking, cancellation
+- [Privacy Policy](https://olinkgo.us/privacy): what data the company collects and how it is used
+- [Terms of Service](https://olinkgo.us/terms): the agreement for the website, dashboard, and apps
+
+## Contact
+
+- Email: support@olinkgo.us
+- Phone: +1 (202) 294-5648, Monday to Friday, 9am–6pm Eastern
+- Dashboard: https://dispatch.olinkgo.us

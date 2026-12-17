@@ -1,0 +1,30 @@
+{
+  "background_color": "#15131F",
+  "description": "AI dispatch platform for small US trucking fleets.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "/brand/olink-dispatch-icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "/brand/olink-dispatch-icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "/brand/olink-dispatch-icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "name": "Olink Dispatch",
+  "scope": "/",
+  "short_name": "Olink Dispatch",
+  "start_url": "/",
+  "theme_color": "#15131F"
+}
