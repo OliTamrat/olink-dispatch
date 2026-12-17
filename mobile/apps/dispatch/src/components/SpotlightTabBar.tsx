@@ -50,7 +50,7 @@ type Box = { x: number; w: number };
 export default function SpotlightTabBar({ state, descriptors, navigation, insets }: TabBarProps) {
   const reduceMotion = useReducedMotion();
   const { width } = useWindowDimensions();
-  const margin = width < 400 ? BAR_MARGIN_NARROW : BAR_MARGIN;
+  const margin = width < 370 ? BAR_MARGIN_NARROW - 4 : width < 400 ? BAR_MARGIN_NARROW : BAR_MARGIN;
 
   // Android lifts the window over the keyboard, which would float the bar on
   // top of it while typing; hide it until the keyboard goes away.
