@@ -8,7 +8,7 @@ name: App screens
 on:
   workflow_dispatch:
   push:
-    branches: ['feat/apps-screen-audit']
+    branches: ['feat/apps-screen-audit', 'feat/apps-signin-options']
     paths: ['mobile/**', '.github/workflows/app-look.yml']
 
 concurrency:
@@ -21,10 +21,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [dispatch, driver]
-        side: [before, after]
+        # The sign-in options branch renders only the Driver sign-in screens.
+        app: ${{ fromJSON(github.ref_name == 'feat/apps-signin-options' && '["driver"]' || '["dispatch","driver"]') }}
+        side: ${{ fromJSON(github.ref_name == 'feat/apps-signin-options' && '["after"]' || '["before","after"]') }}
     env:
       LOOK_SIDE: ${{ matrix.side }}
+      LOOK_ONLY: ${{ github.ref_name == 'feat/apps-signin-options' && '^(sign-in|otp|onboarding|design-)' || '' }}
     defaults:
       run:
         working-directory: mobile
