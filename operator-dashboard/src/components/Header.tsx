@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { tone, alpha } from '@/lib/palette'
 import { t, LANGS, useLang } from '@/lib/i18n'
 import CommandPalette from '@/components/CommandPalette'
+import Logo from '@/components/Logo'
 
 type Theme = 'dark' | 'light' | 'system'
 
@@ -139,7 +140,7 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
               <button type="button" onClick={onMenuToggle} aria-label={t('Open navigation')} className={roundBtn}>
                 <Menu size={16} />
               </button>
-              <Link href="/dashboard" className="font-display text-[24px] leading-none text-t-primary">Olink</Link>
+              <Link href="/dashboard" aria-label="Olink Dispatch" className="flex items-center"><Logo variant="line" height={22} alt="" /></Link>
             </>
           )}
           <button

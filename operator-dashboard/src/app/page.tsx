@@ -23,13 +23,13 @@ export const metadata: Metadata = {
     siteName: 'Olink Dispatch',
     title: 'Olink Dispatch — Automate your dispatch. Win every load.',
     description: DESC,
-    images: [{ url: '/hero-poster.jpg', width: 1280, height: 720, alt: 'Olink Dispatch' }],
+    images: [{ url: '/brand/olink-dispatch-share-1200x630.png', width: 1200, height: 630, alt: 'Olink Dispatch' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Olink Dispatch — Automate your dispatch. Win every load.',
     description: DESC,
-    images: ['/hero-poster.jpg'],
+    images: ['/brand/olink-dispatch-share-1200x630.png'],
   },
   robots: { index: true, follow: true },
 }

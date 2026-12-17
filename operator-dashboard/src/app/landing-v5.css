@@ -12,7 +12,8 @@
 .lv5 .num{font-weight:700;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}
 .lv5 .lab{font:500 var(--t11)/1.2 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--tx3)}
 .lv5 .mark{width:32px;height:32px;border-radius:10px;background:#15131F;border:1px solid var(--ln2);position:relative;overflow:hidden;flex:none;display:grid;place-items:center}
-.lv5 .mark svg{width:32px;height:32px}
+.lv5 .mark img{width:22px;height:auto;display:block}
+.lv5 .brand .logo{display:block;height:auto;flex:none}
 .lv5 .word{font:700 16px/1 var(--sans);letter-spacing:-.025em;white-space:nowrap}
 .lv5 .lane-rule{height:1px;background:var(--lane);opacity:.85;box-shadow:0 0 14px 1px rgba(185,168,255,.35)}
 .lv5 .card{background:linear-gradient(180deg,#14161D,#101217);border:1px solid var(--ln);border-radius:var(--r3);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
@@ -297,7 +298,8 @@
 @keyframes lv5dash{to{stroke-dashoffset:-40}}
 .lv5 .froad .rig{position:absolute;top:50%;left:0;transform:translate(-60px,-50%);animation:lv5rig 16s linear infinite}
 @keyframes lv5rig{to{transform:translate(calc(100vw + 60px),-50%)}}
-.lv5 .froad .rig .mark{width:30px;height:30px;border-radius:9px;box-shadow:0 0 22px rgba(185,168,255,.45)}
+.lv5 .froad .rig .mark{width:30px;height:30px;border-radius:9px}
+.lv5 .froad .rig .mark img{width:20px}
 .lv5 .fbar{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:22px 0 28px;color:var(--tx3);font-size:var(--t13)}
 .lv5 .fbar .r{display:flex;gap:18px;flex-wrap:wrap}
 .lv5 .fbar a:hover{color:var(--tx)}

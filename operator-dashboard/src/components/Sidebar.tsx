@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import type { StaffRole } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import Logo from '@/components/Logo'
 
 // Same order as the mobile apps (ADR-0017): the work first, the tools after.
 type NavItem = { href: string; icon: typeof LayoutDashboard; label: string; badge?: boolean; roles?: StaffRole[] }
@@ -83,12 +84,11 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
     >
       {/* Wordmark */}
       <div className="flex items-center gap-3 px-4 h-14 shrink-0">
-        <div className="w-8 h-8 rounded-[9px] bg-accent flex items-center justify-center shrink-0">
-          <span className="font-display text-[19px] leading-none text-accent-ink">O</span>
-        </div>
-        {!collapsed && (
+        {collapsed ? (
+          <Logo variant="icon" height={26} />
+        ) : (
           <div className="min-w-0">
-            <p className="font-display text-[16px] leading-none text-t-primary">Olink Dispatch</p>
+            <Logo variant="line" height={22} />
             <p className="eyebrow mt-1.5 truncate">{carrierName || t('Carrier ops')}</p>
           </div>
         )}

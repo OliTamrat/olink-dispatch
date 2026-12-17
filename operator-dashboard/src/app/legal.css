@@ -94,11 +94,6 @@
 }
 
 /* ── Terms and Privacy pages (LegalDocument) ─────────────────────────── */
-.legal .legal-mark {
-  width: 28px; height: 28px; border-radius: 8px;
-  background: var(--l-ember);
-  display: inline-block;
-}
 .legal .legal-eyebrow,
 .legal .legal-updated {
   font-family: var(--font-mono), ui-monospace, monospace;

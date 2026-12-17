@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import '../legal.css'
-import { Truck, ArrowLeft, Mail, Phone, LifeBuoy } from 'lucide-react'
+import { ArrowLeft, Mail, Phone, LifeBuoy } from 'lucide-react'
+import Logo from '@/components/Logo'
 
 export const metadata = {
   title: 'Support — Olink Dispatch',
@@ -72,11 +73,8 @@ export default function SupportPage() {
       {/* Header */}
       <header className="border-b border-gray-200 bg-white">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: '#b8501f' }}>
-              <Truck size={15} color="white" />
-            </div>
-            <span className="text-[15.5px] font-bold text-gray-900">Olink Dispatch</span>
+          <Link href="/" aria-label="Olink Dispatch home" className="flex items-center">
+            <Logo variant="line" tone="light" height={24} alt="" />
           </Link>
           <Link href="/" className="flex items-center gap-1.5 text-[14.5px] text-gray-500 hover:text-gray-900 transition-colors">
             <ArrowLeft size={14} /> Back to home

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import type { LegalBlock, LegalRun } from '@/legal/types'
+import Logo from '@/components/Logo'
 
 // Legal's text is shown exactly as written. The only additions are links on
 // email addresses and anchors on section headings, so nothing here edits words.
@@ -70,9 +71,8 @@ export function LegalDocument({ blocks, current }: { blocks: LegalBlock[]; curre
     <div className="legal min-h-screen">
       <header className="border-b">
         <div className="max-w-3xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="legal-mark" aria-hidden />
-            <span className="text-[15.5px] font-bold">Olink Dispatch</span>
+          <Link href="/" aria-label="Olink Dispatch home" className="flex items-center">
+            <Logo variant="line" tone="light" height={24} alt="" />
           </Link>
           <Link href="/" className="flex items-center gap-1.5 text-[14.5px]">
             <ArrowLeft size={14} aria-hidden /> Back to home

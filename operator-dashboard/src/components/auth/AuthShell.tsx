@@ -9,17 +9,13 @@ import { useEffect, useRef } from 'react'
 import { AlertCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { t, useLang, LANGS } from '@/lib/i18n'
+import Logo from '@/components/Logo'
 
 export function Wordmark({ sub }: { sub?: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="w-9 h-9 rounded-[10px] bg-accent flex items-center justify-center shrink-0">
-        <span className="font-display text-[24px] leading-none text-accent-ink -mt-0.5">O</span>
-      </div>
-      <div className="min-w-0">
-        <p className="font-display text-[20.5px] leading-none text-t-primary">Olink Dispatch</p>
-        {sub && <p className="eyebrow mt-1.5">{sub}</p>}
-      </div>
+    <div className="min-w-0">
+      <Logo variant="line" height={30} />
+      {sub && <p className="eyebrow mt-2">{sub}</p>}
     </div>
   )
 }

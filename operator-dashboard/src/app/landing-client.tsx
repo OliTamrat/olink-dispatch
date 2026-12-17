@@ -42,24 +42,26 @@ function I({ n, className = '' }: { n: IconName; className?: string }) {
   )
 }
 
-/* ---------- the lane mark: a rounded tile with the dusk lane crossing it ---------- */
+/* ---------- the approved Olink Dispatch logo (files in /public/brand, used as is) ---------- */
+/* the mark alone, on its dark tile: only where the name is already on the page */
 function Mark() {
-  const g = useId().replace(/:/g, '')
-  const d = 'M5 26C12 26 13 17 18 13.5S25 7 27.5 7'
   return (
     <span className="mark" aria-hidden="true">
-      <svg viewBox="0 0 32 32">
-        <defs><linearGradient id={g} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#6E8BFF" /><stop offset=".5" stopColor="#B9A8FF" /><stop offset="1" stopColor="#F3A98E" /></linearGradient></defs>
-        <path d={d} fill="none" stroke={`url(#${g})`} strokeWidth={3.4} strokeLinecap="round" />
-        <path d={d} fill="none" stroke="#fff" strokeWidth={1.2} strokeLinecap="round" strokeDasharray="1.5 4" opacity={0.55} />
-        <circle cx="27" cy="7.2" r="2.7" fill="#fff" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/olink-dispatch-icon-on-dark.svg" alt="" width={22} height={20} draggable={false} />
     </span>
   )
 }
 
+/* one line, on dark: the landing page is always dark */
+function Wordmark({ h = 26 }: { h?: number }) {
+  const w = Math.round(h * (1106.38 / 188.04))
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="logo" src="/brand/olink-dispatch-line-on-dark.svg" alt="" width={w} height={h} draggable={false} />
+}
+
 function Brand({ href = '#top' }: { href?: string }) {
-  return <a className="brand" href={href} aria-label="Olink Dispatch home"><Mark /><span className="word">Olink Dispatch</span></a>
+  return <a className="brand" href={href} aria-label="Olink Dispatch home"><Wordmark /></a>
 }
 
 /* ---------- lane map: Census state lines, real cities, loads on real interstates (sample trucks) ---------- */
@@ -128,7 +130,7 @@ function ConsoleMock({ still }: { still: boolean }) {
   return (
     <div className="mc">
       <aside className="mc-side" aria-hidden="true">
-        <span className="brand"><Mark /><span className="word">Olink Dispatch</span></span>
+        <span className="brand"><Wordmark h={20} /></span>
         {side.map(([ic, label], i) => <a key={label} className={i === 0 ? 'on' : ''}><I n={ic} />{label}</a>)}
       </aside>
       <div className="mc-main">

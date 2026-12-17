@@ -11,6 +11,11 @@ const mono = localFont({ src: '../fonts/JetBrainsMono-latin.woff2', weight: '100
 export const metadata: Metadata = {
   title: 'Olink Dispatch — Operator Console',
   description: 'AI-powered dispatch management for trucking fleets',
+  metadataBase: new URL('https://olinkgo.us'),
+  openGraph: {
+    siteName: 'Olink Dispatch',
+    images: [{ url: '/brand/olink-dispatch-share-1200x630.png', width: 1200, height: 630, alt: 'Olink Dispatch' }],
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
