@@ -1,0 +1,597 @@
+{
+ "/driver/load": {
+  "load": {
+   "id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+   "load_number": "GIT-24187",
+   "status": "in_transit",
+   "pickup_location": "1420 Fulton Industrial Blvd SW, Atlanta, GA 30336",
+   "delivery_location": "5100 Westinghouse Blvd, Charlotte, NC 28273",
+   "pickup_time": "2026-10-09T12:00:00+00:00",
+   "delivery_time": "2026-10-09T21:30:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 1850.0,
+   "miles": 245,
+   "driver_instructions": "Check in at guard shack, door assignment by phone. No early deliveries before 4 PM.",
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  }
+ },
+ "/driver/loads/active": [
+  {
+   "id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+   "load_number": "GIT-24187",
+   "status": "in_transit",
+   "pickup_location": "1420 Fulton Industrial Blvd SW, Atlanta, GA 30336",
+   "delivery_location": "5100 Westinghouse Blvd, Charlotte, NC 28273",
+   "pickup_time": "2026-10-09T12:00:00+00:00",
+   "delivery_time": "2026-10-09T21:30:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 1850.0,
+   "miles": 245,
+   "driver_instructions": "Check in at guard shack, door assignment by phone. No early deliveries before 4 PM.",
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  },
+  {
+   "id": "9b9f490e-5342-45b0-aa8e-aec671b8837e",
+   "load_number": "GIT-24203",
+   "status": "dispatched",
+   "pickup_location": "Charlotte, NC",
+   "delivery_location": "Richmond, VA",
+   "pickup_time": "2026-10-10T13:00:00+00:00",
+   "delivery_time": "2026-10-10T20:00:00+00:00",
+   "commodity": "Reefer — produce",
+   "weight_lbs": 41000,
+   "rate": 1420.0,
+   "miles": 290,
+   "driver_instructions": null,
+   "broker_name": "Fast Freight Logistics",
+   "broker_email": null,
+   "broker_phone": null
+  }
+ ],
+ "/driver/loads/history": [
+  {
+   "id": "h0",
+   "load_number": "GIT-24100",
+   "status": "delivered",
+   "pickup_location": "Savannah, GA",
+   "delivery_location": "Atlanta, GA",
+   "pickup_time": "2026-10-08T12:00:00+00:00",
+   "delivery_time": "2026-10-08T20:00:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 1290.0,
+   "miles": 250,
+   "driver_instructions": null,
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  },
+  {
+   "id": "h1",
+   "load_number": "GIT-24093",
+   "status": "delivered",
+   "pickup_location": "Jacksonville, FL",
+   "delivery_location": "Savannah, GA",
+   "pickup_time": "2026-10-07T12:00:00+00:00",
+   "delivery_time": "2026-10-07T20:00:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 980.0,
+   "miles": 140,
+   "driver_instructions": null,
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  },
+  {
+   "id": "h2",
+   "load_number": "GIT-24086",
+   "status": "delivered",
+   "pickup_location": "Birmingham, AL",
+   "delivery_location": "Jacksonville, FL",
+   "pickup_time": "2026-10-06T12:00:00+00:00",
+   "delivery_time": "2026-10-06T20:00:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 2150.0,
+   "miles": 460,
+   "driver_instructions": null,
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  },
+  {
+   "id": "h3",
+   "load_number": "GIT-24079",
+   "status": "delivered",
+   "pickup_location": "Nashville, TN",
+   "delivery_location": "Birmingham, AL",
+   "pickup_time": "2026-10-05T12:00:00+00:00",
+   "delivery_time": "2026-10-05T20:00:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 1180.0,
+   "miles": 190,
+   "driver_instructions": null,
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  }
+ ],
+ "/driver/load/next-stop": {
+  "load_id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+  "stop": "delivery",
+  "address": "5100 Westinghouse Blvd, Charlotte, NC 28273",
+  "appointment": "2026-10-09T21:30:00+00:00",
+  "at_stop": false,
+  "route": {
+   "distance_miles": 118.4,
+   "duration_min": 127,
+   "points": [
+    [
+     33.75,
+     -84.39
+    ],
+    [
+     35.22,
+     -80.84
+    ]
+   ],
+   "dest": [
+    35.13,
+    -80.93
+   ]
+  }
+ },
+ "/driver/hos": {
+  "source": "eld",
+  "duty_status": "driving",
+  "drive_remaining_min": 312,
+  "shift_remaining_min": 455,
+  "cycle_remaining_min": 2890,
+  "break_remaining_min": 95,
+  "updated_at": "2026-10-09T14:25:00+00:00",
+  "provider": "Motive",
+  "reason": null,
+  "severity": "ok",
+  "can_drive": true,
+  "limits": {
+   "drive_min": 660,
+   "shift_min": 840,
+   "break_min": 480
+  }
+ },
+ "/driver/me": {
+  "id": "ba256810-ae1c-4f7c-b2a6-383753109f4f",
+  "full_name": "Abebe Girma",
+  "phone": "+14045550187",
+  "email": "abebe.girma@example.com",
+  "cdl_number": "D12345678",
+  "cdl_state": "GA",
+  "cdl_expiry": "2027-03-15",
+  "status": "on_load",
+  "preferred_language": "en",
+  "truck_unit": "T-104",
+  "tax_id_masked": "SSN xxx-xx-4821"
+ },
+ "/driver/carrier": {
+  "name": "Get It Trucking LLC",
+  "address": "200 Peachtree St NW, Atlanta, GA 30303",
+  "phone": "+14045550100",
+  "email": "office@getittrucking.example",
+  "mc_number": "MC-1234567",
+  "dot_number": "3456789"
+ },
+ "/driver/settlements": [
+  {
+   "id": "s1",
+   "period_start": "2026-09-28",
+   "period_end": "2026-10-04",
+   "gross_pay": 5210.0,
+   "net_pay": 3778.9,
+   "status": "finalized",
+   "loads": [
+    {
+     "route": "Atlanta, GA → Charlotte, NC",
+     "pickDate": "2026-09-28",
+     "delDate": "2026-09-28",
+     "amount": 1850.0
+    },
+    {
+     "route": "Savannah, GA → Atlanta, GA",
+     "pickDate": "2026-09-28",
+     "delDate": "2026-10-04",
+     "amount": 1290.0
+    },
+    {
+     "route": "Birmingham, AL → Jacksonville, FL",
+     "pickDate": "2026-10-04",
+     "delDate": "2026-10-04",
+     "amount": 2150.0
+    }
+   ],
+   "deductions": [
+    {
+     "label": "Dispatch fee 10%",
+     "amount": 521.0
+    },
+    {
+     "label": "Fuel",
+     "amount": 760.1
+    },
+    {
+     "label": "Insurance",
+     "amount": 150.0
+    }
+   ],
+   "truck_unit": "T-104",
+   "notes": null
+  },
+  {
+   "id": "s2",
+   "period_start": "2026-09-21",
+   "period_end": "2026-09-27",
+   "gross_pay": 4880.0,
+   "net_pay": 3512.4,
+   "status": "paid",
+   "loads": [
+    {
+     "route": "Atlanta, GA → Charlotte, NC",
+     "pickDate": "2026-09-21",
+     "delDate": "2026-09-21",
+     "amount": 1850.0
+    },
+    {
+     "route": "Savannah, GA → Atlanta, GA",
+     "pickDate": "2026-09-21",
+     "delDate": "2026-09-27",
+     "amount": 1290.0
+    },
+    {
+     "route": "Birmingham, AL → Jacksonville, FL",
+     "pickDate": "2026-09-27",
+     "delDate": "2026-09-27",
+     "amount": 2150.0
+    }
+   ],
+   "deductions": [
+    {
+     "label": "Dispatch fee 10%",
+     "amount": 488.0
+    },
+    {
+     "label": "Fuel",
+     "amount": 760.1
+    },
+    {
+     "label": "Insurance",
+     "amount": 150.0
+    }
+   ],
+   "truck_unit": "T-104",
+   "notes": null
+  },
+  {
+   "id": "s3",
+   "period_start": "2026-09-14",
+   "period_end": "2026-09-20",
+   "gross_pay": 5530.0,
+   "net_pay": 4011.2,
+   "status": "paid",
+   "loads": [
+    {
+     "route": "Atlanta, GA → Charlotte, NC",
+     "pickDate": "2026-09-14",
+     "delDate": "2026-09-14",
+     "amount": 1850.0
+    },
+    {
+     "route": "Savannah, GA → Atlanta, GA",
+     "pickDate": "2026-09-14",
+     "delDate": "2026-09-20",
+     "amount": 1290.0
+    },
+    {
+     "route": "Birmingham, AL → Jacksonville, FL",
+     "pickDate": "2026-09-20",
+     "delDate": "2026-09-20",
+     "amount": 2150.0
+    }
+   ],
+   "deductions": [
+    {
+     "label": "Dispatch fee 10%",
+     "amount": 553.0
+    },
+    {
+     "label": "Fuel",
+     "amount": 760.1
+    },
+    {
+     "label": "Insurance",
+     "amount": 150.0
+    }
+   ],
+   "truck_unit": "T-104",
+   "notes": null
+  }
+ ],
+ "/driver/pay/summary": {
+  "week_start": "2026-10-05",
+  "week_end": "2026-10-11",
+  "pays_on": "2026-10-16",
+  "this_week": {
+   "gross": 5890.0,
+   "dispatch_fee": 589.0,
+   "dispatch_fee_rate": 0.1,
+   "fuel": 812.4,
+   "fuel_count": 3,
+   "other_deductions": 150.0,
+   "net": 4338.6,
+   "loads": 4,
+   "delivered": 3,
+   "miles": 1095
+  },
+  "last_week": {
+   "gross": 5210.0,
+   "dispatch_fee": 521.0,
+   "dispatch_fee_rate": 0.1,
+   "fuel": 760.1,
+   "fuel_count": 3,
+   "other_deductions": 150.0,
+   "net": 3778.9,
+   "loads": 4,
+   "delivered": 4,
+   "miles": 1010
+  },
+  "change": 0.13,
+  "fee_rate_missing": false,
+  "week_loads": [
+   {
+    "id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+    "load_number": "GIT-24187",
+    "pickup_location": "1420 Fulton Industrial Blvd SW, Atlanta, GA 30336",
+    "delivery_location": "5100 Westinghouse Blvd, Charlotte, NC 28273",
+    "pickup_time": "2026-10-09T12:00:00+00:00",
+    "delivery_time": "2026-10-09T21:30:00+00:00",
+    "rate": 1850.0,
+    "miles": 245,
+    "status": "in_transit"
+   },
+   {
+    "id": "h0",
+    "load_number": "GIT-24100",
+    "pickup_location": "Savannah, GA",
+    "delivery_location": "Atlanta, GA",
+    "pickup_time": "2026-10-08T12:00:00+00:00",
+    "delivery_time": "2026-10-08T20:00:00+00:00",
+    "rate": 1290.0,
+    "miles": 250,
+    "status": "delivered"
+   },
+   {
+    "id": "h1",
+    "load_number": "GIT-24093",
+    "pickup_location": "Jacksonville, FL",
+    "delivery_location": "Savannah, GA",
+    "pickup_time": "2026-10-07T12:00:00+00:00",
+    "delivery_time": "2026-10-07T20:00:00+00:00",
+    "rate": 980.0,
+    "miles": 140,
+    "status": "delivered"
+   },
+   {
+    "id": "h2",
+    "load_number": "GIT-24086",
+    "pickup_location": "Birmingham, AL",
+    "delivery_location": "Jacksonville, FL",
+    "pickup_time": "2026-10-06T12:00:00+00:00",
+    "delivery_time": "2026-10-06T20:00:00+00:00",
+    "rate": 2150.0,
+    "miles": 460,
+    "status": "delivered"
+   }
+  ]
+ },
+ "/driver/brief": {
+  "period": "day",
+  "lang": "en",
+  "text": "One load in transit to Charlotte, due by 5:30 PM. You have 5 hours 12 minutes of driving left.",
+  "points": [
+   {
+    "tone": "next",
+    "text": "Deliver GIT-24187 in Charlotte by 5:30 PM."
+   },
+   {
+    "tone": "good",
+    "text": "This week is up 13% on last week."
+   },
+   {
+    "tone": "risk",
+    "text": "Take your 30-minute break within the next 1 hour 35 minutes."
+   }
+  ],
+  "sources": [
+   "load",
+   "hos",
+   "pay"
+  ],
+  "written_by_model": false,
+  "generated_at": "2026-10-09T14:20:00+00:00"
+ },
+ "/driver/fuel-entries": [
+  {
+   "id": 31,
+   "date": "2026-10-08",
+   "gallons": 118.2,
+   "amount": 447.98,
+   "price_per_gallon": 3.79,
+   "odometer_miles": 412880,
+   "station": "Pilot #412, Commerce, GA",
+   "fleet_card": true,
+   "receipt_url": null
+  },
+  {
+   "id": 30,
+   "date": "2026-10-06",
+   "gallons": 96.5,
+   "amount": 364.29,
+   "price_per_gallon": 3.775,
+   "odometer_miles": 412310,
+   "station": "Love's #233, Savannah, GA",
+   "fleet_card": true,
+   "receipt_url": null
+  },
+  {
+   "id": 29,
+   "date": "2026-10-03",
+   "gallons": 101.0,
+   "amount": 388.85,
+   "price_per_gallon": 3.85,
+   "odometer_miles": 411702,
+   "station": null,
+   "fleet_card": false,
+   "receipt_url": null
+  }
+ ],
+ "/driver/load/53ff5496-530d-4ad9-a082-bc4f7a293a3c/documents": [
+  {
+   "id": "doc1",
+   "file_name": "ratecon_GIT-24187.pdf",
+   "doc_type": "other",
+   "content_type": "application/pdf",
+   "file_size_bytes": 182344,
+   "created_at": "2026-10-08T18:20:00+00:00",
+   "url": "https://example.invalid/r.pdf"
+  },
+  {
+   "id": "doc2",
+   "file_name": "bol_GIT-24187.jpg",
+   "doc_type": "bol",
+   "content_type": "image/jpeg",
+   "file_size_bytes": 912344,
+   "created_at": "2026-10-09T12:40:00+00:00",
+   "url": "https://example.invalid/b.jpg"
+  }
+ ],
+ "/driver/loads/53ff5496-530d-4ad9-a082-bc4f7a293a3c": {
+  "load": {
+   "id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+   "load_number": "GIT-24187",
+   "status": "in_transit",
+   "pickup_location": "1420 Fulton Industrial Blvd SW, Atlanta, GA 30336",
+   "delivery_location": "5100 Westinghouse Blvd, Charlotte, NC 28273",
+   "pickup_time": "2026-10-09T12:00:00+00:00",
+   "delivery_time": "2026-10-09T21:30:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 1850.0,
+   "miles": 245,
+   "driver_instructions": "Check in at guard shack, door assignment by phone. No early deliveries before 4 PM.",
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  }
+ },
+ "/driver/loads/9b9f490e-5342-45b0-aa8e-aec671b8837e": {
+  "load": {
+   "id": "9b9f490e-5342-45b0-aa8e-aec671b8837e",
+   "load_number": "GIT-24203",
+   "status": "dispatched",
+   "pickup_location": "Charlotte, NC",
+   "delivery_location": "Richmond, VA",
+   "pickup_time": "2026-10-10T13:00:00+00:00",
+   "delivery_time": "2026-10-10T20:00:00+00:00",
+   "commodity": "Reefer — produce",
+   "weight_lbs": 41000,
+   "rate": 1420.0,
+   "miles": 290,
+   "driver_instructions": null,
+   "broker_name": "Fast Freight Logistics",
+   "broker_email": null,
+   "broker_phone": null
+  }
+ },
+ "/driver/loads/h0": {
+  "load": {
+   "id": "h0",
+   "load_number": "GIT-24100",
+   "status": "delivered",
+   "pickup_location": "Savannah, GA",
+   "delivery_location": "Atlanta, GA",
+   "pickup_time": "2026-10-08T12:00:00+00:00",
+   "delivery_time": "2026-10-08T20:00:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 1290.0,
+   "miles": 250,
+   "driver_instructions": null,
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  }
+ },
+ "/driver/loads/h1": {
+  "load": {
+   "id": "h1",
+   "load_number": "GIT-24093",
+   "status": "delivered",
+   "pickup_location": "Jacksonville, FL",
+   "delivery_location": "Savannah, GA",
+   "pickup_time": "2026-10-07T12:00:00+00:00",
+   "delivery_time": "2026-10-07T20:00:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 980.0,
+   "miles": 140,
+   "driver_instructions": null,
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  }
+ },
+ "/driver/loads/h2": {
+  "load": {
+   "id": "h2",
+   "load_number": "GIT-24086",
+   "status": "delivered",
+   "pickup_location": "Birmingham, AL",
+   "delivery_location": "Jacksonville, FL",
+   "pickup_time": "2026-10-06T12:00:00+00:00",
+   "delivery_time": "2026-10-06T20:00:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 2150.0,
+   "miles": 460,
+   "driver_instructions": null,
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  }
+ },
+ "/driver/loads/h3": {
+  "load": {
+   "id": "h3",
+   "load_number": "GIT-24079",
+   "status": "delivered",
+   "pickup_location": "Nashville, TN",
+   "delivery_location": "Birmingham, AL",
+   "pickup_time": "2026-10-05T12:00:00+00:00",
+   "delivery_time": "2026-10-05T20:00:00+00:00",
+   "commodity": "Dry van — paper goods",
+   "weight_lbs": 38500,
+   "rate": 1180.0,
+   "miles": 190,
+   "driver_instructions": null,
+   "broker_name": "Cross Country Brokerage",
+   "broker_email": "loads@crosscountry.example",
+   "broker_phone": "+14045550123"
+  }
+ }
+}

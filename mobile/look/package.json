@@ -1,0 +1,9 @@
+{
+  "name": "olink-mobile-look",
+  "private": true,
+  "description": "Screen checks for the Dispatch and Driver apps: every screen rendered for the web at phone sizes with recorded data, screenshots plus axe. CI only.",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.56.1"
+  }
+}

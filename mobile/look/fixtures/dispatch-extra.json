@@ -1,0 +1,700 @@
+{
+ "/operator/insights/loads": {
+  "period": "week",
+  "start": "2026-10-05",
+  "end": "2026-10-11",
+  "current": {
+   "gross": 18420.0,
+   "loads": 11,
+   "miles": 4210,
+   "rate_per_mile": 4.38
+  },
+  "previous": {
+   "gross": 16110.0,
+   "loads": 10,
+   "miles": 3990,
+   "rate_per_mile": 4.04
+  },
+  "change": {
+   "gross": 0.143,
+   "loads": 1,
+   "rate_per_mile": 0.084
+  },
+  "lanes": [
+   {
+    "lane": "Atlanta, GA → Charlotte, NC",
+    "loads": 3,
+    "gross": 5420.0,
+    "rate_per_mile": 7.37
+   },
+   {
+    "lane": "Savannah, GA → Atlanta, GA",
+    "loads": 2,
+    "gross": 2580.0,
+    "rate_per_mile": 5.16
+   },
+   {
+    "lane": "Birmingham, AL → Jacksonville, FL",
+    "loads": 2,
+    "gross": 4300.0,
+    "rate_per_mile": 4.67
+   }
+  ],
+  "on_the_road": 3,
+  "needs_driver": 2
+ },
+ "/operator/insights/brief": {
+  "period": "today",
+  "lang": "en",
+  "headline": "3 trucks rolling, 2 loads still need a driver.",
+  "points": [
+   {
+    "tone": "good",
+    "text": "Gross this week is $18,420, up 14% on last week."
+   },
+   {
+    "tone": "risk",
+    "text": "Invoice GIT-24011 to Fast Freight is 12 days past due."
+   },
+   {
+    "tone": "next",
+    "text": "Assign GIT-24203 Charlotte → Richmond before 6 PM."
+   }
+  ],
+  "written_by_model": false,
+  "generated_at": "2026-10-09T14:10:00+00:00",
+  "sources": [
+   "loads",
+   "invoices"
+  ]
+ },
+ "/operator/hos": [
+  {
+   "driver_id": "ba256810-ae1c-4f7c-b2a6-383753109f4f",
+   "driver_name": "Abebe Girma",
+   "status": "on_load",
+   "source": "eld",
+   "duty_status": "driving",
+   "drive_remaining_min": 312,
+   "shift_remaining_min": 455,
+   "cycle_remaining_min": 2890,
+   "updated_at": "2026-10-09T14:25:00+00:00",
+   "reason": null,
+   "severity": "ok",
+   "can_drive": true,
+   "limits": {
+    "drive_min": 660,
+    "shift_min": 840,
+    "break_min": 480
+   }
+  },
+  {
+   "driver_id": "34e17d3b-5c4c-4c7c-a585-b7c4e02380ef",
+   "driver_name": "Second driver",
+   "status": "on_load",
+   "source": "eld",
+   "duty_status": "on_duty",
+   "drive_remaining_min": 48,
+   "shift_remaining_min": 70,
+   "cycle_remaining_min": 610,
+   "updated_at": "2026-10-09T14:21:00+00:00",
+   "reason": "Under 1 hour of driving left",
+   "severity": "critical",
+   "can_drive": true,
+   "limits": {
+    "drive_min": 660,
+    "shift_min": 840,
+    "break_min": 480
+   }
+  },
+  {
+   "driver_id": "6a55637f-a799-4f5c-b7b5-aa02d91e0417",
+   "driver_name": "Third driver",
+   "status": "available",
+   "source": "none",
+   "duty_status": null,
+   "drive_remaining_min": null,
+   "shift_remaining_min": null,
+   "cycle_remaining_min": null,
+   "updated_at": null,
+   "reason": "No ELD connected",
+   "severity": "unknown",
+   "can_drive": null,
+   "limits": {
+    "drive_min": 660,
+    "shift_min": 840,
+    "break_min": 480
+   }
+  }
+ ],
+ "/operator/trailers": [
+  {
+   "id": "tr1",
+   "unit_number": "TR-210",
+   "trailer_type": "dry_van",
+   "length_ft": 53,
+   "vin": null,
+   "plate": "TRL4410",
+   "plate_state": "GA",
+   "year": 2021,
+   "make": "Wabash",
+   "registration_expiry": "2027-01-31",
+   "inspection_due": "2026-11-02",
+   "current_truck_id": null,
+   "current_truck_unit": "T-104",
+   "notes": null,
+   "archived_at": null
+  },
+  {
+   "id": "tr2",
+   "unit_number": "TR-214",
+   "trailer_type": "reefer",
+   "length_ft": 53,
+   "vin": null,
+   "plate": "TRL4422",
+   "plate_state": "GA",
+   "year": 2020,
+   "make": "Utility",
+   "registration_expiry": "2026-10-20",
+   "inspection_due": "2026-10-15",
+   "current_truck_id": null,
+   "current_truck_unit": null,
+   "notes": null,
+   "archived_at": null
+  }
+ ],
+ "/operator/invoices": {
+  "invoices": [
+   {
+    "id": "inv1",
+    "invoice_number": "INV-1042",
+    "status": "draft",
+    "load_id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+    "load_number": "GIT-24001",
+    "route": "Atlanta, GA → Charlotte, NC",
+    "bill_to_name": "Cross Country Brokerage",
+    "bill_to_email": "ap@broker.example",
+    "reference": "PO 88231",
+    "lines": [
+     {
+      "label": "Line haul",
+      "amount": 1775.0,
+      "detail": null
+     },
+     {
+      "label": "Detention 1.5 h",
+      "amount": 75.0,
+      "detail": "2:10 PM – 3:40 PM"
+     }
+    ],
+    "total": 1850.0,
+    "factoring_company": null,
+    "factoring_fee_pct": null,
+    "factoring_fee": null,
+    "net_amount": null,
+    "terms_days": 30,
+    "created_at": "2026-09-20T15:00:00+00:00",
+    "submitted_at": null,
+    "sent_to": null,
+    "due_at": "2026-10-20T00:00:00+00:00",
+    "overdue_days": 0,
+    "paid_at": null,
+    "paid_amount": null,
+    "short_paid": null,
+    "disputed_reason": null,
+    "void_reason": null,
+    "notes": null,
+    "editable": true,
+    "next": [
+     "submitted"
+    ]
+   },
+   {
+    "id": "inv11",
+    "invoice_number": "INV-1031",
+    "status": "submitted",
+    "load_id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+    "load_number": "GIT-24011",
+    "route": "Atlanta, GA → Charlotte, NC",
+    "bill_to_name": "Fast Freight Logistics",
+    "bill_to_email": "ap@broker.example",
+    "reference": "PO 88231",
+    "lines": [
+     {
+      "label": "Line haul",
+      "amount": 2075.0,
+      "detail": null
+     },
+     {
+      "label": "Detention 1.5 h",
+      "amount": 75.0,
+      "detail": "2:10 PM – 3:40 PM"
+     }
+    ],
+    "total": 2150.0,
+    "factoring_company": null,
+    "factoring_fee_pct": null,
+    "factoring_fee": null,
+    "net_amount": null,
+    "terms_days": 30,
+    "created_at": "2026-09-20T15:00:00+00:00",
+    "submitted_at": "2026-09-20T16:00:00+00:00",
+    "sent_to": "ap@broker.example",
+    "due_at": "2026-09-27T00:00:00+00:00",
+    "overdue_days": 12,
+    "paid_at": null,
+    "paid_amount": null,
+    "short_paid": null,
+    "disputed_reason": null,
+    "void_reason": null,
+    "notes": null,
+    "editable": false,
+    "next": [
+     "paid",
+     "disputed",
+     "factored",
+     "void"
+    ]
+   },
+   {
+    "id": "inv2",
+    "invoice_number": "INV-1039",
+    "status": "submitted",
+    "load_id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+    "load_number": "GIT-24002",
+    "route": "Atlanta, GA → Charlotte, NC",
+    "bill_to_name": "Southern Lanes Inc",
+    "bill_to_email": "ap@broker.example",
+    "reference": "PO 88231",
+    "lines": [
+     {
+      "label": "Line haul",
+      "amount": 1215.0,
+      "detail": null
+     },
+     {
+      "label": "Detention 1.5 h",
+      "amount": 75.0,
+      "detail": "2:10 PM – 3:40 PM"
+     }
+    ],
+    "total": 1290.0,
+    "factoring_company": null,
+    "factoring_fee_pct": null,
+    "factoring_fee": null,
+    "net_amount": null,
+    "terms_days": 30,
+    "created_at": "2026-09-20T15:00:00+00:00",
+    "submitted_at": "2026-09-20T16:00:00+00:00",
+    "sent_to": "ap@broker.example",
+    "due_at": "2026-10-20T00:00:00+00:00",
+    "overdue_days": 0,
+    "paid_at": null,
+    "paid_amount": null,
+    "short_paid": null,
+    "disputed_reason": null,
+    "void_reason": null,
+    "notes": null,
+    "editable": false,
+    "next": [
+     "paid",
+     "disputed",
+     "factored",
+     "void"
+    ]
+   },
+   {
+    "id": "inv3",
+    "invoice_number": "INV-1027",
+    "status": "paid",
+    "load_id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+    "load_number": "GIT-24003",
+    "route": "Atlanta, GA → Charlotte, NC",
+    "bill_to_name": "Cross Country Brokerage",
+    "bill_to_email": "ap@broker.example",
+    "reference": "PO 88231",
+    "lines": [
+     {
+      "label": "Line haul",
+      "amount": 905.0,
+      "detail": null
+     },
+     {
+      "label": "Detention 1.5 h",
+      "amount": 75.0,
+      "detail": "2:10 PM – 3:40 PM"
+     }
+    ],
+    "total": 980.0,
+    "factoring_company": null,
+    "factoring_fee_pct": null,
+    "factoring_fee": null,
+    "net_amount": null,
+    "terms_days": 30,
+    "created_at": "2026-09-20T15:00:00+00:00",
+    "submitted_at": "2026-09-20T16:00:00+00:00",
+    "sent_to": "ap@broker.example",
+    "due_at": "2026-10-20T00:00:00+00:00",
+    "overdue_days": 0,
+    "paid_at": "2026-10-02T00:00:00+00:00",
+    "paid_amount": 980.0,
+    "short_paid": null,
+    "disputed_reason": null,
+    "void_reason": null,
+    "notes": null,
+    "editable": false,
+    "next": [
+     "paid",
+     "disputed",
+     "factored",
+     "void"
+    ]
+   }
+  ],
+  "totals": {
+   "draft": 1850.0,
+   "open": 3440.0,
+   "overdue": 2150.0,
+   "factored": 0.0,
+   "disputed": 0.0,
+   "paid_30d": 980.0
+  },
+  "counts": {
+   "draft": 1,
+   "open": 2,
+   "overdue": 1,
+   "factored": 0,
+   "disputed": 0,
+   "paid_30d": 1
+  }
+ },
+ "/operator/invoices/inv1": {
+  "id": "inv1",
+  "invoice_number": "INV-1042",
+  "status": "draft",
+  "load_id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+  "load_number": "GIT-24001",
+  "route": "Atlanta, GA → Charlotte, NC",
+  "bill_to_name": "Cross Country Brokerage",
+  "bill_to_email": "ap@broker.example",
+  "reference": "PO 88231",
+  "lines": [
+   {
+    "label": "Line haul",
+    "amount": 1775.0,
+    "detail": null
+   },
+   {
+    "label": "Detention 1.5 h",
+    "amount": 75.0,
+    "detail": "2:10 PM – 3:40 PM"
+   }
+  ],
+  "total": 1850.0,
+  "factoring_company": null,
+  "factoring_fee_pct": null,
+  "factoring_fee": null,
+  "net_amount": null,
+  "terms_days": 30,
+  "created_at": "2026-09-20T15:00:00+00:00",
+  "submitted_at": null,
+  "sent_to": null,
+  "due_at": "2026-10-20T00:00:00+00:00",
+  "overdue_days": 0,
+  "paid_at": null,
+  "paid_amount": null,
+  "short_paid": null,
+  "disputed_reason": null,
+  "void_reason": null,
+  "notes": null,
+  "editable": true,
+  "next": [
+   "submitted"
+  ],
+  "documents": [
+   {
+    "id": "d1",
+    "file_name": "ratecon.pdf",
+    "size": 182344,
+    "kind": "ratecon",
+    "in_packet": true
+   },
+   {
+    "id": "d2",
+    "file_name": "pod.jpg",
+    "size": 912344,
+    "kind": "pod",
+    "in_packet": true
+   }
+  ],
+  "pod_on_file": true,
+  "auto_drafted": true,
+  "factoring_ready": false,
+  "factoring_company_default": null,
+  "factoring_email_default": null,
+  "factoring_fee_pct_default": null,
+  "mailbox_connected": true
+ },
+ "/operator/invoices/inv11": {
+  "id": "inv11",
+  "invoice_number": "INV-1031",
+  "status": "submitted",
+  "load_id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+  "load_number": "GIT-24011",
+  "route": "Atlanta, GA → Charlotte, NC",
+  "bill_to_name": "Fast Freight Logistics",
+  "bill_to_email": "ap@broker.example",
+  "reference": "PO 88231",
+  "lines": [
+   {
+    "label": "Line haul",
+    "amount": 2075.0,
+    "detail": null
+   },
+   {
+    "label": "Detention 1.5 h",
+    "amount": 75.0,
+    "detail": "2:10 PM – 3:40 PM"
+   }
+  ],
+  "total": 2150.0,
+  "factoring_company": null,
+  "factoring_fee_pct": null,
+  "factoring_fee": null,
+  "net_amount": null,
+  "terms_days": 30,
+  "created_at": "2026-09-20T15:00:00+00:00",
+  "submitted_at": "2026-09-20T16:00:00+00:00",
+  "sent_to": "ap@broker.example",
+  "due_at": "2026-09-27T00:00:00+00:00",
+  "overdue_days": 12,
+  "paid_at": null,
+  "paid_amount": null,
+  "short_paid": null,
+  "disputed_reason": null,
+  "void_reason": null,
+  "notes": null,
+  "editable": false,
+  "next": [
+   "paid",
+   "disputed",
+   "factored",
+   "void"
+  ],
+  "documents": [
+   {
+    "id": "d1",
+    "file_name": "ratecon.pdf",
+    "size": 182344,
+    "kind": "ratecon",
+    "in_packet": true
+   },
+   {
+    "id": "d2",
+    "file_name": "pod.jpg",
+    "size": 912344,
+    "kind": "pod",
+    "in_packet": true
+   }
+  ],
+  "pod_on_file": true,
+  "auto_drafted": false,
+  "factoring_ready": false,
+  "factoring_company_default": null,
+  "factoring_email_default": null,
+  "factoring_fee_pct_default": null,
+  "mailbox_connected": true
+ },
+ "/operator/invoices/inv2": {
+  "id": "inv2",
+  "invoice_number": "INV-1039",
+  "status": "submitted",
+  "load_id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+  "load_number": "GIT-24002",
+  "route": "Atlanta, GA → Charlotte, NC",
+  "bill_to_name": "Southern Lanes Inc",
+  "bill_to_email": "ap@broker.example",
+  "reference": "PO 88231",
+  "lines": [
+   {
+    "label": "Line haul",
+    "amount": 1215.0,
+    "detail": null
+   },
+   {
+    "label": "Detention 1.5 h",
+    "amount": 75.0,
+    "detail": "2:10 PM – 3:40 PM"
+   }
+  ],
+  "total": 1290.0,
+  "factoring_company": null,
+  "factoring_fee_pct": null,
+  "factoring_fee": null,
+  "net_amount": null,
+  "terms_days": 30,
+  "created_at": "2026-09-20T15:00:00+00:00",
+  "submitted_at": "2026-09-20T16:00:00+00:00",
+  "sent_to": "ap@broker.example",
+  "due_at": "2026-10-20T00:00:00+00:00",
+  "overdue_days": 0,
+  "paid_at": null,
+  "paid_amount": null,
+  "short_paid": null,
+  "disputed_reason": null,
+  "void_reason": null,
+  "notes": null,
+  "editable": false,
+  "next": [
+   "paid",
+   "disputed",
+   "factored",
+   "void"
+  ],
+  "documents": [
+   {
+    "id": "d1",
+    "file_name": "ratecon.pdf",
+    "size": 182344,
+    "kind": "ratecon",
+    "in_packet": true
+   },
+   {
+    "id": "d2",
+    "file_name": "pod.jpg",
+    "size": 912344,
+    "kind": "pod",
+    "in_packet": true
+   }
+  ],
+  "pod_on_file": true,
+  "auto_drafted": false,
+  "factoring_ready": false,
+  "factoring_company_default": null,
+  "factoring_email_default": null,
+  "factoring_fee_pct_default": null,
+  "mailbox_connected": true
+ },
+ "/operator/invoices/inv3": {
+  "id": "inv3",
+  "invoice_number": "INV-1027",
+  "status": "paid",
+  "load_id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+  "load_number": "GIT-24003",
+  "route": "Atlanta, GA → Charlotte, NC",
+  "bill_to_name": "Cross Country Brokerage",
+  "bill_to_email": "ap@broker.example",
+  "reference": "PO 88231",
+  "lines": [
+   {
+    "label": "Line haul",
+    "amount": 905.0,
+    "detail": null
+   },
+   {
+    "label": "Detention 1.5 h",
+    "amount": 75.0,
+    "detail": "2:10 PM – 3:40 PM"
+   }
+  ],
+  "total": 980.0,
+  "factoring_company": null,
+  "factoring_fee_pct": null,
+  "factoring_fee": null,
+  "net_amount": null,
+  "terms_days": 30,
+  "created_at": "2026-09-20T15:00:00+00:00",
+  "submitted_at": "2026-09-20T16:00:00+00:00",
+  "sent_to": "ap@broker.example",
+  "due_at": "2026-10-20T00:00:00+00:00",
+  "overdue_days": 0,
+  "paid_at": "2026-10-02T00:00:00+00:00",
+  "paid_amount": 980.0,
+  "short_paid": null,
+  "disputed_reason": null,
+  "void_reason": null,
+  "notes": null,
+  "editable": false,
+  "next": [
+   "paid",
+   "disputed",
+   "factored",
+   "void"
+  ],
+  "documents": [
+   {
+    "id": "d1",
+    "file_name": "ratecon.pdf",
+    "size": 182344,
+    "kind": "ratecon",
+    "in_packet": true
+   },
+   {
+    "id": "d2",
+    "file_name": "pod.jpg",
+    "size": 912344,
+    "kind": "pod",
+    "in_packet": true
+   }
+  ],
+  "pod_on_file": true,
+  "auto_drafted": false,
+  "factoring_ready": false,
+  "factoring_company_default": null,
+  "factoring_email_default": null,
+  "factoring_fee_pct_default": null,
+  "mailbox_connected": true
+ },
+ "/operator/invoice-followups": {
+  "followups": [
+   {
+    "id": "f1",
+    "invoice_id": "inv11",
+    "invoice_number": "INV-1031",
+    "load_id": "53ff5496-530d-4ad9-a082-bc4f7a293a3c",
+    "load_number": "GIT-24011",
+    "bill_to_name": "Fast Freight Logistics",
+    "total": 2150.0,
+    "due_at": "2026-09-27T00:00:00+00:00",
+    "overdue_days": 12,
+    "step": 1,
+    "status": "pending",
+    "to": "ap@fastfreight.example",
+    "subject": "Invoice INV-1031 is 12 days past due",
+    "body": "Hi,\n\nInvoice INV-1031 for load GIT-24011 ($2,150.00) was due on September 27. Could you let me know when payment is scheduled?\n\nThank you,\nGet It Trucking LLC",
+    "created_at": "2026-10-09T13:00:00+00:00"
+   }
+  ]
+ },
+ "/operator/inbox/05c69042-2c8a-46cc-934b-d1ee8a13a7d7": {
+  "id": "05c69042-2c8a-46cc-934b-d1ee8a13a7d7",
+  "broker_email": "dispatch@fastfreightlogistics.com",
+  "subject": "Load available: Richmond, VA → Philadelphia, PA — flatbed, Thu pickup",
+  "intent": "load_offer",
+  "status": "awaiting_approval",
+  "confidence": 0.96,
+  "created_at": "2026-10-08T18:12:46+00:00",
+  "messages": [
+   {
+    "id": "m1",
+    "direction": "inbound",
+    "from_addr": "dispatch@fastfreightlogistics.com",
+    "body_text": "Hi team,\n\nWe have a flatbed load from Richmond, VA to Philadelphia, PA picking up Thursday 8 AM. 42,000 lbs steel coils, tarps required. Paying $1,650 all in. Can you cover?\n\nThanks,\nMaria",
+    "sent_at": "2026-10-08T18:12:46+00:00"
+   }
+  ],
+  "draft_reply": "Hi Maria,\n\nThanks for sending this over. We can cover Richmond to Philadelphia Thursday at $1,850 given the tarps. Let me know and I'll send the truck details.\n\nBest,\nOli",
+  "action_summary": "Counter at $1,850 (lane average $4.95/mile)."
+ },
+ "/operator/settlements/suggest": {
+  "loads": [],
+  "deductions": [],
+  "gross_pay": 0,
+  "net_pay": 0
+ },
+ "/operator/route": {
+  "points": [],
+  "distance_miles": null,
+  "duration_min": null
+ }
+}
