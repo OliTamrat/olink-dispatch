@@ -510,7 +510,8 @@ const s = StyleSheet.create({
   factLabel: { fontSize: 13, color: colors.textTertiary },
   factValue: { fontSize: 18, fontWeight: '700', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   actions: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  manageBtn: { flexGrow: 1, flexBasis: '30%' },
+  // Two to a row so each label stays on one line; a third takes the full row.
+  manageBtn: { flexGrow: 1, flexBasis: '45%' },
   routeLoading: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
   muted: { fontSize: 14.5, color: colors.textMuted },
   foot: { fontSize: 13, color: colors.textTertiary, marginTop: 8, paddingHorizontal: 4 },

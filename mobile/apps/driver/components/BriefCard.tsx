@@ -31,7 +31,7 @@ const SOURCE_KEY: Record<string, [string, string]> = {
 export default function BriefCard({ brief, loading }: { brief: DriverBrief | null; loading?: boolean }) {
   const { t } = useTranslation();
   if (!brief) return loading ? <View style={[s.card, s.skeleton]} /> : null;
-  const at = new Date(brief.generated_at.endsWith('Z') ? brief.generated_at : `${brief.generated_at}Z`)
+  const at = new Date(/(Z|[+-]\d\d:?\d\d)$/i.test(brief.generated_at) ? brief.generated_at : `${brief.generated_at}Z`)
     .toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
   const from = brief.sources.map((k) => (SOURCE_KEY[k] ? t(...SOURCE_KEY[k]) : k)).join(', ');
   return (

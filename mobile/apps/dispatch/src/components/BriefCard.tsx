@@ -21,7 +21,7 @@ export default function BriefCard({ brief, period }: { brief: Brief | null; peri
   const { t, i18n } = useTranslation();
   if (!brief) return <View style={[s.card, s.skeleton]} />;
   const label = period === 'today' ? t('brief.today', 'today') : period === 'week' ? t('brief.week', 'this week') : t('brief.month', 'this month');
-  const at = new Date(brief.generated_at.endsWith('Z') ? brief.generated_at : `${brief.generated_at}Z`)
+  const at = new Date(/(Z|[+-]\d\d:?\d\d)$/i.test(brief.generated_at) ? brief.generated_at : `${brief.generated_at}Z`)
     .toLocaleTimeString(i18n.language === 'es' ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit' });
   return (
     <View style={s.card} accessibilityRole="summary">

@@ -209,9 +209,9 @@ export default function DriverDetailScreen() {
         ) : null}
 
         {!driver.archived_at ? <View style={s.actions}>
-          {driver.phone ? <Button label={t('v5more.driver.call', 'Call')} variant="secondary" icon={Phone} style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${driver.phone}`)} /> : null}
-          {driver.phone ? <Button label={t('v5more.driver.text', 'Text')} variant="secondary" icon={MessageSquare} style={{ flex: 1 }} onPress={() => Linking.openURL(`sms:${driver.phone}`)} /> : null}
-          <Button label={t('v5more.driver.invite', 'Send app invite')} variant="ghost" icon={Send} style={{ flex: 1.6 }} loading={inviting} onPress={handleInvite} />
+          {driver.phone ? <Button label={t('v5more.driver.call', 'Call')} variant="secondary" icon={Phone} style={s.halfBtn} onPress={() => Linking.openURL(`tel:${driver.phone}`)} /> : null}
+          {driver.phone ? <Button label={t('v5more.driver.text', 'Text')} variant="secondary" icon={MessageSquare} style={s.halfBtn} onPress={() => Linking.openURL(`sms:${driver.phone}`)} /> : null}
+          <Button label={t('v5more.driver.invite', 'Send app invite')} variant="ghost" icon={Send} style={s.fullBtn} loading={inviting} onPress={handleInvite} />
         </View> : null}
 
         <SectionLabel>{t('v5more.driver.now', 'Right now')}</SectionLabel>
@@ -308,7 +308,10 @@ const s = StyleSheet.create({
   name: { fontFamily: fonts.display, fontSize: 32, color: colors.textPrimary, textAlign: 'center' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   meta: { fontSize: 13.5, color: colors.textMuted },
-  actions: { flexDirection: 'row', gap: 8 },
+  // Call and Text side by side, the invite on its own row, so every label stays on one line.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  halfBtn: { flexGrow: 1, flexBasis: '40%' },
+  fullBtn: { flexBasis: '100%' },
   notes: { fontSize: 15, color: colors.textBody, lineHeight: 21, padding: 14 },
   foot: { fontSize: 13, color: colors.textTertiary, marginTop: 8, paddingHorizontal: 4, lineHeight: 17 },
 });
