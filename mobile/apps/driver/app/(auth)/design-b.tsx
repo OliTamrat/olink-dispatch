@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Text from '../../components/AppText'
 import { Screen } from '../../components/ui'
 import Logo3D from '@/components/brand/Logo3D'
-import FleetMap, { heroPlan } from '@/components/designs/FleetMap'
+import { heroCenter } from '@/components/designs/hero'
 import { PhoneField, GoButton, Legal, LaneText, LangSwitch, display } from '@/components/designs/kit'
 import { colors } from '../../lib/theme'
 
@@ -25,17 +25,16 @@ export default function DesignB() {
     router.push({ pathname: '/(auth)/design-b-code', params: { phone } })
   }
   const topBar = insets.top + 44
-  const plan = heroPlan(heroH, topBar, OVERLAP)
-  const logo = short ? 60 : 84
+  const cy = heroCenter(heroH, topBar, OVERLAP)
+  const logo = short ? 72 : 96
   const t = short ? 26 : 30
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
           <View style={[s.hero, { minHeight: topBar + logo * 2.4 }]} onLayout={(e: LayoutChangeEvent) => setHeroH(Math.round(e.nativeEvent.layout.height))}>
-            <FleetMap width={width} height={heroH} routeY={plan.routeY} poolY={plan.logoY} clear={{ x: width / 2 - logo * 0.95, y: plan.logoY - logo * 0.86 - 6, w: logo * 1.9, h: logo * 1.72 + 12 }} />
             <View style={[s.topRow, { paddingTop: insets.top }]}><LangSwitch /></View>
-            {heroH ? <View style={[s.logo, { top: plan.logoY - logo * 0.86 }]}><Logo3D size={logo} /></View> : null}
+            {heroH ? <View style={[s.logo, { top: cy - logo * 0.86 }]}><Logo3D size={logo} /></View> : null}
           </View>
           <View style={[s.sheet, { paddingBottom: insets.bottom + 16, paddingTop: short ? 20 : 26 }]}>
             <LaneText lines={['Your loads.']} size={t} />

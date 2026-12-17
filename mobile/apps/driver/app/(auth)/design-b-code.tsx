@@ -1,4 +1,4 @@
-// Design option B, code screen: the same map, the truck near the end of the route. Review only: nothing is sent.
+// Design option B, code screen: the 3D logo alone above the sheet. Review only: nothing is sent.
 import { useState } from 'react'
 import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Pressable, useWindowDimensions } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -7,7 +7,7 @@ import { ChevronLeft } from 'lucide-react-native'
 import Text from '../../components/AppText'
 import { Screen } from '../../components/ui'
 import Logo3D from '@/components/brand/Logo3D'
-import FleetMap, { heroPlan } from '@/components/designs/FleetMap'
+import { heroCenter } from '@/components/designs/hero'
 import { CodeBoxes, GoButton, Eyebrow, display, formatUs, useCountdown } from '@/components/designs/kit'
 import { colors } from '../../lib/theme'
 
@@ -23,18 +23,17 @@ export default function DesignBCode() {
   const [code, setCode] = useState(pre ?? '')
   const [wait, restart] = useCountdown(30)
   const topBar = insets.top + 48
-  const plan = heroPlan(heroH, topBar, OVERLAP, 0.46)
-  const logo = short ? 52 : 68
+  const cy = heroCenter(heroH, topBar, OVERLAP)
+  const logo = short ? 64 : 84
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
           <View style={[s.hero, { minHeight: topBar + logo * 2 }]} onLayout={(e) => setHeroH(Math.round(e.nativeEvent.layout.height))}>
-            <FleetMap width={width} height={heroH} routeY={plan.routeY} poolY={plan.logoY} progress={0.86} clear={{ x: width / 2 - logo * 0.8, y: plan.logoY - logo * 0.7, w: logo * 1.6, h: logo * 1.4 }} />
             <View style={[s.topRow, { paddingTop: insets.top + 4 }]}>
               <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={s.back}><ChevronLeft size={22} color={colors.textPrimary} /></Pressable>
             </View>
-            {heroH ? <View style={[s.logo, { top: plan.logoY - logo / 2 }]}><Logo3D size={logo} words={false} /></View> : null}
+            {heroH ? <View style={[s.logo, { top: cy - logo / 2 }]}><Logo3D size={logo} words={false} /></View> : null}
           </View>
           <View style={[s.sheet, { paddingBottom: insets.bottom + 16, paddingTop: short ? 20 : 26 }]}>
             <Eyebrow>Step 2 of 2</Eyebrow>

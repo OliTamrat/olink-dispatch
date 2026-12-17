@@ -1,5 +1,4 @@
-// Design option B, intro: the fleet map stays put behind all three pages; page one shows the 3D logo,
-// the others a card. The words and the button sit low, at the thumb. Review only.
+// Design option B, intro: page one shows the 3D logo, the others a card. The words and the button sit low, at the thumb. Review only.
 import { useRef, useState } from 'react'
 import { View, StyleSheet, FlatList, useWindowDimensions } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -8,7 +7,6 @@ import { Check } from 'lucide-react-native'
 import Text from '../../components/AppText'
 import { Screen } from '../../components/ui'
 import Logo3D from '@/components/brand/Logo3D'
-import FleetMap, { heroPlan } from '@/components/designs/FleetMap'
 import { GoButton, QuietButton, Eyebrow, Chip, display, INTRO } from '@/components/designs/kit'
 import { colors, fonts } from '../../lib/theme'
 
@@ -56,11 +54,9 @@ export default function DesignBIntro() {
   const [artH, setArtH] = useState(0)
   const list = useRef<FlatList>(null)
   const last = i === INTRO.length - 1
-  const plan = heroPlan(artH, insets.top + 44, 0, 0.62)
   const logo = short ? 64 : 88
   return (
     <Screen style={{ paddingBottom: insets.bottom }}>
-      {artH ? <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: artH }}><FleetMap width={width} height={artH} routeY={plan.routeY} poolY={plan.logoY} clear={{ x: width / 2 - logo * 0.95, y: plan.logoY - logo * 0.86 - 6, w: logo * 1.9, h: logo * 1.72 + 12 }} /></View> : null}
       <FlatList ref={list} data={INTRO} horizontal pagingEnabled showsHorizontalScrollIndicator={false} bounces={false}
         style={{ flex: 1 }}
         onLayout={(e) => setListH(Math.round(e.nativeEvent.layout.height))}
@@ -72,7 +68,7 @@ export default function DesignBIntro() {
           <View style={{ width, height: listH }}>
             <View style={{ flex: 1 }} onLayout={index === start ? (e) => setArtH(Math.round(e.nativeEvent.layout.height)) : undefined}>
               {artH ? (
-                <View style={[s.art, { top: item.key === 'stops' ? plan.logoY - logo * 0.86 : 0, bottom: item.key === 'stops' ? undefined : artH - plan.routeY + 80, paddingTop: item.key === 'stops' ? 0 : insets.top + 44 }]}>
+                <View style={[s.art, { top: insets.top + 44, bottom: 0 }]}>
                   {item.key === 'stops' ? <Logo3D size={logo} /> : item.key === 'status' ? <StatusArt /> : <PayArt />}
                 </View>
               ) : null}
