@@ -34,7 +34,26 @@
     "verifyCode": "Verify",
     "resendIn": "Resend code in {{s}}s",
     "codeResent": "We sent a new code.",
-    "tooManyTries": "Too many tries. Wait a few minutes and try again."
+    "tooManyTries": "Too many tries. Wait a few minutes and try again.",
+    "lane": "Your loads.",
+    "headline": "Your route. Your pay.",
+    "signInSub": "Sign in with your mobile number. We'll text you a code, no password.",
+    "mobileLabel": "Mobile number",
+    "textMeCode": "Text me a code",
+    "badNumber": "Enter your 10-digit mobile number.",
+    "legalLine": "By continuing you agree to the {{terms}} and {{privacy}} of Olink Technologies LLC.",
+    "terms": "Terms",
+    "privacy": "Privacy Policy",
+    "language": "Language",
+    "step2": "Step 2 of 2",
+    "enterTheCode": "Enter the code",
+    "sentToAuto": "Sent to {{phone}}. Your phone may fill it in.",
+    "continue": "Continue",
+    "codeShort": "Enter all 6 digits.",
+    "textAgainIn": "Text me again in {{t}}",
+    "textAgain": "Text me again",
+    "changeNumber": "Change number",
+    "codeLabel": "6-digit code"
   },
   "home": {
     "gpsActive": "GPS Active",
@@ -611,5 +630,20 @@
       "weather": "the National Weather Service",
       "pay": "your pay"
     }
+  },
+  "intro": {
+    "count": "{{i}} of {{n}}",
+    "stopsTitle": "Every stop, in order",
+    "stopsSub": "Your loads show up here. Tap a stop and your maps app takes you there.",
+    "statusTitle": "Update a load in one tap",
+    "statusSub": "Arrived, loaded, delivered. The office sees it the moment you tap.",
+    "payTitle": "See what you earned",
+    "paySub": "Pay for every load, with fuel and deductions shown line by line.",
+    "dispatched": "Dispatched",
+    "atPickup": "At pickup",
+    "loaded": "Loaded",
+    "delivered": "Delivered",
+    "thisWeek": "This week",
+    "paidFriday": "Paid Friday"
   }
 }

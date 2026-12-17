@@ -26,7 +26,7 @@ jobs:
         side: ${{ fromJSON(github.ref_name == 'feat/apps-signin-options' && '["after"]' || '["before","after"]') }}
     env:
       LOOK_SIDE: ${{ matrix.side }}
-      LOOK_ONLY: ${{ github.ref_name == 'feat/apps-signin-options' && '^(sign-in|otp|onboarding|design-)' || '' }}
+      LOOK_ONLY: ${{ github.ref_name == 'feat/apps-signin-options' && '^(sign-in|otp|onboarding)' || '' }}
     defaults:
       run:
         working-directory: mobile

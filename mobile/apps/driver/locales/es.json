@@ -34,7 +34,26 @@
     "verifyCode": "Verificar",
     "resendIn": "Reenviar código en {{s}} s",
     "codeResent": "Enviamos un código nuevo.",
-    "tooManyTries": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo."
+    "tooManyTries": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+    "lane": "Tus cargas.",
+    "headline": "Tu ruta. Tu pago.",
+    "signInSub": "Entra con tu número de celular. Te mandamos un código por mensaje, sin contraseña.",
+    "mobileLabel": "Número de celular",
+    "textMeCode": "Mándame un código",
+    "badNumber": "Escribe tu número de celular de 10 dígitos.",
+    "legalLine": "Al continuar aceptas los {{terms}} y la {{privacy}} de Olink Technologies LLC.",
+    "terms": "Términos",
+    "privacy": "Política de privacidad",
+    "language": "Idioma",
+    "step2": "Paso 2 de 2",
+    "enterTheCode": "Escribe el código",
+    "sentToAuto": "Enviado a {{phone}}. Tu teléfono puede llenarlo solo.",
+    "continue": "Continuar",
+    "codeShort": "Escribe los 6 dígitos.",
+    "textAgainIn": "Reenviar en {{t}}",
+    "textAgain": "Reenviar código",
+    "changeNumber": "Cambiar número",
+    "codeLabel": "Código de 6 dígitos"
   },
   "home": {
     "gpsActive": "GPS activo",
@@ -611,5 +630,20 @@
       "weather": "el Servicio Meteorológico Nacional",
       "pay": "tu pago"
     }
+  },
+  "intro": {
+    "count": "{{i}} de {{n}}",
+    "stopsTitle": "Cada parada, en orden",
+    "stopsSub": "Tus cargas aparecen aquí. Toca una parada y tu app de mapas te lleva.",
+    "statusTitle": "Actualiza con un toque",
+    "statusSub": "Llegué, cargado, entregado. La oficina lo ve en cuanto tocas.",
+    "payTitle": "Mira lo que ganaste",
+    "paySub": "El pago de cada carga, con combustible y deducciones línea por línea.",
+    "dispatched": "Despachado",
+    "atPickup": "En recogida",
+    "loaded": "Cargado",
+    "delivered": "Entregado",
+    "thisWeek": "Esta semana",
+    "paidFriday": "Pagado el viernes"
   }
 }

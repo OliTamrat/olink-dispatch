@@ -1,25 +1,36 @@
-import { textSize, leading, colors, fonts } from '../../lib/theme';
+// Sign-in, "Night route" (Oli's pick, Dec 17 2026): Design's 3D logo in the calm space at the top,
+// the form on a sheet at the thumb.
 import { useState } from 'react'
-import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { Screen, Eyebrow, Field, Button } from '../../components/ui';
-import Text from '../../components/AppText';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { useTranslation } from 'react-i18next'
+import Text from '../../components/AppText'
+import { Screen } from '../../components/ui'
+import Logo3D from '@/components/brand/Logo3D'
+import { heroCenter } from '@/components/auth/hero'
+import { PhoneField, GoButton, Legal, LaneText, LangSwitch, display, SHEET } from '@/components/auth/kit'
 import { requestOtp } from '@/lib/api'
-import StackedLogo from '@/components/brand/StackedLogo'
+import { colors } from '../../lib/theme'
 
 export default function LoginScreen() {
   const { t } = useTranslation()
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const { height } = useWindowDimensions()
+  const short = height < 700
+  const [heroH, setHeroH] = useState(0)
   const [phone, setPhone] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function handleSend() {
-    if (!phone.trim()) return
+    if (loading) return
+    if (phone.length < 10) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+      return setError(t('auth.badNumber', 'Enter your 10-digit mobile number.'))
+    }
     setError(null)
     setLoading(true)
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
@@ -34,32 +45,25 @@ export default function LoginScreen() {
     }
   }
 
+  const topBar = insets.top + 44
+  const cy = heroCenter(heroH, topBar, SHEET.overlap)
+  const logo = short ? 72 : 96
+  const size = short ? 26 : 30
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={[s.inner, { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
-          <StackedLogo height={56} style={s.brand} />
-          <Text style={s.title}>{t('auth.heroTitle', 'Your loads, your route,')} <Text style={s.titleEm}>{t('auth.heroEm', 'your pay.')}</Text></Text>
-          <Text style={s.sub}>{t('auth.signInTitle')}</Text>
-
-          <View style={{ marginTop: 28 }}>
-            <Field
-              label={t('auth.phoneLabel')}
-              value={phone}
-              onChangeText={setPhone}
-              placeholder="+1 (202) 555-0100"
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              textContentType="telephoneNumber"
-              style={{ marginTop: 0 }}
-            />
-            {error ? <Text style={s.error}>{error}</Text> : null}
-            <Button size="lg" label={t('auth.sendCode')} loading={loading} disabled={!phone.trim()} onPress={handleSend} style={s.big} />
+        <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
+          <View style={[s.hero, { minHeight: topBar + logo * 2.4 }]} onLayout={(e) => setHeroH(Math.round(e.nativeEvent.layout.height))}>
+            <View style={[s.topRow, { paddingTop: insets.top }]}><LangSwitch /></View>
+            {heroH ? <View style={[s.logo, { top: cy - logo * 0.86 }]}><Logo3D size={logo} /></View> : null}
           </View>
-
-          <View style={s.footer}>
-            <Text style={s.footerText}>{t('auth.agree', 'By continuing you agree to the Terms of Service and Privacy Policy.')}</Text>
-            <Text style={s.footerText}>Olink Technologies LLC</Text>
+          <View style={[s.sheet, { paddingBottom: insets.bottom + 16, paddingTop: short ? 20 : 26 }]}>
+            <LaneText text={t('auth.lane', 'Your loads.')} size={size} />
+            <Text style={display(size)} accessibilityRole="header">{t('auth.headline', 'Your route. Your pay.')}</Text>
+            <Text style={s.sub}>{t('auth.signInSub', "Sign in with your mobile number. We'll text you a code, no password.")}</Text>
+            <PhoneField value={phone} onChange={(d) => { setPhone(d); setError(null) }} error={error} onSubmit={handleSend} style={{ marginTop: short ? 14 : 20 }} />
+            <GoButton label={t('auth.textMeCode', 'Text me a code')} loading={loading} onPress={handleSend} style={{ marginTop: 14 }} />
+            <Legal style={{ marginTop: 12 }} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -68,13 +72,9 @@ export default function LoginScreen() {
 }
 
 const s = StyleSheet.create({
-  inner: { flexGrow: 1, paddingHorizontal: 24 },
-  brand: { alignSelf: 'flex-start', marginBottom: 28 },
-  title: { fontFamily: fonts.display, fontSize: 42, lineHeight: 46, color: colors.textPrimary, letterSpacing: -0.4 },
-  titleEm: { fontFamily: fonts.displayItalic, color: colors.accent },
-  sub: { fontSize: textSize.body, color: colors.textMuted, marginTop: 14, lineHeight: leading.body },
-  error: { fontSize: textSize.secondary, color: colors.error, marginTop: 12 },
-  big: { minHeight: 58, borderRadius: 16, marginTop: 20 },
-  footer: { marginTop: 'auto', paddingTop: 40, alignItems: 'center', gap: 6 },
-  footerText: { fontSize: textSize.min, color: colors.textMuted, textAlign: 'center', lineHeight: leading.min },
+  hero: { flex: 1 },
+  topRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 14 },
+  logo: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  sheet: { marginTop: -SHEET.overlap, paddingHorizontal: 20, borderTopLeftRadius: SHEET.radius, borderTopRightRadius: SHEET.radius, backgroundColor: SHEET.bg, borderTopWidth: 1, borderColor: SHEET.line },
+  sub: { fontSize: 15, lineHeight: 21, color: colors.textMuted, marginTop: 6 },
 })
