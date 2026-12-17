@@ -230,5 +230,5 @@ const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row', paddingHorizontal: PAD },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 4, paddingBottom: 13, minHeight: 56 },
   icon: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 13, lineHeight: 16, fontWeight: '600', letterSpacing: 0.1 },
+  label: { fontSize: 12.5, lineHeight: 15, fontWeight: '600', letterSpacing: 0.1 },
 });
