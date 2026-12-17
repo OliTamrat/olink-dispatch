@@ -171,7 +171,7 @@ export function ListRow({
             {typeof subtitle === 'string'
               ? <Text style={s.rowSub} numberOfLines={2}>{subtitle}</Text>
               : <View style={{ flex: 1, minWidth: 0 }}>{subtitle}</View>}
-            {trailingSub}
+            {typeof trailingSub === 'string' ? <Text style={s.rowSubValue}>{trailingSub}</Text> : trailingSub}
           </View>
         ) : null}
         {children}
@@ -470,6 +470,7 @@ const s = StyleSheet.create({
   rowLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   rowTitle: { flex: 1, fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary },
   rowValue: { fontSize: textSize.body, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
+  rowSubValue: { fontSize: textSize.secondary, color: colors.textSecondary, fontVariant: ['lining-nums'] },
   rowSub: { flex: 1, fontSize: textSize.secondary, color: colors.textMuted },
 
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingVertical: 13, minHeight: touch.action },
