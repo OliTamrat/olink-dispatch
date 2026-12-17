@@ -21,6 +21,7 @@ const DEVICES: Record<string, { w: number; h: number; insets: Insets; kind: 'hom
 const APP = (process.env.LOOK_APP || 'dispatch') as 'dispatch' | 'driver'
 const DEV_NAME = process.env.LOOK_DEVICE || 'pro'
 const DEV = DEVICES[DEV_NAME]
+const SIDE = process.env.LOOK_SIDE ? `${process.env.LOOK_SIDE}-` : ''
 const SCALE = Number(process.env.LOOK_SCALE || 1.5)
 const ONLY = process.env.LOOK_ONLY ? new RegExp(process.env.LOOK_ONLY) : null
 
@@ -102,7 +103,7 @@ async function prepare(page: Page, state: State) {
     const arr = Array.isArray(list) ? list : list && typeof list === 'object' ? Object.values(list).find(Array.isArray) : undefined
     const hit = (arr as { id?: string }[] | undefined)?.find((x) => x?.id === m![2])
     if (hit) return route.fulfill({ json: hit })
-    console.log(`LOOKMISS ${APP} ${path}`)
+    console.log(`LOOKMISS ${SIDE}${APP} ${path}`)
     return route.fulfill({ json: [] })
   })
 }
@@ -133,7 +134,7 @@ async function shoot(page: Page, name: string) {
   await drawChrome(page)
   const buf = await page.screenshot({ type: 'jpeg', quality: 55 })
   await page.evaluate(() => document.getElementById('look-chrome')?.remove())
-  print('LOOKIMG', `${APP}-${DEV_NAME}-${name}.jpg`, buf.toString('base64'))
+  print('LOOKIMG', `${SIDE}${APP}-${DEV_NAME}-${name}.jpg`, buf.toString('base64'))
 }
 
 /** Scroll the biggest scroller one screen at a time; returns false at the end. */
@@ -197,22 +198,22 @@ for (const r of ROUTES) {
     if (r.name === 'onboarding') for (const ms of [350, 700, 1100]) { await page.waitForTimeout(ms === 350 ? 350 : 350); await shoot(page, `launch-${ms}`) }
     await page.waitForLoadState('networkidle').catch(() => {})
     await page.waitForTimeout(3200)
-    console.log(`LOOKURL ${APP} ${DEV_NAME} ${r.name} ${new URL(page.url()).pathname}`)
+    console.log(`LOOKURL ${SIDE}${APP} ${DEV_NAME} ${r.name} ${new URL(page.url()).pathname}`)
     await shoot(page, `${r.name}-1`)
     if (DEV_NAME === 'pro') {
       const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
-      print('LOOKAXE', `${APP}-${r.name}`, JSON.stringify(axe.violations.map((v) => ({
+      print('LOOKAXE', `${SIDE}${APP}-${r.name}`, JSON.stringify(axe.violations.map((v) => ({
         id: v.id, impact: v.impact, n: v.nodes.length,
         nodes: v.nodes.slice(0, 4).map((n) => ({ t: n.target.join(' ').slice(0, 80), s: (n.failureSummary || '').slice(0, 160), h: n.html.slice(0, 120) })),
       }))))
     }
-    print('LOOKMEAS', `${APP}-${DEV_NAME}-${r.name}`, JSON.stringify(await measure(page)))
+    print('LOOKMEAS', `${SIDE}${APP}-${DEV_NAME}-${r.name}`, JSON.stringify(await measure(page)))
     for (let i = 2; i <= 7; i++) {
       if (!(await scrollStep(page))) break
       await page.waitForTimeout(350)
       await shoot(page, `${r.name}-${i}`)
     }
-    if (errors.length) print('LOOKERR', `${APP}-${DEV_NAME}-${r.name}`, JSON.stringify([...new Set(errors)].slice(0, 12)))
+    if (errors.length) print('LOOKERR', `${SIDE}${APP}-${DEV_NAME}-${r.name}`, JSON.stringify([...new Set(errors)].slice(0, 12)))
     await ctx.close()
   })
 }

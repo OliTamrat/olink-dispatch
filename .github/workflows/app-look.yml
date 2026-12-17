@@ -3,7 +3,8 @@ name: App screens
 # Renders every screen of the Dispatch and Driver apps for the web at three
 # phone sizes (iPhone SE, iPhone 16 Pro, Android) with recorded API data, and
 # prints screenshots and axe results into the log for review. Nothing is
-# published and no app build starts.
+# published and no app build starts. The "before" side renders the apps as
+# they were on main at 67bb83a, with this same harness, for comparison.
 on:
   workflow_dispatch:
   push:
@@ -21,11 +22,21 @@ jobs:
       fail-fast: false
       matrix:
         app: [dispatch, driver]
+        side: [before, after]
+    env:
+      LOOK_SIDE: ${{ matrix.side }}
     defaults:
       run:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v4
+      - name: apps as they were on main (before side only)
+        if: matrix.side == 'before'
+        working-directory: .
+        run: |
+          git fetch --depth 1 origin 67bb83abb947c261438954ce73721a33bf7bcdc9 || git fetch --depth 1 origin main
+          rm -rf mobile/apps
+          git checkout FETCH_HEAD -- mobile/apps
       - uses: actions/setup-node@v4
         with:
           node-version: 22
