@@ -5,11 +5,9 @@ name: App screens
 # prints screenshots and axe results into the log for review. Nothing is
 # published and no app build starts. The "before" side renders the apps as
 # they were on main at 67bb83a, with this same harness, for comparison.
+# Runs only when started by hand from the Actions tab.
 on:
   workflow_dispatch:
-  push:
-    branches: ['feat/apps-screen-audit', 'feat/apps-signin-options']
-    paths: ['mobile/**', '.github/workflows/app-look.yml']
 
 concurrency:
   group: app-look-${{ github.ref }}
