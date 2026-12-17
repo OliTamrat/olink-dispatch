@@ -489,7 +489,7 @@ const s = StyleSheet.create({
   city: { fontSize: 17, fontWeight: '700', color: colors.textBody, maxWidth: '42%' },
   laneLine: { flex: 1, height: 3, borderRadius: 2, backgroundColor: colors.laneB },
   steps: { gap: 6, paddingRight: 8 },
-  step: { minHeight: 32, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, justifyContent: 'center' },
+  step: { minHeight: 32, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
   stepDone: { borderColor: colors.successSoft, backgroundColor: colors.successSoft },
   stepNow: { borderColor: colors.warning, backgroundColor: colors.warningSoft },
   stepText: { fontSize: 13.5, fontWeight: '600', color: colors.textMuted },

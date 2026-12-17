@@ -562,10 +562,10 @@ export default function FleetScreen() {
 }
 
 const s = StyleSheet.create({
-  mapWrap: { height: 220, borderRadius: 22, overflow: 'hidden', borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.surface },
+  mapWrap: { height: 220, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   pin: { minWidth: 36, height: 36, borderRadius: 18, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.bg },
   pinText: { fontSize: 13, fontWeight: '700', color: colors.bg },
-  fitBtn: { position: 'absolute', right: 10, top: 10, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tabSurface, borderWidth: 0.5, borderColor: colors.border },
+  fitBtn: { position: 'absolute', right: 10, top: 10, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.tabSurface, borderWidth: 1, borderColor: colors.border },
   mapEmpty: { position: 'absolute', left: 12, right: 12, bottom: 12, padding: 10, borderRadius: 12, backgroundColor: colors.tabSurface },
   mapEmptyText: { fontSize: 14, color: colors.textSecondary, textAlign: 'center' },
   unit: { fontFamily: fonts.mono, fontSize: 15.5, color: colors.textPrimary },

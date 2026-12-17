@@ -333,7 +333,7 @@ const s = StyleSheet.create({
   seg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.border },
   segOn: { backgroundColor: colors.accent },
   progressText: { fontSize: textSize.secondary, fontWeight: '500' },
-  nav: { width: touch.action, height: touch.action, borderRadius: touch.action / 2, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  nav: { width: touch.action, height: touch.action, borderRadius: touch.action / 2, borderWidth: 1, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   note: { fontSize: textSize.body, color: colors.textBody, lineHeight: leading.body, padding: 16 },
   two: { flexDirection: 'row', gap: 8, marginTop: 10 },
   big: { minHeight: touch.cab, borderRadius: 16 },

@@ -106,7 +106,7 @@ const s = StyleSheet.create({
   host: { position: 'absolute', left: 16, right: 16, zIndex: 9999, gap: 8, alignItems: 'center' },
   toast: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: colors.card, borderWidth: 0.5, borderColor: colors.border,
+    backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
     borderRadius: 100, paddingHorizontal: 16, paddingVertical: 11,
     maxWidth: '100%',
     shadowColor: colors.black, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8,

@@ -115,6 +115,7 @@ export function Panel({ children, style }: { children: React.ReactNode; style?: 
   const items = React.Children.toArray(children).filter(Boolean);
   return (
     <View style={[s.panel, style]}>
+      <View pointerEvents="none" style={s.panelLight} />
       {items.map((child, i) => (
         <View key={i} style={i > 0 ? s.divider : undefined}>{child}</View>
       ))}
@@ -472,16 +473,17 @@ const s = StyleSheet.create({
 
   eyebrow: { fontFamily: fonts.mono, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textTertiary },
   pageHeader: { flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingTop: 8, marginBottom: 18 },
-  pageTitle: { fontFamily: fonts.display, fontSize: 40, lineHeight: 44, color: colors.textPrimary, letterSpacing: -0.3 },
+  pageTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.textPrimary, letterSpacing: -0.6 },
   pageSub: { fontSize: 16, color: colors.textSecondary, marginTop: 4 },
   backBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, marginBottom: 6 },
-  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.panel, borderWidth: 0.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.panel, borderWidth: 1, borderColor: '#26282F', alignItems: 'center', justifyContent: 'center' },
   backLabel: { flex: 1, fontFamily: fonts.mono, fontSize: 13, letterSpacing: 1.2, color: colors.textMuted, textTransform: 'uppercase', textAlign: 'center' },
   sectionLabel: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, marginBottom: 8, marginTop: 22 },
   sectionAction: { fontSize: 16, color: colors.accent, fontWeight: '500' },
 
-  panel: { backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, overflow: 'hidden' },
-  divider: { borderTopWidth: 0.5, borderTopColor: colors.border },
+  panel: { backgroundColor: colors.panel, borderRadius: 18, borderWidth: 1, borderColor: '#26282F', overflow: 'hidden' },
+  panelLight: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.05)' },
+  divider: { borderTopWidth: 1, borderTopColor: colors.lineSoft },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 15 },
   rowLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   rowTitle: { flex: 1, fontSize: 17, fontWeight: '600', color: colors.textPrimary },
@@ -494,7 +496,7 @@ const s = StyleSheet.create({
 
   avatar: { backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontWeight: '600', color: colors.textBody, letterSpacing: 0.3 },
-  iconTile: { width: 34, height: 34, borderRadius: 10, borderWidth: 0.5, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  iconTile: { width: 34, height: 34, borderRadius: 10, borderWidth: 1, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
 
   stats: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, gap: 3 },
@@ -502,24 +504,24 @@ const s = StyleSheet.create({
   statLabel: { fontSize: 14, color: colors.textSecondary },
 
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12 },
-  btnLg: { minHeight: 56, borderRadius: 16 },
-  btnPrimary: { backgroundColor: colors.accent },
-  btnSecondary: { borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel },
-  btnDanger: { borderWidth: 0.5, borderColor: 'rgba(240,140,127,0.35)', backgroundColor: colors.errorSoft },
-  btnGhost: { borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
+  btnLg: { minHeight: 56, borderRadius: 14 },
+  btnPrimary: { backgroundColor: colors.accent, shadowColor: colors.accent, shadowOpacity: 0.24, shadowRadius: 14, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
+  btnSecondary: { borderWidth: 1, borderColor: '#30343F', backgroundColor: colors.raised },
+  btnDanger: { borderWidth: 1, borderColor: 'rgba(240,140,127,0.35)', backgroundColor: colors.errorSoft },
+  btnGhost: { borderWidth: 1, borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
   btnText: { fontSize: 17, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
 
-  iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   iconBadge: { position: 'absolute', top: -4, right: -4 },
 
-  seg: { flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.border },
+  seg: { flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: colors.panel, borderWidth: 1, borderColor: '#26282F' },
   segItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 10 },
-  segItemOn: { backgroundColor: colors.card },
+  segItemOn: { backgroundColor: colors.raised, borderWidth: 1, borderColor: '#30343F' },
   segText: { fontSize: 16, color: colors.textMuted, fontWeight: '500' },
   segTextOn: { color: colors.textPrimary },
 
   chips: { gap: 6, paddingRight: GUTTER },
-  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 0.5, borderColor: colors.border },
+  chip: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: '#30343F', backgroundColor: colors.panel },
   chipOn: { backgroundColor: colors.accentSoft, borderColor: colors.accentLine },
   chipText: { fontSize: 15, color: colors.textMuted, fontWeight: '500' },
   chipTextOn: { color: colors.accent },
@@ -536,7 +538,7 @@ const s = StyleSheet.create({
   emptyBody: { fontSize: 16, color: colors.textSecondary, textAlign: 'center', lineHeight: 22 },
 
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(4,5,8,0.72)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 0.5, borderColor: colors.border },
+  sheet: { backgroundColor: colors.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderColor: '#26282F' },
   sheetGrip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, marginTop: 8 },
   sheetHead: { flexShrink: 0, flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 14 },
   sheetTitle: { fontFamily: fonts.display, fontSize: 26, color: colors.textPrimary },
@@ -547,7 +549,7 @@ const s = StyleSheet.create({
   formSection: { marginTop: 18, marginBottom: 2 },
   field: { marginTop: 12 },
   fieldLabel: { fontSize: 15, color: colors.textMuted, marginBottom: 6 },
-  fieldBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.bg, borderRadius: 12, borderWidth: 1, borderColor: colors.inputLine, paddingHorizontal: 14 },
+  fieldBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.045)', borderRadius: 13, borderWidth: 1, borderColor: colors.inputLine, paddingHorizontal: 14 },
   fieldPrefix: { fontSize: 16, color: colors.textMuted },
   fieldInput: { flex: 1, paddingVertical: 14, fontSize: 17, color: colors.textPrimary },
 });

@@ -174,6 +174,6 @@ const s = StyleSheet.create({
   from: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.textPrimary },
   when: { fontFamily: fonts.monoRegular, fontSize: 13, color: colors.textTertiary },
   msgBody: { fontSize: 15, color: colors.textBody, lineHeight: 21 },
-  draft: { borderRadius: 16, borderWidth: 0.5, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, padding: 16 },
+  draft: { borderRadius: 16, borderWidth: 1, borderColor: colors.accentLine, backgroundColor: colors.accentSoft, padding: 16 },
   foot: { fontSize: 13, color: colors.textTertiary, marginTop: 8, paddingHorizontal: 4 },
 });

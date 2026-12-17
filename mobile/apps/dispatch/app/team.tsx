@@ -296,7 +296,7 @@ function RoleSheet({ member, onClose, onSaved, onRemove, info }: {
 const s = StyleSheet.create({
   role: { fontSize: 14, color: colors.textSecondary },
   desc: { fontSize: 13.5, color: colors.textMuted, lineHeight: 18 },
-  mailTile: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.border },
+  mailTile: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   roleOpt: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
   roleOptOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   roleOptLabel: { fontSize: 15.5, color: colors.textPrimary, marginBottom: 2 },

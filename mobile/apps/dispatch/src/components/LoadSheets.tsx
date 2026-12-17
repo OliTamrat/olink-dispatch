@@ -720,7 +720,7 @@ const s = StyleSheet.create({
   chargeSub: { fontSize: 13, color: colors.textTertiary, marginTop: 2 },
   chargeValue: { fontSize: 15.5, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   total: { fontFamily: fonts.display, fontSize: 24, color: colors.textPrimary },
-  stopEdit: { borderWidth: 0.5, borderColor: colors.border, borderRadius: 14, padding: 12, marginBottom: 12 },
+  stopEdit: { borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 12, marginBottom: 12 },
   stopEditHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   stopEditTitle: { fontSize: 14, fontWeight: '700', color: colors.textSecondary },
   iconBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -732,7 +732,7 @@ const s = StyleSheet.create({
   stepText: { flex: 1, fontSize: 15.5, color: colors.textPrimary },
   nowTag: { fontSize: 13, color: colors.textTertiary },
   reasonWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  reason: { minHeight: 34, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 17, borderWidth: 0.5, borderColor: colors.border, justifyContent: 'center' },
+  reason: { minHeight: 34, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 17, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
   reasonOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   reasonText: { fontSize: 13.5, color: colors.textMuted },
 });

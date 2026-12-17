@@ -579,7 +579,7 @@ export default function FindLoadsScreen() {
 }
 
 const s = StyleSheet.create({
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.panel, borderRadius: 14, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 14 },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.panel, borderRadius: 14, borderWidth: 1, borderColor: colors.accentLine, paddingHorizontal: 14 },
   askInput: { flex: 1, paddingVertical: 14, fontSize: 16.5, color: colors.textPrimary },
   filterToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 12, paddingHorizontal: 4 },
   filterToggleText: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
@@ -588,7 +588,7 @@ const s = StyleSheet.create({
   parsed: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingHorizontal: 4 },
   parsedText: { fontSize: 14.5, color: colors.textMuted },
   sortRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18 },
-  compareToggle: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.panel, marginBottom: 4 },
+  compareToggle: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panel, marginBottom: 4 },
   compareText: { fontSize: 14, color: colors.accent },
   tier: { fontSize: 13, color: colors.textTertiary },
   compareToggleOn: { borderColor: colors.accentLine, backgroundColor: colors.accentSoft },
@@ -597,9 +597,9 @@ const s = StyleSheet.create({
   price: { fontSize: 16.5, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   best: { fontSize: 13, color: colors.success },
   powered: { fontSize: 13, color: colors.textTertiary },
-  toast: { position: 'absolute', bottom: 24, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, borderWidth: 0.5, borderColor: colors.accentLine, paddingHorizontal: 16, paddingVertical: 9 },
+  toast: { position: 'absolute', bottom: 24, alignSelf: 'center', backgroundColor: colors.card, borderRadius: 999, borderWidth: 1, borderColor: colors.accentLine, paddingHorizontal: 16, paddingVertical: 9 },
   toastText: { fontSize: 14.5, color: colors.accent, fontWeight: '500' },
-  compareCard: { width: 200, backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, padding: 16, gap: 4 },
+  compareCard: { width: 200, backgroundColor: colors.panel, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 4 },
   comparePrice: { fontFamily: fonts.display, fontSize: 30, color: colors.textPrimary },
   compareTo: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
   compareMeta: { fontSize: 13.5, color: colors.textMuted },

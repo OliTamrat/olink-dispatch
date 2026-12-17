@@ -1259,7 +1259,7 @@ const s = StyleSheet.create({
   big: { padding: 16, gap: 4 },
   bigNum: { fontFamily: fonts.display, fontSize: 38, lineHeight: 44, color: colors.textPrimary, fontVariant: ['lining-nums'], letterSpacing: -0.8 },
   bigSub: { fontSize: 14, color: colors.textSecondary },
-  prompt: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 16, backgroundColor: colors.warningSoft, borderWidth: 0.5, borderColor: colors.warning },
+  prompt: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 16, backgroundColor: colors.warningSoft, borderWidth: 1, borderColor: colors.warning },
   promptTitle: { fontSize: 17, fontWeight: '600', color: colors.textPrimary },
   promptSub: { fontSize: 15, color: colors.textSecondary },
   amount: { fontSize: 16, fontWeight: '600', color: colors.textPrimary, fontVariant: ['lining-nums'] },

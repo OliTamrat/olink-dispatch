@@ -201,14 +201,14 @@ export default function PayrollWeek({ drivers, settlements, carrier, onOpenState
 
 const s = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  stepBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 0.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   range: { fontSize: 17, fontWeight: '600', color: colors.textPrimary },
   rangeSub: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
-  totalCard: { padding: 18, borderRadius: 18, backgroundColor: colors.card, borderWidth: 0.5, borderColor: colors.border, gap: 4 },
+  totalCard: { padding: 18, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, gap: 4 },
   totalLabel: { fontSize: 15, color: colors.textSecondary },
   total: { fontFamily: fonts.display, fontSize: 48, lineHeight: 54, color: colors.textPrimary, fontVariant: ['lining-nums'] },
   totalSub: { fontSize: 15, color: colors.textSecondary },
-  panel: { borderRadius: 18, backgroundColor: colors.panel, borderWidth: 0.5, borderColor: colors.border, overflow: 'hidden' },
+  panel: { borderRadius: 18, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   divider: { borderTopWidth: 0.5, borderTopColor: colors.border },
   name: { fontSize: 17, fontWeight: '600', color: colors.textPrimary },

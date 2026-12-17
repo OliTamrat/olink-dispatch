@@ -393,7 +393,7 @@ const s = StyleSheet.create({
   moreText: { fontSize: 15, fontWeight: '600', color: colors.accent },
   fieldLabel: { fontSize: 13.5, color: colors.textMuted, marginTop: 12, marginBottom: 6 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 0.5, borderColor: colors.border },
+  chip: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.border },
   chipOn: { backgroundColor: colors.accentSoft, borderColor: colors.accentLine },
   chipText: { fontSize: 14, color: colors.textMuted, fontWeight: '500' },
   chipTextOn: { color: colors.accent },

@@ -132,7 +132,7 @@ export default function HosClocks({ hos }: { hos: Hos | null }) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.panel, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, padding: 16, marginTop: 12 },
+  card: { backgroundColor: colors.panel, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, marginTop: 12 },
   cardViolation: { borderColor: 'rgba(240,140,127,0.45)', backgroundColor: colors.errorSoft },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontFamily: fonts.mono, fontSize: textSize.min, letterSpacing: 1.5, textTransform: 'uppercase', color: colors.textMuted },
@@ -151,7 +151,7 @@ const s = StyleSheet.create({
   lineText: { flex: 1, fontSize: textSize.body, lineHeight: leading.body, fontWeight: '500' },
   lineMuted: { flex: 1, fontSize: textSize.secondary, lineHeight: leading.secondary, color: colors.textMuted },
   reasonHint: { fontSize: textSize.min, color: colors.textMuted, marginTop: 6, lineHeight: leading.min },
-  strip: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 6, borderRadius: 16, backgroundColor: colors.tabSurface, borderWidth: 0.5, borderColor: colors.line2 },
+  strip: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingLeft: 8, paddingRight: 6, borderRadius: 16, backgroundColor: colors.tabSurface, borderWidth: 1, borderColor: colors.line2 },
   stripText: { flexShrink: 1, fontSize: textSize.min, color: colors.textMuted },
   stripValue: { fontSize: textSize.secondary, fontWeight: '700', color: colors.textPrimary, fontVariant: ['lining-nums'] },
   stripBreak: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.panelPressed },

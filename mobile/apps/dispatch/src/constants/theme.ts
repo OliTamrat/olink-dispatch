@@ -59,9 +59,11 @@ export const colors = {
   accentSoft: 'rgba(185,168,255,0.12)',
   accentLine: 'rgba(185,168,255,0.38)',
 
-  // Panels sit on the glow, so they are a faint lift rather than a solid grey.
-  panel: 'rgba(255,255,255,0.035)',
-  panelPressed: 'rgba(255,255,255,0.07)',
+  // Panels are solid, the dashboard's card colour, so cards read crisp over the glow (Oli, Dec 17 2026).
+  panel: '#12141A',
+  panelPressed: '#1A1D25',
+  // A raised surface inside a panel (selected segment, icon tile), the dashboard's raised colour.
+  raised: '#1D212B',
   lineSoft: '#1B1E26',
   successSoft: 'rgba(95,207,155,0.12)',
   warningSoft: 'rgba(233,184,132,0.12)',
@@ -103,14 +105,14 @@ export const radius = {
 /**
  * Type families: the Olink Dispatch kit (redesign v5), not another product's.
  * Body text is Plus Jakarta Sans, applied by AppText from the style's weight.
- * `display` (Plus Jakarta Sans ExtraBold) is for screen titles and the one
+ * `display` (Plus Jakarta Sans Bold, as the dashboard sets it) is for screen titles and the one
  * total a screen is about, never buttons or labels. JetBrains Mono carries
  * numbers read character by character. Pass a family as `fontFamily`;
  * AppText leaves a named family alone.
  */
 export const fonts = {
   /** Headlines and big numbers (Dispatch kit, v5): Plus Jakarta Sans, heavy and tight. */
-  display: 'PlusJakartaSans_800ExtraBold',
+  display: 'PlusJakartaSans_700Bold',
   displayItalic: 'PlusJakartaSans_700Bold_Italic',
   /** Load numbers, MC/DOT, section labels: things read character by character. */
   mono: 'JetBrainsMono_500Medium',
