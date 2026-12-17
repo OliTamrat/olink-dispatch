@@ -175,7 +175,8 @@
     "receiptSaved": "Receipt saved",
     "receiptFailed": "Could not upload the receipt. Try again.",
     "openEntry": "Fill-up details",
-    "fleetCard": "Fleet card"
+    "fleetCard": "Fleet card",
+    "odometerPlaceholder": "Miles"
   },
   "pay": {
     "title": "Earnings",

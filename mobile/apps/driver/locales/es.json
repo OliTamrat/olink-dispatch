@@ -175,7 +175,8 @@
     "receiptSaved": "Recibo guardado",
     "receiptFailed": "No se pudo subir el recibo. Inténtalo de nuevo.",
     "openEntry": "Detalles de la carga de combustible",
-    "fleetCard": "Tarjeta de flota"
+    "fleetCard": "Tarjeta de flota",
+    "odometerPlaceholder": "Millas"
   },
   "pay": {
     "title": "Ganancias",

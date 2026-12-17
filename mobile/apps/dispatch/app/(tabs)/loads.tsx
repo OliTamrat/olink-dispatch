@@ -365,7 +365,7 @@ export default function LoadsScreen() {
           <Field label={t('loads.fields.temp')} placeholder="-10" value={tempF} onChangeText={setTempF} keyboardType="numbers-and-punctuation" />
         ) : null}
         <View style={s.two}>
-          <Field style={{ flex: 1 }} label={t('loads.fields.commodity')} placeholder="Dry goods" value={commodity} onChangeText={setCommodity} />
+          <Field style={{ flex: 1 }} label={t('loads.fields.commodity')} placeholder={t('placeholders.commodity')} value={commodity} onChangeText={setCommodity} />
           <Field style={{ flex: 1 }} label={t('loads.fields.weight')} placeholder="42000" value={weightLbs} onChangeText={setWeightLbs} keyboardType="numeric" />
         </View>
 
@@ -380,8 +380,8 @@ export default function LoadsScreen() {
         <Field label={t('loads.fields.broker')} placeholder="NFI Industries" value={brokerName} onChangeText={setBrokerName} />
         <Field label={t('loads.fields.loadNumber')} placeholder="NFI-10042" value={loadNumber} onChangeText={setLoadNumber} autoCapitalize="characters" />
         <View style={s.two}>
-          <Field style={{ flex: 1 }} label={t('loads.fields.puNumber')} placeholder="Pickup ref" value={pickupNumber} onChangeText={setPickupNumber} autoCapitalize="characters" />
-          <Field style={{ flex: 1 }} label={t('loads.fields.delNumber')} placeholder="Delivery ref" value={deliveryNumber} onChangeText={setDeliveryNumber} autoCapitalize="characters" />
+          <Field style={{ flex: 1 }} label={t('loads.fields.puNumber')} placeholder={t('placeholders.pickupRef')} value={pickupNumber} onChangeText={setPickupNumber} autoCapitalize="characters" />
+          <Field style={{ flex: 1 }} label={t('loads.fields.delNumber')} placeholder={t('placeholders.deliveryRef')} value={deliveryNumber} onChangeText={setDeliveryNumber} autoCapitalize="characters" />
         </View>
       </Sheet>
     </Screen>

@@ -56,7 +56,7 @@ function SearchSkeleton({ label }: { label: string }) {
 
 export default function FindLoadsScreen() {
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [mode, setMode] = useState<SearchMode>('ai');
   const [sortMode, setSortMode] = useState<SortMode>('price_high');
 
@@ -513,63 +513,63 @@ export default function FindLoadsScreen() {
 
       <Sheet
         visible={!!showDetail}
-        eyebrow={showDetail?.quote_tier === 'firm' ? 'Firm quote' : 'Indicative quote'}
+        eyebrow={showDetail?.quote_tier === 'firm' ? t('findDetail.firmQuote') : t('findDetail.indicativeQuote')}
         title={showDetail ? money(showDetail.price_usd) : ''}
         onClose={() => setShowDetail(null)}
         footer={showDetail ? (
           <View style={{ gap: 8 }}>
             {showDetail.dispatch_phone ? (
-              <Button label={`Call ${showDetail.dispatch_phone}`} variant="secondary" icon={Phone} onPress={() => Linking.openURL(`tel:${showDetail.dispatch_phone}`)} />
+              <Button label={t('findDetail.call', { phone: showDetail.dispatch_phone })} variant="secondary" icon={Phone} onPress={() => Linking.openURL(`tel:${showDetail.dispatch_phone}`)} />
             ) : null}
-            <Button size="lg" label="Book this load" icon={ExternalLink} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); Linking.openURL(showDetail.booking_url); }} />
+            <Button size="lg" label={t('findDetail.book')} icon={ExternalLink} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); Linking.openURL(showDetail.booking_url); }} />
           </View>
         ) : undefined}
       >
         {showDetail ? (
           <>
             <Panel style={{ marginTop: 4 }}>
-              <InfoRow label="From" value={`${getCityName(showDetail.origin_zip)} · ${showDetail.origin_zip}`} />
-              <InfoRow label="To" value={`${getCityName(showDetail.dest_zip)} · ${showDetail.dest_zip}`} />
-              <InfoRow label="Vehicle" value={showDetail.vehicle} />
-              <InfoRow label="Pickup" value={showDetail.pickup_date} />
-              <InfoRow label="Delivery" value={showDetail.delivery_date} />
-              <InfoRow label="Transit" value={`${showDetail.transit_days} ${showDetail.transit_days === 1 ? 'day' : 'days'}`} />
+              <InfoRow label={t('findDetail.from')} value={`${getCityName(showDetail.origin_zip)} · ${showDetail.origin_zip}`} />
+              <InfoRow label={t('findDetail.to')} value={`${getCityName(showDetail.dest_zip)} · ${showDetail.dest_zip}`} />
+              <InfoRow label={t('findDetail.vehicle')} value={showDetail.vehicle} />
+              <InfoRow label={t('findDetail.pickup')} value={showDetail.pickup_date} />
+              <InfoRow label={t('findDetail.delivery')} value={showDetail.delivery_date} />
+              <InfoRow label={t('findDetail.transit')} value={t('findDetail.days', { count: showDetail.transit_days })} />
             </Panel>
-            <SectionLabel>Pricing</SectionLabel>
+            <SectionLabel>{t('findDetail.pricing')}</SectionLabel>
             <Panel>
-              <InfoRow label="Type" value={showDetail.pricing === 'all_inclusive' ? 'All-inclusive' : showDetail.pricing} />
-              <InfoRow label="Quote" value={showDetail.quote_tier === 'firm' ? 'Firm (guaranteed)' : 'Indicative'} valueColor={showDetail.quote_tier === 'firm' ? colors.success : colors.warning} />
-              <InfoRow label="Expires" value={new Date(showDetail.expires_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} />
-              <InfoRow label="Stackable" value={showDetail.stackable ? 'Yes' : 'No'} />
-              <InfoRow label="Hazmat" value={showDetail.hazmat ? 'Yes' : 'No'} />
+              <InfoRow label={t('findDetail.type')} value={showDetail.pricing === 'all_inclusive' ? t('findDetail.allInclusive') : showDetail.pricing} />
+              <InfoRow label={t('findDetail.quote')} value={showDetail.quote_tier === 'firm' ? t('findDetail.firm') : t('findDetail.indicative')} valueColor={showDetail.quote_tier === 'firm' ? colors.success : colors.warning} />
+              <InfoRow label={t('findDetail.expires')} value={new Date(showDetail.expires_at).toLocaleString(i18n.language === 'es' ? 'es-US' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} />
+              <InfoRow label={t('findDetail.stackable')} value={showDetail.stackable ? t('common.yes') : t('common.no')} />
+              <InfoRow label={t('findDetail.hazmat')} value={showDetail.hazmat ? t('common.yes') : t('common.no')} />
             </Panel>
             {showDetail.included.length ? (
               <>
-                <SectionLabel>{`Included · ${showDetail.included.length}`}</SectionLabel>
+                <SectionLabel>{t('findDetail.includedN', { count: showDetail.included.length })}</SectionLabel>
                 <Panel>
-                  {showDetail.included.map((inc) => <InfoRow key={inc} label={inc} value="Included" valueColor={colors.success} />)}
+                  {showDetail.included.map((inc) => <InfoRow key={inc} label={inc} value={t('findDetail.included')} valueColor={colors.success} />)}
                 </Panel>
               </>
             ) : null}
-            <SectionLabel>Reference</SectionLabel>
+            <SectionLabel>{t('findDetail.reference')}</SectionLabel>
             <Panel>
-              <InfoRow label="Quote" value={showDetail.quote_id} mono />
-              <InfoRow label="Lane" value={showDetail.lane_id} mono />
+              <InfoRow label={t('findDetail.quote')} value={showDetail.quote_id} mono />
+              <InfoRow label={t('findDetail.lane')} value={showDetail.lane_id} mono />
             </Panel>
           </>
         ) : null}
       </Sheet>
 
-      <Sheet visible={showCompare} eyebrow="Side by side" title="Compare quotes" onClose={() => setShowCompare(false)}>
+      <Sheet visible={showCompare} eyebrow={t('findDetail.compareEyebrow')} title={t('findDetail.compareTitle')} onClose={() => setShowCompare(false)}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4 }}>
           {compareItems.map((q) => (
             <View key={q.quote_id} style={s.compareCard}>
               <Text style={s.comparePrice}>{money(q.price_usd)}</Text>
               <Text style={s.compareTo}>{getCityName(q.dest_zip)}</Text>
               <Text style={s.compareMeta}>{q.vehicle}</Text>
-              <Text style={s.compareMeta}>{q.transit_days}d transit · {q.pickup_date}</Text>
-              <Text style={s.compareMeta}>{q.included.length} included</Text>
-              <Button label="Book" onPress={() => Linking.openURL(q.booking_url)} style={{ marginTop: 12 }} />
+              <Text style={s.compareMeta}>{t('findDetail.transitPickup', { count: q.transit_days, date: q.pickup_date })}</Text>
+              <Text style={s.compareMeta}>{t('findDetail.includedCount', { count: q.included.length })}</Text>
+              <Button label={t('findDetail.bookShort')} onPress={() => Linking.openURL(q.booking_url)} style={{ marginTop: 12 }} />
             </View>
           ))}
         </ScrollView>

@@ -287,7 +287,7 @@ export default function FuelScreen() {
         </View>
         <View style={s.two}>
           <Field style={{ flex: 1 }} label={t('fuel.station', 'Station')} value={form.station} onChangeText={(v) => setForm({ ...form, station: v })} placeholder="Pilot, Love's…" />
-          <Field style={{ flex: 1 }} label={t('fuel.odometer', 'Odometer')} value={form.odometer} onChangeText={(v) => setForm({ ...form, odometer: v })} placeholder="Miles" keyboardType="decimal-pad" />
+          <Field style={{ flex: 1 }} label={t('fuel.odometer', 'Odometer')} value={form.odometer} onChangeText={(v) => setForm({ ...form, odometer: v })} placeholder={t('fuel.odometerPlaceholder', 'Miles')} keyboardType="decimal-pad" />
         </View>
         <Panel style={{ marginTop: 16 }}>
           <View style={s.toggleRow}>

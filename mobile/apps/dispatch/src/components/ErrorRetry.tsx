@@ -4,6 +4,7 @@ import { View, StyleSheet } from 'react-native';
 import Text from './AppText';
 import { AlertTriangle, RefreshCw, WifiOff } from 'lucide-react-native';
 import { Button } from './ui';
+import { useTranslation } from 'react-i18next';
 
 interface ErrorRetryProps {
   message?: string;
@@ -12,13 +13,14 @@ interface ErrorRetryProps {
 }
 
 export default function ErrorRetry({ message, onRetry, isNetwork }: ErrorRetryProps) {
+  const { t } = useTranslation();
   const Icon = isNetwork ? WifiOff : AlertTriangle;
   return (
     <View style={s.container}>
       <Icon size={26} color={colors.warning} strokeWidth={1.6} />
-      <Text style={s.title}>{isNetwork ? 'No connection' : 'Something went wrong'}</Text>
-      <Text style={s.message}>{message || (isNetwork ? 'Check your connection and try again.' : 'This did not load. Try again.')}</Text>
-      <Button label="Try again" variant="secondary" icon={RefreshCw} onPress={onRetry} style={{ marginTop: 10, paddingHorizontal: 22 }} />
+      <Text style={s.title}>{isNetwork ? t('common.noConnection') : t('common.somethingWrong')}</Text>
+      <Text style={s.message}>{message || (isNetwork ? t('common.checkConnection') : t('common.didNotLoad'))}</Text>
+      <Button label={t('common.tryAgain')} variant="secondary" icon={RefreshCw} onPress={onRetry} style={{ marginTop: 10, paddingHorizontal: 22 }} />
     </View>
   );
 }
