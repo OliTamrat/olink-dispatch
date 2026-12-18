@@ -275,9 +275,9 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
             {open === 'account' && (
               <div className={cn(menu, 'w-60')}>
                 {(carrierLogo || carrierName) && (
-                  <div data-testid="carrier-account" className="flex items-center gap-2.5 px-4 pt-4 pb-3 border-b border-border">
+                  <div data-testid="carrier-account" className="flex flex-col items-start gap-2 px-4 pt-4 pb-3 border-b border-border">
                     {carrierLogo && <CarrierLogo src={carrierLogo} height={26} />}
-                    {carrierName && <p className="text-[14px] text-t-muted leading-snug line-clamp-2">{carrierName}</p>}
+                    {carrierName && <p className="text-[14px] text-t-muted leading-snug break-words">{carrierName}</p>}
                   </div>
                 )}
                 <div className="px-4 pt-4 pb-3 border-b border-border">
