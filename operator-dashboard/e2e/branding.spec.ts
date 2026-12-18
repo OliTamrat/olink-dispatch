@@ -32,6 +32,11 @@ async function shot(page: Page, name: string, target?: ReturnType<Page['locator'
   const file = path.join(OUT, `branding-${name}.png`)
   if (target) await target.screenshot({ path: file })
   else await page.screenshot({ path: file })
+  if (process.env.LOOK_PRINT?.includes('branding')) {
+    const jpg = target ? await target.screenshot({ type: 'jpeg', quality: 70 }) : await page.screenshot({ type: 'jpeg', quality: 70 })
+    const b64 = jpg.toString('base64')
+    for (let i = 0; i * 8000 < b64.length; i++) console.log(`LOOKIMG branding-${name} ${i} ${b64.slice(i * 8000, (i + 1) * 8000)}`)
+  }
 }
 
 for (const theme of ['dark', 'light'] as const) {
