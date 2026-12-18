@@ -20,7 +20,7 @@ function contrastOnWhite(hex: string): number {
 
 /** "#abc", "abc" or "#aabbcc" → "#aabbcc"; anything else → null. */
 function normalize(v: string): string | null {
-  let s = v.trim().replace(/^#/, '').toLowerCase()
+  let s = (v ?? '').trim().replace(/^#/, '').toLowerCase()
   if (/^[0-9a-f]{3}$/.test(s)) s = s.split('').map(c => c + c).join('')
   return /^[0-9a-f]{6}$/.test(s) ? `#${s}` : null
 }
@@ -46,7 +46,7 @@ export default function BrandingCard({ isOwner, ownerNote }: { isOwner: boolean;
   const load = useCallback(() => {
     setState('loading')
     api.branding.get()
-      .then(r => { setB(r); setColor(r.brand_color ?? r.default_brand_color); setState('ok') })
+      .then(r => { setB(r); setColor(r.brand_color ?? r.default_brand_color ?? ''); setState('ok') })
       .catch(() => setState('error'))
   }, [])
   useEffect(() => { load() }, [load])
@@ -89,7 +89,7 @@ export default function BrandingCard({ isOwner, ownerNote }: { isOwner: boolean;
     setError(null); setSaved(false); setBusy('color')
     try {
       const r = await api.branding.setColor(value)
-      setB(r); setColor(r.brand_color ?? r.default_brand_color); setSaved(true); announce(r)
+      setB(r); setColor(r.brand_color ?? r.default_brand_color ?? ''); setSaved(true); announce(r)
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : t('The colour wasn’t saved. Try again in a moment.'))
     } finally { setBusy(null) }
