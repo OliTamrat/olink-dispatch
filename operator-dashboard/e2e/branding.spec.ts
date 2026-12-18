@@ -87,7 +87,7 @@ for (const theme of ['dark', 'light'] as const) {
       await expect(page.getByTestId('carrier-badge')).toHaveCount(0)
     }
 
-    await page.getByRole('button', { name: /Account$/ }).click()
+    await page.locator('header').getByRole('button', { name: /, Account$/ }).click()
     const inMenu = page.getByTestId('carrier-account')
     await expect(inMenu).toBeVisible()
     await expect(inMenu).toContainText('Get It Trucking LLC')
