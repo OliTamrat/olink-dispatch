@@ -10,9 +10,14 @@ name: EAS Update (mobile OTA)
 #      deletes the trigger branch when it finishes).
 #
 # Safety:
-#   - Refuses to publish unless the app's runtimeVersion is the one the
-#     installed store builds use (EXPECTED_RUNTIME below), so an update can
-#     never reach a build whose native code doesn't match.
+#   - Refuses to publish unless the app's runtimeVersion is the one named for
+#     that app below (EXPECTED_RUNTIME_<APP>), so an update can never reach a
+#     build whose native code doesn't match.
+#   - runtimeVersion follows the app version, and an update reaches EVERY
+#     binary on that runtime (TestFlight and App Store alike; Expo can't tell
+#     build numbers apart). So each store-bound build gets a new app version
+#     (1.4.1, 1.4.2, ...), and an update for a runtime that is live in a store
+#     is published only after it has been opened on that same live binary.
 #   - Prints the channel and the newest update groups before and after
 #     publishing, so the previous group is in the log for a one-step rollback:
 #       eas update:republish --group <previous group id>   (from the app folder)
@@ -39,7 +44,10 @@ permissions:
   contents: write   # lets the cleanup step delete the eas-update/* branch
 
 env:
-  EXPECTED_RUNTIME: '1.4.0'
+  # Driver 1.4.1 is the build going to App Store review (Dec 18). The live
+  # Driver 1.4.0 (16) is served from its own commit, not from main.
+  EXPECTED_RUNTIME_DISPATCH: '1.4.0'
+  EXPECTED_RUNTIME_DRIVER: '1.4.1'
 
 jobs:
   update:
@@ -101,9 +109,10 @@ jobs:
         working-directory: mobile/apps/${{ matrix.app }}
         run: |
           RT=$(npx expo config --type public --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const c=JSON.parse(s);const r=c.runtimeVersion;console.log(typeof r==="string"?r:(r&&r.policy==="appVersion"?c.version:JSON.stringify(r)))})')
-          echo "runtime=$RT"
-          if [ "$RT" != "$EXPECTED_RUNTIME" ]; then
-            echo "::error::Runtime is '$RT', expected '$EXPECTED_RUNTIME'. Not publishing."
+          if [ "${{ matrix.app }}" = "driver" ]; then EXPECTED="$EXPECTED_RUNTIME_DRIVER"; else EXPECTED="$EXPECTED_RUNTIME_DISPATCH"; fi
+          echo "runtime=$RT expected=$EXPECTED"
+          if [ "$RT" != "$EXPECTED" ]; then
+            echo "::error::Runtime is '$RT', expected '$EXPECTED'. Not publishing."
             exit 1
           fi
       - name: Before publishing (channel and newest update groups)
