@@ -62,8 +62,6 @@ interface SidebarProps {
   onToggle: () => void
   counts?: { inbox?: number; approvals?: number }
   carrierName?: string
-  /** The carrier's own logo (a signed link), shown small beside its name. Olink's mark stays. */
-  carrierLogo?: string | null
   isMobile?: boolean
   mobileOpen?: boolean
   onMobileClose?: () => void
@@ -71,7 +69,7 @@ interface SidebarProps {
   role?: StaffRole | null
 }
 
-export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName = '', carrierLogo = null, isMobile = false, mobileOpen = false, onMobileClose, role = null }: SidebarProps) {
+export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName = '', isMobile = false, mobileOpen = false, onMobileClose, role = null }: SidebarProps) {
   const path = usePathname()
 
   return (
@@ -91,17 +89,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
         ) : (
           <div className="min-w-0">
             <Logo variant="line" height={22} />
-            <p className="eyebrow mt-1.5 flex items-center gap-1.5 min-w-0">
-              {carrierLogo && (
-                // On a white chip: a carrier's logo is usually drawn for paper, so it stays
-                // readable in dark mode too.
-                <span className="shrink-0 rounded-[4px] bg-white px-1 py-0.5 leading-none">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link, not a static asset */}
-                  <img src={carrierLogo} alt="" className="block h-3.5 w-auto max-w-[52px] object-contain" />
-                </span>
-              )}
-              <span className="truncate">{carrierName || t('Carrier ops')}</span>
-            </p>
+            <p className="eyebrow mt-1.5 truncate">{carrierName || t('Carrier ops')}</p>
           </div>
         )}
       </div>

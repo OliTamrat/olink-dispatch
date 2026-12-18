@@ -24,11 +24,15 @@ their company, not the software vendor.
   A replaced logo is deleted only when its path is under the same carrier.
 - The colour must reach WCAG 4.5:1 against white, because it is used for text
   on printed paper. The default is `#6d28d9`.
-- Where it shows: invoice PDFs (logo, headings, rules, total), driver and staff
-  pay statements (web and both apps' printed statements), and a small logo
-  beside the carrier name in the dashboard sidebar.
+- Where it shows: invoice PDFs (the logo; the colour on the carrier's name, the
+  invoice number, the due chip and a pale wash behind the amount panel), driver
+  and staff pay statements (web and both apps' printed statements), and the
+  dashboard's top bar (logo and carrier name, wide screens) and account menu
+  (all screens). It is kept out of the sidebar so the Olink Dispatch mark stands
+  alone there. With no colour set, every printed document keeps Olink violet.
 - Olink's own chrome (the Olink Dispatch mark, the dashboard and app theme,
-  login screens) keeps Olink's brand kit. Carrier branding is tenant content only.
+  login screens) keeps Olink's brand kit. Carrier branding is tenant content only:
+  the brand colour never re-themes the dashboard or the apps.
 
 ## Consequences
 - The app headers do not yet show the carrier logo; that is a separate design

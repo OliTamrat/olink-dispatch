@@ -23,6 +23,23 @@ interface HeaderProps {
   pendingInbox?: number
   onMenuToggle?: () => void
   isMobile?: boolean
+  /** The carrier using Dispatch, and its own logo (a signed link) if it set one. */
+  carrierName?: string
+  carrierLogo?: string | null
+}
+
+/**
+ * A carrier's logo on a white chip (ADR-0022): logos are usually drawn for paper,
+ * so this keeps them readable in dark mode. Olink Dispatch's own mark stays alone
+ * at the top of the sidebar; the carrier's sits here, on the account side.
+ */
+function CarrierLogo({ src, height }: { src: string; height: number }) {
+  return (
+    <span className="shrink-0 inline-flex items-center rounded-md bg-white px-1.5 py-1 ring-1 ring-black/5">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link, not a static asset */}
+      <img src={src} alt="" className="block w-auto object-contain" style={{ height, maxWidth: height * 4 }} />
+    </span>
+  )
 }
 
 const THEMES: { key: Theme; label: string; Icon: typeof Moon }[] = [
@@ -41,7 +58,7 @@ const roundBtn =
  * account menu in view; phones fold appearance, language and sign-out into the
  * account menu so the bar holds five controls, not eight.
  */
-export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbox = 0, onMenuToggle, isMobile = false }: HeaderProps) {
+export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbox = 0, onMenuToggle, isMobile = false, carrierName = '', carrierLogo = null }: HeaderProps) {
   const [theme, setTheme] = useState<Theme>('dark')
   const [user,  setUser]  = useState<string>('')
   const [open,  setOpen]  = useState<null | 'notifs' | 'theme' | 'account'>(null)
@@ -162,6 +179,18 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
             </button>
           )}
 
+          {/* The carrier's own logo and name, on wide screens. Phones show it in the account menu. */}
+          {!isMobile && carrierLogo && (
+            <div
+              data-testid="carrier-badge"
+              title={carrierName || undefined}
+              className="hidden lg:flex items-center gap-2.5 h-9 pr-3 mr-1 border-r border-border/70"
+            >
+              <CarrierLogo src={carrierLogo} height={20} />
+              {carrierName && <span className="text-[14px] font-medium text-t-muted max-w-[180px] truncate">{carrierName}</span>}
+            </div>
+          )}
+
           {/* Alerts */}
           <div className="relative">
             <button type="button" onClick={() => toggle('notifs')} aria-label={totalNotifs > 0 ? t('Notifications, {n} new', { n: totalNotifs }) : t('Notifications')} className={roundBtn}>
@@ -245,6 +274,12 @@ export default function Header({ sidebarWidth, pendingApprovals = 0, pendingInbo
             </button>
             {open === 'account' && (
               <div className={cn(menu, 'w-60')}>
+                {(carrierLogo || carrierName) && (
+                  <div data-testid="carrier-account" className="flex items-center gap-2.5 px-4 pt-4 pb-3 border-b border-border">
+                    {carrierLogo && <CarrierLogo src={carrierLogo} height={26} />}
+                    {carrierName && <p className="text-[14px] text-t-muted leading-snug line-clamp-2">{carrierName}</p>}
+                  </div>
+                )}
                 <div className="px-4 pt-4 pb-3 border-b border-border">
                   <p className="text-[15px] font-medium text-t-primary truncate">{user}</p>
                   <Link href="/settings" onClick={() => setOpen(null)} className="text-[13.5px] text-accent hover:underline">{t('Account settings ›')}</Link>

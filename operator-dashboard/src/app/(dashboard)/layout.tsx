@@ -63,7 +63,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setRole(me.role)
     }).catch(() => {})
 
-    // The carrier's own logo beside its name. Settings announces a change, so it
+    // The carrier's own logo, in the top bar and the account menu. Settings announces a change, so it
     // shows without a reload.
     api.branding.get().then(b => setCarrierLogo(b.logo_url)).catch(() => {})
     const onBranding = (e: Event) => setCarrierLogo((e as CustomEvent<{ logo_url: string | null }>).detail.logo_url)
@@ -92,7 +92,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         onToggle={() => isMobile ? setSidebarOpen(false) : setCollapsed(c => !c)}
         counts={counts}
         carrierName={carrierName}
-        carrierLogo={carrierLogo}
         role={role}
         isMobile={isMobile}
         mobileOpen={sidebarOpen}
@@ -115,6 +114,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         pendingInbox={counts.inbox}
         onMenuToggle={() => setSidebarOpen(o => !o)}
         isMobile={isMobile}
+        carrierName={carrierName}
+        carrierLogo={carrierLogo}
       />
       <main
         className="transition-all duration-250 pt-14"
