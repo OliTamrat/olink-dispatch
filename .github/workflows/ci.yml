@@ -111,8 +111,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: screen checks (phone + laptop, recorded API data)
         run: npx playwright test
-        env:
-          LOOK_PRINT: branding
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
