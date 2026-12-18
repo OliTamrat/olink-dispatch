@@ -60,6 +60,7 @@ from src.integrations import storage, stripe_client
 from src.integrations.email.factory import get_email_provider, mailbox_connected
 from src.integrations.push import notify_devices
 from src.integrations.routing import get_truck_route, routing_provider
+from src.routes.branding_api import branding_fields
 from src.routes.fleet_api import driver_fleet_fields, truck_out
 from src.routes.load_changes_api import load_detail
 from src.routes.sse_api import broadcast
@@ -992,6 +993,7 @@ async def get_carrier(
         "mailbox_connected": mailbox_connected(carrier),
         "mailbox_address": _mailbox_address(carrier),
         "subscription_tier": carrier.subscription_tier,
+        **(await branding_fields(carrier)),
     }
 
 

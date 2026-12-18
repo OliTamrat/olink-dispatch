@@ -175,6 +175,10 @@ WRITE_POLICY: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/operator/metrics/refresh"): ANY_EDITOR,
     # Company, billing and team — owner only
     ("PUT", "/operator/carrier"): OWNER,
+    # The carrier's logo and colour print on its invoices and pay statements.
+    ("PUT", "/operator/branding"): OWNER,
+    ("POST", "/operator/branding/logo"): OWNER,
+    ("DELETE", "/operator/branding/logo"): OWNER,
     ("POST", "/operator/subscription/checkout"): OWNER,
     ("POST", "/operator/team/invites"): OWNER,
     ("POST", "/operator/team/invites/{invite_id}/resend"): OWNER,

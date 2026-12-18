@@ -1,7 +1,7 @@
 """The invoice a carrier sends a broker (or its factoring company), as a PDF.
 
-This is the carrier's own document, so it carries the carrier's name and
-numbers and no Olink branding. Everything printed comes from the invoice row
+This is the carrier's own document, so it carries the carrier's name, numbers,
+logo and brand colour (src/services/branding.py) and no Olink branding. Everything printed comes from the invoice row
 (the amounts were copied from the load when the invoice was made) and the
 carrier's billing settings. Nothing is filled in with sample text: a missing
 address is left out, not invented.
@@ -13,12 +13,13 @@ from datetime import datetime
 from decimal import Decimal
 
 from src.db.models import Broker, Carrier, Invoice, Load, LoadStop
-from src.services.pdf_lite import PAGE_H, PAGE_W, Pdf
+from src.services.branding import color_tuple
+from src.services.pdf_lite import PAGE_H, PAGE_W, Pdf, PdfImage
 
 # Olink's printed-document look: the same colours, type and layout as the pay
 # statement template (operator-dashboard/src/lib/payStatement.ts, ADR-0016), so
 # an invoice and a settlement from the same carrier read as one set.
-VIOLET = (109, 40, 217)       # --violet   #6d28d9: the carrier's name
+VIOLET = (109, 40, 217)       # --violet   #6d28d9: the carrier's name, unless it set its own colour
 VIOLET_SOFT = (124, 58, 237)  # --violet-soft #7c3aed: the invoice number
 TINT = (239, 234, 255)        # --tint     #efeaff: the amount panel, the due chip
 INK = (17, 17, 20)            # --ink      #111114
@@ -123,14 +124,32 @@ def _section_head(pdf: Pdf, x: float, right: float, y: float, title: str, total:
     return y
 
 
-def _status_chip(inv: Invoice) -> tuple[str, tuple[int, int, int], tuple[int, int, int]] | None:
+def _status_chip(
+    inv: Invoice, accent: tuple[int, int, int] = VIOLET
+) -> tuple[str, tuple[int, int, int], tuple[int, int, int]] | None:
     if inv.status == "paid":
         return (f"Paid {_date(inv.paid_at)}".strip(), OK, OK_BG)
     if inv.status == "void":
         return ("Void", WARN, WARN_BG)
     if inv.due_at:
-        return (f"Due {_date(inv.due_at)}", VIOLET, TINT)
+        return (f"Due {_date(inv.due_at)}", accent, TINT if accent == VIOLET else _tint(accent))
     return None
+
+
+def _tint(color: tuple[int, int, int]) -> tuple[int, int, int]:
+    """A pale wash of the carrier's colour (12% on white), for the due chip."""
+    r, g, b = color
+    return (round(255 - (255 - r) * 0.12), round(255 - (255 - g) * 0.12), round(255 - (255 - b) * 0.12))
+
+
+# The logo sits in a box this size at the top left, scaled to fit, never stretched.
+LOGO_BOX_W, LOGO_BOX_H = 170.0, 48.0
+
+
+def logo_fit(img: PdfImage) -> tuple[float, float]:
+    """Width and height in points for the logo inside LOGO_BOX_W x LOGO_BOX_H."""
+    scale = min(LOGO_BOX_W / img.width, LOGO_BOX_H / img.height)
+    return img.width * scale, img.height * scale
 
 
 EQUIPMENT = {
@@ -251,20 +270,34 @@ def render_invoice(
     broker: Broker | None = None,
     stops: list[LoadStop] | None = None,
     rate_con_number: str | None = None,
+    logo: PdfImage | None = None,
 ) -> bytes:
     number = inv.invoice_number or "Draft"
     pdf = Pdf(title=f"Invoice {number}", family="plex")
     total = inv.total_amount if inv.total_amount is not None else invoice_total(inv)
+    accent = color_tuple(getattr(carrier, "brand_color", None))
 
     # --- Top: whose document it is on the left, what it is on the right ------
     y = 50.0
     ty = y + 2
-    for part in pdf.wrap(carrier.name or "", 18, 300, bold=True):
-        pdf.text(LEFT, ty, part, size=18, bold=True, color=VIOLET)
-        ty += 20
+    if logo is not None:
+        # The logo, then the name under it a size smaller: the logo leads.
+        lw, lh = logo_fit(logo)
+        pdf.image(LEFT, y - 12, lw, lh, logo)
+        ty = y - 12 + lh + 16
+        for part in pdf.wrap(carrier.name or "", 13, 300, bold=True):
+            pdf.text(LEFT, ty, part, size=13, bold=True, color=accent)
+            ty += 15
+    else:
+        for part in pdf.wrap(carrier.name or "", 18, 300, bold=True):
+            pdf.text(LEFT, ty, part, size=18, bold=True, color=accent)
+            ty += 20
     pdf.text(RIGHT, y + 2, "INVOICE", size=18, bold=True, color=INK, align="right")
-    pdf.text(RIGHT, y + 20, number, size=12, bold=True, color=VIOLET_SOFT, align="right")
-    chip = _status_chip(inv)
+    pdf.text(
+        RIGHT, y + 20, number, size=12, bold=True,
+        color=VIOLET_SOFT if accent == VIOLET else accent, align="right",
+    )
+    chip = _status_chip(inv, accent)
     if chip:
         _chip(pdf, RIGHT, y + 42, *chip)
     y = max(ty, y + 48) + 10
@@ -349,7 +382,7 @@ def render_invoice(
                 y += 11.5
                 pdf.text(px, y, part, size=8.5, color=MUTED)
     y += 14
-    pdf.round_box(LEFT, panel_top, RIGHT - LEFT, y - panel_top, 6, TINT, at=under)
+    pdf.round_box(LEFT, panel_top, RIGHT - LEFT, y - panel_top, 6, TINT if accent == VIOLET else _tint(accent), at=under)
 
     # --- Where to pay, and the sum ------------------------------------------
     # Keep the remit-to, the total and the notes together, on a new page if

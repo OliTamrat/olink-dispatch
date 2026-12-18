@@ -19,6 +19,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [counts,       setCounts]       = useState({ inbox: 0, approvals: 0 })
   const [authed,       setAuthed]       = useState(false)
   const [carrierName,  setCarrierName]  = useState('')
+  const [carrierLogo,  setCarrierLogo]  = useState<string | null>(null)
 
   useEffect(() => {
     function checkMobile() { setIsMobile(window.innerWidth < 768) }
@@ -62,6 +63,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setRole(me.role)
     }).catch(() => {})
 
+    // The carrier's own logo beside its name. Settings announces a change, so it
+    // shows without a reload.
+    api.branding.get().then(b => setCarrierLogo(b.logo_url)).catch(() => {})
+    const onBranding = (e: Event) => setCarrierLogo((e as CustomEvent<{ logo_url: string | null }>).detail.logo_url)
+    window.addEventListener('olink:branding', onBranding)
+
     // SSE real-time push
     connect()
     const unsub1 = subscribe('approval_new', () => {
@@ -73,7 +80,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const unsub3 = subscribe('inbox_new', () => {
       setCounts(c => ({ ...c, inbox: c.inbox + 1 }))
     })
-    return () => { unsub1(); unsub2(); unsub3(); disconnect() }
+    return () => { unsub1(); unsub2(); unsub3(); disconnect(); window.removeEventListener('olink:branding', onBranding) }
   }, [router])
 
   if (!authed) return null
@@ -85,6 +92,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         onToggle={() => isMobile ? setSidebarOpen(false) : setCollapsed(c => !c)}
         counts={counts}
         carrierName={carrierName}
+        carrierLogo={carrierLogo}
         role={role}
         isMobile={isMobile}
         mobileOpen={sidebarOpen}

@@ -648,6 +648,7 @@ export default function PayrollPage() {
     api.carrier.get().then(c => setCompany({
       name: c.name, address: c.address, phone: c.contact_phone, email: c.contact_email,
       mc_number: c.mc_number, dot_number: c.dot_number,
+      logo_url: c.logo_url ?? null, brand_color: c.brand_color ?? null,
     })).catch(() => {})
   }, [loadSettlements])
 

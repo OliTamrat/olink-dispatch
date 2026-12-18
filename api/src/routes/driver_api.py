@@ -44,6 +44,7 @@ from src.db.models import (
     Truck,
 )
 from src.db.session import get_db
+from src.routes.branding_api import branding_fields
 from src.routes.load_changes_api import deliveries_left, stamp_stop_times, stops_out, stored_stops
 from src.integrations import maps, storage, weather
 from src.services.account_deletion import DELETION_WINDOW_DAYS, send_deletion_request_email
@@ -311,6 +312,8 @@ async def get_my_carrier(
         "email": carrier.contact_email,
         "mc_number": carrier.mc_number,
         "dot_number": carrier.dot_number,
+        # The carrier's own logo and colour for its pay statements and the app's header.
+        **(await branding_fields(carrier)),
     }
 
 

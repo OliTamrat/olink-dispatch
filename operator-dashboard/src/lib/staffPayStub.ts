@@ -15,6 +15,8 @@ export interface StubCompany {
   email: string | null
   mc_number: string | null
   dot_number: string | null
+  logo_url?: string | null
+  brand_color?: string | null
 }
 
 /** "+12029458518" → "(202) 945-8518"; anything else is printed as entered. */
@@ -29,13 +31,27 @@ function bare(id: string, prefix: RegExp): string {
   return id.trim().replace(prefix, '').trim()
 }
 
+/** The carrier's own colour as a stylesheet line, if it is a plain #rrggbb (the server checked it reads on white). */
+function brandCss(c: StubCompany): string {
+  const col = c.brand_color && /^#[0-9a-f]{6}$/i.test(c.brand_color) ? c.brand_color.toLowerCase() : null
+  return col ? `<style>:root { --purple: ${col}; --purple-dark: ${col}; } .brand-strip { background: ${col}; }</style>` : ''
+}
+
+/** Only an https picture link goes on the page. */
+function logoImg(c: StubCompany): string {
+  return c.logo_url && /^https:\/\/[^\s"'<>]+$/.test(c.logo_url)
+    ? `<img src="${esc(c.logo_url)}" alt="" style="display:block;max-height:44px;max-width:180px;object-fit:contain;margin-bottom:8px">`
+    : ''
+}
+
 function companyBlock(c: StubCompany, subtitle: string): string {
   const contact = [c.phone && usPhone(c.phone), c.email].filter(Boolean).map(v => esc(v)).join(' · ')
   const ids = [
     c.dot_number && `USDOT ${esc(bare(c.dot_number, /^(us)?dot[\s#:-]*/i))}`,
     c.mc_number && `MC ${esc(bare(c.mc_number, /^mc[\s#:-]*/i))}`,
   ].filter(Boolean).join(' · ')
-  return `
+  return `${brandCss(c)}
+    ${logoImg(c)}
     <div class="carrier-name">${esc(c.name)}</div>
     ${c.address ? `<div class="carrier-line">${esc(c.address)}</div>` : ''}
     ${contact ? `<div class="carrier-line">${contact}</div>` : ''}
@@ -123,7 +139,7 @@ const STUB_HTML_HEAD = (title: string): string => `<!DOCTYPE html>
   .net-box .lbl { font-size: 8.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1.6px; }
   .net-box .val { font-size: 18pt; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
   .fine-print { margin-top: 28px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--faint); }
-  .fine-print .brand { font-weight: 700; color: var(--purple); }
+  .fine-print .brand { font-weight: 700; color: #7c3aed; } /* Olink Dispatch's own mark keeps Olink's violet */
   @page { margin: 14mm 0; }
   @media print { body { padding: 0 40px; } .brand-strip { margin-top: 0; } }
 </style>

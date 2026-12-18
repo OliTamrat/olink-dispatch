@@ -21,6 +21,10 @@ export interface StatementCompany {
   email: string | null
   mc_number: string | null
   dot_number: string | null
+  /** The carrier's own logo (a signed https link) and colour (#rrggbb). Both optional:
+   *  without them the statement keeps Olink Dispatch's violet and the name alone. */
+  logo_url?: string | null
+  brand_color?: string | null
 }
 
 export interface StatementLine {
@@ -102,6 +106,27 @@ function bareId(id: string, prefix: RegExp): string {
   return id.trim().replace(prefix, '').trim()
 }
 
+/** The carrier's colour, if it is a plain #rrggbb; the server already checked it reads on white. */
+function brandColor(c: StatementCompany): string | null {
+  return c.brand_color && /^#[0-9a-f]{6}$/i.test(c.brand_color) ? c.brand_color.toLowerCase() : null
+}
+
+/** A pale wash of the colour (12% on white) for the panels, as a hex every print engine reads. */
+function tintOf(hex: string): string {
+  const mix = (i: number) => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * 0.12)
+  return `#${[1, 3, 5].map(i => mix(i).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** Only an https link to a picture; anything else is left off the page. */
+function logoUrl(c: StatementCompany): string | null {
+  return c.logo_url && /^https:\/\/[^\s"'<>]+$/.test(c.logo_url) ? c.logo_url : null
+}
+
+function brandCss(c: StatementCompany): string {
+  const color = brandColor(c)
+  return color ? `:root { --violet: ${color}; --violet-soft: ${color}; --tint: ${tintOf(color)}; }` : ''
+}
+
 function companyIds(c: StatementCompany): string {
   return [
     c.dot_number && `USDOT ${esc(bareId(c.dot_number, /^(us)?dot[\s#:-]*/i))}`,
@@ -150,6 +175,7 @@ const CSS = `
   .period .accent { color: var(--violet-soft); }
   .generated { color: var(--muted); font-size: 9.5pt; margin-top: 4px; }
   .brand { text-align: right; }
+  .brand-logo { display: block; margin: 0 0 6px auto; max-height: 44px; max-width: 180px; object-fit: contain; }
   .brand-name { font-size: 16pt; font-weight: 800; color: var(--violet); letter-spacing: -0.4px; line-height: 1.1; }
   .brand-ids { color: var(--muted); font-size: 8.5pt; margin-top: 4px; }
 
@@ -222,6 +248,7 @@ export function payStatementHtml(d: PayStatementInput): string {
   const contact = [d.company.phone && usPhone(d.company.phone), d.company.email]
     .filter(Boolean).map(v => esc(v as string)).join(' · ')
   const ids = companyIds(d.company)
+  const logo = logoUrl(d.company)
 
   return `<!DOCTYPE html>
 <html>
@@ -230,7 +257,7 @@ export function payStatementHtml(d: PayStatementInput): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(periodLabel)} ${esc(shortDay(d.periodStart))} – ${esc(shortDay(d.periodEnd))} · ${esc(d.payee.name)}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700;800&display=swap">
-<style>${CSS}</style>
+<style>${CSS}${brandCss(d.company)}</style>
 </head>
 <body>
 <div class="sheet">
@@ -241,6 +268,7 @@ export function payStatementHtml(d: PayStatementInput): string {
       <div class="generated">Generated ${esc(generated(d.generatedAt))} · Statement #${esc(d.statementNo)}</div>
     </div>
     <div class="brand">
+      ${logo ? `<img class="brand-logo" src="${esc(logo)}" alt="">` : ''}
       <div class="brand-name">${esc(d.company.name)}</div>
       ${ids ? `<div class="brand-ids">${ids}</div>` : ''}
     </div>

@@ -55,6 +55,7 @@ from src.db.session import get_db
 from src.integrations import storage
 from src.integrations.email.factory import get_email_provider, mailbox_connected
 from src.routes.load_changes_api import _text, charges_out, parse_money, stored_stops
+from src.services.branding import logo_pdf_image
 from src.services.brokers import broker_for_load, link_load
 from src.services.faster_pay import kind_of, load_docs, packet_docs, pod_on_file
 from src.services.invoice_pdf import (
@@ -294,10 +295,11 @@ def _audit(inv: Invoice, user_id: uuid.UUID | None, action: str, meta: dict[str,
     )
 
 
-async def _print_extras(db: AsyncSession, load: Load) -> dict[str, Any]:
+async def _print_extras(db: AsyncSession, load: Load, carrier: Carrier) -> dict[str, Any]:
     """What the printed invoice needs beyond the invoice row: the saved broker
-    (its MC, contact and billing address), the load's stops, and the rate
-    confirmation's number. All of it is this carrier's own; nothing is shared."""
+    (its MC, contact and billing address), the load's stops, the rate
+    confirmation's number and the carrier's logo. All of it is this carrier's
+    own; nothing is shared."""
     rc_number = (
         await db.execute(
             select(RateConfirmation.load_number)
@@ -314,6 +316,7 @@ async def _print_extras(db: AsyncSession, load: Load) -> dict[str, Any]:
         "broker": await broker_for_load(db, load),
         "stops": await stored_stops(db, load),
         "rate_con_number": rc_number,
+        "logo": await logo_pdf_image(carrier.logo_path),
     }
 
 
@@ -621,7 +624,7 @@ async def invoice_pdf(
     _, carrier_id = current
     inv, load = await _invoice(db, carrier_id, invoice_id)
     carrier = await _carrier(db, carrier_id)
-    data = render_invoice(inv, carrier, load, **(await _print_extras(db, load)))
+    data = render_invoice(inv, carrier, load, **(await _print_extras(db, load, carrier)))
     name = re.sub(r"[^A-Za-z0-9._-]+", "-", f"Invoice-{inv.invoice_number or inv.id}")
     return Response(
         content=data,
@@ -709,7 +712,7 @@ async def send_invoice(
         inv.due_at = as_naive_utc(inv.submitted_at) + timedelta(days=inv.terms_days if inv.terms_days is not None else DEFAULT_TERMS)
     _recompute(inv)
 
-    pdf = render_invoice(inv, carrier, load, **(await _print_extras(db, load)))
+    pdf = render_invoice(inv, carrier, load, **(await _print_extras(db, load, carrier)))
     pdf_name = re.sub(r"[^A-Za-z0-9._-]+", "-", f"Invoice-{inv.invoice_number}") + ".pdf"
     attachments: list[tuple[str, bytes, str]] = [(pdf_name, pdf, "application/pdf")]
     total_bytes = len(pdf)
@@ -935,7 +938,7 @@ async def send_followup(
     subject = _text(body.subject, "Subject", limit=200) or fu.subject
     message = _text(body.body, "Message", limit=4000) or fu.body
 
-    pdf = render_invoice(inv, carrier, load, **(await _print_extras(db, load)))
+    pdf = render_invoice(inv, carrier, load, **(await _print_extras(db, load, carrier)))
     pdf_name = re.sub(r"[^A-Za-z0-9._-]+", "-", f"Invoice-{inv.invoice_number}") + ".pdf"
     try:
         provider = get_email_provider(carrier)

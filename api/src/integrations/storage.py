@@ -68,3 +68,13 @@ async def download_object(path: str) -> bytes | None:
     if resp.status_code == 200:
         return resp.content
     return None
+
+
+async def delete_object(path: str) -> bool:
+    """Remove an object from the bucket. Returns success; a missing object counts as gone."""
+    async with httpx.AsyncClient(timeout=15) as client:
+        resp = await client.delete(
+            object_url(path),
+            headers={"Authorization": f"Bearer {settings.supabase_service_role_key}"},
+        )
+    return resp.status_code in (200, 204, 404)

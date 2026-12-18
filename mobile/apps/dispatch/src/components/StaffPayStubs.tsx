@@ -73,6 +73,8 @@ export default function StaffPayStubs({ role, carrier }: { role: string | null |
     email: carrier?.contact_email ?? null,
     mc_number: carrier?.mc_number ?? null,
     dot_number: carrier?.dot_number ?? null,
+    logo_url: carrier?.logo_url ?? null,
+    brand_color: carrier?.brand_color ?? null,
   };
 
   async function output(stub: StaffPayStub, how: 'pdf' | 'print') {

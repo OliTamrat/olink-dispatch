@@ -179,6 +179,8 @@ export const api = {
       email_address: string | null; address: string | null
       email_provider: string; gmail_connected: boolean; subscription_tier: string
       mailbox_connected?: boolean; mailbox_address?: string | null
+      // The carrier's own look (api/src/routes/branding_api.py). logo_url is a signed link.
+      logo_url?: string | null; brand_color?: string | null
     }>('/operator/carrier'),
     update: (body: Partial<{ name: string; mc_number: string; dot_number: string; contact_email: string; contact_phone: string; email_address: string; address: string }>) =>
       req('/operator/carrier', { method: 'PUT', body: JSON.stringify(body) }),
@@ -207,6 +209,20 @@ export const api = {
 
   // Load boards Find loads can search, and the carrier's own Truckstop login
   // (api/src/routes/loadboards_api.py). The password is sent, never returned.
+  // The carrier's own logo and brand colour (api/src/routes/branding_api.py).
+  // Owner-only to change. The logo is rebuilt on the server, which drops its metadata.
+  branding: {
+    get: () => req<Branding>('/operator/branding'),
+    setColor: (brand_color: string | null) =>
+      req<Branding>('/operator/branding', { method: 'PUT', body: JSON.stringify({ brand_color }) }),
+    uploadLogo: (file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return req<Branding>('/operator/branding/logo', { method: 'POST', body: form })
+    },
+    removeLogo: () => req<Branding>('/operator/branding/logo', { method: 'DELETE' }),
+  },
+
   loadboards: {
     get: () => req<LoadBoardsStatus>('/operator/loadboards'),
     saveTruckstop: (body: { username: string; password: string; integration_id?: string }) =>
@@ -966,6 +982,15 @@ export interface LoadBoard {
   needs: string
   searched?: boolean
   problem?: string
+}
+
+export interface Branding {
+  logo_url: string | null
+  brand_color: string | null
+  has_logo: boolean
+  default_brand_color: string
+  min_contrast: number
+  logo_max_bytes: number
 }
 
 export interface LoadBoardsStatus {

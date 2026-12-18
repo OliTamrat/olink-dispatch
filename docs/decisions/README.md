@@ -27,3 +27,4 @@ ADR naming what they supersede.
 | 0019 | Web dashboard in English and Spanish, checked in CI |
 | 0020 | The mobile apps are built for the phone, not copied from the dashboard |
 | 0021 | Driver location history is deleted after 90 days |
+| 0022 | Each carrier can add its own logo and brand colour |

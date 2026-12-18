@@ -157,6 +157,10 @@ class Carrier(Base):
             "verification_strictness IN ('strict','standard','permissive')",
             name="ck_carrier_verification_strictness",
         ),
+        CheckConstraint(
+            "brand_color IS NULL OR brand_color ~ '^#[0-9a-f]{6}$'",
+            name="ck_carrier_brand_color",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -233,6 +237,11 @@ class Carrier(Base):
     factoring_email: Mapped[str | None] = mapped_column(Text)
     factoring_fee_pct: Mapped[Decimal | None] = mapped_column(Numeric(5, 3))
     factoring_remit_to: Mapped[str | None] = mapped_column(Text)
+    # The carrier's own look (migration 0047, src/services/branding.py): where its
+    # cleaned logo sits in the private storage bucket, and its hex brand colour.
+    # NULL means Olink Dispatch's defaults: the name alone, in violet.
+    logo_path: Mapped[str | None] = mapped_column(Text)
+    brand_color: Mapped[str | None] = mapped_column(Text)
 
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 

@@ -70,6 +70,8 @@ function generatePaystubHTML(st: Settlement, carrier?: CarrierProfile | null): s
       email: carrier?.contact_email ?? null,
       mc_number: carrier?.mc_number ?? null,
       dot_number: carrier?.dot_number ?? null,
+      logo_url: carrier?.logo_url ?? null,
+      brand_color: carrier?.brand_color ?? null,
     },
   );
 }

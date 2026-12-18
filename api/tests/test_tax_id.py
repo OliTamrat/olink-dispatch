@@ -131,6 +131,8 @@ async def test_driver_tax_id_reaches_settlements_and_driver_app(
         "email": "nehmtrucking@gmail.com",
         "mc_number": "MC-1219813",
         "dot_number": "3596118",
+        "logo_url": None,
+        "brand_color": None,
     }
 
     cleared = await client.patch(

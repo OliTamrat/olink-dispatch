@@ -11,6 +11,7 @@ from src.routes import (
     accounting_api,
     auth_api,
     billing_api,
+    branding_api,
     brokers_api,
     cron_api,
     driver_api,
@@ -114,6 +115,7 @@ app.include_router(eld_api.router, prefix="/operator", tags=["eld"])
 app.include_router(mailbox_api.router, prefix="/operator", tags=["mailbox"])
 app.include_router(accounting_api.router, prefix="/operator", tags=["accounting"])
 app.include_router(loadboards_api.router, prefix="/operator", tags=["load-boards"])
+app.include_router(branding_api.router, prefix="/operator", tags=["branding"])
 app.include_router(sse_api.router, prefix="/operator", tags=["sse"])
 app.include_router(cron_api.router, prefix="/cron", tags=["cron"])
 if load_search_api is not None:

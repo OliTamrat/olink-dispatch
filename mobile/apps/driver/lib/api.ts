@@ -158,6 +158,8 @@ export interface Settlement {
 export interface CarrierInfo {
   name: string; address: string | null; phone: string | null; email: string | null
   mc_number: string | null; dot_number: string | null
+  /** The carrier's own logo (a signed link) and colour; null means Dispatch's defaults. */
+  logo_url?: string | null; brand_color?: string | null
 }
 
 export interface FuelEntry {

@@ -30,6 +30,9 @@ export interface CarrierProfile {
   email_provider: string | null;
   gmail_connected: boolean;
   subscription_tier: string | null;
+  /** The carrier's own logo (a signed link) and colour; null means Dispatch's defaults. */
+  logo_url?: string | null;
+  brand_color?: string | null;
 }
 
 export interface Plan {

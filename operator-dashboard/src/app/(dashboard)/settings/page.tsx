@@ -13,6 +13,7 @@ import OtherMailbox from '@/components/OtherMailbox'
 import OutlookMailbox from '@/components/OutlookMailbox'
 import QuickbooksCard from '@/components/QuickbooksCard'
 import TruckstopCard from '@/components/TruckstopCard'
+import BrandingCard from '@/components/BrandingCard'
 import { t, dateLocale, LANGS, useLang } from '@/lib/i18n'
 
 type Tab = 'account' | 'team' | 'notifications' | 'ai' | 'carrier' | 'connections' | 'billing' | 'deductions'
@@ -971,6 +972,8 @@ export default function SettingsPage() {
                     </button>
                   </CardFooter>
                 </ListCard>
+
+                <BrandingCard isOwner={isOwner} ownerNote={ownerNote} />
               </>)}
             </>)}
 

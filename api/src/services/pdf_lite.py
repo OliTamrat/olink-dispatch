@@ -1,4 +1,4 @@
-"""A very small PDF writer: text, lines and filled boxes on Letter pages.
+"""A very small PDF writer: text, lines, filled boxes and pictures on Letter pages.
 
 Invoices need a real PDF attachment (brokers and factoring companies file the
 document itself), but nothing here needs more than two faces, rules and
@@ -17,6 +17,7 @@ downwards), which is how layouts read; the writer flips them for PDF.
 from __future__ import annotations
 
 import zlib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -127,9 +128,54 @@ def _embedded_font(add, key: str) -> bytes:  # noqa: ANN001 — Pdf.output's loc
     )
 
 
+def _embedded_image(add: Callable[[bytes], int], img: PdfImage) -> int:
+    """Add a picture (and its transparency mask) as image XObjects; returns its number."""
+    if img.kind == "jpeg":
+        space = b"/DeviceGray" if img.components == 1 else b"/DeviceRGB"
+        return int(add(
+            b"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace %s "
+            b"/BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n%s\nendstream"
+            % (img.width, img.height, space, len(img.data), img.data)
+        ))
+    smask = b""
+    if img.alpha is not None:
+        a = zlib.compress(img.alpha)
+        mask = add(
+            b"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray "
+            b"/BitsPerComponent 8 /Filter /FlateDecode /Length %d >>\nstream\n%s\nendstream"
+            % (img.width, img.height, len(a), a)
+        )
+        smask = b" /SMask %d 0 R" % mask
+    data = zlib.compress(img.data)
+    return int(add(
+        b"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB "
+        b"/BitsPerComponent 8 /Filter /FlateDecode%s /Length %d >>\nstream\n%s\nendstream"
+        % (img.width, img.height, smask, len(data), data)
+    ))
+
+
 @dataclass
 class _Page:
     ops: list[bytes] = field(default_factory=list)
+    images: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class PdfImage:
+    """A picture to place on a page.
+
+    kind "flate": `data` is 8-bit RGB pixels (width*height*3 bytes) and `alpha`
+    optional 8-bit transparency (width*height bytes).
+    kind "jpeg": `data` is a whole JPEG file, embedded as is; `components` is 1
+    (gray) or 3 (RGB).
+    """
+
+    width: int
+    height: int
+    data: bytes
+    kind: str = "flate"
+    alpha: bytes | None = None
+    components: int = 3
 
 
 class Pdf:
@@ -139,6 +185,7 @@ class Pdf:
         self.title = title
         self.family = family
         self.pages: list[_Page] = []
+        self._images: dict[str, PdfImage] = {}
         self.add_page()
 
     def add_page(self) -> None:
@@ -189,6 +236,20 @@ class Pdf:
         """Filled rectangle, top-left corner at (x, y)."""
         self._ops.append(
             b"%s rg %.2f %.2f %.2f %.2f re f" % (_rgb(fill).encode(), x, PAGE_H - y - h, w, h)
+        )
+
+    def image(self, x: float, y: float, w: float, h: float, img: PdfImage) -> None:
+        """Draw a picture with its top-left corner at (x, y), scaled to w by h points."""
+        if img.kind not in ("flate", "jpeg"):
+            raise ValueError(f"unknown image kind {img.kind!r}")
+        name = next((k for k, v in self._images.items() if v is img), None)
+        if name is None:
+            name = f"Im{len(self._images) + 1}"
+            self._images[name] = img
+        if name not in self.pages[-1].images:
+            self.pages[-1].images.append(name)
+        self._ops.append(
+            b"q %.2f 0 0 %.2f %.2f %.2f cm /%s Do Q" % (w, h, x, PAGE_H - y - h, name.encode())
         )
 
     def width(self, text: str, size: float, bold: bool = False) -> float:
@@ -244,17 +305,25 @@ class Pdf:
             f1 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
             f2 = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
         kids: list[int] = []
+        contents: list[int] = []
         for page in self.pages:
             stream = zlib.compress(b"\n".join(page.ops))
-            content = add(
+            contents.append(add(
                 b"<< /Length %d /Filter /FlateDecode >>\nstream\n%s\nendstream" % (len(stream), stream)
-            )
-            kids.append(
-                add(
-                    b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %d %d] "
-                    b"/Resources << /Font << /F1 %d 0 R /F2 %d 0 R >> >> /Contents %d 0 R >>"
-                    % (pages_obj, PAGE_W, PAGE_H, f1, f2, content)
+            ))
+            kids.append(add(b""))  # the page dict is written once the pictures have numbers
+        # Pictures go after the pages, so the page content stays the PDF's first stream.
+        image_refs = {name: _embedded_image(add, img) for name, img in self._images.items()}
+        for page, content, kid in zip(self.pages, contents, kids, strict=True):
+            xobjects = b""
+            if page.images:
+                xobjects = b" /XObject << %s >>" % b" ".join(
+                    b"/%s %d 0 R" % (n.encode(), image_refs[n]) for n in page.images
                 )
+            objects[kid - 1] = (
+                b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %d %d] "
+                b"/Resources << /Font << /F1 %d 0 R /F2 %d 0 R >>%s >> /Contents %d 0 R >>"
+                % (pages_obj, PAGE_W, PAGE_H, f1, f2, xobjects, content)
             )
         if self.family == "plex":
             for slot, key in ((f1, "plex"), (f2, "plex-bold")):
