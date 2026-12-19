@@ -66,7 +66,7 @@ export default function SupportPage() {
       : <StatusDot color={on ? tone.success : offColor} label={on ? t('Connected') : t('Not connected')} />
 
   return (
-    <div className="px-4 sm:px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
+    <div className="px-4 sm:px-5 md:px-8 py-7 md:py-8 max-w-[1400px]">
       <PageHeader
         title={t('Support')}
         subtitle={t('Answers to common questions, and how to reach us.')}

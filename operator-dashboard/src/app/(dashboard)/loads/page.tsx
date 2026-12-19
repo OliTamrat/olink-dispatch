@@ -970,6 +970,10 @@ export default function LoadsPage() {
   const [search,      setSearch]      = useState('')
   const [selected,    setSelected]    = useState<ApiLoad | null>(null)
   const [showAddLoad, setShowAddLoad] = useState(false)
+  // The sidebar's quick action links here with ?new=1 to open Create a load.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('new') === '1') setShowAddLoad(true)
+  }, [])
   // Home's + button links here as /loads?create=1 to open the form straight away.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('create') === '1') setShowAddLoad(true)
@@ -1084,7 +1088,7 @@ export default function LoadsPage() {
 
   return (
     <>
-      <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
+      <div className="px-5 md:px-8 py-7 md:py-8 max-w-[1400px]">
         <PageHeader
           title={t('Loads')}
           subtitle={subtitle}
@@ -1109,7 +1113,7 @@ export default function LoadsPage() {
         {failed && <div className="mt-6"><ErrorBanner title={t('Loads didn’t load')} body={t('The server didn’t answer. What you see may be out of date.')} onRetry={() => load(false)} /></div>}
 
         <Toolbar
-          className="mt-4 mb-3"
+          className="mt-5 mb-4"
           chips={{ items: stageChips, value: stage, onChange: k => { setStage(k as StageKey); setStep('') }, label: t('Filter by status') }}
           search={{ value: search, onChange: setSearch, placeholder: t('Search loads, brokers, drivers') }}
           filters={[

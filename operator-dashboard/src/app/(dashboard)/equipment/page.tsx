@@ -129,7 +129,7 @@ export default function EquipmentPage() {
   }
 
   return (
-    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-7 md:py-8 max-w-[1400px]">
       <PageHeader
         title={t('Trucks & trailers')}
         subtitle={loading && trucks.length === 0
@@ -169,7 +169,7 @@ export default function EquipmentPage() {
       )}
 
       <Toolbar
-        className="mt-4 mb-3"
+        className="mt-5 mb-4"
         chips={{
           items: [
             { key: 'trucks', label: t('Trucks'), count: activeTrucks.length },

@@ -792,7 +792,7 @@ export default function PayrollPage() {
 
   return (
     <div>
-      <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
+      <div className="px-5 md:px-8 py-7 md:py-8 max-w-[1400px]">
 
         <PageHeader
           eyebrow={view === 'drivers' ? t('Drivers · settlements') : t('Office staff · pay stubs')}
@@ -845,7 +845,7 @@ export default function PayrollPage() {
 
         {!(failed && settlements.length === 0) && (<>
           <Toolbar
-            className="mt-4 mb-3"
+            className="mt-5 mb-4"
             chips={{ items: statusChips, value: status, onChange: k => setStatus(k as StatusKey), label: t('Filter by status') }}
             search={{ value: search, onChange: setSearch, placeholder: t('Search driver, truck, period…') }}
             filters={[

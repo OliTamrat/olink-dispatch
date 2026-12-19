@@ -349,7 +349,7 @@ export default function InboxPage() {
   }
 
   return (
-    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-7 md:py-8 max-w-[1400px]">
       <PageHeader
         eyebrow={loading && threads.length === 0 ? t('Inbox') : t('Inbox · {n} need review', { n: totals.review })}
         title={t('Inbox')}
@@ -372,7 +372,7 @@ export default function InboxPage() {
       {failed && <div className="mt-6"><ErrorBanner title={t('The inbox didn’t load')} body={t('The server didn’t answer. What you see may be out of date.')} onRetry={load} /></div>}
 
       <Toolbar
-        className="mt-4 mb-3"
+        className="mt-5 mb-4"
         chips={{ items: kindChips, value: kind, onChange: k => setKind(k as KindKey), label: t('Filter threads') }}
         search={{ value: search, onChange: setSearch, placeholder: t('Search subject, broker, sender') }}
         filters={[

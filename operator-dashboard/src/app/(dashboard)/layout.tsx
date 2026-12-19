@@ -19,6 +19,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [counts,       setCounts]       = useState({ inbox: 0, approvals: 0 })
   const [authed,       setAuthed]       = useState(false)
   const [carrierName,  setCarrierName]  = useState('')
+  const [userName,     setUserName]     = useState('')
+  const [userEmail,    setUserEmail]    = useState('')
 
   useEffect(() => {
     function checkMobile() { setIsMobile(window.innerWidth < 768) }
@@ -38,7 +40,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // The phone menu holds the page still behind it, like any other panel.
   useScrollLock(isMobile && sidebarOpen)
 
-  const sidebarW = isMobile ? 0 : (collapsed ? 60 : 220)
+  // The sidebar floats 16px in from the window; the page starts 20px past it.
+  const sidebarW = isMobile ? 0 : (collapsed ? 16 + 76 + 20 : 16 + 272 + 20)
 
   useEffect(() => {
     if (!localStorage.getItem('olink_token')) {
@@ -59,6 +62,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     api.me().then(me => {
       localStorage.setItem('olink_user', me.full_name || me.email || 'Operator')
       setCarrierName(me.carrier_name || '')
+      setUserName(me.full_name || '')
+      setUserEmail(me.email || '')
       setRole(me.role)
     }).catch(() => {})
 
@@ -85,6 +90,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         onToggle={() => isMobile ? setSidebarOpen(false) : setCollapsed(c => !c)}
         counts={counts}
         carrierName={carrierName}
+        userName={userName}
+        userEmail={userEmail}
         role={role}
         isMobile={isMobile}
         mobileOpen={sidebarOpen}

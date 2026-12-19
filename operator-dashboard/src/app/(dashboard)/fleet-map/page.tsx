@@ -95,7 +95,7 @@ export default function FleetMapPage() {
 
   return (
     <>
-      <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1500px]">
+      <div className="px-5 md:px-8 py-7 md:py-8 max-w-[1500px]">
         <PageHeader
           title={t('Fleet map')}
           subtitle={t('{onLoad} on a load, {available} available, {off} off duty. {located} on the map, {none} with no position.', {

@@ -13,15 +13,15 @@ import { Truck, PhoneCall, MessageSquare, FileText, BadgeDollarSign, AlertTriang
 export function PageHeader({ eyebrow, title, subtitle, right }: {
   eyebrow?: string; title: React.ReactNode; subtitle?: React.ReactNode; right?: React.ReactNode
 }) {
-  // One line: title and summary on the left, the page's buttons on the right.
+  // Title and summary on the left, the page's buttons on the right, both resting on one baseline.
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-5">
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 mb-6">
       <div className="min-w-0">
-        {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-        <h1 className="font-display text-[26px] md:text-[30px] leading-[1.1] text-t-primary">{title}</h1>
-        {subtitle && <p className="text-[14.5px] text-t-subtle mt-1 max-w-[72ch]">{subtitle}</p>}
+        {eyebrow && <p className="eyebrow text-accent mb-2">{eyebrow}</p>}
+        <h1 className="font-display text-[32px] md:text-[42px] leading-[1.05] text-t-primary">{title}</h1>
+        {subtitle && <p className="text-[15.5px] text-t-subtle mt-2 max-w-[64ch]">{subtitle}</p>}
       </div>
-      {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
+      {right && <div className="flex flex-wrap items-center gap-2.5">{right}</div>}
     </div>
   )
 }
@@ -135,20 +135,21 @@ export function IntentTile({ intent, size = 34 }: { intent?: string | null; size
   )
 }
 
-/** Headline numbers as one compact line: each figure with its label beside it. Wraps on a phone. */
+/** Headline numbers as a row of small cards with even gaps. Scrolls sideways on a phone. */
 export function StatRow({ items }: { items: { value: React.ReactNode; label: string; href?: string; color?: string }[] }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+    // On a phone the cards scroll sideways, so the row takes keyboard focus and has a name.
+    <div tabIndex={0} role="region" aria-label={t('Key figures')} className="flex md:grid gap-3 md:gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-px-5 md:scroll-px-0 -mx-5 px-5 md:mx-0 md:px-0 pb-1 md:pb-0 [scrollbar-width:none] md:[grid-template-columns:repeat(auto-fit,minmax(118px,1fr))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded-[20px]">
       {items.map(it => {
         const inner = (
           <>
-            <span className="font-display text-[20px] md:text-[22px] leading-none tabular-nums text-t-primary" style={it.color ? { color: it.color } : undefined}>{it.value}</span>
-            <span className="text-[13.5px] text-t-subtle leading-snug">{it.label}</span>
+            <p className="text-[13.5px] text-t-subtle leading-snug">{it.label}</p>
+            <p className="font-display text-[26px] md:text-[28px] leading-none tabular-nums text-t-primary mt-2" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
           </>
         )
-        const cls = 'inline-flex items-baseline gap-1.5 min-w-0'
+        const cls = 'card-v5 rounded-[20px] px-4 py-3 md:px-5 md:py-3.5 min-w-[140px] md:min-w-0 snap-start shrink-0'
         return it.href
-          ? <Link key={it.label} href={it.href} className={cls + ' rounded-lg hover:opacity-80 transition-opacity'}>{inner}</Link>
+          ? <Link key={it.label} href={it.href} className={cls + ' hover:border-accent/40 transition-colors'}>{inner}</Link>
           : <div key={it.label} className={cls}>{inner}</div>
       })}
     </div>
@@ -167,10 +168,10 @@ export function Avatar({ initials, ring, size = 32 }: { initials: string; ring?:
 }
 
 export const btn = {
-  primary: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] bg-accent text-accent-ink text-[15.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50',
-  secondary: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-border bg-card text-t-muted text-[15.5px] font-medium hover:bg-raised transition-colors disabled:bg-raised disabled:text-t-subtle disabled:cursor-not-allowed',
+  primary: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-full bg-accent text-accent-ink text-[15.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50',
+  secondary: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-full border border-border bg-card text-t-muted text-[15.5px] font-medium hover:bg-raised transition-colors disabled:bg-raised disabled:text-t-subtle disabled:cursor-not-allowed',
   /** A square secondary button for an icon alone, such as Refresh; give it an aria-label and a title. */
-  iconSecondary: 'inline-flex items-center justify-center shrink-0 h-[42px] w-[42px] rounded-[11px] border border-border bg-card text-t-muted hover:bg-raised hover:text-t-primary transition-colors disabled:bg-raised disabled:text-t-subtle disabled:cursor-not-allowed',
-  ghost: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-accent/40 bg-accent/10 text-accent text-[15.5px] font-medium hover:bg-accent/15 transition-colors disabled:opacity-50',
-  danger: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-danger/40 bg-danger/10 danger-ink text-[15.5px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
+  iconSecondary: 'inline-flex items-center justify-center shrink-0 h-[42px] w-[42px] rounded-full border border-border bg-card text-t-muted hover:bg-raised hover:text-t-primary transition-colors disabled:bg-raised disabled:text-t-subtle disabled:cursor-not-allowed',
+  ghost: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-full border border-accent/40 bg-accent/10 text-accent text-[15.5px] font-medium hover:bg-accent/15 transition-colors disabled:opacity-50',
+  danger: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-full border border-danger/40 bg-danger/10 danger-ink text-[15.5px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
 }

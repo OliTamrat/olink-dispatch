@@ -239,7 +239,7 @@ export default function BrokersPage() {
   const openBlocked = open ? isBlocked(open) : false
 
   return (
-    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-7 md:py-8 max-w-[1400px]">
       <PageHeader
         title={t('Brokers')}
         subtitle={subtitle}
@@ -276,7 +276,7 @@ export default function BrokersPage() {
 
       {!(failed && loads === null) && (<>
         <Toolbar
-          className="mt-4 mb-3"
+          className="mt-5 mb-4"
           search={{ value: q, onChange: setQ, placeholder: t('Search brokers, MC or contact') }}
           filters={[
             { key: 'when', label: t('Last load'), value: when, onChange: setWhen, options: dateWindowOptions().filter(o => o.value !== 'next7') },

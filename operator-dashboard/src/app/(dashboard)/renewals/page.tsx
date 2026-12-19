@@ -70,7 +70,7 @@ export default function RenewalsPage() {
       : t('{overdue} overdue and {soon} due in the next 30 days.', { overdue: counts.overdue, soon: counts.soon })
 
   return (
-    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-7 md:py-8 max-w-[1400px]">
       <PageHeader
         title={t('Renewals')}
         subtitle={subtitle}

@@ -292,7 +292,7 @@ export default function EldPage() {
   const drivingNow = rows.filter(r => r.duty === 'driving').length
 
   return (
-    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-7 md:py-8 max-w-[1400px]">
       <PageHeader
         title={t('ELD')}
         subtitle={t("Your electronic logging device connection and each driver's hours of service.")}
@@ -412,7 +412,7 @@ export default function EldPage() {
 
       {/* Hours of service */}
       <Toolbar
-        className="mt-4 mb-3"
+        className="mt-5 mb-4"
         chips={{ items: dutyChips, value: duty, onChange: k => setDuty(k as DutyKey), label: t('Filter by duty status') }}
         search={{ value: search, onChange: setSearch, placeholder: t('Search drivers') }}
         filters={[
