@@ -133,7 +133,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
       <Link key={href} href={href} onClick={close} aria-current={active ? 'page' : undefined}
         style={{ '--i': i } as React.CSSProperties}
         className={cn('rail-item breeze-pill relative flex items-center gap-3 pl-4 pr-3 rounded-full text-[15px] font-medium',
-          small ? 'h-10' : 'h-11', active ? 'is-active breeze-tab' : 'mr-3')}>
+          small ? 'h-10' : 'h-11', active ? 'is-active breeze-tab' : 'mr-4')}>
         <Icon size={17} strokeWidth={1.8} className="shrink-0" />
         <span className="flex-1 truncate">{name}</span>
         {count !== undefined && count > 0 && <span className="breeze-badge">{count}</span>}
@@ -180,7 +180,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
             <Search size={17} />
           </button>
         ) : (
-          <button type="button" onClick={() => { onMobileClose?.(); openSearch() }} className="breeze-pill mr-3 mt-1 mb-3 h-11 rounded-full flex items-center gap-2.5 px-4 text-left shrink-0">
+          <button type="button" onClick={() => { onMobileClose?.(); openSearch() }} className="breeze-pill mr-4 mt-1 mb-3 h-11 rounded-full flex items-center gap-2.5 px-4 text-left shrink-0">
             <Search size={15} className="text-t-subtle" />
             <span className="flex-1 text-[14.5px] text-t-subtle truncate">{t('Search')}</span>
             <kbd className="text-[11.5px] font-mono text-t-subtle rounded-md px-1.5 py-0.5 bg-raised/70">⌘K</kbd>
@@ -205,7 +205,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
                   </button>
                 ) : (
                   <button type="button" onClick={() => flip(section.title)} aria-expanded={shown}
-                    className="breeze-pill mr-3 h-11 rounded-full flex items-center gap-3 pl-4 pr-3 text-[15px] font-medium text-left">
+                    className="breeze-pill mr-4 h-11 rounded-full flex items-center gap-3 pl-4 pr-3 text-[15px] font-medium text-left">
                     <span className="flex-1">{title}</span>
                     <span className="text-[12.5px] text-t-subtle tabular-nums">{items.length}</span>
                     <ChevronDown size={15} className={cn('transition-transform text-t-subtle', !shown && '-rotate-90')} />
@@ -219,7 +219,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
 
         {/* Assistant status, like the reference's plan card */}
         {!narrow ? (
-          <div className="breeze-card mr-3 mt-3 rounded-[20px] p-3 flex items-center gap-2.5 shrink-0" title={t('Reads broker email and drafts replies for approval.')}>
+          <div className="breeze-card mr-4 mt-3 rounded-[20px] p-3 flex items-center gap-2.5 shrink-0" title={t('Reads broker email and drafts replies for approval.')}>
             <span className="breeze-ring w-9 h-9 rounded-full flex items-center justify-center shrink-0"><span className="w-2 h-2 rounded-full bg-success ai-dot" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[14px] font-semibold text-t-primary truncate">{t('AI replies running')}</span>
@@ -233,7 +233,7 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
         )}
 
         {/* You, settings and help */}
-        <div className={cn('shrink-0 border-t border-border/70 mt-3', narrow ? 'w-full flex flex-col items-center gap-2 py-3' : 'mr-3 py-3 flex items-center gap-2.5')}>
+        <div className={cn('shrink-0 border-t border-border/70 mt-3', narrow ? 'w-full flex flex-col items-center gap-2 py-3' : 'mr-4 py-3 flex items-center gap-2.5')}>
           <Link href="/settings" onClick={close} aria-label={narrow ? t('Settings') : undefined} title={userEmail || undefined}
             className={cn('flex items-center gap-2.5 min-w-0', !narrow && 'flex-1')}>
             <span className="breeze-avatar w-10 h-10 rounded-full flex items-center justify-center text-[13.5px] font-bold shrink-0">{initials}</span>

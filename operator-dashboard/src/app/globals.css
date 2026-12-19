@@ -241,10 +241,10 @@ input::placeholder, textarea::placeholder { color: rgb(var(--subtle)); font-weig
    inward curves above and below so it reads as one shape with the rail. */
 .breeze-tab { border-radius: 999px 0 0 999px; margin-right: 0; box-shadow: none; z-index: 1; }
 .breeze-tab::before, .breeze-tab::after {
-  content: ''; position: absolute; right: 0; width: 18px; height: 18px; pointer-events: none;
+  content: ''; position: absolute; right: 0; width: 14px; height: 14px; pointer-events: none;
 }
-.breeze-tab::before { top: -18px; background: radial-gradient(circle at 0 0, transparent 17.5px, rgb(var(--rail)) 18px); }
-.breeze-tab::after  { bottom: -18px; background: radial-gradient(circle at 0 100%, transparent 17.5px, rgb(var(--rail)) 18px); }
+.breeze-tab::before { top: -14px; background: radial-gradient(circle at 0 0, transparent 13.5px, rgb(var(--rail)) 14px); }
+.breeze-tab::after  { bottom: -14px; background: radial-gradient(circle at 0 100%, transparent 13.5px, rgb(var(--rail)) 14px); }
 .breeze-badge {
   min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
   background: var(--badge); color: var(--badge-ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
@@ -255,7 +255,8 @@ input::placeholder, textarea::placeholder { color: rgb(var(--subtle)); font-weig
 .breeze-card { background: var(--pill); border: 1px solid var(--pill-edge); box-shadow: inset 0 1px 0 var(--pill-shine); }
 .breeze-ring { background: conic-gradient(rgb(var(--accent)) 0 72%, rgb(var(--accent) / .18) 72% 100%); -webkit-mask: radial-gradient(circle, #000 0 13px, transparent 13.5px 14.5px, #000 15px); mask: radial-gradient(circle, #000 0 13px, transparent 13.5px 14.5px, #000 15px); }
 .breeze-avatar { background: linear-gradient(135deg, #f6c7a9, #b9a8ff); color: #1a1533; box-shadow: 0 0 0 2px rgb(255 255 255 / .2); }
-.breeze-rail { background: rgb(var(--rail)); color: rgb(var(--rail-ink)); }
+/* The rail reaches 2px under the tab's edge, so no hairline shows where they meet. */
+.breeze-rail { background: rgb(var(--rail)); color: rgb(var(--rail-ink)); box-shadow: -2px 0 0 rgb(var(--rail)); }
 .breeze-rail-btn { background: rgb(var(--rail-ink) / .08); color: rgb(var(--rail-ink)); transition: background-color .2s ease; }
 .breeze-rail-btn:hover { background: rgb(var(--rail-ink) / .16); }
 .breeze-rail-primary { background: rgb(var(--rail-ink)); color: rgb(var(--rail)); box-shadow: 0 8px 20px -8px rgb(var(--rail-ink) / .6); }
