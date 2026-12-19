@@ -1003,9 +1003,16 @@ export default function LoadsPage() {
     matches(search, l.load_number, l.pickup_location, l.delivery_location, l.driver_name, l.broker_name, l.commodity),
   ), [loads, driver, broker, lane, when, search])
 
+  // Stage counts and step counts are kept apart: 'delivered' and 'cancelled' are
+  // both a stage and a status, so one shared map counted those loads twice.
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: narrowed.length, road: 0, booked: 0, offered: 0, delivered: 0, cancelled: 0 }
-    for (const l of narrowed) { c[stageOf(l.status)]++; c[l.status] = (c[l.status] ?? 0) + 1 }
+    for (const l of narrowed) c[stageOf(l.status)]++
+    return c
+  }, [narrowed])
+  const stepCounts = useMemo(() => {
+    const c: Record<string, number> = {}
+    for (const l of narrowed) c[l.status] = (c[l.status] ?? 0) + 1
     return c
   }, [narrowed])
 
@@ -1063,7 +1070,7 @@ export default function LoadsPage() {
 
   // Steps inside "On the road", so "At delivery" has its own count instead of vanishing.
   const stepChips = stage === 'road'
-    ? [{ key: '', label: t('Every step'), count: counts.road }, ...ON_ROAD.filter(s => counts[s]).map(s => ({ key: s, label: t(STATUS_LABEL[s]) /* i18n-ok */, count: counts[s] }))]
+    ? [{ key: '', label: t('Every step'), count: counts.road }, ...ON_ROAD.filter(s => stepCounts[s]).map(s => ({ key: s, label: t(STATUS_LABEL[s]) /* i18n-ok */, count: stepCounts[s] }))]
     : []
 
   // Group headers only when the order is the grouped one.
