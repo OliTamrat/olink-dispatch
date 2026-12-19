@@ -90,8 +90,8 @@ export default function ProfitPage() {
 
   if (roleKnown && !allowed) {
     return (
-      <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
-        <PageHeader eyebrow={t('Fleet')} title={t('Profit')} />
+      <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
+        <PageHeader title={t('Profit')} />
         <ListCard>
           <EmptyState icon={Lock} title={t('Only owners and accountants see profit')} body={t('Ask the owner if you need these numbers.')} />
         </ListCard>
@@ -104,15 +104,14 @@ export default function ProfitPage() {
   const shownCosts = (costs ?? []).filter(c => c.in_period == null || c.in_period > 0 || c.repeats !== 'once')
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
-        eyebrow={t('Fleet')}
         title={t('Profit')}
         subtitle={t('What you keep after driver pay, factoring and truck costs, by truck and by load.')}
         right={
           <div className="flex items-center gap-2">
-            <button type="button" onClick={load} disabled={loading} className={btn.secondary} aria-label={t('Refresh profit')}>
-              <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> <span className="hidden sm:inline">{t('Refresh')}</span>
+            <button type="button" onClick={load} disabled={loading} className={btn.iconSecondary} aria-label={t('Refresh profit')} title={t('Refresh')}>
+              <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
             </button>
             <button type="button" onClick={() => setForm('add')} className={btn.primary}>
               <Plus size={15} /> {t('Add cost')}

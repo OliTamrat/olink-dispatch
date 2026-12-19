@@ -232,25 +232,21 @@ export default function BrokersPage() {
     .filter(k => k === 'all' || k === chip || (counts[k] > 0 && (!loadsOnly || k === 'open')))
     .map(k => ({ key: k, label: t(CHIP_LABEL[k]) /* i18n-ok */, count: counts[k] }))
 
-  const subtitle = loads === null
-    ? t('Everyone you book loads with: their FMCSA check, how fast they pay and their loads.')
-    : brokers.length === 1
-      ? t('1 broker you have booked loads with, {open} with loads open now.', { open: withOpen })
-      : t('{n} brokers you have booked loads with, {open} with loads open now.', { n: brokers.length, open: withOpen })
+  // The counts are in the figures below the title, so the line under it just says what the page is.
+  const subtitle = t('Everyone you book loads with: their FMCSA check, how fast they pay and their loads.')
 
   const s = open?.saved ?? null
   const openBlocked = open ? isBlocked(open) : false
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
-        eyebrow={t('Dispatch')}
         title={t('Brokers')}
         subtitle={subtitle}
         right={
           <div className="flex items-center gap-2">
-            <button type="button" onClick={load} disabled={loading} className={btn.secondary} aria-label={t('Refresh brokers')}>
-              <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> <span className="hidden sm:inline">{t('Refresh')}</span>
+            <button type="button" onClick={load} disabled={loading} className={btn.iconSecondary} aria-label={t('Refresh brokers')} title={t('Refresh')}>
+              <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
             </button>
             {canEdit && (
               <button type="button" onClick={() => setForm({})} className={btn.primary}>
@@ -280,7 +276,7 @@ export default function BrokersPage() {
 
       {!(failed && loads === null) && (<>
         <Toolbar
-          className="mt-7 mb-3"
+          className="mt-4 mb-3"
           search={{ value: q, onChange: setQ, placeholder: t('Search brokers, MC or contact') }}
           filters={[
             { key: 'when', label: t('Last load'), value: when, onChange: setWhen, options: dateWindowOptions().filter(o => o.value !== 'next7') },

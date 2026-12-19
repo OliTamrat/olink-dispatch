@@ -439,9 +439,8 @@ export default function FindLoadsPage() {
 
   return (
     <>
-      <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+      <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
         <PageHeader
-          eyebrow={t('Load board')}
           title={t('Find loads')}
           subtitle={t('Describe the freight you want in plain words. Results are ranked by how well they pay for your fleet.')}
         />
@@ -494,7 +493,7 @@ export default function FindLoadsPage() {
 
         {hasResults && (
           <Toolbar
-            className="mt-7 mb-3"
+            className="mt-4 mb-3"
             chips={{ items: verdictChips, value: filter, onChange: k => setFilter(k as VerdictKey), label: t('Filter by fit') }}
             search={{ value: refine, onChange: setRefine, placeholder: t('Narrow by place or broker') }}
             filters={[

@@ -13,12 +13,13 @@ import { Truck, PhoneCall, MessageSquare, FileText, BadgeDollarSign, AlertTriang
 export function PageHeader({ eyebrow, title, subtitle, right }: {
   eyebrow?: string; title: React.ReactNode; subtitle?: React.ReactNode; right?: React.ReactNode
 }) {
+  // One line: title and summary on the left, the page's buttons on the right.
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 mb-8">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 mb-5">
       <div className="min-w-0">
-        {eyebrow && <p className="eyebrow mb-2.5">{eyebrow}</p>}
-        <h1 className="font-display text-[30px] md:text-[38px] leading-[1.04] text-t-primary">{title}</h1>
-        {subtitle && <p className="text-[15.5px] text-t-subtle mt-2 max-w-[60ch]">{subtitle}</p>}
+        {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
+        <h1 className="font-display text-[26px] md:text-[30px] leading-[1.1] text-t-primary">{title}</h1>
+        {subtitle && <p className="text-[14.5px] text-t-subtle mt-1 max-w-[72ch]">{subtitle}</p>}
       </div>
       {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
     </div>
@@ -134,20 +135,21 @@ export function IntentTile({ intent, size = 34 }: { intent?: string | null; size
   )
 }
 
-/** Headline numbers as an open row of serif figures — no boxes (brand board). */
+/** Headline numbers as one compact line: each figure with its label beside it. Wraps on a phone. */
 export function StatRow({ items }: { items: { value: React.ReactNode; label: string; href?: string; color?: string }[] }) {
   return (
-    <div className="grid grid-cols-3 md:grid-cols-none md:grid-flow-col md:auto-cols-fr gap-x-4 gap-y-6 py-1">
+    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
       {items.map(it => {
         const inner = (
           <>
-            <p className="font-display text-[28px] md:text-[34px] leading-none tabular-nums text-t-primary" style={it.color ? { color: it.color } : undefined}>{it.value}</p>
-            <p className="text-[13.5px] md:text-[14px] text-t-subtle mt-2 leading-snug">{it.label}</p>
+            <span className="font-display text-[20px] md:text-[22px] leading-none tabular-nums text-t-primary" style={it.color ? { color: it.color } : undefined}>{it.value}</span>
+            <span className="text-[13.5px] text-t-subtle leading-snug">{it.label}</span>
           </>
         )
+        const cls = 'inline-flex items-baseline gap-1.5 min-w-0'
         return it.href
-          ? <Link key={it.label} href={it.href} className="min-w-0 rounded-lg hover:opacity-80 transition-opacity">{inner}</Link>
-          : <div key={it.label} className="min-w-0">{inner}</div>
+          ? <Link key={it.label} href={it.href} className={cls + ' rounded-lg hover:opacity-80 transition-opacity'}>{inner}</Link>
+          : <div key={it.label} className={cls}>{inner}</div>
       })}
     </div>
   )
@@ -167,6 +169,8 @@ export function Avatar({ initials, ring, size = 32 }: { initials: string; ring?:
 export const btn = {
   primary: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] bg-accent text-accent-ink text-[15.5px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50',
   secondary: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-border bg-card text-t-muted text-[15.5px] font-medium hover:bg-raised transition-colors disabled:bg-raised disabled:text-t-subtle disabled:cursor-not-allowed',
+  /** A square secondary button for an icon alone, such as Refresh; give it an aria-label and a title. */
+  iconSecondary: 'inline-flex items-center justify-center shrink-0 h-[42px] w-[42px] rounded-[11px] border border-border bg-card text-t-muted hover:bg-raised hover:text-t-primary transition-colors disabled:bg-raised disabled:text-t-subtle disabled:cursor-not-allowed',
   ghost: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-accent/40 bg-accent/10 text-accent text-[15.5px] font-medium hover:bg-accent/15 transition-colors disabled:opacity-50',
   danger: 'inline-flex items-center justify-center gap-2 whitespace-nowrap h-[42px] px-5 rounded-[11px] border border-danger/40 bg-danger/10 danger-ink text-[15.5px] font-medium hover:bg-danger/15 transition-colors disabled:opacity-50',
 }

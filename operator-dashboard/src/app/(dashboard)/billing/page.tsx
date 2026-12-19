@@ -269,9 +269,8 @@ export default function BillingPage() {
   const canBill = canMoney && !!inv
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
-        eyebrow={t('Fleet')}
         title={t('Billing')}
         subtitle={t('Invoice brokers from your delivered loads and track what has been paid.')}
         right={
@@ -284,8 +283,8 @@ export default function BillingPage() {
             <button type="button" onClick={() => setSettingsOpen(true)} className={btn.secondary}>
               <Settings2 size={14} /> {t('Invoice settings')}
             </button>
-            <button type="button" onClick={load} disabled={loading} className={btn.secondary} aria-label={t('Refresh billing')}>
-              <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
+            <button type="button" onClick={load} disabled={loading} className={btn.iconSecondary} aria-label={t('Refresh billing')} title={t('Refresh')}>
+              <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
             </button>
           </div>
         }
@@ -328,7 +327,7 @@ export default function BillingPage() {
       {inv && (
         <div ref={invRef} className="scroll-mt-6">
           <Toolbar
-            className="mt-7 mb-3"
+            className="mt-4 mb-3"
             chips={{ items: invChips, value: ichip, onChange: k => setIchip(k as InvChip), label: t('Filter invoices by status') }}
             search={{ value: isearch, onChange: setIsearch, placeholder: t('Search invoices, brokers, loads') }}
             sort={{ value: isort, onChange: v => setIsort(v as InvSort), options: [
@@ -362,7 +361,7 @@ export default function BillingPage() {
 
       {!(failed && loads === null) && (<>
         <Toolbar
-          className="mt-7 mb-3"
+          className="mt-4 mb-3"
           chips={{ items: chips, value: chip, onChange: k => setChip(k as ChipKey), label: t('Filter by status') }}
           search={{ value: search, onChange: setSearch, placeholder: t('Search loads, brokers, drivers') }}
           filters={[

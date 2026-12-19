@@ -195,7 +195,7 @@ export default function IftaPage() {
   const fieldCls = 'h-10 bg-bg border border-border rounded-lg px-3 text-[15.5px] text-t-primary placeholder:text-subtle outline-none focus:border-accent/60 transition-colors'
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
         eyebrow={t('Fuel tax · {quarter}', { quarter })}
         title={t('IFTA')}
@@ -276,7 +276,7 @@ export default function IftaPage() {
 
           {/* Per-state */}
           <Toolbar
-            className="mt-7 mb-3"
+            className="mt-4 mb-3"
             chips={{ items: chips, value: chip, onChange: k => setChip(k as ChipKey), label: t('Filter states') }}
             search={{ value: search, onChange: setSearch, placeholder: t('Search states') }}
             filters={[

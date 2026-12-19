@@ -245,16 +245,15 @@ export default function DriversPage() {
   }
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
-        eyebrow={t('Fleet')}
         title={t('Drivers')}
         subtitle={loading && drivers.length === 0
           ? t('Loading the roster.')
           : t('{n} in the fleet. Anyone out of contact or with a CDL about to lapse is flagged.', { n: drivers.length })}
         right={<>
-          <button type="button" onClick={() => load(false)} disabled={loading} className={btn.secondary} aria-label={t('Refresh drivers')}>
-            <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
+          <button type="button" onClick={() => load(false)} disabled={loading} className={btn.iconSecondary} aria-label={t('Refresh drivers')} title={t('Refresh')}>
+            <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
           </button>
           <button type="button" onClick={() => setInviteOpen(true)} className={canEdit ? btn.secondary : btn.primary}>
             <Send size={15} /> {t('Invite to driver app')}
@@ -291,7 +290,7 @@ export default function DriversPage() {
       )}
 
       <Toolbar
-        className="mt-7 mb-3"
+        className="mt-4 mb-3"
         chips={{ items: chipItems, value: chip, onChange: k => setChip(k as Chip), label: t('Filter by status') }}
         search={{ value: query, onChange: setQuery, placeholder: t('Search name, phone, CDL, load') }}
         filters={[

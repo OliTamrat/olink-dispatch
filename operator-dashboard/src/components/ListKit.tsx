@@ -70,8 +70,10 @@ export function Chips({ items, value, onChange, label }: {
 }
 
 /**
- * Search, chips, filters and sort in one bar. On a phone the filters and sort
- * fold behind a Filters button that shows how many are set.
+ * Search, chips, filters and sort, in as few rows as fit. With status chips:
+ * chips and search on the first row, filters, the count and sort on the second.
+ * Without chips: filters, search, count and sort share one row. On a phone the
+ * filters and sort fold behind a Filters button that shows how many are set.
  */
 export function Toolbar({ search, chips, filters = [], sort, onClear, shown, total, className }: {
   search?: { value: string; onChange: (v: string) => void; placeholder: string }
@@ -88,80 +90,117 @@ export function Toolbar({ search, chips, filters = [], sort, onClear, shown, tot
   const active = filters.filter(f => f.value !== '' && f.value !== 'all').length
   const narrowed = active > 0 || !!search?.value || (chips && chips.value !== 'all')
   const hasMore = filters.length > 0 || !!sort
+  const hasMeta = (narrowed && !!onClear) || (shown !== undefined && total !== undefined)
+
+  const meta = hasMeta && (
+    <span className="flex items-center gap-3 text-[13.5px] text-t-subtle whitespace-nowrap">
+      {shown !== undefined && total !== undefined && (
+        <span className="tabular-nums">{shown === total ? t('{n} shown', { n: total }) : t('{shown} of {n} shown', { shown, n: total })}</span>
+      )}
+      {narrowed && onClear && (
+        <button type="button" onClick={onClear} className="text-accent hover:underline">{t('Clear filters')}</button>
+      )}
+    </span>
+  )
+
+  const searchBox = search && (
+    <label className="flex items-center gap-2 h-9 flex-1 sm:w-64 sm:flex-none rounded-lg border border-border bg-card/60 px-3 focus-within:border-accent transition-colors">
+      <Search size={14} className="text-t-subtle shrink-0" />
+      <input
+        value={search.value}
+        onChange={e => search.onChange(e.target.value)}
+        placeholder={search.placeholder}
+        aria-label={search.placeholder}
+        className="bg-transparent text-[15px] text-t-primary placeholder:text-subtle outline-none w-full min-w-0"
+      />
+      {search.value && (
+        <button type="button" onClick={() => search.onChange('')} aria-label={t('Clear search')} className="text-t-subtle hover:text-t-primary">
+          <X size={13} />
+        </button>
+      )}
+    </label>
+  )
+
+  const filtersButton = hasMore && (
+    <button
+      type="button"
+      onClick={() => setOpen(o => !o)}
+      aria-expanded={open}
+      className={cn('md:hidden h-9 px-3 inline-flex items-center gap-1.5 rounded-lg border text-[14px] transition-colors shrink-0',
+        open || active ? 'border-accent text-accent bg-accent/10' : 'border-border text-t-muted bg-card/60')}
+    >
+      <SlidersHorizontal size={14} /> {t('Filters')}
+      {active > 0 && <span className="tabular-nums">{active}</span>}
+    </button>
+  )
+
+  const filterSelects = filters.map(f => (
+    <label key={f.key} className="flex items-center gap-1.5 w-[calc(50%-4px)] md:w-auto">
+      <span className="sr-only">{f.label}</span>
+      <select
+        value={f.value}
+        onChange={e => f.onChange(e.target.value)}
+        aria-label={f.label}
+        className={cn(ctl, 'w-full md:w-auto md:max-w-[200px]', f.value && f.value !== 'all' && 'border-accent text-accent')}
+      >
+        {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  ))
+
+  const sortSelect = sort && (
+    <label className="flex items-center gap-1.5 w-full md:w-auto">
+      <span className="text-[13.5px] text-t-subtle shrink-0">{t('Sort')}</span>
+      <select value={sort.value} onChange={e => sort.onChange(e.target.value)} aria-label={t('Sort')} className={cn(ctl, 'flex-1 md:flex-none')}>
+        {sort.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  )
+
+  // Count and sort sit together at the right end of the last row on a laptop.
+  const tail = (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 w-full md:w-auto md:ml-auto">
+      {meta && <span className="hidden md:flex">{meta}</span>}
+      {sortSelect}
+    </div>
+  )
 
   return (
-    <div className={cn('flex flex-col gap-2.5', className)}>
-      <div className="flex flex-wrap items-center gap-2">
-        {chips && <Chips {...chips} />}
-        <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">
-          {search && (
-            <label className="flex items-center gap-2 h-9 flex-1 sm:w-64 sm:flex-none rounded-lg border border-border bg-card/60 px-3 focus-within:border-accent transition-colors">
-              <Search size={14} className="text-t-subtle shrink-0" />
-              <input
-                value={search.value}
-                onChange={e => search.onChange(e.target.value)}
-                placeholder={search.placeholder}
-                aria-label={search.placeholder}
-                className="bg-transparent text-[15px] text-t-primary placeholder:text-subtle outline-none w-full min-w-0"
-              />
-              {search.value && (
-                <button type="button" onClick={() => search.onChange('')} aria-label={t('Clear search')} className="text-t-subtle hover:text-t-primary">
-                  <X size={13} />
-                </button>
-              )}
-            </label>
+    <div className={cn('flex flex-col gap-2', className)}>
+      {chips ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Chips {...chips} />
+            {(searchBox || filtersButton) && (
+              <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">{searchBox}{filtersButton}</div>
+            )}
+          </div>
+          {hasMore && (
+            <div className={cn('flex-wrap items-center gap-2', open ? 'flex' : 'hidden md:flex')}>
+              {filterSelects}
+              {tail}
+            </div>
+          )}
+        </>
+      ) : (
+        // One row on a laptop: filters, then search, count and sort at the right.
+        // On a phone: search and the Filters button first, the rest when opened.
+        <div className="flex flex-wrap items-center gap-2">
+          {(searchBox || filtersButton) && (
+            <div className="flex items-center gap-2 w-full md:w-auto md:order-2 md:ml-auto">{searchBox}{filtersButton}</div>
+          )}
+          {filters.length > 0 && (
+            <div className={cn('flex-wrap items-center gap-2 w-full md:w-auto md:order-1', open ? 'flex' : 'hidden md:flex')}>{filterSelects}</div>
           )}
           {hasMore && (
-            <button
-              type="button"
-              onClick={() => setOpen(o => !o)}
-              aria-expanded={open}
-              className={cn('md:hidden h-9 px-3 inline-flex items-center gap-1.5 rounded-lg border text-[14px] transition-colors shrink-0',
-                open || active ? 'border-accent text-accent bg-accent/10' : 'border-border text-t-muted bg-card/60')}
-            >
-              <SlidersHorizontal size={14} /> {t('Filters')}
-              {active > 0 && <span className="tabular-nums">{active}</span>}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {hasMore && (
-        <div className={cn('flex-wrap items-center gap-2', open ? 'flex' : 'hidden md:flex')}>
-          {filters.map(f => (
-            <label key={f.key} className="flex items-center gap-1.5 w-[calc(50%-4px)] md:w-auto">
-              <span className="sr-only">{f.label}</span>
-              <select
-                value={f.value}
-                onChange={e => f.onChange(e.target.value)}
-                aria-label={f.label}
-                className={cn(ctl, 'w-full md:w-auto md:max-w-[220px]', f.value && f.value !== 'all' && 'border-accent text-accent')}
-              >
-                {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            </label>
-          ))}
-          {sort && (
-            <label className="flex items-center gap-1.5 w-full md:w-auto md:ml-auto">
-              <span className="text-[13.5px] text-t-subtle shrink-0">{t('Sort')}</span>
-              <select value={sort.value} onChange={e => sort.onChange(e.target.value)} aria-label={t('Sort')} className={cn(ctl, 'flex-1 md:flex-none')}>
-                {sort.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            </label>
+            <div className={cn('flex-wrap items-center gap-x-4 gap-y-2 w-full md:w-auto md:order-3', !searchBox && 'md:ml-auto', open ? 'flex' : 'hidden md:flex')}>
+              {meta && <span className="hidden md:flex">{meta}</span>}
+              {sortSelect}
+            </div>
           )}
         </div>
       )}
-
-      {((narrowed && onClear) || (shown !== undefined && total !== undefined)) && (
-        <div className="flex items-center gap-3 text-[13.5px] text-t-subtle min-h-[20px]">
-          {shown !== undefined && total !== undefined && (
-            <span>{shown === total ? t('{n} shown', { n: total }) : t('{shown} of {n} shown', { shown, n: total })}</span>
-          )}
-          {narrowed && onClear && (
-            <button type="button" onClick={onClear} className="text-accent hover:underline">{t('Clear filters')}</button>
-          )}
-        </div>
-      )}
+      {meta && <div className={cn('min-h-[20px] flex', hasMore ? 'md:hidden' : '')}>{meta}</div>}
     </div>
   )
 }

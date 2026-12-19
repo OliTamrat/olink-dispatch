@@ -573,7 +573,7 @@ export default function DashboardPage() {
 
   return (
     <>
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
         eyebrow={new Date().toLocaleDateString(dateLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
         title={firstName && firstName !== 'Operator' ? t('{greeting}, {name}', { greeting, name: firstName }) : greeting}

@@ -474,7 +474,7 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
         eyebrow={loading && queue.length === 0 ? t('Approvals') : remaining > 0 ? t('Approvals · {n} waiting', { n: remaining }) : t('Approvals · all clear')}
         title={t('Approvals')}
@@ -501,8 +501,8 @@ export default function ApprovalsPage() {
               </button>
             </div>
           )}
-          <button onClick={() => load(false)} disabled={loading} className={btn.secondary} aria-label={t('Refresh approvals')}>
-            <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
+          <button onClick={() => load(false)} disabled={loading} className={btn.iconSecondary} aria-label={t('Refresh approvals')} title={t('Refresh')}>
+            <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
           </button>
         </>}
       />
@@ -517,7 +517,7 @@ export default function ApprovalsPage() {
       {failed && <div className="mt-6"><ErrorBanner title={t('Approvals didn’t load')} body={t('The server didn’t answer. What you see may be out of date.')} onRetry={() => load(false)} /></div>}
 
       <Toolbar
-        className="mt-7 mb-3"
+        className="mt-4 mb-3"
         chips={{ items: typeChips, value: type, onChange: setType, label: t('Filter by type') }}
         search={{ value: search, onChange: setSearch, placeholder: t('Search subject, broker, lane') }}
         filters={[

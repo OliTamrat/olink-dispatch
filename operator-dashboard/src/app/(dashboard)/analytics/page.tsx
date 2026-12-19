@@ -139,7 +139,7 @@ export default function AnalyticsPage() {
 
   return (
     <div className="h-[calc(100vh-56px)] overflow-y-auto">
-      <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+      <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
 
         <PageHeader
           eyebrow={rangeLabel}
@@ -196,7 +196,7 @@ export default function AnalyticsPage() {
 
         {/* ── One period control, governing the whole page ── */}
         <Toolbar
-          className="mt-7 mb-4"
+          className="mt-4 mb-4"
           chips={{
             items: periods.map(p => ({ key: p, label: t('{d} days', { d: Number(p) }) })),
             value: dateRange,

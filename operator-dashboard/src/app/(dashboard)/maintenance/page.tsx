@@ -78,15 +78,14 @@ export default function MaintenancePage() {
   function clearAll() { setQ(''); setUnit(''); setService('') }
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
-        eyebrow={t('Fleet')}
         title={t('Service log')}
         subtitle={t('Every oil change, PM service and repair on your trucks and trailers, with the next one due.')}
         right={
           <div className="flex items-center gap-2">
-            <button type="button" onClick={load} disabled={loading} className={btn.secondary} aria-label={t('Refresh service log')}>
-              <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> <span className="hidden sm:inline">{t('Refresh')}</span>
+            <button type="button" onClick={load} disabled={loading} className={btn.iconSecondary} aria-label={t('Refresh service log')} title={t('Refresh')}>
+              <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
             </button>
             {canEdit && (
               <button type="button" onClick={() => setForm('add')} className={btn.primary}>
@@ -106,7 +105,7 @@ export default function MaintenancePage() {
       {failed && <div className="mt-6"><ErrorBanner title={t('Service log didn’t load')} onRetry={load} /></div>}
 
       <Toolbar
-        className="mt-7 mb-3"
+        className="mt-4 mb-3"
         search={{ value: q, onChange: setQ, placeholder: t('Search service, shop or notes') }}
         filters={[
           { key: 'unit', label: t('Truck or trailer'), value: unit, onChange: setUnit, options: unitOptions },

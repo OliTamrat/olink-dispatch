@@ -129,16 +129,15 @@ export default function EquipmentPage() {
   }
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
-        eyebrow={t('Fleet')}
         title={t('Trucks & trailers')}
         subtitle={loading && trucks.length === 0
           ? t('Loading your equipment.')
           : t('{a} trucks and {b} trailers. Registration and inspection dates coming up in 30 days are flagged.', { a: activeTrucks.length, b: activeTrailers.length })}
         right={<>
-          <button type="button" onClick={() => load(false)} disabled={loading} className={btn.secondary} aria-label={t('Refresh')}>
-            <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
+          <button type="button" onClick={() => load(false)} disabled={loading} className={btn.iconSecondary} aria-label={t('Refresh')} title={t('Refresh')}>
+            <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
           </button>
           {canEdit && (
             <button type="button" onClick={() => (tab === 'trucks' ? setTruckForm('add') : setTrailerForm('add'))} className={btn.primary}>
@@ -170,7 +169,7 @@ export default function EquipmentPage() {
       )}
 
       <Toolbar
-        className="mt-7 mb-3"
+        className="mt-4 mb-3"
         chips={{
           items: [
             { key: 'trucks', label: t('Trucks'), count: activeTrucks.length },

@@ -180,14 +180,13 @@ export default function FailedEmailsPage() {
   }
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
-        eyebrow={t('Email pipeline')}
         title={t('Failed emails')}
         subtitle={t('Broker emails the AI pipeline could not process. Check each one, then mark it resolved.')}
         right={
-          <button onClick={fetchEmails} disabled={loading} className={btn.secondary}>
-            <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
+          <button onClick={fetchEmails} disabled={loading} className={btn.iconSecondary} aria-label={t('Refresh')} title={t('Refresh')}>
+            <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
           </button>
         }
       />
@@ -202,7 +201,7 @@ export default function FailedEmailsPage() {
       {resolveFailed && <div className="mt-6"><ErrorBanner title={t('That email wasn’t marked resolved')} body={t('The server didn’t accept the change. Try again in a moment.')} /></div>}
 
       <Toolbar
-        className="mt-7 mb-3"
+        className="mt-4 mb-3"
         chips={{
           items: STATE_KEYS.map(k => ({ key: k, label: t(STATE_LABEL[k]) /* i18n-ok */, count: counts[k] })),
           value: state, onChange: k => setState(k as StateKey), label: t('Which emails to show'),

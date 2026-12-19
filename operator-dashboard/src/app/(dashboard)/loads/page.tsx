@@ -1058,11 +1058,8 @@ export default function LoadsPage() {
     load(true)
   }
 
-  const subtitle = loading && loads.length === 0
-    ? t('Every load on the board, from offer to delivery.')
-    : loads.length === 1
-      ? t('1 load on the board, {active} on the road and {delivered} delivered.', { active: all.road, delivered: all.delivered })
-      : t('{n} loads on the board, {active} on the road and {delivered} delivered.', { n: loads.length, active: all.road, delivered: all.delivered })
+  // The counts are in the figures below the title, so the line under it just says what the page is.
+  const subtitle = t('Every load on the board, from offer to delivery.')
 
   const stageChips = STAGE_KEYS
     .filter(k => k === 'all' || k !== 'cancelled' || counts.cancelled > 0)
@@ -1087,14 +1084,13 @@ export default function LoadsPage() {
 
   return (
     <>
-      <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+      <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
         <PageHeader
-          eyebrow={t('Dispatch')}
           title={t('Loads')}
           subtitle={subtitle}
           right={<>
-            <button onClick={() => load(false)} disabled={loading} className={btn.secondary} aria-label={t('Refresh loads')}>
-              <RefreshCw size={14} className={cn(loading && 'animate-spin')} /> {t('Refresh')}
+            <button onClick={() => load(false)} disabled={loading} className={btn.iconSecondary} aria-label={t('Refresh loads')} title={t('Refresh')}>
+              <RefreshCw size={14} className={cn(loading && 'animate-spin')} />
             </button>
             <button onClick={() => setShowAddLoad(true)} className={btn.primary}>
               <Plus size={15} /> {t('Create a load')}
@@ -1113,7 +1109,7 @@ export default function LoadsPage() {
         {failed && <div className="mt-6"><ErrorBanner title={t('Loads didn’t load')} body={t('The server didn’t answer. What you see may be out of date.')} onRetry={() => load(false)} /></div>}
 
         <Toolbar
-          className="mt-7 mb-3"
+          className="mt-4 mb-3"
           chips={{ items: stageChips, value: stage, onChange: k => { setStage(k as StageKey); setStep('') }, label: t('Filter by status') }}
           search={{ value: search, onChange: setSearch, placeholder: t('Search loads, brokers, drivers') }}
           filters={[

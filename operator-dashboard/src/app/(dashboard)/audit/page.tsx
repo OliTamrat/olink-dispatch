@@ -260,9 +260,8 @@ export default function AuditPage() {
       : t('{n} actions', { n: total.toLocaleString('en-US') }))
 
   return (
-    <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+    <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
       <PageHeader
-        eyebrow={t('Activity')}
         title={t('Audit log')}
         subtitle={t('Every action the AI agents took, with the decision, the cost and the trace.')}
       />

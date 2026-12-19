@@ -792,7 +792,7 @@ export default function PayrollPage() {
 
   return (
     <div>
-      <div className="px-5 md:px-8 py-7 md:py-9 max-w-[1400px]">
+      <div className="px-5 md:px-8 py-5 md:py-6 max-w-[1400px]">
 
         <PageHeader
           eyebrow={view === 'drivers' ? t('Drivers · settlements') : t('Office staff · pay stubs')}
@@ -804,8 +804,8 @@ export default function PayrollPage() {
               : t('Your pay stubs from the company.')}
           right={view === 'drivers'
             ? <>
-                <button type="button" onClick={loadSettlements} disabled={!loaded} className={btn.secondary} aria-label={t('Refresh settlements')}>
-                  <RefreshCw size={14} className={cn(!loaded && 'animate-spin')} /> {t('Refresh')}
+                <button type="button" onClick={loadSettlements} disabled={!loaded} className={btn.iconSecondary} aria-label={t('Refresh settlements')} title={t('Refresh')}>
+                  <RefreshCw size={14} className={cn(!loaded && 'animate-spin')} />
                 </button>
                 <button type="button" onClick={openNew} className={btn.primary}><Plus size={15} /> {t('New settlement')}</button>
               </>
@@ -845,7 +845,7 @@ export default function PayrollPage() {
 
         {!(failed && settlements.length === 0) && (<>
           <Toolbar
-            className="mt-7 mb-3"
+            className="mt-4 mb-3"
             chips={{ items: statusChips, value: status, onChange: k => setStatus(k as StatusKey), label: t('Filter by status') }}
             search={{ value: search, onChange: setSearch, placeholder: t('Search driver, truck, period…') }}
             filters={[
