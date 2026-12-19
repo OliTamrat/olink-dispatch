@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { t } from '@/lib/i18n'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -71,19 +72,27 @@ interface SidebarProps {
 
 export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName = '', isMobile = false, mobileOpen = false, onMobileClose, role = null }: SidebarProps) {
   const path = usePathname()
+  // The panel deepens its glow once the page under it is scrolled.
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
 
   return (
     <aside
+      data-scrolled={scrolled}
       className={cn(
-        'fixed left-0 top-0 h-[100dvh] flex flex-col border-r border-border bg-bg/95 backdrop-blur z-[9996]',
-        'transition-all duration-250 ease-in-out',
+        'fixed flex flex-col z-[9996] glass-rail',
         isMobile
-          ? cn('w-[220px]', mobileOpen ? 'translate-x-0' : '-translate-x-full')
-          : (collapsed ? 'w-[60px]' : 'w-[220px]')
+          ? cn('left-0 top-0 h-[100dvh] w-[232px] rounded-r-[22px] transition-transform duration-250', mobileOpen ? 'translate-x-0' : '-translate-x-full')
+          : cn('left-3 top-3 h-[calc(100dvh-24px)] rounded-[22px]', collapsed ? 'w-[68px]' : 'w-[232px]')
       )}
     >
       {/* Wordmark */}
-      <div className="flex items-center gap-3 px-4 h-14 shrink-0">
+      <div className={cn('flex items-center gap-3 h-16 shrink-0', collapsed ? 'justify-center px-0' : 'px-5')}>
         {collapsed ? (
           <Logo variant="icon" height={26} />
         ) : (
@@ -95,12 +104,12 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 min-h-0 px-2 pb-6 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
+      <nav className="flex-1 min-h-0 px-2.5 pb-6 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]">
         {SECTIONS.map((section) => (
           <div key={section.title} className="mt-2.5">
-            {!collapsed && <p className="eyebrow px-2.5 pb-1.5">{t(section.title) /* i18n-ok */}</p>}
-            <div className="space-y-0.5">
-              {section.items.filter(it => !it.roles || !role || it.roles.includes(role)).map(({ href, icon: Icon, label, badge }) => {
+            {!collapsed && <p className="eyebrow px-3 pb-1.5">{t(section.title) /* i18n-ok */}</p>}
+            <div className={cn('space-y-0.5', collapsed && 'flex flex-col items-center')}>
+              {section.items.filter(it => !it.roles || !role || it.roles.includes(role)).map(({ href, icon: Icon, label, badge }, i) => {
                 const active = path === href || path.startsWith(href + '/')
                 const count  = badge ? (href === '/inbox' ? counts.inbox : counts.approvals) : undefined
                 return (
@@ -109,28 +118,30 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
                     href={href}
                     onClick={isMobile ? onMobileClose : undefined}
                     aria-current={active ? 'page' : undefined}
+                    aria-label={collapsed ? t(label) /* i18n-ok */ : undefined}
+                    title={collapsed ? t(label) /* i18n-ok */ : undefined}
+                    style={{ '--i': i } as React.CSSProperties}
                     className={cn(
-                      'flex items-center gap-3 px-2.5 py-[7px] rounded-md text-[15px] font-medium transition-colors duration-150 group relative',
+                      'rail-item flex items-center gap-3 text-[15px] font-medium transition-colors duration-150 group relative',
+                      collapsed ? 'justify-center w-10 h-10 rounded-full' : 'h-9 px-3 rounded-xl',
                       active
-                        ? 'bg-accent/[0.09] text-t-primary'
-                        : 'text-t-subtle hover:bg-raised hover:text-t-primary'
+                        ? (collapsed ? 'bg-accent text-accent-ink' : 'bg-accent/[0.14] text-t-primary shadow-[inset_0_0_0_1px_rgb(var(--accent)/0.30)]')
+                        : 'text-t-subtle hover:bg-raised/80 hover:text-t-primary'
                     )}
                   >
-                    {/* v5: the active page carries the lane as a short bar on its left edge. */}
-                    {active && <span aria-hidden className="lane-bar absolute left-0 top-2 bottom-2 w-[2px] rounded-full" />}
-                    <Icon size={16} strokeWidth={1.8} className={cn('shrink-0', active ? 'text-accent' : 'text-t-subtle group-hover:text-t-primary')} />
+                    <Icon size={collapsed ? 18 : 16} strokeWidth={1.8} className={cn('shrink-0', active ? (collapsed ? 'text-accent-ink' : 'text-accent') : 'text-t-subtle group-hover:text-t-primary')} />
                     {!collapsed && (
                       <>
                         <span className="flex-1 truncate">{t(label) /* i18n-ok: nav labels are in common.json */}</span>
                         {count !== undefined && count > 0 && (
-                          <span className="text-[12px] font-semibold bg-accent text-accent-ink min-w-[18px] h-[18px] px-1.5 rounded-full leading-[18px] text-center tabular-nums">
+                          <span className="text-[12px] font-semibold bg-accent text-accent-ink min-w-[20px] h-[20px] px-1.5 rounded-full leading-[20px] text-center tabular-nums">
                             {count}
                           </span>
                         )}
                       </>
                     )}
                     {collapsed && count !== undefined && count > 0 && (
-                      <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-accent rounded-full" />
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-warning rounded-full ring-2 ring-card" />
                     )}
                   </Link>
                 )
@@ -142,20 +153,23 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
 
       {/* AI status */}
       {!collapsed && (
-        <div className="mx-3 mb-3 px-3 py-2 rounded-lg border border-border bg-raised/60 flex items-center gap-2" title={t('Reads broker email and drafts replies for approval.')}>
+        <div className="mx-3 mb-3 px-3 py-2 rounded-xl border border-border bg-raised/50 flex items-center gap-2" title={t('Reads broker email and drafts replies for approval.')}>
           <span className="w-1.5 h-1.5 rounded-full bg-success ai-dot" />
           <span className="text-[14px] text-t-muted">{t('AI replies running')}</span>
         </div>
       )}
 
       {/* Bottom nav */}
-      <div className="px-2 py-2 border-t border-border space-y-0.5">
+      <div className={cn('px-2.5 py-2 border-t border-border space-y-0.5', collapsed && 'flex flex-col items-center')}>
         {BOTTOM.map(({ href, icon: Icon, label }) => (
           <Link
             key={href}
             href={href}
             onClick={isMobile ? onMobileClose : undefined}
-            className="flex items-center gap-3 px-2.5 py-2 rounded-md text-[15px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
+            aria-label={collapsed ? t(label) /* i18n-ok */ : undefined}
+            title={collapsed ? t(label) /* i18n-ok */ : undefined}
+            className={cn('flex items-center gap-3 text-[15px] text-t-subtle hover:bg-raised/80 hover:text-t-primary transition-colors',
+              collapsed ? 'justify-center w-10 h-10 rounded-full' : 'h-9 px-3 rounded-xl')}
           >
             <Icon size={15} className="shrink-0" />
             {!collapsed && <span>{t(label) /* i18n-ok */}</span>}
@@ -165,7 +179,10 @@ export default function Sidebar({ collapsed, onToggle, counts = {}, carrierName 
         {/* Collapse toggle */}
         <button
           onClick={onToggle}
-          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-md text-[15px] text-t-subtle hover:bg-raised hover:text-t-primary transition-colors"
+          aria-label={collapsed ? t('Expand') : undefined}
+          title={collapsed ? t('Expand') : undefined}
+          className={cn('flex items-center gap-3 text-[15px] text-t-subtle hover:bg-raised/80 hover:text-t-primary transition-colors',
+            collapsed ? 'justify-center w-10 h-10 rounded-full' : 'w-full h-9 px-3 rounded-xl')}
         >
           <ChevronLeft size={15} className={cn('shrink-0 transition-transform duration-250', collapsed && 'rotate-180')} />
           {!collapsed && <span>{t('Collapse')}</span>}

@@ -38,7 +38,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // The phone menu holds the page still behind it, like any other panel.
   useScrollLock(isMobile && sidebarOpen)
 
-  const sidebarW = isMobile ? 0 : (collapsed ? 60 : 220)
+  // The sidebar floats 12px in from the window, so the page starts 12px past its edge.
+  const sidebarW = isMobile ? 0 : (collapsed ? 12 + 68 + 12 : 12 + 232 + 12)
 
   useEffect(() => {
     if (!localStorage.getItem('olink_token')) {

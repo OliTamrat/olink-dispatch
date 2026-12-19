@@ -190,3 +190,25 @@ aside .overflow-y-auto { overscroll-behavior: contain; }
 
 /* Placeholders are examples, not values: keep them lighter than real input text. */
 input::placeholder, textarea::placeholder { color: rgb(var(--subtle)); font-weight: 400; opacity: 1; }
+
+/* Glass sidebar (proposal): a floating panel 12px in from the window, frosted
+   over the page's own glow, lilac light at the top. It deepens once the page is
+   scrolled. Items fade in once on load; nothing moves with reduced motion. */
+.glass-rail {
+  background:
+    linear-gradient(180deg, rgb(var(--accent) / .13) 0%, rgb(var(--accent) / .04) 34%, transparent 60%),
+    rgb(var(--card) / .62);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgb(var(--border));
+  box-shadow: var(--card-edge), var(--card-shadow);
+  transition: box-shadow .35s ease, background-color .35s ease, width .25s ease;
+}
+.glass-rail[data-scrolled="true"] {
+  box-shadow: var(--card-edge), var(--card-shadow), 0 24px 60px -28px rgb(var(--accent) / .45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rail-item { animation: rail-in .32s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 22ms); }
+}
+@keyframes rail-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .glass-rail { transition: none; } }

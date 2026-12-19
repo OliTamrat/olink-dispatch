@@ -141,7 +141,7 @@ export function Toolbar({ search, chips, filters = [], sort, onClear, shown, tot
         value={f.value}
         onChange={e => f.onChange(e.target.value)}
         aria-label={f.label}
-        className={cn(ctl, 'w-full md:w-auto md:max-w-[200px]', f.value && f.value !== 'all' && 'border-accent text-accent')}
+        className={cn(ctl, 'w-full md:w-auto md:max-w-[180px]', f.value && f.value !== 'all' && 'border-accent text-accent')}
       >
         {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
